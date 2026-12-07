@@ -136,6 +136,7 @@
       "semver@^6": "6.3.1"
     },
     "expo": "~57.0.30",
+    "expo-modules-core": "57.0.23",
     "expo-router": "~57.0.28",
     "lightningcss": "1.30.1",
     "pkijs": "3.4.2",
@@ -144,6 +145,7 @@
     "react-native": "0.86.3",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-reanimated": "4.5.5",
+    "react-native-unistyles": "3.2.4",
     "react-native-worklets": "0.10.4",
     "tiny-async-pool": {
       "semver@^5": "5.7.2"
