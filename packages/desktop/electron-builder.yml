@@ -37,8 +37,8 @@ extraResources:
     to: editor-target-icons
 publish:
   provider: github
-  owner: getluna
-  repo: luna
+  owner: GuilhermeFelix95
+  repo: luna-ade
 mac:
   artifactName: "Luna-${version}-${arch}.${ext}"
   minimumSystemVersion: "13.0.0"
