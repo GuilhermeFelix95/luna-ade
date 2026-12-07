@@ -1,0 +1,1 @@
+{ "id": "tailscale-funnel", "requirements": { "luna": ">=0.17.6" } }

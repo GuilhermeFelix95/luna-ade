@@ -1,0 +1,29 @@
+{
+  "name": "@getluna/plugin-example-modal-ui",
+  "version": "0.1.1",
+  "description": "Interactive Luna plugin example for modal forms, scrolling, and clipboard actions",
+  "homepage": "https://luna.sh/docs/plugins",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getluna/luna.git",
+    "directory": "plugin-examples/modal-ui"
+  },
+  "files": [
+    "luna-plugin.json",
+    "index.client.tsx",
+    "client/",
+    "screenshots/",
+    "LICENSE"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "peerDependencies": {
+    "@getluna/plugin": ">=0.8.0",
+    "react": ">=19",
+    "react-native": ">=0.81"
+  }
+}

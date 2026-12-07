@@ -1,0 +1,115 @@
+{
+  "records": [
+    {
+      "theme": "dark",
+      "view": "home",
+      "width": 1480,
+      "overflow": false,
+      "permissionVisible": true,
+      "statesFullyVisible": true,
+      "contrast": {
+        "text": 15.79,
+        "text-muted": 8.64,
+        "on-primary": 6.17,
+        "placeholder": 5.77,
+        "danger": 8.38,
+        "success": 9.08,
+        "warning": 9.29
+      }
+    },
+    {
+      "theme": "light",
+      "view": "home",
+      "width": 1480,
+      "overflow": false,
+      "permissionVisible": true,
+      "statesFullyVisible": true,
+      "contrast": {
+        "text": 14.53,
+        "text-muted": 6,
+        "on-primary": 6.57,
+        "placeholder": 4.88,
+        "danger": 5.74,
+        "success": 5.67,
+        "warning": 5.63
+      }
+    },
+    {
+      "theme": "dark",
+      "view": "session",
+      "width": 1480,
+      "overflow": false,
+      "permissionVisible": true,
+      "statesFullyVisible": true,
+      "contrast": {
+        "text": 15.79,
+        "text-muted": 8.64,
+        "on-primary": 6.17,
+        "placeholder": 5.77,
+        "danger": 8.38,
+        "success": 9.08,
+        "warning": 9.29
+      }
+    },
+    {
+      "theme": "light",
+      "view": "session",
+      "width": 1480,
+      "overflow": false,
+      "permissionVisible": true,
+      "statesFullyVisible": true,
+      "contrast": {
+        "text": 14.53,
+        "text-muted": 6,
+        "on-primary": 6.57,
+        "placeholder": 4.88,
+        "danger": 5.74,
+        "success": 5.67,
+        "warning": 5.63
+      }
+    },
+    {
+      "theme": "dark",
+      "view": "states",
+      "width": 1480,
+      "overflow": false,
+      "permissionVisible": true,
+      "statesFullyVisible": true,
+      "contrast": {
+        "text": 15.79,
+        "text-muted": 8.64,
+        "on-primary": 6.17,
+        "placeholder": 5.77,
+        "danger": 8.38,
+        "success": 9.08,
+        "warning": 9.29
+      }
+    },
+    {
+      "theme": "light",
+      "view": "states",
+      "width": 1480,
+      "overflow": false,
+      "permissionVisible": true,
+      "statesFullyVisible": true,
+      "contrast": {
+        "text": 14.53,
+        "text-muted": 6,
+        "on-primary": 6.57,
+        "placeholder": 4.88,
+        "danger": 5.74,
+        "success": 5.67,
+        "warning": 5.63
+      }
+    }
+  ],
+  "compact": {
+    "overflow": false,
+    "modelVisible": true
+  },
+  "allowed": "Comando autorizado neste protótipo.",
+  "focus": {
+    "active": "TEXTAREA",
+    "outline": "solid"
+  }
+}

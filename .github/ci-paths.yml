@@ -1,0 +1,93 @@
+# Pull-request checks are routed by the behavior they prove. Package consumers
+# do not inherit their dependencies' test suites, except where noted below; main
+# and manual runs execute every contract regardless of these paths.
+routing:
+  - ".github/ci-paths.yml"
+
+workspace:
+  - ".mise.toml"
+  - ".tool-versions"
+  - "package.json"
+  - "package-lock.json"
+  - "patches/**"
+  - "scripts/**"
+  - "tsconfig.json"
+  - "tsconfig.base.json"
+  - "vitest.config.ts"
+
+ci:
+  - ".github/actions/**"
+  - ".github/workflows/ci.yml"
+
+format:
+  - ".agents/**/*.{cjs,css,html,js,json,jsonc,jsx,md,mjs,ts,tsx,yaml,yml}"
+  - ".github/**/*.{cjs,css,html,js,json,jsonc,jsx,md,mjs,ts,tsx,yaml,yml}"
+  - "**/*.{cjs,css,html,js,json,jsonc,jsx,md,mjs,ts,tsx,yaml,yml}"
+  - "packages/expo-two-way-audio/**"
+
+quality:
+  - "**/*.{cjs,js,json,jsx,mjs,ts,tsx}"
+  - "packages/expo-two-way-audio/**"
+
+hub:
+  - "core/cli/src/commands/hub/**"
+  - "core/daemon/src/server/hub/**"
+
+server:
+  - "plugins/**"
+  - "core/daemon/**"
+  - "apps/ui/e2e/support/fixtures/recording.*"
+
+desktop:
+  - "packages/desktop/**"
+  - "apps/ui/src/desktop/**"
+  - "apps/ui/src/**/*.electron.{ts,tsx}"
+  - "core/daemon/src/server/browser-tools/**"
+  - "apps/ui/e2e/support/**"
+  - "apps/ui/*config.{cjs,js,ts}"
+  - "apps/ui/package.json"
+
+app:
+  - "apps/ui/**"
+  - "packages/expo-two-way-audio/**"
+  - "core/markdown/**"
+
+sdk:
+  - "core/plugin/**"
+  - "plugin-examples/**"
+  - "public-docs/plugins/**"
+  - "skills/luna-plugin/**"
+  - "core/client/**"
+  - "core/highlight/**"
+  - "core/protocol/**"
+  - "core/workflows/**"
+
+browser:
+  - "core/daemon/src/server/agent/provider-snapshot-manager.ts"
+  - "core/daemon/src/server/session/provider/provider-catalog-session.ts"
+  - "core/client/src/compat/normalize-provider-models.ts"
+  - "core/protocol/src/client-capabilities.ts"
+  - "core/daemon/src/server/agent/provider-registry.ts"
+  - "core/daemon/src/server/agent/agent-sdk-types.ts"
+  - "core/daemon/src/server/agent/providers/codex-app-server-agent.ts"
+  - "core/daemon/src/server/agent/providers/claude/agent.ts"
+  - "core/daemon/src/server/agent/plugin-provider.ts"
+  - "core/daemon/src/server/plugins/{index,plugin-process,plugin-process-protocol,runtime}.ts"
+  - "core/daemon/src/executable-resolution/**"
+  - "core/plugin/src/server/provider.ts"
+  - "apps/ui/src/!(desktop)/**"
+  - "apps/ui/e2e/browser/**"
+  - "apps/ui/e2e/support/**"
+  - "apps/ui/assets/**"
+  - "apps/ui/public/**"
+  - "apps/ui/index.ts"
+  - "apps/ui/*config.{cjs,js,ts}"
+  - "apps/ui/package.json"
+  - "core/markdown/**"
+
+# cli-tests is also a daemon end-to-end suite: it drives a real daemon, built-in
+# plugins included, so daemon changes run it too.
+cli:
+  - "core/cli/**"
+  - "core/daemon/**"
+  - "plugins/**"

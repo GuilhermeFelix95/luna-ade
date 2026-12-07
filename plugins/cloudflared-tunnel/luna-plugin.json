@@ -1,0 +1,1 @@
+{ "id": "cloudflared-tunnel", "requirements": { "luna": ">=0.17.6" } }

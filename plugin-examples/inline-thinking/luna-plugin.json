@@ -1,0 +1,6 @@
+{
+  "id": "inline-thinking",
+  "requirements": {
+    "luna": ">=0.13.0"
+  }
+}

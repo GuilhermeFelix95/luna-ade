@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "ios"],
+  "android": { "modules": ["sh.luna.pressfeedback.LunaPressFeedbackModule"] },
+  "ios": { "modules": ["LunaPressFeedbackModule"] }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "pdf-panel",
+  "requirements": {
+    "luna": ">=0.13.0"
+  }
+}

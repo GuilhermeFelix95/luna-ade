@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luna · Mockup Orquestrador</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --surface-1: #0b0b0c;
+        --surface-2: #121215;
+        --surface-3: #1a1a1f;
+        --border: #232329;
+        --border-strong: #32323b;
+        --fg: #f4f4f6;
+        --fg-muted: #9a9aa6;
+        --fg-subtle: #646470;
+        --btn-primary-bg: #f4f4f6;
+        --btn-primary-fg: #000000;
+        --status-ok: #22c55e;
+        --status-warn: #f59e0b;
+        --status-info: #60a5fa;
+        --shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+        --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+        --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      }
+
+      [data-theme="light"] {
+        --bg: #f7f4ee;
+        --surface-1: #fcfaf6;
+        --surface-2: #f1ede4;
+        --surface-3: #e7e1d5;
+        --border: #dfd8ca;
+        --border-strong: #c8bfb0;
+        --fg: #181715;
+        --fg-muted: #5c574f;
+        --fg-subtle: #8a8377;
+        --btn-primary-bg: #181715;
+        --btn-primary-fg: #fcfaf6;
+        --status-ok: #16a34a;
+        --status-warn: #d97706;
+        --status-info: #2563eb;
+        --shadow: 0 20px 50px rgba(24, 23, 21, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-ui);
+        font-size: 13px;
+        line-height: 1.45;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Top App Header Preview */
+      .app-header {
+        height: 44px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        position: relative;
+        z-index: 5;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        box-shadow: inset -4px 0 0 0 var(--fg);
+      }
+
+      .header-plus-wrap {
+        position: relative;
+      }
+
+      .icon-btn {
+        height: 26px;
+        padding: 0 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--fg);
+        font-family: var(--font-ui);
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      .icon-btn:hover {
+        background: var(--surface-3);
+        border-color: var(--border-strong);
+      }
+
+      .plus-dropdown {
+        position: absolute;
+        top: 32px;
+        left: 0;
+        width: 220px;
+        background: var(--surface-1);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 4px;
+        box-shadow: var(--shadow);
+        display: none;
+        z-index: 30;
+      }
+
+      .plus-dropdown.open {
+        display: block;
+      }
+
+      .menu-item {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--fg);
+        text-align: left;
+        padding: 7px 9px;
+        border-radius: 5px;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+      }
+
+      .menu-item:hover {
+        background: var(--surface-2);
+      }
+
+      .menu-item .kbd {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--fg-subtle);
+      }
+
+      .menu-item.highlight {
+        background: var(--surface-2);
+      }
+
+      /* Backdrop + Modal */
+      .stage {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.03), transparent 60%);
+      }
+
+      .modal {
+        width: 100%;
+        max-width: 820px;
+        background: var(--surface-1);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .modal-header {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .modal-title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .modal-title {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .badge {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--border-strong);
+        color: var(--fg-muted);
+        background: var(--surface-2);
+      }
+
+      .modal-subtitle {
+        font-size: 11.5px;
+        color: var(--fg-muted);
+      }
+
+      .preset-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      select,
+      input[type="text"] {
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--fg);
+        font-family: var(--font-ui);
+        font-size: 12px;
+        padding: 0 8px;
+        outline: none;
+      }
+
+      select:focus,
+      input[type="text"]:focus {
+        border-color: var(--border-strong);
+      }
+
+      .modal-body {
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-height: 74vh;
+        overflow-y: auto;
+      }
+
+      /* Coordinator Card */
+      .section-label {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--fg-subtle);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .coordinator-card {
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        border-radius: 8px;
+        padding: 12px 14px;
+        display: grid;
+        grid-template-columns: 1.2fr 1.2fr auto;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .coord-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .coord-name {
+        font-weight: 600;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--status-ok);
+      }
+
+      .coord-desc {
+        font-size: 11.5px;
+        color: var(--fg-muted);
+      }
+
+      /* Effort Segmented Control */
+      .effort-group {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-1);
+        padding: 2px;
+        gap: 2px;
+      }
+
+      .effort-btn {
+        border: 0;
+        background: transparent;
+        color: var(--fg-muted);
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        padding: 3px 7px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .effort-btn.active {
+        background: var(--btn-primary-bg);
+        color: var(--btn-primary-fg);
+        font-weight: 600;
+      }
+
+      /* Live Pipeline Strip */
+      .pipeline-strip {
+        border: 1px solid var(--border);
+        background: var(--surface-1);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .pipeline-flow {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .pipe-node {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 5px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--fg);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .pipe-node.coordinator {
+        border-color: var(--fg-muted);
+      }
+
+      .pipe-arrow {
+        color: var(--fg-subtle);
+        font-family: var(--font-mono);
+        font-size: 11px;
+      }
+
+      .pipeline-note {
+        font-size: 11px;
+        color: var(--fg-muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      /* Roles Table */
+      .roles-list {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .role-row {
+        display: grid;
+        grid-template-columns: 36px 1.25fr 1.15fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-1);
+        transition: opacity 0.15s ease, background 0.15s ease;
+      }
+
+      .role-row:last-child {
+        border-bottom: 0;
+      }
+
+      .role-row.disabled {
+        opacity: 0.45;
+        background: var(--bg);
+      }
+
+      .role-row.disabled select,
+      .role-row.disabled .effort-group {
+        pointer-events: none;
+      }
+
+      /* Toggle Switch */
+      .switch {
+        width: 30px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--surface-3);
+        border: 1px solid var(--border-strong);
+        position: relative;
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 1px;
+        left: 1px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--fg-muted);
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      .switch.on {
+        background: var(--btn-primary-bg);
+        border-color: var(--btn-primary-bg);
+      }
+
+      .switch.on::after {
+        transform: translateX(14px);
+        background: var(--btn-primary-fg);
+      }
+
+      .role-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+
+      .role-title {
+        font-weight: 500;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .role-tag {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        color: var(--fg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        padding: 0 4px;
+      }
+
+      .role-desc {
+        font-size: 11px;
+        color: var(--fg-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Guardrails Row */
+      .guardrails {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+      }
+
+      .guard-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--fg-muted);
+      }
+
+      /* Footer */
+      .modal-footer {
+        padding: 12px 18px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .footer-stats {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--fg-muted);
+      }
+
+      .footer-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn {
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 6px;
+        font-family: var(--font-ui);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--fg);
+      }
+
+      .btn:hover {
+        background: var(--surface-3);
+      }
+
+      .btn-primary {
+        background: var(--btn-primary-bg);
+        color: var(--btn-primary-fg);
+        border-color: var(--btn-primary-bg);
+      }
+
+      .btn-primary:hover {
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Simulated Luna Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>Luna</span>
+        </div>
+        <div class="header-plus-wrap">
+          <button class="icon-btn" id="plusTrigger" type="button">+ Novo</button>
+          <div class="plus-dropdown open" id="plusDropdown">
+            <button class="menu-item" type="button">
+              <span>Nova sessão</span>
+              <span class="kbd">Ctrl+N</span>
+            </button>
+            <button class="menu-item" type="button">
+              <span>Novo workspace</span>
+              <span class="kbd">Ctrl+Shift+N</span>
+            </button>
+            <button class="menu-item highlight" id="openOrchestratorBtn" type="button">
+              <span>Orquestrador</span>
+              <span class="kbd">Ctrl+Shift+O</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <span class="badge">Mockup interativo · DESIGN.md</span>
+        <button class="icon-btn" id="themeToggle" type="button">Tema: AMOLED</button>
+      </div>
+    </header>
+
+    <!-- Orchestrator Modal -->
+    <main class="stage">
+      <section class="modal" aria-label="Configurar Orquestrador">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <div class="modal-title">
+              <span>Orquestrador</span>
+              <span class="badge">Contexto isolado</span>
+            </div>
+            <div class="modal-subtitle">
+              Cada papel recebe apenas o objetivo, o handoff estruturado da etapa anterior e os arquivos relevantes.
+            </div>
+          </div>
+          <div class="preset-bar">
+            <select id="presetSelect" aria-label="Preset salvo">
+              <option value="padrao">Preset: Padrão Luna</option>
+              <option value="rapido">Preset: Rápido (econômico)</option>
+              <option value="critico">Preset: Crítico (com Segurança + Arquiteto)</option>
+            </select>
+            <button class="icon-btn" type="button" id="savePresetBtn">Salvar preset</button>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <!-- Coordinator -->
+          <div>
+            <div class="section-label">
+              <span>Coordenador</span>
+              <span>Divide etapas · controla handoffs · consolida resultado</span>
+            </div>
+            <div class="coordinator-card">
+              <div class="coord-info">
+                <div class="coord-name">
+                  <span class="status-dot"></span>
+                  <span>Orquestrador principal</span>
+                </div>
+                <div class="coord-desc" id="coordPlanHint">
+                  Planejador ativo: delega a criação do plano e coordena a execução.
+                </div>
+              </div>
+              <select id="coordModel" aria-label="Modelo do Orquestrador">
+                <option value="claude/opus-4.6">claude · Opus 4.6</option>
+                <option value="claude/sonnet-4.6" selected>claude · Sonnet 4.6</option>
+                <option value="codex/gpt-5.4">codex · GPT-5.4</option>
+                <option value="gemini/2.5-pro">gemini · 2.5 Pro</option>
+              </select>
+              <div class="effort-group" data-effort="coord">
+                <button class="effort-btn" data-val="low" type="button">Baixo</button>
+                <button class="effort-btn active" data-val="medium" type="button">Médio</button>
+                <button class="effort-btn" data-val="high" type="button">Alto</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Pipeline Flow -->
+          <div class="pipeline-strip">
+            <div class="section-label" style="margin-bottom: 0">
+              <span>Fluxo ativo de handoff</span>
+              <span id="handoffBudget">Handoff máx. ~1.5k tokens/etapa</span>
+            </div>
+            <div class="pipeline-flow" id="pipelineFlow"></div>
+            <div class="pipeline-note">
+              <span>Sem histórico bruto compartilhado · subagentes paralelos quando sem dependência</span>
+              <span id="costProfile" style="font-family: var(--font-mono)">Perfil: Equilibrado</span>
+            </div>
+          </div>
+
+          <!-- 8 Fixed Roles -->
+          <div>
+            <div class="section-label">
+              <span>Papéis fixos (ativar / desativar individualmente)</span>
+              <span>CLI instalada + modelo + esforço</span>
+            </div>
+            <div class="roles-list" id="rolesList"></div>
+          </div>
+
+          <!-- Guardrails -->
+          <div class="guardrails">
+            <label class="guard-item" style="cursor: pointer">
+              <input type="checkbox" id="approvePlanToggle" checked />
+              <span>Aprovar plano antes de disparar Executores</span>
+            </label>
+            <div class="guard-item">
+              <span>Limite de ciclos Executor ↔ Revisor/QA:</span>
+              <select id="maxCycles">
+                <option value="1">1 ciclo</option>
+                <option value="2" selected>2 ciclos (recomendado)</option>
+                <option value="3">3 ciclos</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-stats" id="footerStats">4 papéis ativos · Aprovação de plano ligada</div>
+          <div class="footer-actions">
+            <button class="btn" type="button">Cancelar</button>
+            <button class="btn btn-primary" type="button">Iniciar no workspace</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const MODELS = [
+        "claude · Opus 4.6",
+        "claude · Sonnet 4.6",
+        "claude · Haiku 4.5",
+        "codex · GPT-5.4",
+        "codex · GPT-5.4-mini",
+        "gemini · 2.5 Pro",
+        "gemini · 2.5 Flash",
+      ];
+
+      const DEFAULT_ROLES = [
+        {
+          id: "researcher",
+          name: "Pesquisador",
+          tag: "leitura",
+          desc: "Mapeia arquivos e gera resumo técnico curto antes do plano",
+          enabled: false,
+          model: "gemini · 2.5 Flash",
+          effort: "low",
+        },
+        {
+          id: "architect",
+          name: "Arquiteto",
+          tag: "design",
+          desc: "Define fronteiras, contratos de API e riscos estruturais",
+          enabled: false,
+          model: "claude · Opus 4.6",
+          effort: "high",
+        },
+        {
+          id: "planner",
+          name: "Planejador",
+          tag: "plano",
+          desc: "Quebra o objetivo em tarefas independentes (DAG) com critérios",
+          enabled: true,
+          model: "claude · Opus 4.6",
+          effort: "high",
+        },
+        {
+          id: "executor",
+          name: "Executor",
+          tag: "código",
+          desc: "Implementa cada tarefa isoladamente com foco nos arquivos-alvo",
+          enabled: true,
+          model: "codex · GPT-5.4",
+          effort: "medium",
+        },
+        {
+          id: "reviewer",
+          name: "Revisor",
+          tag: "diff",
+          desc: "Revisa apenas o diff final e devolve correções objetivas",
+          enabled: true,
+          model: "claude · Sonnet 4.6",
+          effort: "medium",
+        },
+        {
+          id: "qa",
+          name: "QA",
+          tag: "testes",
+          desc: "Executa testes, valida edge cases e checa regressões",
+          enabled: true,
+          model: "claude · Haiku 4.5",
+          effort: "low",
+        },
+        {
+          id: "security",
+          name: "Segurança",
+          tag: "auditoria",
+          desc: "Audita permissões, injeção, segredos e superfície de ataque",
+          enabled: false,
+          model: "claude · Sonnet 4.6",
+          effort: "medium",
+        },
+        {
+          id: "debugger",
+          name: "Debugger",
+          tag: "sob demanda",
+          desc: "Acionado só em falhas persistentes para isolar causa raiz",
+          enabled: false,
+          model: "codex · GPT-5.4",
+          effort: "high",
+        },
+      ];
+
+      let roles = structuredClone(DEFAULT_ROLES);
+
+      const rolesListEl = document.getElementById("rolesList");
+      const pipelineFlowEl = document.getElementById("pipelineFlow");
+      const footerStatsEl = document.getElementById("footerStats");
+      const coordPlanHintEl = document.getElementById("coordPlanHint");
+      const approvePlanEl = document.getElementById("approvePlanToggle");
+
+      function render() {
+        rolesListEl.innerHTML = "";
+        for (const role of roles) {
+          const row = document.createElement("div");
+          row.className = "role-row" + (role.enabled ? "" : " disabled");
+
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "switch" + (role.enabled ? " on" : "");
+          sw.title = role.enabled ? "Desativar papel" : "Ativar papel";
+          sw.onclick = () => {
+            role.enabled = !role.enabled;
+            render();
+          };
+
+          const meta = document.createElement("div");
+          meta.className = "role-meta";
+          meta.innerHTML = `
+            <div class="role-title">
+              <span>${role.name}</span>
+              <span class="role-tag">${role.tag}</span>
+            </div>
+            <div class="role-desc">${role.desc}</div>
+          `;
+
+          const sel = document.createElement("select");
+          for (const m of MODELS) {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m;
+            if (m === role.model) opt.selected = true;
+            sel.appendChild(opt);
+          }
+          sel.onchange = () => {
+            role.model = sel.value;
+          };
+
+          const eff = document.createElement("div");
+          eff.className = "effort-group";
+          for (const [val, label] of [
+            ["low", "Baixo"],
+            ["medium", "Médio"],
+            ["high", "Alto"],
+          ]) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "effort-btn" + (role.effort === val ? " active" : "");
+            b.textContent = label;
+            b.onclick = () => {
+              role.effort = val;
+              render();
+            };
+            eff.appendChild(b);
+          }
+
+          row.append(sw, meta, sel, eff);
+          rolesListEl.appendChild(row);
+        }
+
+        const active = roles.filter((r) => r.enabled);
+        const hasPlanner = active.some((r) => r.id === "planner");
+        coordPlanHintEl.textContent = hasPlanner
+          ? "Planejador ativo: delega a criação do plano e coordena a execução."
+          : "Planejador desativado: o próprio Orquestrador cria o plano direto.";
+
+        pipelineFlowEl.innerHTML = "";
+        const nodes = [{ label: "Orquestrador", cls: "coordinator" }];
+        for (const r of active) {
+          nodes.push({ label: r.name, cls: "" });
+        }
+        nodes.forEach((n, idx) => {
+          if (idx > 0) {
+            const arrow = document.createElement("span");
+            arrow.className = "pipe-arrow";
+            arrow.textContent = "→";
+            pipelineFlowEl.appendChild(arrow);
+          }
+          const el = document.createElement("span");
+          el.className = "pipe-node " + n.cls;
+          el.textContent = n.label;
+          pipelineFlowEl.appendChild(el);
+        });
+
+        footerStatsEl.textContent = `${active.length} papéis ativos · ${
+          approvePlanEl.checked ? "Aprovação de plano ligada" : "Execução direta"
+        }`;
+      }
+
+      document.getElementById("plusTrigger").onclick = () => {
+        document.getElementById("plusDropdown").classList.toggle("open");
+      };
+
+      document.getElementById("themeToggle").onclick = (e) => {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        e.target.textContent = next === "dark" ? "Tema: AMOLED" : "Tema: Claro";
+      };
+
+      document.getElementById("presetSelect").onchange = (e) => {
+        const val = e.target.value;
+        if (val === "rapido") {
+          roles.forEach((r) => (r.enabled = ["executor", "qa"].includes(r.id)));
+        } else if (val === "critico") {
+          roles.forEach(
+            (r) =>
+              (r.enabled = [
+                "researcher",
+                "architect",
+                "planner",
+                "executor",
+                "reviewer",
+                "qa",
+                "security",
+              ].includes(r.id)),
+          );
+        } else {
+          roles = structuredClone(DEFAULT_ROLES);
+        }
+        render();
+      };
+
+      approvePlanEl.onchange = render;
+
+      document.querySelectorAll('[data-effort="coord"] .effort-btn').forEach((btn) => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll('[data-effort="coord"] .effort-btn')
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        };
+      });
+
+      render();
+    </script>
+  </body>
+</html>

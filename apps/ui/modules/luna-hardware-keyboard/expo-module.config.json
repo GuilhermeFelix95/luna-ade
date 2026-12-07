@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["LunaHardwareKeyboardModule"]
+  },
+  "android": {
+    "modules": ["sh.luna.keyboard.LunaHardwareKeyboardModule"]
+  }
+}

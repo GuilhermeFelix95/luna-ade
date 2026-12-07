@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luna · Mockup Sidebar Orquestrador (Hub Ida e Volta)</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --surface-1: #0b0b0d;
+        --surface-2: #121216;
+        --surface-3: #1b1b21;
+        --border: #222229;
+        --border-strong: #353542;
+        --fg: #f4f4f6;
+        --fg-muted: #9a9aa6;
+        --fg-subtle: #666673;
+        --btn-primary-bg: #f4f4f6;
+        --btn-primary-fg: #000000;
+        --accent-send: #38bdf8;
+        --accent-return: #22c55e;
+        --accent-wait: #f59e0b;
+        --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+        --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      }
+
+      [data-theme="light"] {
+        --bg: #f7f4ee;
+        --surface-1: #fcfaf6;
+        --surface-2: #f1ede4;
+        --surface-3: #e7e1d5;
+        --border: #dfd8ca;
+        --border-strong: #c8bfb0;
+        --fg: #181715;
+        --fg-muted: #5c574f;
+        --fg-subtle: #8a8377;
+        --btn-primary-bg: #181715;
+        --btn-primary-fg: #fcfaf6;
+        --accent-send: #0284c7;
+        --accent-return: #16a34a;
+        --accent-wait: #d97706;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-ui);
+        font-size: 12.5px;
+        line-height: 1.45;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .demo-bar {
+        height: 44px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-1);
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .demo-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .chip-btn {
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--fg);
+        font-family: var(--font-ui);
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+
+      .chip-btn.active {
+        background: var(--btn-primary-bg);
+        color: var(--btn-primary-fg);
+        border-color: var(--btn-primary-bg);
+        font-weight: 600;
+      }
+
+      .workspace-stage {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 390px;
+        min-height: 0;
+      }
+
+      .chat-placeholder {
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: var(--fg-subtle);
+        border-right: 1px solid var(--border);
+        text-align: center;
+        gap: 8px;
+      }
+
+      /* Right Sidebar */
+      .right-sidebar {
+        background: var(--surface-1);
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 44px);
+      }
+
+      .sidebar-tabs {
+        height: 38px;
+        padding: 0 8px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .sidebar-tab {
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 6px;
+        border: 0;
+        background: transparent;
+        color: var(--fg-muted);
+        font-family: var(--font-ui);
+        font-size: 11.5px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      .sidebar-tab.active {
+        background: var(--surface-3);
+        color: var(--fg);
+      }
+
+      .pulse-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent-send);
+        position: relative;
+      }
+
+      .pulse-dot::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 50%;
+        border: 1.5px solid var(--accent-send);
+        animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+
+      @keyframes ping {
+        0% {
+          transform: scale(0.8);
+          opacity: 0.9;
+        }
+        85%,
+        100% {
+          transform: scale(2.1);
+          opacity: 0;
+        }
+      }
+
+      .panel-toolbar {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .panel-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11.5px;
+        color: var(--fg-muted);
+      }
+
+      .mini-btn {
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 5px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--fg);
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      /* Hub & Spoke Stage */
+      .panel-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px 12px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .hub-card {
+        border: 1.5px solid var(--border-strong);
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 11px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        position: relative;
+        z-index: 2;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .hub-card.sending {
+        border-color: var(--accent-send);
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2), 0 8px 24px rgba(56, 189, 248, 0.1);
+      }
+
+      .hub-card.receiving {
+        border-color: var(--accent-return);
+        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.22), 0 8px 24px rgba(34, 197, 94, 0.12);
+      }
+
+      .hub-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .hub-title {
+        font-weight: 700;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .direction-pill {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        color: var(--fg-muted);
+      }
+
+      .direction-pill.send {
+        color: var(--accent-send);
+        border-color: rgba(56, 189, 248, 0.45);
+        background: rgba(56, 189, 248, 0.08);
+      }
+
+      .direction-pill.return {
+        color: var(--accent-return);
+        border-color: rgba(34, 197, 94, 0.45);
+        background: rgba(34, 197, 94, 0.08);
+      }
+
+      .hub-sub {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        color: var(--fg-muted);
+      }
+
+      .hub-msg {
+        font-size: 11.5px;
+        color: var(--fg);
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 6px 8px;
+        margin-top: 2px;
+      }
+
+      /* SVG Wires Container */
+      .wires-box {
+        height: 54px;
+        width: 100%;
+        position: relative;
+      }
+
+      .wires-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        display: block;
+      }
+
+      .wire-base {
+        fill: none;
+        stroke: var(--border-strong);
+        stroke-width: 1.5;
+      }
+
+      .wire-active-send {
+        fill: none;
+        stroke: var(--accent-send);
+        stroke-width: 2.2;
+        stroke-dasharray: 6 6;
+        animation: dashSend 0.7s linear infinite;
+      }
+
+      .wire-active-return {
+        fill: none;
+        stroke: var(--accent-return);
+        stroke-width: 2.2;
+        stroke-dasharray: 6 6;
+        animation: dashReturn 0.7s linear infinite;
+      }
+
+      @keyframes dashSend {
+        from {
+          stroke-dashoffset: 24;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes dashReturn {
+        from {
+          stroke-dashoffset: 0;
+        }
+        to {
+          stroke-dashoffset: 24;
+        }
+      }
+
+      /* Spokes Grid (2 columns of roles) */
+      .roles-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .role-card {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        position: relative;
+        transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+        cursor: pointer;
+      }
+
+      .role-card.idle {
+        opacity: 0.65;
+      }
+
+      .role-card.working {
+        border-color: var(--accent-send);
+        background: var(--surface-2);
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2);
+      }
+
+      .role-card.returning {
+        border-color: var(--accent-return);
+        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
+      }
+
+      .role-card.done {
+        border-color: rgba(34, 197, 94, 0.35);
+      }
+
+      .role-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .role-name {
+        font-weight: 600;
+        font-size: 12px;
+      }
+
+      .role-badge {
+        font-family: var(--font-mono);
+        font-size: 9px;
+        padding: 1px 5px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        color: var(--fg-muted);
+      }
+
+      .role-badge.working {
+        color: var(--accent-send);
+        border-color: rgba(56, 189, 248, 0.45);
+      }
+
+      .role-badge.returning {
+        color: var(--accent-return);
+        border-color: rgba(34, 197, 94, 0.45);
+      }
+
+      .role-badge.done {
+        color: var(--accent-return);
+      }
+
+      .role-model {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--fg-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .role-task {
+        font-size: 11px;
+        color: var(--fg);
+        min-height: 30px;
+      }
+
+      .role-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        color: var(--fg-subtle);
+        border-top: 1px solid var(--border);
+        padding-top: 5px;
+        margin-top: 2px;
+      }
+
+      /* Live Handoff Log Strip */
+      .handoff-log {
+        margin-top: 14px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--surface-2);
+        padding: 9px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .log-title {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.05em;
+        color: var(--fg-subtle);
+        text-transform: uppercase;
+      }
+
+      .log-item {
+        font-size: 11px;
+        color: var(--fg-muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .log-item strong {
+        color: var(--fg);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="demo-bar">
+      <div class="demo-controls">
+        <strong style="font-size: 12px">Orquestrador no topo (Ida &amp; Volta)</strong>
+        <button class="chip-btn active" id="autoPlayBtn" type="button">Auto-play: Ligado</button>
+        <button class="chip-btn" id="nextEventBtn" type="button">Próximo evento →</button>
+      </div>
+      <button class="chip-btn" id="themeBtn" type="button">Tema: AMOLED</button>
+    </header>
+
+    <div class="workspace-stage">
+      <div class="chat-placeholder">
+        <div style="font-weight: 600; color: var(--fg)">Área principal do chat / agente</div>
+        <div style="font-size: 12px; max-width: 400px">
+          Na sidebar direita, o <strong>Orquestrador</strong> fica sempre no topo enviando tarefas pelos fios azuis (ida) e recebendo o resultado de volta pelos fios verdes (retorno).
+        </div>
+      </div>
+
+      <aside class="right-sidebar">
+        <nav class="sidebar-tabs">
+          <button class="sidebar-tab" type="button">Alterações</button>
+          <button class="sidebar-tab" type="button">Arquivos</button>
+          <button class="sidebar-tab" type="button">Terminal</button>
+          <button class="sidebar-tab active" type="button">
+            <span class="pulse-dot"></span>
+            <span>Orquestrador</span>
+          </button>
+        </nav>
+
+        <div class="panel-toolbar">
+          <div class="panel-status">
+            <span class="pulse-dot"></span>
+            <span id="toolbarText">Orquestrador → Planejador</span>
+          </div>
+          <div style="display: flex; gap: 6px">
+            <button class="mini-btn" type="button">Pausar</button>
+            <button class="mini-btn" type="button">Config</button>
+          </div>
+        </div>
+
+        <div class="panel-scroll">
+          <!-- Hub: Orchestrator always on top -->
+          <div class="hub-card sending" id="hubCard">
+            <div class="hub-top">
+              <div class="hub-title">
+                <span>Orquestrador</span>
+              </div>
+              <span class="direction-pill send" id="hubPill">↓ enviando tarefa</span>
+            </div>
+            <div class="hub-sub">Antigravity · Gemini 4 Neon · Médio</div>
+            <div class="hub-msg" id="hubMsg">
+              Enviando objetivo isolado para o <strong>Planejador</strong> montar o DAG...
+            </div>
+          </div>
+
+          <!-- Animated SVG Wires (Ida e Volta) -->
+          <div class="wires-box">
+            <svg class="wires-svg" viewBox="0 0 366 54" preserveAspectRatio="none" id="wiresSvg">
+              <!-- Base static paths to 4 columns (2x2 grid mapped to left/right lanes) -->
+              <path class="wire-base" d="M 183 0 C 183 26, 90 22, 90 54" />
+              <path class="wire-base" d="M 183 0 C 183 26, 276 22, 276 54" />
+              <!-- Active animated path + traveling packet injected by JS -->
+              <g id="activeWireLayer"></g>
+            </svg>
+          </div>
+
+          <!-- Active Roles Grid -->
+          <div class="roles-grid" id="rolesGrid"></div>
+
+          <!-- Compact Handoff Log -->
+          <div class="handoff-log">
+            <div class="log-title">Últimas trocas de handoff</div>
+            <div id="logList"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      const ROLES = [
+        { id: "planner", name: "Planejador", model: "Claude · Opus 4.6", lane: "left" },
+        { id: "executor", name: "Executor", model: "Codex · GPT-5.4", lane: "right" },
+        { id: "reviewer", name: "Revisor", model: "Claude · Sonnet 4.6", lane: "left" },
+        { id: "qa", name: "QA", model: "Claude · Haiku 4.5", lane: "right" },
+      ];
+
+      const TIMELINE = [
+        {
+          target: "planner",
+          dir: "send",
+          hubMsg: "Enviando objetivo + mapa de arquivos → Planejador (680 tok)",
+          roleTask: "Gerando DAG de tarefas...",
+          toolbar: "Orquestrador → Planejador",
+          log: "Orquestrador ➔ Planejador (680 tok)",
+        },
+        {
+          target: "planner",
+          dir: "return",
+          hubMsg: "Planejador devolveu o plano com 3 fatias independentes (920 tok)",
+          roleTask: "Plano entregue ao Orquestrador",
+          toolbar: "Planejador → Orquestrador",
+          log: "Planejador ➔ Orquestrador (920 tok)",
+        },
+        {
+          target: "executor",
+          dir: "send",
+          hubMsg: "Despachando fatia #1 (auth-session.ts) → Executor",
+          roleTask: "Editando auth-session.ts...",
+          toolbar: "Orquestrador → Executor",
+          log: "Orquestrador ➔ Executor (840 tok)",
+        },
+        {
+          target: "executor",
+          dir: "return",
+          hubMsg: "Executor concluiu e devolveu o diff limpo (510 tok)",
+          roleTask: "Diff devolvido ao Orquestrador",
+          toolbar: "Executor → Orquestrador",
+          log: "Executor ➔ Orquestrador (510 tok)",
+        },
+        {
+          target: "reviewer",
+          dir: "send",
+          hubMsg: "Enviando apenas o git diff → Revisor",
+          roleTask: "Auditando diff...",
+          toolbar: "Orquestrador → Revisor",
+          log: "Orquestrador ➔ Revisor (620 tok)",
+        },
+        {
+          target: "reviewer",
+          dir: "return",
+          hubMsg: "Revisor aprovou sem bloqueios → liberando QA",
+          roleTask: "Diff aprovado",
+          toolbar: "Revisor → Orquestrador",
+          log: "Revisor ➔ Orquestrador (290 tok)",
+        },
+        {
+          target: "qa",
+          dir: "send",
+          hubMsg: "Enviando critérios de aceite → QA",
+          roleTask: "Rodando vitest...",
+          toolbar: "Orquestrador → QA",
+          log: "Orquestrador ➔ QA (410 tok)",
+        },
+        {
+          target: "qa",
+          dir: "return",
+          hubMsg: "QA confirmou 100% dos testes passando! Consolidando resposta.",
+          roleTask: "Testes 100% aprovados",
+          toolbar: "QA → Orquestrador",
+          log: "QA ➔ Orquestrador (340 tok)",
+        },
+      ];
+
+      let stepIdx = 0;
+      let autoPlay = true;
+      const doneRoles = new Set();
+      const historyLogs = [];
+
+      const hubCard = document.getElementById("hubCard");
+      const hubPill = document.getElementById("hubPill");
+      const hubMsg = document.getElementById("hubMsg");
+      const toolbarText = document.getElementById("toolbarText");
+      const activeWireLayer = document.getElementById("activeWireLayer");
+      const rolesGrid = document.getElementById("rolesGrid");
+      const logList = document.getElementById("logList");
+
+      function render() {
+        const ev = TIMELINE[stepIdx];
+        if (ev.dir === "return") {
+          doneRoles.add(ev.target);
+        }
+        if (stepIdx === 0) {
+          doneRoles.clear();
+          historyLogs.length = 0;
+        }
+        if (!historyLogs.includes(ev.log)) {
+          historyLogs.unshift(ev.log);
+        }
+
+        hubCard.className = `hub-card ${ev.dir === "send" ? "sending" : "receiving"}`;
+        hubPill.className = `direction-pill ${ev.dir}`;
+        hubPill.textContent = ev.dir === "send" ? "↓ enviando tarefa" : "↑ recebendo entrega";
+        hubMsg.textContent = ev.hubMsg;
+        toolbarText.textContent = ev.toolbar;
+
+        // Draw animated SVG wire + traveling circle (forward for send, reverse for return)
+        const targetRole = ROLES.find((r) => r.id === ev.target);
+        const targetX = targetRole.lane === "left" ? 90 : 276;
+        const pathD =
+          ev.dir === "send"
+            ? `M 183 0 C 183 26, ${targetX} 22, ${targetX} 54`
+            : `M ${targetX} 54 C ${targetX} 22, 183 26, 183 0`;
+        const color = ev.dir === "send" ? "var(--accent-send)" : "var(--accent-return)";
+        const cls = ev.dir === "send" ? "wire-active-send" : "wire-active-return";
+
+        activeWireLayer.innerHTML = `
+          <path class="${cls}" d="${pathD}" />
+          <circle r="4.5" fill="${color}">
+            <animateMotion dur="0.95s" repeatCount="indefinite" path="${pathD}" />
+          </circle>
+        `;
+
+        // Render role cards
+        rolesGrid.innerHTML = "";
+        for (const role of ROLES) {
+          const isTarget = role.id === ev.target;
+          const isDone = doneRoles.has(role.id) && !isTarget;
+          const stateCls = isTarget
+            ? ev.dir === "send"
+              ? "working"
+              : "returning"
+            : isDone
+              ? "done"
+              : "idle";
+
+          const badgeText = isTarget
+            ? ev.dir === "send"
+              ? "trabalhando"
+              : "devolvendo ↑"
+            : isDone
+              ? "concluído"
+              : "aguardando";
+
+          const taskText = isTarget
+            ? ev.roleTask
+            : isDone
+              ? "Entrega enviada ao Orquestrador"
+              : "Aguardando tarefa...";
+
+          const card = document.createElement("div");
+          card.className = `role-card ${stateCls}`;
+          card.innerHTML = `
+            <div class="role-head">
+              <span class="role-name">${role.name}</span>
+              <span class="role-badge ${stateCls}">${badgeText}</span>
+            </div>
+            <div class="role-model">${role.model}</div>
+            <div class="role-task">${taskText}</div>
+            <div class="role-footer">
+              <span>${isTarget ? (ev.dir === "send" ? "↓ recebendo" : "↑ retornando") : "contexto isolado"}</span>
+              <span>Abrir →</span>
+            </div>
+          `;
+          rolesGrid.appendChild(card);
+        }
+
+        // Render logs
+        logList.innerHTML = historyLogs
+          .slice(0, 4)
+          .map((item) => `<div class="log-item"><span>${item}</span></div>`)
+          .join("");
+      }
+
+      function nextStep() {
+        stepIdx = (stepIdx + 1) % TIMELINE.length;
+        render();
+      }
+
+      setInterval(() => {
+        if (autoPlay) nextStep();
+      }, 2200);
+
+      document.getElementById("nextEventBtn").onclick = () => {
+        nextStep();
+      };
+
+      document.getElementById("autoPlayBtn").onclick = (e) => {
+        autoPlay = !autoPlay;
+        e.target.textContent = autoPlay ? "Auto-play: Ligado" : "Auto-play: Pausado";
+        e.target.classList.toggle("active", autoPlay);
+      };
+
+      document.getElementById("themeBtn").onclick = (e) => {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        e.target.textContent = next === "dark" ? "Tema: AMOLED" : "Tema: Claro";
+      };
+
+      render();
+    </script>
+  </body>
+</html>

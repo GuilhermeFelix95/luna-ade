@@ -1,0 +1,5 @@
+appId: sh.luna
+---
+- launchApp:
+    clearState: true
+- runFlow: flows/dev-client.yaml

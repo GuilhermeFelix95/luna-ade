@@ -1,0 +1,19 @@
+{
+  "name": "@getluna/builtin-plugins",
+  "version": "0.19.2",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsgo -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@getluna/plugin": "*",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.9.0",
+    "vitest": "^4.1.6"
+  }
+}

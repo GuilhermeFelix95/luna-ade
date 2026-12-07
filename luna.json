@@ -1,0 +1,10 @@
+{
+  "worktree": {
+    "setup": [
+      "npm ci",
+      "node ./scripts/seed-worktree-dev-state.mjs",
+      "npm run build:server",
+      "npm run build --workspace=@getluna/expo-two-way-audio"
+    ]
+  }
+}
