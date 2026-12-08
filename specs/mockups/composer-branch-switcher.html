@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><title>Luna - Seletor de branch no composer</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --ink: #1c1f24;
+      --mut: #7a828d;
+      --line: #dfe2e7;
+      --acc: #1c1f24;
+      --warn: #b45309;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.4 system-ui,
+        sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      align-items: center;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--mut);
+      font-weight: 600;
+    }
+    .box {
+      width: 620px;
+    }
+    .bar {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: var(--mut);
+      white-space: nowrap;
+    }
+    .chip.on {
+      color: var(--ink);
+      background: #eef0f3;
+    }
+    .chip.dis {
+      opacity: 0.5;
+    }
+    .pop {
+      margin-top: 6px;
+      width: 300px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px #0002;
+      overflow: hidden;
+    }
+    .search {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--mut);
+    }
+    .sec {
+      padding: 6px 12px 2px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mut);
+    }
+    .it {
+      padding: 7px 12px;
+      display: flex;
+      gap: 8px;
+    }
+    .it.sel {
+      background: #eef0f3;
+      font-weight: 600;
+    }
+    .it.act {
+      background: #f6f7f9;
+    }
+    .foot {
+      border-top: 1px solid var(--line);
+      padding: 8px 12px;
+    }
+    .err {
+      color: #b42318;
+      padding: 10px 12px;
+    }
+    .dlg {
+      width: 340px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 28px #0002;
+    }
+    .dlg b {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+    .btn.p {
+      background: var(--acc);
+      color: #fff;
+      border-color: var(--acc);
+    }
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font: inherit;
+    }
+    small {
+      color: var(--mut);
+    }
+  </style>
+  <body>
+    <div class="box">
+      <h2>1. Toolbar do composer: pasta + branch (layout não compacto)</h2>
+      <div class="bar">
+        <span class="chip">Claude Code · Sonnet</span>
+        <span class="chip">📁 Luna ADE</span>
+        <span class="chip on">⎇ main ▾</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>2. Popover aberto: locais, remotas e criar</h2>
+      <div class="bar">
+        <span class="chip">📁 Luna ADE</span><span class="chip on">⎇ main ▴</span>
+      </div>
+      <div class="pop">
+        <div class="search">Buscar branch…</div>
+        <div class="sec">Locais</div>
+        <div class="it sel">⎇ main</div>
+        <div class="it act">⎇ feature/onboarding</div>
+        <div class="it">⎇ fix/header</div>
+        <div class="sec">Remotas</div>
+        <div class="it">⎇ origin/release/1.0</div>
+        <div class="it">⎇ origin/dev</div>
+        <div class="foot">+ Nova branch…</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>3. Nova branch</h2>
+      <div class="pop">
+        <div style="padding: 12px">
+          <input value="feature/seletor-branch" />
+          <small>A partir de main</small>
+          <div class="btns">
+            <span class="btn">Cancelar</span><span class="btn p">Criar e trocar</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>4. Agente ativo: confirmação antes de trocar</h2>
+      <div class="dlg">
+        <b>Há agentes em execução</b>
+        Trocar de branch altera os arquivos que os agentes estão usando. Continuar?
+        <div class="btns">
+          <span class="btn">Cancelar</span><span class="btn p">Trocar mesmo assim</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>5. Estados do gatilho e da lista</h2>
+      <div class="bar">
+        <span class="chip dis">⎇ main ▾ <small>(desconectado)</small></span>
+        <span class="chip dis">⎇ main ▾ <small>(trocando)</small></span>
+      </div>
+      <div class="pop">
+        <div class="search">Buscar branch…</div>
+        <div class="it">Carregando…</div>
+      </div>
+      <div class="pop"><div class="err">Não foi possível carregar as branches.</div></div>
+    </div>
+  </body>
+</html>

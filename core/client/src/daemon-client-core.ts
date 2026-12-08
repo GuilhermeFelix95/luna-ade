@@ -51,6 +51,7 @@ import type { AgentAttentionNotificationPayload } from "@getluna/protocol/agent-
 import { MAX_WEBSOCKET_MESSAGE_BYTES } from "@getluna/protocol/websocket-message-limit";
 import type {
   AgentRefreshedStatusPayloadSchema,
+  CheckoutCreateBranchResponseSchema,
   CheckoutRenameBranchResponseSchema,
   RenameTerminalResponseSchema,
   RestartRequestedStatusPayloadSchema,
@@ -652,6 +653,7 @@ type CheckoutGithubGetCheckDetailsPayload = CheckoutGithubGetCheckDetailsRespons
 type CheckoutPrStatusPayload = CheckoutPrStatusResponse["payload"];
 type PullRequestTimelinePayload = PullRequestTimelineResponse["payload"];
 type CheckoutSwitchBranchPayload = CheckoutSwitchBranchResponse["payload"];
+export type CreateBranchResult = z.infer<typeof CheckoutCreateBranchResponseSchema>["payload"];
 export type RenameBranchResult = z.infer<typeof CheckoutRenameBranchResponseSchema>["payload"];
 type StashSavePayload = StashSaveResponse["payload"];
 type StashPopPayload = StashPopResponse["payload"];
@@ -5756,6 +5758,23 @@ export class DaemonClientCore {
         branch,
       },
       responseType: "checkout_switch_branch_response",
+    });
+  }
+
+  async createBranch(
+    cwd: string,
+    input: { newBranchName: string; baseBranch: string },
+    requestId?: string,
+  ): Promise<CreateBranchResult> {
+    return this.sendCorrelatedSessionRequest({
+      requestId,
+      message: {
+        type: "checkout.create_branch.request",
+        cwd,
+        newBranchName: input.newBranchName,
+        baseBranch: input.baseBranch,
+      },
+      responseType: "checkout.create_branch.response",
     });
   }
 

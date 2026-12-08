@@ -1826,6 +1826,16 @@ export const ptBR: TranslationResources = {
     restore: "Restaurar",
     later: "Depois",
     stashRestored: "Alterações em stash restauradas",
+    remoteLabel: "remota",
+    newBranch: "Nova branch…",
+    newBranchPlaceholder: "Nome da branch",
+    newBranchFrom: "A partir de {{branchName}}",
+    create: "Criar e trocar",
+    failedToCreate: "Falha ao criar a branch",
+    activeAgentsTitle: "Há agentes em execução",
+    activeAgentsMessage:
+      "Trocar de branch altera os arquivos que os agentes estão usando. Continuar?",
+    activeAgentsConfirm: "Trocar mesmo assim",
   },
   agentAutocomplete: {
     searchingWorkspace: "Buscando workspace...",

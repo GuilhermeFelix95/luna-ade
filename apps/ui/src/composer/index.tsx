@@ -83,6 +83,7 @@ import {
 } from "@/composer/agent-controls";
 import { ContextWindowMeter } from "@/components/context-window-meter";
 import { WorkspaceFolderControl } from "@/composer/workspace-folder-control";
+import { ComposerBranchControl } from "@/composer/composer-branch-control";
 import { useImageAttachmentPicker } from "@/hooks/use-image-attachment-picker";
 import {
   selectAgentSentMessages,
@@ -2459,7 +2460,10 @@ function ComposerContentImpl({
         <View style={styles.leftToolbarRow}>
           <View style={styles.leftControlsSlot}>{controls}</View>
           {showFolderControl ? (
-            <WorkspaceFolderControl serverId={serverId} cwd={cwd} onDropdownClose={focusInput} />
+            <>
+              <WorkspaceFolderControl serverId={serverId} cwd={cwd} onDropdownClose={focusInput} />
+              <ComposerBranchControl serverId={serverId} workspaceId={workspaceId} cwd={cwd} />
+            </>
           ) : null}
         </View>
       </ComposerInputProvider>
@@ -2473,6 +2477,7 @@ function ComposerContentImpl({
     isCompactLayout,
     isFullscreen,
     mode.showAgentControls,
+    workspaceId,
     serverId,
   ]);
 

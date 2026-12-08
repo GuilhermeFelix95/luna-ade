@@ -91,7 +91,10 @@ interface RecordedHostCalls {
   renameCurrentBranch: Array<{ cwd: string; branch: string }>;
 }
 
-type GitMutationFake = Pick<GitMutationService, "checkoutExistingBranch" | "notifyGitMutation">;
+type GitMutationFake = Pick<
+  GitMutationService,
+  "checkoutExistingBranch" | "createBranchFromBase" | "notifyGitMutation"
+>;
 
 interface RecordedGitMutationCalls {
   notifyGitMutation: Array<{
@@ -100,6 +103,7 @@ interface RecordedGitMutationCalls {
     options?: { invalidateForge?: boolean };
   }>;
   checkoutExistingBranch: Array<{ cwd: string; branch: string }>;
+  createBranchFromBase: Array<{ cwd: string; baseBranch: string; newBranchName: string }>;
 }
 
 interface RecordedGeneratorCalls {
@@ -125,6 +129,7 @@ function makeCheckoutSession(options?: {
   const gitMutationCalls: RecordedGitMutationCalls = {
     notifyGitMutation: [],
     checkoutExistingBranch: [],
+    createBranchFromBase: [],
   };
   const generatorCalls: RecordedGeneratorCalls = {
     generateCommitMessage: [],
@@ -151,6 +156,9 @@ function makeCheckoutSession(options?: {
     checkoutExistingBranch: async (cwd, branch) => {
       gitMutationCalls.checkoutExistingBranch.push({ cwd, branch });
       return { source: "local" };
+    },
+    createBranchFromBase: async (params) => {
+      gitMutationCalls.createBranchFromBase.push(params);
     },
     ...options?.gitMutation,
   };
@@ -744,6 +752,81 @@ describe("CheckoutSession", () => {
           },
         },
       ]);
+    });
+  });
+
+  describe("create branch", () => {
+    it("creates the branch from the base, refreshes and confirms success", async () => {
+      const { checkout, emitted, hostCalls, gitMutationCalls } = makeCheckoutSession();
+
+      await checkout.handleCheckoutCreateBranchRequest({
+        type: "checkout.create_branch.request",
+        cwd: "/repo",
+        newBranchName: "feature/new",
+        baseBranch: "main",
+        requestId: "cb1",
+      });
+
+      expect(gitMutationCalls.createBranchFromBase).toEqual([
+        { cwd: "/repo", baseBranch: "main", newBranchName: "feature/new" },
+      ]);
+      expect(hostCalls.emitWorkspaceUpdateForCwd).toEqual(["/repo"]);
+      expect(emitted).toEqual([
+        {
+          type: "checkout.create_branch.response",
+          payload: {
+            cwd: "/repo",
+            success: true,
+            currentBranch: "feature/new",
+            error: null,
+            requestId: "cb1",
+          },
+        },
+      ]);
+    });
+
+    it("rejects an invalid name without touching git", async () => {
+      const { checkout, emitted, gitMutationCalls } = makeCheckoutSession();
+
+      await checkout.handleCheckoutCreateBranchRequest({
+        type: "checkout.create_branch.request",
+        cwd: "/repo",
+        newBranchName: "bad name!",
+        baseBranch: "main",
+        requestId: "cb2",
+      });
+
+      expect(gitMutationCalls.createBranchFromBase).toEqual([]);
+      expect(emitted[0]).toMatchObject({
+        type: "checkout.create_branch.response",
+        payload: { success: false, currentBranch: null },
+      });
+    });
+
+    it("emits an error response when creation fails", async () => {
+      const { checkout, emitted } = makeCheckoutSession({
+        gitMutation: {
+          createBranchFromBase: async () => {
+            throw new Error("Branch already exists: dup");
+          },
+        },
+      });
+
+      await checkout.handleCheckoutCreateBranchRequest({
+        type: "checkout.create_branch.request",
+        cwd: "/repo",
+        newBranchName: "dup",
+        baseBranch: "main",
+        requestId: "cb3",
+      });
+
+      expect(emitted[0]).toMatchObject({
+        type: "checkout.create_branch.response",
+        payload: {
+          success: false,
+          error: { code: "UNKNOWN", message: "Branch already exists: dup" },
+        },
+      });
     });
   });
 

@@ -1,15 +1,22 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { GitBranch } from "lucide-react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import type { Theme } from "@/styles/theme";
-import { Combobox, ComboboxItem, type ComboboxProps } from "@/components/ui/combobox";
+import {
+  Combobox,
+  ComboboxItem,
+  type ComboboxDesktopPlacement,
+  type ComboboxProps,
+} from "@/components/ui/combobox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { useToast } from "@/contexts/toast-context";
 import { useBranchSwitcher } from "@/hooks/use-branch-switcher";
+import { Button } from "@/components/ui/button";
+import { EditingTextInput } from "@/components/ui/text-input";
 import { ToolbarLabelSelectTrigger } from "@/components/ui/toolbar-label-trigger";
 
 interface BranchSwitcherProps {
@@ -18,6 +25,8 @@ interface BranchSwitcherProps {
   workspaceId: string;
   workspaceDirectory: string | null;
   isGitCheckout: boolean;
+  hasActiveAgents?: boolean;
+  desktopPlacement?: ComboboxDesktopPlacement;
   testID?: string;
 }
 
@@ -32,6 +41,8 @@ export function BranchSwitcher({
   workspaceId,
   workspaceDirectory,
   isGitCheckout,
+  hasActiveAgents = false,
+  desktopPlacement = "bottom-start",
   testID = "workspace-header-branch-switcher",
 }: BranchSwitcherProps) {
   const { t } = useTranslation();
@@ -49,6 +60,7 @@ export function BranchSwitcher({
     isOpen,
     setIsOpen,
     handleBranchSelect,
+    handleCreateBranch,
   } = useBranchSwitcher({
     client,
     normalizedServerId: serverId,
@@ -57,6 +69,7 @@ export function BranchSwitcher({
     currentBranchName,
     isGitCheckout,
     isConnected,
+    hasActiveAgents,
     toast,
     queryClient,
   });
@@ -85,16 +98,70 @@ export function BranchSwitcher({
   if (isLoadingBranches) emptyText = t("common.states.loading");
   else if (branchError) emptyText = "";
 
-  const errorFooter = useMemo(
-    () =>
-      branchError ? (
-        <View style={styles.footer}>
+  const [isCreating, setIsCreating] = useState(false);
+  const [newName, setNewName] = useState("");
+
+  const startCreating = useCallback(() => setIsCreating(true), []);
+
+  const submitCreate = useCallback(async () => {
+    const name = newName.trim();
+    if (!name) return;
+    const created = await handleCreateBranch(name);
+    if (!created) return;
+    setNewName("");
+    setIsCreating(false);
+    setIsOpen(false);
+  }, [newName, handleCreateBranch, setIsOpen]);
+
+  const footer = useMemo(
+    () => (
+      <View style={styles.footer}>
+        {branchError ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {isFetchingBranches ? t("common.states.loading") : t("branchSwitcher.failedToLoad")}
           </Text>
-        </View>
-      ) : undefined,
-    [branchError, isFetchingBranches, t],
+        ) : null}
+        {isCreating ? (
+          <View style={styles.createRow}>
+            <EditingTextInput
+              testID="branch-switcher-new-name"
+              autoFocus
+              initialValue={newName}
+              onChangeText={setNewName}
+              onSubmitEditing={submitCreate}
+              placeholder={t("branchSwitcher.newBranchPlaceholder")}
+              style={styles.input}
+            />
+            <Text style={styles.hint}>
+              {t("branchSwitcher.newBranchFrom", { branchName: currentBranchName })}
+            </Text>
+            <Button
+              testID="branch-switcher-create"
+              variant="default"
+              size="sm"
+              onPress={submitCreate}
+              disabled={newName.trim().length === 0}
+            >
+              {t("branchSwitcher.create")}
+            </Button>
+          </View>
+        ) : (
+          <Button testID="branch-switcher-new" variant="ghost" size="sm" onPress={startCreating}>
+            {`+ ${t("branchSwitcher.newBranch")}`}
+          </Button>
+        )}
+      </View>
+    ),
+    [
+      branchError,
+      isFetchingBranches,
+      isCreating,
+      newName,
+      submitCreate,
+      startCreating,
+      currentBranchName,
+      t,
+    ],
   );
 
   if (!currentBranchName) {
@@ -129,12 +196,12 @@ export function BranchSwitcher({
         placeholder={t("branchSwitcher.placeholder")}
         searchPlaceholder={t("branchSwitcher.searchPlaceholder")}
         emptyText={emptyText}
-        footer={errorFooter}
+        footer={footer}
         title={t("branchSwitcher.title")}
         open={isOpen}
         onOpenChange={setIsOpen}
         anchorRef={anchorRef}
-        desktopPlacement="bottom-start"
+        desktopPlacement={desktopPlacement}
         desktopPreventInitialFlash
         desktopMinWidth={280}
         renderOption={renderBranchOption}
@@ -149,6 +216,18 @@ const styles = StyleSheet.create((theme) => ({
     minWidth: 0,
   },
   footer: { padding: theme.spacing[3], gap: theme.spacing[2] },
+  createRow: { gap: theme.spacing[2] },
+  input: {
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: theme.spacing[1],
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
+  },
+  hint: { color: theme.colors.foregroundMuted, fontSize: theme.fontSize.sm },
+  action: { color: theme.colors.foreground, fontSize: theme.fontSize.sm },
   error: { color: theme.colors.destructive, fontSize: theme.fontSize.sm },
   tooltipText: {
     color: theme.colors.popoverForeground,
