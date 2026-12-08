@@ -203,6 +203,7 @@ export const ru: TranslationResources = {
       dropImagesHere: "Скиньте изображения сюда",
       dropFilesHere: "Переместите файлы сюда",
       openImage: "Открыть прикрепленное изображение",
+      inlineImage: "Изображение {{index}}",
       removeAttachment: "Удалить вложение",
       removeImage: "Удалить прикрепленное изображение",
       removeFile: "Удалить прикрепленный файл",

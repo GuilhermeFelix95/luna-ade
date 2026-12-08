@@ -200,6 +200,7 @@ export const en = {
       dropImagesHere: "Drop images here",
       dropFilesHere: "Drop files here",
       openImage: "Open image attachment",
+      inlineImage: "Image {{index}}",
       removeAttachment: "Remove attachment",
       removeImage: "Remove image attachment",
       removeFile: "Remove file attachment",

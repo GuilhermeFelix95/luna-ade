@@ -202,6 +202,7 @@ export const ar: TranslationResources = {
       dropImagesHere: "إسقاط الصور هنا",
       dropFilesHere: "Drop files here",
       openImage: "فتح مرفق الصورة",
+      inlineImage: "صورة {{index}}",
       removeAttachment: "إزالة المرفق",
       removeImage: "إزالة مرفق الصورة",
       removeFile: "Remove file attachment",

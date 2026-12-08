@@ -203,6 +203,7 @@ export const ja: TranslationResources = {
       dropImagesHere: "ここに画像をドロップ",
       dropFilesHere: "ここにファイルをドロップ",
       openImage: "画像添付ファイルを開く",
+      inlineImage: "画像 {{index}}",
       removeAttachment: "添付を削除",
       removeImage: "画像添付ファイルを削除",
       removeFile: "ファイル添付ファイルを削除",

@@ -203,6 +203,7 @@ export const ptBR: TranslationResources = {
       dropImagesHere: "Solte imagens aqui",
       dropFilesHere: "Solte arquivos aqui",
       openImage: "Abrir anexo de imagem",
+      inlineImage: "Imagem {{index}}",
       removeAttachment: "Remover anexo",
       removeImage: "Remover anexo de imagem",
       removeFile: "Remover anexo de arquivo",

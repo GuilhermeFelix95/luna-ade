@@ -202,6 +202,7 @@ export const ko: TranslationResources = {
       dropImagesHere: "여기에 이미지를 끌어다 놓으세요",
       dropFilesHere: "여기에 파일을 끌어다 놓으세요",
       openImage: "이미지 첨부 열기",
+      inlineImage: "이미지 {{index}}",
       removeAttachment: "첨부 파일 삭제",
       removeImage: "이미지 첨부 제거",
       removeFile: "파일 첨부 제거",
