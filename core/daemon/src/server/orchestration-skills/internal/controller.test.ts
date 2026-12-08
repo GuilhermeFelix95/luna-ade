@@ -206,8 +206,7 @@ async function backupArtifacts(targets: TestSkillTargets): Promise<string[][]> {
         const rootEntries = await readdir(dir).catch(() => []);
         return [
           ...parentEntries.filter(
-            (entry) =>
-              entry !== path.basename(dir) && !entry.startsWith(".luna-skills-recovered-"),
+            (entry) => entry !== path.basename(dir) && !entry.startsWith(".luna-skills-recovered-"),
           ),
           ...rootEntries.filter((entry) => entry.startsWith(".luna-skills-transaction-")),
         ].sort();
@@ -1180,12 +1179,7 @@ describe("skills controller", () => {
 
     expect(result.confirmationRequired).toBeNull();
     expect(result.selection).toEqual({ mode: "custom", skills: ["luna"] });
-    expect(await installedEverywhere(harness.targets)).toEqual([
-      ["luna"],
-      ["luna"],
-      [],
-      ["luna"],
-    ]);
+    expect(await installedEverywhere(harness.targets)).toEqual([["luna"], ["luna"], [], ["luna"]]);
   });
 
   it("asks again when another directory appears before the retry", async () => {
@@ -1235,12 +1229,7 @@ describe("skills controller", () => {
     const result = await harness.controller.save({ mode: "custom", skills: ["luna"] });
 
     expect(result.confirmationRequired).toBeNull();
-    expect(await installedEverywhere(harness.targets)).toEqual([
-      ["luna"],
-      ["luna"],
-      [],
-      ["luna"],
-    ]);
+    expect(await installedEverywhere(harness.targets)).toEqual([["luna"], ["luna"], [], ["luna"]]);
   });
 
   it("preserves a regular file at a skill path when save convergence fails", async () => {
@@ -1397,12 +1386,7 @@ describe("skills controller", () => {
     ]);
 
     expect(saved.selection).toEqual({ mode: "custom", skills: ["luna"] });
-    expect(await installedEverywhere(harness.targets)).toEqual([
-      ["luna"],
-      ["luna"],
-      [],
-      ["luna"],
-    ]);
+    expect(await installedEverywhere(harness.targets)).toEqual([["luna"], ["luna"], [], ["luna"]]);
     expect(await harness.controller.status()).toEqual({
       state: "up-to-date",
       ops: [],

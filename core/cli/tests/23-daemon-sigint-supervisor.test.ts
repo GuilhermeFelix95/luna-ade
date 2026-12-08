@@ -59,7 +59,7 @@ async function startSupervisor() {
     watchDependencies ? "npm" : process.execPath,
     watchDependencies
       ? ["run", "dev:server:watch"]
-      : ["--import", "tsx", "../server/scripts/supervisor-entrypoint.ts", "--dev"],
+      : ["--import", "tsx", "../daemon/scripts/supervisor-entrypoint.ts", "--dev"],
     {
       cwd: join(import.meta.dirname, watchDependencies ? "../../.." : ".."),
       env: {

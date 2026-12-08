@@ -55,11 +55,7 @@ function waitForCliOutput(child: CliProcess, text: string): Promise<void> {
 test("logs --since filters history and live output through the CLI and daemon", async () => {
   const cliHome = await mkdtemp(join(tmpdir(), "luna-logs-cli-home-"));
   const port = 1; // Invalid dates must fail before trying this unavailable endpoint.
-  const runLocalLuna = (
-    args: string[],
-    env: NodeJS.ProcessEnv = {},
-    cwd = cliHome,
-  ): CliProcess => {
+  const runLocalLuna = (args: string[], env: NodeJS.ProcessEnv = {}, cwd = cliHome): CliProcess => {
     const child = spawn(
       process.execPath,
       [

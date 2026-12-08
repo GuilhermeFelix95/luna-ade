@@ -1026,12 +1026,9 @@ export class MuseConnectorService {
         name?: string;
       };
       if (!filePolicy.allowsOperation(input)) {
-        res
-          .status(403)
-          .json({
-            error:
-              "Acesso direto a ambiente, credenciais ou estado privado da Luna não é permitido.",
-          });
+        res.status(403).json({
+          error: "Acesso direto a ambiente, credenciais ou estado privado da Luna não é permitido.",
+        });
         return;
       }
     }

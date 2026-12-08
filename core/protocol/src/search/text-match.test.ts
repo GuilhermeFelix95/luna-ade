@@ -69,7 +69,7 @@ describe("scoreMatch", () => {
   it("keeps subsequences within a word, including names and later words", () => {
     expect(scoreMatch("trmnl", "Fix terminal resizing")).toEqual({ tier: 5, offset: 4, spread: 8 });
     expect(scoreMatch("abc", "AgentBrowserConfig")?.tier).toBe(5);
-    expect(scoreMatch("pasbab", "luna-babysit")?.tier).toBe(5);
+    expect(scoreMatch("bbst", "luna-babysit")?.tier).toBe(5);
     expect(scoreMatch("confg", "check configuration")?.offset).toBe(6);
   });
 

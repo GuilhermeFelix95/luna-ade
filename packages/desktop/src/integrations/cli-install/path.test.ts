@@ -60,8 +60,7 @@ describe("cli-install-path", () => {
 });
 
 describe("CLI executable selection", () => {
-  const resolveWorkspaceCli = () =>
-    createRequire(import.meta.url).resolve("@getluna/cli/bin/luna");
+  const resolveWorkspaceCli = () => createRequire(import.meta.url).resolve("@getluna/cli/bin/luna");
 
   it("uses the workspace CLI for an unpackaged Electron launcher", () => {
     expect(

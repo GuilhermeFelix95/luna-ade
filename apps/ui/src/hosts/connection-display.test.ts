@@ -63,8 +63,6 @@ describe("describeActiveConnection", () => {
     });
   });
 
-  ;
-
   it("preserves SSH and routed targets", () => {
     expect(
       describeActiveConnection({

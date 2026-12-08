@@ -22,9 +22,7 @@ describe("isVoicePermissionAllowed", () => {
   });
 
   test("denies non-speak tool names", () => {
-    expect(isVoicePermissionAllowed(buildRequest({ name: "mcp__luna__create_agent" }))).toBe(
-      false,
-    );
+    expect(isVoicePermissionAllowed(buildRequest({ name: "mcp__luna__create_agent" }))).toBe(false);
     expect(isVoicePermissionAllowed(buildRequest({ name: "luna_create_agent" }))).toBe(false);
   });
 

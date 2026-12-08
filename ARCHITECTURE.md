@@ -4,21 +4,22 @@ Este documento define a organização oficial do monorepo e a regra para novos m
 
 ## 1. Visão Geral do Monorepo (`packages/`)
 
-| Pacote | Responsabilidade |
-| --- | --- |
-| `apps/ui` | Interface Expo / React Native Web (renderer do Desktop e Web). |
+| Pacote             | Responsabilidade                                                                  |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `apps/ui`          | Interface Expo / React Native Web (renderer do Desktop e Web).                    |
 | `packages/desktop` | Processo principal Electron (janelas, atalhos nativos, updates, IPC, hot-reload). |
-| `core/daemon` | Daemon local de agentes, sessões, agendamentos, terminais e provedores. |
-| `core/cli` | CLI `luna` para automação e gerenciamento do daemon. |
-| `core/client` | Cliente tipado WebSocket/RPC para comunicação com o daemon. |
-| `core/protocol` | Schemas Zod, validadores AOT e tipos compartilhados do protocolo. |
-| `core/highlight` | Realce de sintaxe e renderização de diffs/código. |
-| `core/plugin` | SDK e contratos internos de extensões/provedores. |
-| `plugins/` | Provedores embutidos (ex.: `antigravity-provider`). |
+| `core/daemon`      | Daemon local de agentes, sessões, agendamentos, terminais e provedores.           |
+| `core/cli`         | CLI `luna` para automação e gerenciamento do daemon.                              |
+| `core/client`      | Cliente tipado WebSocket/RPC para comunicação com o daemon.                       |
+| `core/protocol`    | Schemas Zod, validadores AOT e tipos compartilhados do protocolo.                 |
+| `core/highlight`   | Realce de sintaxe e renderização de diffs/código.                                 |
+| `core/plugin`      | SDK e contratos internos de extensões/provedores.                                 |
+| `plugins/`         | Provedores embutidos (ex.: `antigravity-provider`).                               |
 
 ## 2. Organização em `apps/ui/src/`
 
 ### Regra de Ouro para Novos Códigos
+
 **Não adicione novos arquivos soltos** na raiz de `src/components/`, `src/hooks/` ou `src/utils/`.
 
 1. **Novas funcionalidades (`src/<domínio>/`):**

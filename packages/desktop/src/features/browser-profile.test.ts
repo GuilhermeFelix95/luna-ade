@@ -197,9 +197,7 @@ describe("getLunaBrowserProfileSessions", () => {
 
   it("opens nothing for an invalid slug", () => {
     const sessions = createSessions();
-    expect(getLunaBrowserProfileSessions(sessions, directories, { slug: "Not Valid" })).toEqual(
-      [],
-    );
+    expect(getLunaBrowserProfileSessions(sessions, directories, { slug: "Not Valid" })).toEqual([]);
     expect(sessions.fromPartition).not.toHaveBeenCalled();
   });
 

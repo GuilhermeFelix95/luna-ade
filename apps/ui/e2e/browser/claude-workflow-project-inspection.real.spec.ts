@@ -55,9 +55,9 @@ test.describe("real Claude project-inspection workflow", () => {
         await expect(panel.getByText(heading, { exact: true })).toBeVisible();
       }
       await expect(panel.getByText("export const meta", { exact: false })).toHaveCount(0);
-      await expect(
-        panel.getByText("Inspect the Luna repository at", { exact: false }),
-      ).toHaveCount(0);
+      await expect(panel.getByText("Inspect the Luna repository at", { exact: false })).toHaveCount(
+        0,
+      );
       await page.screenshot({ path: testInfo.outputPath("project-workflow-pane.png") });
     } finally {
       await cleanupRewindFlow({ handle, cwd });

@@ -40,5 +40,3 @@ press **Copy text**, long-press the input, and choose **Paste**. The input shoul
 
 Run the [native sheet regression](https://github.com/getluna/luna/blob/main/apps/ui/e2e/mobile/modal-sheet/README.md) to check body
 dismissal, list scrolling and horizontal tabs together.
-
-

@@ -51,8 +51,7 @@ try {
   // Test 2: logs requires ID argument
   {
     console.log("Test 2: logs requires ID argument");
-    const result =
-      await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} logs`.nothrow();
+    const result = await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} logs`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without id");
     const output = result.stdout + result.stderr;
     const hasError =

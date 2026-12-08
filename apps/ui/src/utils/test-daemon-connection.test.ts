@@ -1,6 +1,8 @@
 import type { DaemonClientConfig } from "@getluna/client/internal/daemon-client";
 import type { DaemonConnectionDependencies, DaemonProbeClient } from "./test-daemon-connection";
 import { createHostLogger } from "@/runtime/host-logger";
+import { describe, expect, it } from "vitest";
+import { buildClientConfig, connectAndProbe } from "./test-daemon-connection";
 
 class FakeDaemonClient implements DaemonProbeClient {
   readonly lastError: string | null;
@@ -77,3 +79,34 @@ class FakeDaemonProbe {
     return this.createdClients.map((client) => client.config);
   }
 }
+
+describe("daemon connection probe", () => {
+  it("connects using the direct endpoint and returns the daemon identity", async () => {
+    const probe = new FakeDaemonProbe();
+    const config = await buildClientConfig(
+      { id: "direct", type: "directTcp", endpoint: "example.test:6767", useTls: true },
+      undefined,
+      {},
+      probe.deps,
+    );
+    const result = await connectAndProbe(config, 1_000, probe.deps);
+    expect(config.url).toBe("wss://example.test:6767/ws");
+    expect(result.serverId).toBe("srv_probe_test");
+    expect(result.hostname).toBe("probe-host");
+    await result.client.close();
+    expect(probe.closedClients).toEqual([result.client]);
+  });
+
+  it("closes the client when connecting fails", async () => {
+    const probe = new FakeDaemonProbe();
+    probe.failNextConnection(new Error("connection refused"), "connection refused");
+    const config = await buildClientConfig(
+      { id: "direct", type: "directTcp", endpoint: "example.test:6767" },
+      undefined,
+      {},
+      probe.deps,
+    );
+    await expect(connectAndProbe(config, 1_000, probe.deps)).rejects.toThrow("connection refused");
+    expect(probe.closedClients).toEqual(probe.createdClients);
+  });
+});

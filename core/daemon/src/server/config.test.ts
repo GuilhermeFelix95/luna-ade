@@ -98,6 +98,10 @@ describe("server config", () => {
   test("resolves reload state from the supplied validated snapshot", async () => {
     const lunaHome = await mkdtemp(path.join(os.tmpdir(), "luna-config-snapshot-"));
     roots.push(lunaHome);
+    await writeFile(
+      path.join(lunaHome, "config.json"),
+      JSON.stringify({ daemon: { browserTools: { enabled: false } } }),
+    );
     const snapshot = loadPersistedConfig(lunaHome);
     await writeFile(
       path.join(lunaHome, "config.json"),

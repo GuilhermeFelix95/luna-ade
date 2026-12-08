@@ -1670,9 +1670,7 @@ describe("executeAutomationCommand", () => {
         truncated: false,
       },
     });
-    expect(containsScript(browser.tab, '"@e1"', "__LUNA_BROWSER_AUTOMATION__?.resolve")).toBe(
-      true,
-    );
+    expect(containsScript(browser.tab, '"@e1"', "__LUNA_BROWSER_AUTOMATION__?.resolve")).toBe(true);
   });
 
   test("evaluate returns stale ref when the target ref cannot be resolved", async () => {

@@ -287,14 +287,14 @@ test("password-protected config reload preserves startup auth and session constr
     await client.connect();
     await client.fetchAgents({ subscribe: {} });
     const configPath = path.join(home, "config.json");
-    await writeFile(configPath, JSON.stringify({ daemon: { browserTools: { enabled: true } } }));
+    await writeFile(configPath, JSON.stringify({ daemon: { browserTools: { enabled: false } } }));
     const { result: reloaded, blockingMs } = await measureMainThreadWork(
       "daemon config reload main-thread work",
       () => client.reloadDaemonConfig(),
     );
     expect(reloaded.appliedPaths).toContain("daemon.browserTools.enabled");
     expect(blockingMs).toBeLessThan(50);
-    expect((await client.getDaemonConfig()).config.browserTools.enabled).toBe(true);
+    expect((await client.getDaemonConfig()).config.browserTools.enabled).toBe(false);
     // A new physical session uses ready daemon state; corrupt config is reported only by an explicit read.
     await writeFile(configPath, "invalid JSON");
     await replacement.connect();

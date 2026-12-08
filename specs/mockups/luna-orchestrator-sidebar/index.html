@@ -228,17 +228,23 @@
         gap: 5px;
         position: relative;
         z-index: 2;
-        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        transition:
+          border-color 0.25s ease,
+          box-shadow 0.25s ease;
       }
 
       .hub-card.sending {
         border-color: var(--accent-send);
-        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2), 0 8px 24px rgba(56, 189, 248, 0.1);
+        box-shadow:
+          0 0 0 1px rgba(56, 189, 248, 0.2),
+          0 8px 24px rgba(56, 189, 248, 0.1);
       }
 
       .hub-card.receiving {
         border-color: var(--accent-return);
-        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.22), 0 8px 24px rgba(34, 197, 94, 0.12);
+        box-shadow:
+          0 0 0 1px rgba(34, 197, 94, 0.22),
+          0 8px 24px rgba(34, 197, 94, 0.12);
       }
 
       .hub-top {
@@ -363,7 +369,10 @@
         flex-direction: column;
         gap: 5px;
         position: relative;
-        transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+        transition:
+          border-color 0.2s ease,
+          opacity 0.2s ease,
+          transform 0.2s ease;
         cursor: pointer;
       }
 
@@ -496,7 +505,8 @@
       <div class="chat-placeholder">
         <div style="font-weight: 600; color: var(--fg)">Área principal do chat / agente</div>
         <div style="font-size: 12px; max-width: 400px">
-          Na sidebar direita, o <strong>Orquestrador</strong> fica sempre no topo enviando tarefas pelos fios azuis (ida) e recebendo o resultado de volta pelos fios verdes (retorno).
+          Na sidebar direita, o <strong>Orquestrador</strong> fica sempre no topo enviando tarefas
+          pelos fios azuis (ida) e recebendo o resultado de volta pelos fios verdes (retorno).
         </div>
       </div>
 

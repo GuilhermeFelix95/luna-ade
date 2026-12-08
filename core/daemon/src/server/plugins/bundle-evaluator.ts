@@ -20,8 +20,7 @@ function runtimeRequire(name: string): unknown {
   if (name === "@getluna/plugin/server/acp") return pluginAcpRuntime;
   if (name === "@getluna/plugin/server/usage") return pluginUsageRuntime;
   if (name === "zod") return zod;
-  if (name === "@getluna/plugin/client/host")
-    throw new Error(`${name} is private to the app host`);
+  if (name === "@getluna/plugin/client/host") throw new Error(`${name} is private to the app host`);
   return nodeRequire(name);
 }
 

@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { join, relative } from "node:path";
+import { delimiter, join, relative } from "node:path";
 
 // In CI we often install a single workspace (e.g. server/relay/website). Only apply patches
 // when the patched dependency is actually present.
@@ -97,6 +97,10 @@ const patchedPackages = [
   // Android resize: retain until upstream clears descendant geometry when the SVG canvas resizes.
   // The native pixel regression is included in the patch; preserve the separate transform hunks.
   {
+    nodeModulesPath: "node_modules/react-native-svg",
+    patchPrefix: "react-native-svg+",
+  },
+  {
     nodeModulesPath: "apps/ui/node_modules/react-native-svg",
     patchPrefix: "react-native-svg+",
     cwd: "apps/ui",
@@ -123,6 +127,10 @@ const patchedPackages = [
     patchPrefix: "mermaid+",
   },
   {
+    nodeModulesPath: "node_modules/@opencode-ai/sdk",
+    patchPrefix: "@opencode-ai+sdk+",
+  },
+  {
     nodeModulesPath: "core/daemon/node_modules/@opencode-ai/sdk",
     patchPrefix: "@opencode-ai+sdk+",
     cwd: "core/daemon",
@@ -130,6 +138,10 @@ const patchedPackages = [
   // Windows: wait 30 s instead of 5 s for the ConPTY output worker to report ready. A loaded
   // machine delays that message past 5 s, and the program then exits with code -1 before it
   // starts. Upstream keeps 5 s through 1.2.0-beta.18; keep while the server uses node-pty.
+  {
+    nodeModulesPath: "node_modules/node-pty",
+    patchPrefix: "node-pty+",
+  },
   {
     nodeModulesPath: "core/daemon/node_modules/node-pty",
     patchPrefix: "node-pty+",
@@ -177,6 +189,15 @@ for (const [index, { nodeModulesPath, patchPrefix, cwd = "." }] of installedPack
 process.exit(failed ? 1 : 0);
 
 function applyPatches(cwd, files, index) {
+  if (
+    isWindows &&
+    !(process.env.PATH ?? "").split(delimiter).some((dir) => existsSync(join(dir, cmd)))
+  ) {
+    console.error(
+      "postinstall-patches: patch-package failed to spawn: executable not found in PATH",
+    );
+    return "unavailable";
+  }
   const tempPatchDir = join(".tmp", `postinstall-patches-${process.pid}-${index}`);
   mkdirSync(tempPatchDir, { recursive: true });
   for (const patchFile of files) {

@@ -82,14 +82,25 @@ export function useMarkdownSource(
               }
             : null,
           resolution: resolved
-            ? resolveAssistantImageSource({ source: resolved, workspaceRoot: context.workspaceRoot })
+            ? resolveAssistantImageSource({
+                source: resolved,
+                workspaceRoot: context.workspaceRoot,
+              })
             : null,
           serverId: context.serverId,
           occurrenceKey,
           unavailableMessage: "Image unavailable",
         });
       }),
-    [sources, httpsOnly, context.filePath, context.workspaceRoot, context.client, context.serverId, occurrenceKey],
+    [
+      sources,
+      httpsOnly,
+      context.filePath,
+      context.workspaceRoot,
+      context.client,
+      context.serverId,
+      occurrenceKey,
+    ],
   );
   const results = useFetchQueries(
     acquisitions.map((acquisition, index) => ({
@@ -111,9 +122,7 @@ export function useMarkdownSource(
       },
     })),
   );
-  const retainedRef = useRef(
-    new Map<string, { uri: string; release: () => void }>(),
-  );
+  const retainedRef = useRef(new Map<string, { uri: string; release: () => void }>());
   const resolvedRetainEntries = results.flatMap((result, index) => {
     const acquisition = acquisitions[index];
     if (!result.data || !acquisition) return [];

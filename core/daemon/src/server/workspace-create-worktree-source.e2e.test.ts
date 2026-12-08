@@ -158,7 +158,10 @@ test.each([false, true])(
               }
             : {}),
           terminals: [
-            { name: "preview", command: "echo luna-auto-terminal >> terminal-marker.txt" },
+            {
+              name: "preview",
+              command: `node -e "require('node:fs').appendFileSync('terminal-marker.txt', 'luna-auto-terminal\\n')"`,
+            },
           ],
         },
       }),

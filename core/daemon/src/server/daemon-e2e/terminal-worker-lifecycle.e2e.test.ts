@@ -115,11 +115,11 @@ async function startSupervisor(
     env.PATH = `${options.pathPrefix}${path.delimiter}${env.PATH ?? ""}`;
   }
   let output = "";
-  const supervisor = spawn(
-    process.execPath,
-    ["--import", "tsx", SUPERVISOR_ENTRY, "--dev"],
-    { cwd: SERVER_ROOT, env, stdio: ["ignore", "pipe", "pipe"] },
-  );
+  const supervisor = spawn(process.execPath, ["--import", "tsx", SUPERVISOR_ENTRY, "--dev"], {
+    cwd: SERVER_ROOT,
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   supervisor.stdout?.on("data", (chunk) => (output = (output + String(chunk)).slice(-20_000)));
   supervisor.stderr?.on("data", (chunk) => (output = (output + String(chunk)).slice(-20_000)));
   const harness: Harness = { home, workDir, port, supervisor, output: () => output };

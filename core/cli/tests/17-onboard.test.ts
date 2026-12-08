@@ -56,8 +56,7 @@ try {
     "onboard output should include daemon log path",
   );
 
-  const status =
-    await $`LUNA_HOME=${lunaHome} npx luna daemon status --home ${lunaHome}`.nothrow();
+  const status = await $`LUNA_HOME=${lunaHome} npx luna daemon status --home ${lunaHome}`.nothrow();
   assert.strictEqual(status.exitCode, 0, `daemon status should succeed: ${status.stderr}`);
   assert(status.stdout.includes("running"), "daemon should be running when onboarding exits");
   console.log("✓ onboarding starts the daemon and gives direct connection instructions\n");

@@ -539,9 +539,9 @@ export function redactDiagnostic(
   options?: Partial<DaemonDiagnosticsOptions>,
 ): string {
   let redacted = value;
-  const sensitiveValues = [
-    options?.daemonRuntimeConfig?.listen,
-  ].filter((item): item is string => Boolean(item));
+  const sensitiveValues = [options?.daemonRuntimeConfig?.listen].filter((item): item is string =>
+    Boolean(item),
+  );
 
   for (const sensitive of sensitiveValues) {
     redacted = redacted.split(sensitive).join("[redacted]");

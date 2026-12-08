@@ -400,7 +400,9 @@
         padding: 9px 12px;
         border-bottom: 1px solid var(--border);
         background: var(--surface-1);
-        transition: opacity 0.15s ease, background 0.15s ease;
+        transition:
+          opacity 0.15s ease,
+          background 0.15s ease;
       }
 
       .role-row:last-child {
@@ -438,7 +440,9 @@
         height: 12px;
         border-radius: 50%;
         background: var(--fg-muted);
-        transition: transform 0.15s ease, background 0.15s ease;
+        transition:
+          transform 0.15s ease,
+          background 0.15s ease;
       }
 
       .switch.on {
@@ -597,7 +601,8 @@
               <span class="badge">Contexto isolado</span>
             </div>
             <div class="modal-subtitle">
-              Cada papel recebe apenas o objetivo, o handoff estruturado da etapa anterior e os arquivos relevantes.
+              Cada papel recebe apenas o objetivo, o handoff estruturado da etapa anterior e os
+              arquivos relevantes.
             </div>
           </div>
           <div class="preset-bar">
@@ -649,8 +654,13 @@
             </div>
             <div class="pipeline-flow" id="pipelineFlow"></div>
             <div class="pipeline-note">
-              <span>Sem histórico bruto compartilhado · subagentes paralelos quando sem dependência</span>
-              <span id="costProfile" style="font-family: var(--font-mono)">Perfil: Equilibrado</span>
+              <span
+                >Sem histórico bruto compartilhado · subagentes paralelos quando sem
+                dependência</span
+              >
+              <span id="costProfile" style="font-family: var(--font-mono)"
+                >Perfil: Equilibrado</span
+              >
             </div>
           </div>
 
@@ -681,7 +691,9 @@
         </div>
 
         <div class="modal-footer">
-          <div class="footer-stats" id="footerStats">4 papéis ativos · Aprovação de plano ligada</div>
+          <div class="footer-stats" id="footerStats">
+            4 papéis ativos · Aprovação de plano ligada
+          </div>
           <div class="footer-actions">
             <button class="btn" type="button">Cancelar</button>
             <button class="btn btn-primary" type="button">Iniciar no workspace</button>

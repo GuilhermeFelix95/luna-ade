@@ -18,7 +18,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "client-1",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: {
           [CLIENT_CAPS.browserHost]: {
@@ -42,7 +42,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "client-1",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: {
           [CLIENT_CAPS.browserHost]: {
@@ -57,7 +57,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "client-2",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: {
           [CLIENT_CAPS.browserHost]: {},
@@ -69,7 +69,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "client-3",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: {
           [CLIENT_CAPS.browserHost]: {
@@ -85,7 +85,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "client-1",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: {
           [CLIENT_CAPS.browserHost]: {
@@ -107,7 +107,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "client-1",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: {
           [CLIENT_CAPS.browserHost]: {
@@ -129,7 +129,7 @@ describe("browser automation protocol integration", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "old-client",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
       }).capabilities,
     ).toBeUndefined();

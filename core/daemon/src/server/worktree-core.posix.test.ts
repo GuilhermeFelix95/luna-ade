@@ -977,10 +977,7 @@ describe.skipIf(isPlatform("win32"))("worktree-core POSIX-only", () => {
         second.worktree.worktreePath,
         `branch.${second.worktree.branchName}.pushRemote`,
       );
-      const pushRefspec = getGitConfigValue(
-        second.worktree.worktreePath,
-        "remote.luna-pr-14.push",
-      );
+      const pushRefspec = getGitConfigValue(second.worktree.worktreePath, "remote.luna-pr-14.push");
       const pushRemoteUrl = getGitConfigValue(
         second.worktree.worktreePath,
         "remote.luna-pr-14.url",

@@ -30,8 +30,7 @@ import { seedWorkspace, type SeededWorkspace } from "../support/helpers/seed-cli
 const FILE_PATH =
   "apps/ui/src/command-center/features/workspace-file-search/layout-stability/needle-layout-stability-command-center.tsx";
 const FILE_NAME = "needle-layout-stability-command-center.tsx";
-const FILE_DIRECTORY =
-  "apps/ui/src/command-center/features/workspace-file-search/layout-stability";
+const FILE_DIRECTORY = "apps/ui/src/command-center/features/workspace-file-search/layout-stability";
 
 function lunaSizedFiles(): Array<{ path: string; content: string }> {
   const files = Array.from({ length: 120 }, (_, index) => ({

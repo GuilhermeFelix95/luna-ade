@@ -55,8 +55,7 @@ export async function recordReactRenders(page: Page): Promise<void> {
         checkDCE() {},
         onScheduleFiberRoot() {},
         onCommitFiberRoot(_rendererId: number, root: { current: Fiber }) {
-          globalThis.__LUNA_E2E_REACT_COMMITS__ =
-            (globalThis.__LUNA_E2E_REACT_COMMITS__ ?? 0) + 1;
+          globalThis.__LUNA_E2E_REACT_COMMITS__ = (globalThis.__LUNA_E2E_REACT_COMMITS__ ?? 0) + 1;
           record(root.current);
         },
         onPostCommitFiberRoot() {},

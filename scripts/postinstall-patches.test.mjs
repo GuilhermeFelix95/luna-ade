@@ -87,6 +87,41 @@ function install(root, PATH = `${bin}${path.delimiter}${process.env.PATH}`) {
   });
 }
 
+test("applies the SVG patch when npm hoists the dependency to the root", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "postinstall-svg-"));
+  const packageDir = path.join(root, "node_modules", "react-native-svg");
+  try {
+    writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "checkout" }));
+    mkdirSync(packageDir, { recursive: true });
+    writeFileSync(
+      path.join(packageDir, "package.json"),
+      JSON.stringify({ name: "react-native-svg", version: "15.15.4" }),
+    );
+    writeFileSync(path.join(packageDir, "index.js"), "export const value = 1;\n");
+    mkdirSync(path.join(root, "patches"));
+    writeFileSync(
+      path.join(root, "patches", "react-native-svg+15.15.4.patch"),
+      [
+        "diff --git a/node_modules/react-native-svg/index.js b/node_modules/react-native-svg/index.js",
+        "--- a/node_modules/react-native-svg/index.js",
+        "+++ b/node_modules/react-native-svg/index.js",
+        "@@ -1 +1 @@",
+        "-export const value = 1;",
+        "+export const value = 2;",
+        "",
+      ].join("\n"),
+    );
+    const result = install(root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      readFileSync(path.join(packageDir, "index.js"), "utf8"),
+      "export const value = 2;\n",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a patch that changed since it was applied removes the package for a clean reinstall", () => {
   const { root, packageDir } = createCheckout();
   try {

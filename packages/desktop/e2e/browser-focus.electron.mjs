@@ -415,9 +415,7 @@ export async function runBrowserFocusIsolationRegression({
     await expect
       .poll(
         () =>
-          page.evaluate(
-            () => document.activeElement?.getAttribute("data-luna-browser-id") ?? null,
-          ),
+          page.evaluate(() => document.activeElement?.getAttribute("data-luna-browser-id") ?? null),
         { timeout: 5_000 },
       )
       .toBe(browserId);

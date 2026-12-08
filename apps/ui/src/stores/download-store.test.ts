@@ -7,10 +7,7 @@ import {
   type Download,
   type DownloadedBytes,
 } from "@/stores/download-store";
-import type {
-  DirectTcpHostConnection,
-  HostProfile,
-} from "@/types/host-connection";
+import type { DirectTcpHostConnection, HostProfile } from "@/types/host-connection";
 
 const FILE_BYTES = new TextEncoder().encode("session download payload");
 const FILE_PATH = "reports/données été.bin";
@@ -116,8 +113,6 @@ describe("download store transport selection", () => {
   beforeEach(() => {
     useDownloadStore.setState({ downloads: new Map(), activeDownloadId: null });
   });
-
-  ;
 
   it("bounds the session read even when the token reports a smaller file", async () => {
     const readRequests: Array<{ path: string; maxBytes: number }> = [];

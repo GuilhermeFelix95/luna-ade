@@ -50,9 +50,11 @@ test("stores raw X25519 keys and preserves the daemon public identity on reload"
   const home = createTempHome();
   try {
     const created = await loadOrCreateDaemonKeyPair(home);
-    const stored = JSON.parse(
-      readFileSync(path.join(home, "daemon-keypair.json"), "utf8"),
-    ) as { v: number; publicKeyB64: string; secretKeyB64: string };
+    const stored = JSON.parse(readFileSync(path.join(home, "daemon-keypair.json"), "utf8")) as {
+      v: number;
+      publicKeyB64: string;
+      secretKeyB64: string;
+    };
 
     expect(stored.v).toBe(2);
     expect(Buffer.from(stored.publicKeyB64, "base64")).toHaveLength(32);

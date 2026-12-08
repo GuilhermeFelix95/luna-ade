@@ -96,19 +96,9 @@ test("async IO, types, unrelated methods and shadowed namespaces are allowed", (
 test("sync IO exceptions allow only named APIs in the named server module", () => {
   const options = { allow: { "server/startup.ts": ["readFileSync"] } };
   const source = 'import { readFileSync } from "node:fs"; export { readFileSync };';
-  const allowed = lint(
-    source,
-    "luna/no-sync-io",
-    options,
-    "core/daemon/src/server/startup.ts",
-  );
+  const allowed = lint(source, "luna/no-sync-io", options, "core/daemon/src/server/startup.ts");
   assert.equal(allowed.failed, false, allowed.output);
-  const otherFile = lint(
-    source,
-    "luna/no-sync-io",
-    options,
-    "core/daemon/src/server/session.ts",
-  );
+  const otherFile = lint(source, "luna/no-sync-io", options, "core/daemon/src/server/session.ts");
   assert.equal(otherFile.failed, true, otherFile.output);
   assert.match(otherFile.output, /Synchronous Node IO/);
   const otherApi = lint(

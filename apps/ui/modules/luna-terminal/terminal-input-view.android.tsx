@@ -7,11 +7,7 @@ import type {
   LunaTerminalInputViewProps,
 } from "./terminal-input-view";
 
-export type {
-  LunaTerminalInputKeyEvent,
-  LunaTerminalInputViewHandle,
-  LunaTerminalInputViewProps,
-};
+export type { LunaTerminalInputKeyEvent, LunaTerminalInputViewHandle, LunaTerminalInputViewProps };
 
 interface NativeLunaTerminalInputViewProps extends ViewProps {
   ref?: Ref<LunaTerminalInputViewHandle>;
@@ -28,10 +24,7 @@ const NativeLunaTerminalInputView = requireNativeView<NativeLunaTerminalInputVie
 export const LunaTerminalInputView = forwardRef<
   LunaTerminalInputViewHandle,
   LunaTerminalInputViewProps
->(function LunaTerminalInputView(
-  { onTerminalInput, onTerminalKey, onFocusChange, ...props },
-  ref,
-) {
+>(function LunaTerminalInputView({ onTerminalInput, onTerminalKey, onFocusChange, ...props }, ref) {
   const handleTerminalInput = useCallback(
     (event: { nativeEvent: { data: string } }) => onTerminalInput?.(event.nativeEvent.data),
     [onTerminalInput],

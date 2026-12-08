@@ -1,6 +1,6 @@
 #!/usr/bin/env npx tsx
 import { resolveCliVersion } from "../../src/version.js";
-import { readPluginManifest } from "../../../server/src/server/plugins/manifest.js";
+import { readPluginManifest } from "../../../daemon/src/server/plugins/manifest.js";
 
 import {
   startNpmRegistry,
@@ -466,14 +466,7 @@ async function main(): Promise<void> {
     const removeScaffold = await context.luna(["plugin", "remove", "authored-plugin", "--json"]);
     assert.equal(removeScaffold.exitCode, 0, removeScaffold.stderr);
     for (const source of ["npm:luna-fixture-plugin@^1.0.0", "npm:@luna-fixture/review@2.0.0"]) {
-      const npmInstall = await context.luna([
-        "plugin",
-        "install",
-        source,
-        "--path",
-        ".",
-        "--json",
-      ]);
+      const npmInstall = await context.luna(["plugin", "install", source, "--path", ".", "--json"]);
       assert.equal(npmInstall.exitCode, 0, npmInstall.stderr);
       assert.equal(JSON.parse(npmInstall.stdout).id, "npm-review");
       assert.equal(JSON.parse(npmInstall.stdout).status, "running");

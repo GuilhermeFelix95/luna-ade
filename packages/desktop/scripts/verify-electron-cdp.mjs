@@ -113,8 +113,7 @@ function settingsGeometryClearsWindowChrome(geometry, platform) {
 
 async function readBridgeFullscreen(page) {
   return page.evaluate(
-    async () =>
-      (await window.lunaDesktop?.window?.getCurrentWindow?.()?.isFullscreen?.()) === true,
+    async () => (await window.lunaDesktop?.window?.getCurrentWindow?.()?.isFullscreen?.()) === true,
   );
 }
 

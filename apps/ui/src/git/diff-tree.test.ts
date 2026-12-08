@@ -85,7 +85,7 @@ describe("compressSingleChildChains", () => {
 
   it("stops compressing where a directory has multiple children", () => {
     const rows = flattenDiffTree(
-      compressed(["apps/ui/a.ts", "core/daemon/b.ts"]),
+      compressed(["packages/app/a.ts", "packages/server/b.ts"]),
       new Set(),
     );
     // "packages" has two dir children, so it stays its own row.
@@ -153,7 +153,7 @@ describe("flattenDiffTree", () => {
 
 describe("collectDirPaths", () => {
   it("returns every logical directory path in the compressed tree", () => {
-    const root = compressed(["apps/ui/a.ts", "core/daemon/b.ts"]);
-    expect(collectDirPaths(root).sort()).toEqual(["packages", "apps/ui", "core/daemon"]);
+    const root = compressed(["packages/app/a.ts", "packages/server/b.ts"]);
+    expect(collectDirPaths(root).sort()).toEqual(["packages", "packages/app", "packages/server"]);
   });
 });

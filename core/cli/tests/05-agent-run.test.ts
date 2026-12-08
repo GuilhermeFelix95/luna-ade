@@ -76,8 +76,7 @@ try {
   // Test 2: run requires prompt argument
   {
     console.log("Test 2: run requires prompt argument");
-    const result =
-      await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} run`.nothrow();
+    const result = await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} run`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without prompt");
     const output = result.stdout + result.stderr;
     // Commander should complain about missing argument

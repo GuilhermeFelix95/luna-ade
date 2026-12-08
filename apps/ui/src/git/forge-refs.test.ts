@@ -71,10 +71,7 @@ describe("parseForgeRef", () => {
 
   it("does not apply another forge's route grammar to a known cloud host", () => {
     expect(
-      parseForgeRef(
-        "https://github.com/getluna/luna/pulls/31",
-        "git@github.com:getluna/luna.git",
-      ),
+      parseForgeRef("https://github.com/getluna/luna/pulls/31", "git@github.com:getluna/luna.git"),
     ).toBeNull();
     expect(
       parseForgeRef("https://gitlab.com/group/project/pull/31", "git@gitlab.com:group/project.git"),

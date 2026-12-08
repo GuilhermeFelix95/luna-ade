@@ -108,7 +108,7 @@ describe("daemon web UI bootstrap", () => {
     const client = new DaemonClient({
       url: `ws://127.0.0.1:${daemonHandle.port}/ws`,
       clientId: "host-name-test",
-      clientType: "mobile",
+      clientType: "browser",
     });
     try {
       await client.connect();

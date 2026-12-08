@@ -1,7 +1,4 @@
-import {
-  getLunaToolLeafName,
-  normalizeToolName,
-} from "@getluna/protocol/tool-name-normalization";
+import { getLunaToolLeafName, normalizeToolName } from "@getluna/protocol/tool-name-normalization";
 import type { ToolCallTimelineItem } from "../../agent-sdk-types.js";
 
 export type FinishActivityEvent =

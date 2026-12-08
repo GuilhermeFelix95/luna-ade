@@ -49,8 +49,7 @@ try {
   // Test 2: stop requires ID, --all, or --cwd
   {
     console.log("Test 2: stop requires ID, --all, or --cwd");
-    const result =
-      await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} stop`.nothrow();
+    const result = await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} stop`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without id, --all, or --cwd");
     const output = result.stdout + result.stderr;
     const hasError =

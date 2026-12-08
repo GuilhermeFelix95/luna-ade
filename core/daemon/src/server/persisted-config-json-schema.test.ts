@@ -7,7 +7,7 @@ import { PersistedConfigSchema } from "./persisted-config.js";
 
 const publishedSchema = JSON.parse(
   readFileSync(
-    new URL("../../../website/public/schemas/luna.config.v1.json", import.meta.url),
+    new URL("../../../../packages/website/public/schemas/luna.config.v1.json", import.meta.url),
     "utf8",
   ),
 );
@@ -44,10 +44,9 @@ test("the published schema stays current with the daemon's configuration schema"
     io: "input",
   });
   generated.title = "LunaConfigV1";
-  expect(
-    publishedSchema,
-    "Run npm run generate:config-schema --workspace=@getluna/server",
-  ).toEqual(generated);
+  expect(publishedSchema, "Run npm run generate:config-schema --workspace=@getluna/server").toEqual(
+    generated,
+  );
 });
 
 test("editors retain trustedProxies help and mark deprecated serviceProxy fields", () => {

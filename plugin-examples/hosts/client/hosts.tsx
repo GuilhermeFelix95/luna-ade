@@ -1,9 +1,4 @@
-import {
-  getLunaClient,
-  useHosts,
-  useLuna,
-  type PluginSurfaceProps,
-} from "@getluna/plugin/client";
+import { getLunaClient, useHosts, useLuna, type PluginSurfaceProps } from "@getluna/plugin/client";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 

@@ -397,8 +397,8 @@ Two workspaces can share the same `cwd` (e.g. a `directory` workspace and a `loc
 
 **Directory-backed (shared by same-`cwd` workspaces) — keyed by `(serverId, cwd)`, never by `workspaceId`:**
 
-| Surface                 | Key                                                      | Source                                                  |
-| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| Surface                 | Key                                                      | Source                                             |
+| ----------------------- | -------------------------------------------------------- | -------------------------------------------------- |
 | Git status              | `checkoutStatusQueryKey(serverId, cwd)`                  | `apps/ui/src/git/query-keys.ts`                    |
 | Git diff                | `checkoutDiffQueryKey(serverId, cwd, mode, baseRef, ws)` | `apps/ui/src/git/query-keys.ts`                    |
 | Forge change request    | `checkoutPrStatusQueryKey(serverId, cwd)`                | `apps/ui/src/git/query-keys.ts`                    |
@@ -408,8 +408,8 @@ Two workspaces can share the same `cwd` (e.g. a `directory` workspace and a `loc
 
 **Workspace-owned (independent per workspace) — keyed by `workspaceId` (falling back to `cwd` only when no `workspaceId` exists):**
 
-| State                        | Key builder / store                                | Source                                                        |
-| ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
+| State                        | Key builder / store                                | Source                                                   |
+| ---------------------------- | -------------------------------------------------- | -------------------------------------------------------- |
 | Review draft comments        | `buildReviewDraftKey`                              | `apps/ui/src/review/store.ts`                            |
 | Working diff comparison      | `workingDiffComparisonKey` (in-memory)             | `apps/ui/src/git/working-diff-comparison/state.ts`       |
 | Composer attachments         | `buildWorkspaceAttachmentScopeKey`                 | `apps/ui/src/attachments/workspace-attachments-store.ts` |

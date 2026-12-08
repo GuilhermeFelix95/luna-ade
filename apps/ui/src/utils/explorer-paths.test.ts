@@ -39,7 +39,7 @@ describe("buildAbsoluteExplorerPath", () => {
         workspaceRoot: "C:\\repo\\luna",
         entryPath: "apps/ui/src/components/file-explorer-pane.tsx",
       }),
-    ).toBe("C:\\repo\\luna\\packages\\app\\src\\components\\file-explorer-pane.tsx");
+    ).toBe("C:\\repo\\luna\\apps\\ui\\src\\components\\file-explorer-pane.tsx");
   });
 
   it("passes through an already-absolute entry path", () => {

@@ -439,9 +439,7 @@ test("copying an assistant selection preserves Markdown structure and links", as
     expect(clipboard.html).toContain(
       '<a href="https://autolink.example.com/">https://autolink.example.com</a>',
     );
-    expect(clipboard.html).toContain(
-      '<a href="file:///tmp/luna%20notes.md#L4">workspace file</a>',
-    );
+    expect(clipboard.html).toContain('<a href="file:///tmp/luna%20notes.md#L4">workspace file</a>');
     expect(clipboard.html).toContain("<code>https://example.com/generated</code>");
     expect(clipboard.html).toContain(
       '<a href="https://example.com/generated"><code>https://example.com/generated</code></a>',

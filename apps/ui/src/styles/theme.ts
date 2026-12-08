@@ -741,8 +741,8 @@ export const darkGhosttyTheme = buildDarkTheme(ghosttyDarkColors);
 const pureBlackDarkColors = buildDarkSemanticColors({
   // Luna redesign (Stitch): AMOLED with neutral grays and a white primary.
   surface0: "#000000",
-  surface1: "#000000",
-  surface2: "#111111",
+  surface1: "#0a0a0a",
+  surface2: "#171717",
   surface3: "#1a1a1a",
   surface4: "#222222",
   surfaceSidebar: "#050505",

@@ -136,7 +136,7 @@ describe("app diagnostics report", () => {
       const report = formatHostRuntimeSection({ host, snapshot });
 
       expect(report).toContain("Active connection: routed");
-      expect(report).toContain("Connection 5: routed, active, probe=unknown");
+      expect(report).toContain("Connection 4: routed, active, probe=unknown");
       expect(report).toContain(`Status: ${connectionStatus}`);
       expect(report).toContain(`Last error: ${snapshot.lastError ?? "none"}`);
       expect(report).not.toContain("srv-origin");
@@ -149,8 +149,6 @@ describe("app diagnostics report", () => {
       [
         "Desktop app log tail",
         "secret.example.test:6767",
-        "relay.secret.test:443",
-        "daemon-public-key-secret",
         "/tmp/luna-secret.sock",
         "\\\\.\\pipe\\luna-secret",
         "password=tcp-password",
@@ -160,8 +158,6 @@ describe("app diagnostics report", () => {
     );
 
     expect(redacted).not.toContain("secret.example.test");
-    expect(redacted).not.toContain("relay.secret.test");
-    expect(redacted).not.toContain("daemon-public-key-secret");
     expect(redacted).not.toContain("/tmp/luna-secret.sock");
     expect(redacted).not.toContain("\\\\.\\pipe\\luna-secret");
     expect(redacted).not.toContain("tcp-password");

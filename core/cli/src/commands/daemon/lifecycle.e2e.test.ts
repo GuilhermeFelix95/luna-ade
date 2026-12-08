@@ -301,10 +301,7 @@ test("worker restart preserves an already-running legacy supervisor's launch fla
     const launch = await startDaemonInstance({
       home,
       command: process.execPath,
-      args: [
-        path.join(repo, "core/daemon/dist/scripts/supervisor-entrypoint.js"),
-        "--no-web-ui",
-      ],
+      args: [path.join(repo, "core/daemon/dist/scripts/supervisor-entrypoint.js"), "--no-web-ui"],
       // The legacy CLI translated --port into LUNA_LISTEN before spawning.
       env: { ...f.env, LUNA_LISTEN: `127.0.0.1:${launchPort}` },
       mode: "deployment",

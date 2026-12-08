@@ -1,4 +1,4 @@
-import { basename, join } from "node:path";
+import { win32 } from "node:path";
 
 // Kept apart from terminal.ts so the daemon can resolve the shell without loading node-pty.
 export function resolveDefaultTerminalShell(
@@ -12,12 +12,12 @@ export function resolveDefaultTerminalShell(
 
   if (platform === "win32") {
     const comSpec = env.ComSpec || env.COMSPEC;
-    if (comSpec && basename(comSpec).toLowerCase() !== "cmd.exe") {
+    if (comSpec && win32.basename(comSpec).toLowerCase() !== "cmd.exe") {
       return comSpec;
     }
 
     const systemRoot = env.SystemRoot || env.WINDIR || "C:\\Windows";
-    return join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    return win32.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
   }
 
   return env.SHELL || "/bin/sh";

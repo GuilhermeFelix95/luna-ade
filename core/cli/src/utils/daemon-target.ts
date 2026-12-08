@@ -56,9 +56,7 @@ export function describeDaemonTarget(target: DaemonTarget): string {
       return url.toString();
     }
     // URL fragments can carry credentials, so never include them in display text.
-    return parsed.kind === "socket" && !input.includes("://")
-      ? input
-      : parsed.description;
+    return parsed.kind === "socket" && !input.includes("://") ? input : parsed.description;
   } catch {
     return "<invalid endpoint>";
   }

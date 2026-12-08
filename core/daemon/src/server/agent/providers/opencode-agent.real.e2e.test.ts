@@ -143,8 +143,7 @@ describe.sequential("OpenCode real event recovery", () => {
 async function createRealHarness() {
   const artifactDir = mkdtempSync(path.join(os.tmpdir(), "luna-opencode-recovery-"));
   const runtime = createDisposableRuntime();
-  const { runtimeDir, home, lunaHome, xdgConfig, xdgData, xdgCache, xdgState, workspace } =
-    runtime;
+  const { runtimeDir, home, lunaHome, xdgConfig, xdgData, xdgCache, xdgState, workspace } = runtime;
 
   let setupManager: OpenCodeServerManager | null = null;
   let setupProxy: Awaited<ReturnType<typeof createCutProxy>> | null = null;

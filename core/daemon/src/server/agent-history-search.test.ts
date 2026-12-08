@@ -71,9 +71,7 @@ describe("matchesAgentHistoryQuery", () => {
   });
 
   it("matches the project name", () => {
-    expect(matchesAgentHistoryQuery("luna", candidate({ projectName: "getluna/luna" }))).toBe(
-      true,
-    );
+    expect(matchesAgentHistoryQuery("luna", candidate({ projectName: "getluna/luna" }))).toBe(true);
   });
 
   it("requires every token to match somewhere", () => {

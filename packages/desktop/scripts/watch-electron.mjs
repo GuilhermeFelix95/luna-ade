@@ -84,20 +84,26 @@ function stop(code) {
   process.exitCode = code;
 }
 
-const report = (diagnostic) => console.error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+const report = (diagnostic) =>
+  console.error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
 const host = ts.createWatchCompilerHost(
   path.join(desktopDir, "tsconfig.json"),
   {},
   ts.sys,
   ts.createEmitAndSemanticDiagnosticsBuilderProgram,
   report,
-  (diagnostic) => console.log(`[watch] ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`),
+  (diagnostic) =>
+    console.log(`[watch] ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`),
 );
 const afterBuild = host.afterProgramCreate;
 host.afterProgramCreate = (builder) => {
   afterBuild?.(builder);
   const program = builder.getProgram();
-  if (ts.getPreEmitDiagnostics(program).some((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error)) {
+  if (
+    ts
+      .getPreEmitDiagnostics(program)
+      .some((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error)
+  ) {
     console.error("[watch] Compilação falhou; mantendo Electron atual.");
     return;
   }

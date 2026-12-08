@@ -1660,8 +1660,7 @@ export function createGitHubService(options: CreateGitHubServiceOptions = {}): G
               return selections.length ? [{ query, selections }] : [];
             });
             if (!current.length) throw new Error("GitHub poll targets were released.");
-            const name =
-              current.length === 1 ? current[0]!.query.name : "LunaMixedPullRequestPoll";
+            const name = current.length === 1 ? current[0]!.query.name : "LunaMixedPullRequestPoll";
             const selections = current.flatMap((item) => item.selections);
             const fragments = current.flatMap(({ query }) => query.fragments ?? []).join("\n");
             const graphql = renderGitHubPollQuery(name, selections, fragments);

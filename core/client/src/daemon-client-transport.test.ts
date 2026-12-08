@@ -178,32 +178,32 @@ async function silentDaemon() {
 // close() accepts only 1000 or 3000-4999 and a reason of at most 123 UTF-8 bytes.
 describe("abandoned connections close their WebSocket", () => {
   test("a timed-out direct attempt sends a close frame before the client reconnects", async () => {
-      const daemon = await silentDaemon();
-      const client = new DaemonClient({
-        url: daemon.url,
-        clientId: "cid_abandoned_close_test",
-        webSocketFactory: defaultWebSocketFactory,
-        connectTimeoutMs: 1_500,
-        reconnect: { enabled: true, baseDelayMs: 50, maxDelayMs: 50 },
-        logger: { debug() {}, info() {}, warn() {}, error() {} },
+    const daemon = await silentDaemon();
+    const client = new DaemonClient({
+      url: daemon.url,
+      clientId: "cid_abandoned_close_test",
+      webSocketFactory: defaultWebSocketFactory,
+      connectTimeoutMs: 1_500,
+      reconnect: { enabled: true, baseDelayMs: 50, maxDelayMs: 50 },
+      logger: { debug() {}, info() {}, warn() {}, error() {} },
+    });
+    try {
+      void client.connect().catch(() => {});
+      await vi.waitFor(() => expect(daemon.sockets.length).toBeGreaterThanOrEqual(2), {
+        timeout: 4_000,
       });
-      try {
-        void client.connect().catch(() => {});
-        await vi.waitFor(() => expect(daemon.sockets.length).toBeGreaterThanOrEqual(2), {
-          timeout: 4_000,
-        });
-        const [abandoned] = daemon.sockets;
-        await vi.waitFor(() => expect(abandoned?.closeFrame).not.toBeNull(), { timeout: 500 });
-        expect(abandoned?.closeFrame?.reason).toBe("Connection timed out");
+      const [abandoned] = daemon.sockets;
+      await vi.waitFor(() => expect(abandoned?.closeFrame).not.toBeNull(), { timeout: 500 });
+      expect(abandoned?.closeFrame?.reason).toBe("Connection timed out");
 
-        // The newest attempt may still be connecting; aborting it closes without a frame.
-        await client.close();
-        await vi.waitFor(() => expect(daemon.openSockets()).toEqual([]), { timeout: 500 });
-      } finally {
-        await client.close();
-        await daemon.stop();
-      }
-    }, 10_000);
+      // The newest attempt may still be connecting; aborting it closes without a frame.
+      await client.close();
+      await vi.waitFor(() => expect(daemon.openSockets()).toEqual([]), { timeout: 500 });
+    } finally {
+      await client.close();
+      await daemon.stop();
+    }
+  }, 10_000);
 
   test("a code or reason the WebSocket API rejects still closes the socket", async () => {
     const daemon = await silentDaemon();

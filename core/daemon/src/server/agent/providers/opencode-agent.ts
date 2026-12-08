@@ -358,11 +358,7 @@ type OpenCodeAgentConfig = Omit<AgentSessionConfig, "providerOptions"> & {
   providerOptions: OpenCodeProviderOptions;
 };
 
-const OPENCODE_SESSION_ENV_KEYS = new Set([
-  "LUNA_AGENT_ID",
-  "LUNA_AGENT_CWD",
-  "LUNA_WORKSPACE_ID",
-]);
+const OPENCODE_SESSION_ENV_KEYS = new Set(["LUNA_AGENT_ID", "LUNA_AGENT_CWD", "LUNA_WORKSPACE_ID"]);
 
 function requiresDedicatedOpenCodeServer(
   config: OpenCodeAgentConfig,

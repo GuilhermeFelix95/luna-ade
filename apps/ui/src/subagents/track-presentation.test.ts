@@ -8,9 +8,7 @@ import {
   resolveRowLabel,
 } from "./track-presentation";
 
-function row(
-  overrides: Partial<LunaSubagentRow> & Pick<LunaSubagentRow, "id">,
-): LunaSubagentRow {
+function row(overrides: Partial<LunaSubagentRow> & Pick<LunaSubagentRow, "id">): LunaSubagentRow {
   return {
     kind: "luna",
     address: overrides.address ?? { serverId: "server-1", agentId: overrides.id },

@@ -6,9 +6,7 @@ import {
 
 describe("projectDisplayNameFromProjectId", () => {
   it("shows owner and repo for GitHub remote ids", () => {
-    expect(projectDisplayNameFromProjectId("remote:github.com/getluna/luna")).toBe(
-      "getluna/luna",
-    );
+    expect(projectDisplayNameFromProjectId("remote:github.com/getluna/luna")).toBe("getluna/luna");
   });
 
   it("shows the trailing directory name for local projects", () => {

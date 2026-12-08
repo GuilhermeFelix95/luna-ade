@@ -227,10 +227,7 @@ export async function openAddHostFlow(page: Page): Promise<void> {
   await expect(page.getByText("Add connection", { exact: true })).toBeVisible();
 }
 
-export async function selectHostConnectionType(
-  page: Page,
-  _type: "direct",
-): Promise<void> {
+export async function selectHostConnectionType(page: Page, _type: "direct"): Promise<void> {
   await page.getByRole("button", { name: "Direct connection" }).click();
 }
 

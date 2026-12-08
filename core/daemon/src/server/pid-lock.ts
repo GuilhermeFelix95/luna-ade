@@ -453,9 +453,7 @@ export async function getPidLockInfo(lunaHome: string): Promise<PidLockInfo | nu
   return readPidLock(pidPath);
 }
 
-export async function isLocked(
-  lunaHome: string,
-): Promise<{ locked: boolean; info?: PidLockInfo }> {
+export async function isLocked(lunaHome: string): Promise<{ locked: boolean; info?: PidLockInfo }> {
   const info = await getPidLockInfo(lunaHome);
   if (!info) {
     return { locked: false };

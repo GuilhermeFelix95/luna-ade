@@ -2,11 +2,7 @@ import { PluginTranslationRuntime } from "@getluna/plugin/client/host";
 import { QueryClient } from "@tanstack/react-query";
 import { createLunaApi, type LunaApi } from "@getluna/client";
 import { DaemonClient } from "@getluna/client/internal/daemon-client";
-import {
-  defineRpc,
-  type PluginAgentSnapshot,
-  type PluginWorkspaceSnapshot,
-} from "@getluna/plugin";
+import { defineRpc, type PluginAgentSnapshot, type PluginWorkspaceSnapshot } from "@getluna/plugin";
 import { type PluginCommandCenterItemContribution } from "@getluna/plugin/client";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";

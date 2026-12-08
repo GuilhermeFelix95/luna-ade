@@ -4,7 +4,7 @@ import assert from "node:assert";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { writeTerminalCleanupRecord } from "../../server/src/terminal/terminal-worker-record.js";
+import { writeTerminalCleanupRecord } from "../../daemon/src/terminal/terminal-worker-record.js";
 import { runLocalLuna } from "./helpers/local-cli.ts";
 import { startTestDaemon } from "./helpers/test-daemon.ts";
 

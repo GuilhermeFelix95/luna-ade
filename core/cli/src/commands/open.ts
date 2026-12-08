@@ -6,10 +6,7 @@ import { buildAgentDeepLink, type AgentDeepLinkTarget } from "@getluna/protocol/
 
 function findDesktopApp(): string | null {
   if (process.platform === "darwin") {
-    const candidates = [
-      "/Applications/Luna.app",
-      path.join(homedir(), "Applications", "Luna.app"),
-    ];
+    const candidates = ["/Applications/Luna.app", path.join(homedir(), "Applications", "Luna.app")];
 
     for (const candidate of candidates) {
       if (existsSync(candidate)) {

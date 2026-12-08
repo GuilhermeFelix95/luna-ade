@@ -131,9 +131,9 @@ describe("browser webview attachment", () => {
         isAllowedHostPartition,
       }),
     ).toBe(false);
-    expect(
-      isLunaBrowserWebviewAttach({ src: "http://localhost:3000", partition: boundWork }),
-    ).toBe(false);
+    expect(isLunaBrowserWebviewAttach({ src: "http://localhost:3000", partition: boundWork })).toBe(
+      false,
+    );
   });
 
   test("registers a guest on a host-proxied named profile only when its session is proxied", () => {

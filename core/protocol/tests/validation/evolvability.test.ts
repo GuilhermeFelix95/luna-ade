@@ -81,12 +81,15 @@ function skillsStatus(op: Record<string, unknown>) {
 // names its tab or workspace in the legacy place fails instead of running against the wrong tab.
 // New commands are gated by the host's advertised `supportedCommands`.
 const BROWSER_AUTOMATION_REQUEST = "|session.message|browser.automation.execute.request";
+const BROWSER_CLI_COMMAND = "|session.message|browser.cli.execute.request.command";
 
 describe("wire schemas never reject unknown keys", () => {
   it("has no strict object in any app↔daemon message", () => {
     const outbound = findStrictObjectPaths(WSOutboundMessageSchema);
     expect(outbound.filter((path) => !path.startsWith(BROWSER_AUTOMATION_REQUEST))).toEqual([]);
-    expect(findStrictObjectPaths(WSInboundMessageSchema)).toEqual([]);
+    const inbound = findStrictObjectPaths(WSInboundMessageSchema);
+    expect(inbound.filter((path) => !path.startsWith(`${BROWSER_CLI_COMMAND}|`))).toEqual([]);
+    expect(inbound.some((path) => path.startsWith(`${BROWSER_CLI_COMMAND}|`))).toBe(true);
     expect(findStrictObjectPaths(LunaConfigRawSchema)).toEqual([]);
   });
 

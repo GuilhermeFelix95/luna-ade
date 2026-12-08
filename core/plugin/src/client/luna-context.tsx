@@ -7,13 +7,7 @@ export function useLunaContextValue(): PluginLunaApi | null {
   return useContext(LunaApiContext);
 }
 
-export function LunaApiProvider({
-  children,
-  luna,
-}: {
-  children: ReactNode;
-  luna: PluginLunaApi;
-}) {
+export function LunaApiProvider({ children, luna }: { children: ReactNode; luna: PluginLunaApi }) {
   return <LunaApiContext.Provider value={luna}>{children}</LunaApiContext.Provider>;
 }
 

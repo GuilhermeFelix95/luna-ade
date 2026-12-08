@@ -18,6 +18,7 @@ import {
   OpenCodeProviderOptionsSchema,
 } from "./providers/opencode/options.js";
 import { buildProviderRegistry } from "./provider-registry.js";
+import { MockLoadTestAgentClient } from "./providers/mock-load-test-agent.js";
 
 const hubPolicy = {
   preapproved: [{ kind: "mcp" as const, server: "hub", tool: "finish_execution" }],
@@ -308,14 +309,11 @@ describe("configured provider options", () => {
   );
 
   test("a provider without option handling ignores the record", async () => {
-    const logger = createTestLogger();
-    const registry = buildProviderRegistry(logger, {
-      isDev: true,
-      providerOverrides: { mock: { options: { arbitrary: { base: true } } } },
+    const session = await new MockLoadTestAgentClient().createSession({
+      provider: "mock",
+      cwd: "/tmp",
+      providerOptions: { arbitrary: { base: true }, more: [1] },
     });
-    const session = await registry.mock
-      .createClient(logger)
-      .createSession({ provider: "mock", cwd: "/tmp", providerOptions: { more: [1] } });
     expect(session.provider).toBe("mock");
     await session.close();
   });

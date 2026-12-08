@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 // A Windows checkout writes CRLF line endings.
-const skill = readFileSync(
-  path.join(repository, "skills/luna-plugin/SKILL.md"),
-  "utf8",
-).replaceAll("\r\n", "\n");
+const skill = readFileSync(path.join(repository, "skills/luna-plugin/SKILL.md"), "utf8").replaceAll(
+  "\r\n",
+  "\n",
+);
 const pluginRoot = path.join(repository, "plugin-examples/skill-example");
 
 interface SkillExample {

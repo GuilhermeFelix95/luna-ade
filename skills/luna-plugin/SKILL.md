@@ -19,15 +19,15 @@ Before you write a contribution, read its section in the docs:
 - Elsewhere, fetch [https://luna.sh/llms.txt](https://luna.sh/llms.txt), then fetch the plugin pages that it lists.
 - If the network is not available, continue from this skill.
 
-| Page                                                            | Read it for                                                                                                      |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [Quickstart](https://luna.sh/docs/plugins.md)                  | A first plugin, installation, and reload                                                                         |
+| Page                                                           | Read it for                                                                                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Quickstart](https://luna.sh/docs/plugins.md)                  | A first plugin, installation, and reload                                                                        |
 | [Reference](https://luna.sh/docs/plugins/reference.md)         | Client contributions, host UI, the Luna SDK, RPCs, usage sources, worktree managers, the CLI, and load failures |
-| [Hooks](https://luna.sh/docs/plugins/hooks.md)                 | Lifecycle hooks, payloads, ordering, agent tools, and MCP servers                                                |
-| [Provider plugins](https://luna.sh/docs/plugins/providers.md)  | Coding agents added as providers, direct or through ACP                                                          |
-| [Sidebar views](https://luna.sh/docs/plugins/sidebar-views.md) | Sidebar views and the ref queries that feed them                                                                 |
-| [Publishing](https://luna.sh/docs/plugins/publishing.md)       | The listing page, npm, Git, and the plugin registry                                                              |
-| [Migration](https://luna.sh/docs/plugins/migration.md)         | Plugins written before 0.8 runtime entries, and renamed APIs                                                     |
+| [Hooks](https://luna.sh/docs/plugins/hooks.md)                 | Lifecycle hooks, payloads, ordering, agent tools, and MCP servers                                               |
+| [Provider plugins](https://luna.sh/docs/plugins/providers.md)  | Coding agents added as providers, direct or through ACP                                                         |
+| [Sidebar views](https://luna.sh/docs/plugins/sidebar-views.md) | Sidebar views and the ref queries that feed them                                                                |
+| [Publishing](https://luna.sh/docs/plugins/publishing.md)       | The listing page, npm, Git, and the plugin registry                                                             |
+| [Migration](https://luna.sh/docs/plugins/migration.md)         | Plugins written before 0.8 runtime entries, and renamed APIs                                                    |
 
 If the docs and this skill disagree, follow the docs.
 
@@ -68,14 +68,14 @@ The client context also has `luna`, `rpc`, `subscribe`, `openScreen`, `workspace
 
 Register these on `server` in `index.server.ts`.
 
-| Registration                | Use it for                                                                                    | Docs section                                                                       | Example                                       |
-| --------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- |
-| `handle(contract, handler)` | Plugin RPCs from `defineRpc` and event streams from `defineSubscription`                      | Reference > Add plugin-specific backend behavior and Stream events from the daemon | `diff-watch`                                  |
-| `addHook(name, handler)`    | Changing or observing workspace, worktree, and agent operations                               | Hooks                                                                              | `lifecycle-actions`, `lifecycle-logger`       |
-| `registerSettings`          | A persisted settings document from `defineSettings` that server code reads                    | Reference > Settings screens                                                       | `settings`                                    |
+| Registration                | Use it for                                                                                   | Docs section                                                                       | Example                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- |
+| `handle(contract, handler)` | Plugin RPCs from `defineRpc` and event streams from `defineSubscription`                     | Reference > Add plugin-specific backend behavior and Stream events from the daemon | `diff-watch`                                  |
+| `addHook(name, handler)`    | Changing or observing workspace, worktree, and agent operations                              | Hooks                                                                              | `lifecycle-actions`, `lifecycle-logger`       |
+| `registerSettings`          | A persisted settings document from `defineSettings` that server code reads                   | Reference > Settings screens                                                       | `settings`                                    |
 | `registerProvider`          | A coding agent as a Luna provider. Use `runAcpProvider` from `/server/acp` for an ACP agent. | Provider plugins                                                                   | `provider-direct`, `provider-acp-transformer` |
-| `registerUsageSource`       | Quota reports for the logins of a provider, with helpers from `/server/usage`                 | Reference > Usage sources                                                          |                                               |
-| `registerWorktreeManager`   | An outside tool, such as Worktrunk, that creates, removes, and restores Git worktrees         | Reference > Worktree managers                                                      | `worktrunk`                                   |
+| `registerUsageSource`       | Quota reports for the logins of a provider, with helpers from `/server/usage`                | Reference > Usage sources                                                          |                                               |
+| `registerWorktreeManager`   | An outside tool, such as Worktrunk, that creates, removes, and restores Git worktrees        | Reference > Worktree managers                                                      | `worktrunk`                                   |
 
 Server handlers and hooks receive `{ luna }`. Call `luna.agents.ref(id).timeline.append(item)` to put a plugin-owned row in an agent timeline. `@getluna/plugin/server` also exports `defineAgentTool`, `execCommand`, `spawnProcess`, and `terminateProcess`.
 
@@ -124,11 +124,11 @@ The daemon and each app check the range separately. Make sure that the daemon an
 
 Each runtime has its own entry. A plugin needs at least one entry.
 
-| Path                             | Runtime                             |
-| -------------------------------- | ----------------------------------- |
+| Path                             | Runtime                            |
+| -------------------------------- | ---------------------------------- |
 | `index.client.tsx` and `client/` | The Luna app, once for each client |
-| `index.server.ts` and `server/`  | A daemon subprocess                 |
-| `shared/`                        | Both runtimes                       |
+| `index.server.ts` and `server/`  | A daemon subprocess                |
+| `shared/`                        | Both runtimes                      |
 
 Luna compiles each entry into its own bundle and rejects imports across the boundary:
 
@@ -446,8 +446,8 @@ export default function contribute(server: PluginServerContext) {
 | `agent.open.before`                                              | Yes   | Add launch-only `env`, `appendSystemPrompt`, `tools`, and `mcpServers` each time an agent opens |
 | `workspace.create.after`, `workspace.archive.after`              | No    | Observe workspaces                                                                              |
 | `agent.create.after`, `agent.close.after`, `agent.archive.after` | No    | Observe agents                                                                                  |
-| `agent.turn.before`, `agent.turn.after`                          | No    | Observe turns. Read the turn and send a follow-up through `luna`.                              |
-| `agent.permission.before`, `agent.permission.after`              | No    | Answer a pending permission through `luna`, or observe its result                              |
+| `agent.turn.before`, `agent.turn.after`                          | No    | Observe turns. Read the turn and send a follow-up through `luna`.                               |
+| `agent.permission.before`, `agent.permission.after`              | No    | Answer a pending permission through `luna`, or observe its result                               |
 
 - Every handler must be async.
 - A waiting hook that throws, returns invalid data, or runs longer than 30 seconds fails the operation.
@@ -562,11 +562,11 @@ If it fails, find the symptom:
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A sidebar item is missing                                | The host, the `running` status, Settings > Sidebar, and whether the component throws. A `SidebarRow` with an unknown Lucide name throws.                         |
 | A sidebar view does not show                             | The user must select it in Settings > Sidebar. Installation does not select it.                                                                                  |
-| A client module is not available                         | Client bundles can import only `@getluna/plugin`, its `/client` and `/client/ui` entries, `react`, `react-native`, `@tanstack/react-query`, and `zod`.          |
-| An RPC rejects                                           | The input or output failed its Zod schema, or the handler threw. Read `luna plugin logs <id>`.                                                                  |
-| A hook fails an operation                                | The handler threw, returned invalid data, or ran longer than 30 seconds. Read `luna plugin logs <id>`.                                                          |
-| The UI shows old code                                    | The source changed without `luna plugin reload <id>`.                                                                                                           |
+| A client module is not available                         | Client bundles can import only `@getluna/plugin`, its `/client` and `/client/ui` entries, `react`, `react-native`, `@tanstack/react-query`, and `zod`.           |
+| An RPC rejects                                           | The input or output failed its Zod schema, or the handler threw. Read `luna plugin logs <id>`.                                                                   |
+| A hook fails an operation                                | The handler threw, returned invalid data, or ran longer than 30 seconds. Read `luna plugin logs <id>`.                                                           |
+| The UI shows old code                                    | The source changed without `luna plugin reload <id>`.                                                                                                            |
 | A timeline item shows "Plugin timeline item unavailable" | No renderer matches its `kind` and `version`, the renderer schema rejected `data`, or the plugin is not running on that host.                                    |
 | A transformer has no effect                              | `query.itemType` does not match the source item, the transform returned `undefined`, or it threw. The app console shows `[Plugins] Timeline transformer failed`. |
 | A slash command is not offered                           | Its name collides with a built-in or another plugin, its context is `agent` in a draft, or the composer has attachments.                                         |
-| A client registration is "not a function"                | The app is older than the API. Update the app, or raise `requirements.luna`.                                                                                    |
+| A client registration is "not a function"                | The app is older than the API. Update the app, or raise `requirements.luna`.                                                                                     |

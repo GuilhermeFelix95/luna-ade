@@ -6,7 +6,7 @@ function makeRecord(overrides: Partial<ConnectedClientRecord> = {}): ConnectedCl
   return {
     sessionId: "sess_1",
     principalId: "owner",
-    clientType: "mobile",
+    clientType: "browser",
     clientInfo: { name: "Mo's MacBook Pro", platform: "macos" },
     appVersion: "0.18.1",
     permissions: OWNER_PERMISSIONS,
@@ -39,8 +39,8 @@ describe("buildConnectedClientsSnapshot", () => {
         makeRecord({
           sessionId: "sess_phone_via_hub",
           principalId: "princ_alex",
-          clientType: "mobile",
-          clientInfo: { name: "Alex's iPhone", platform: "ios" },
+          clientType: "browser",
+          clientInfo: { name: "Alex's iPhone", platform: "web" },
           permissions: ["daemon.read", "workspace.read"],
           identity: { transport: "hub", peer: "external" },
           connectedAt: "2026-11-27T10:00:00.000Z",
@@ -48,7 +48,7 @@ describe("buildConnectedClientsSnapshot", () => {
         makeRecord({
           sessionId: "sess_phone",
           principalId: "owner",
-          clientInfo: { name: "Mo's iPhone", platform: "ios" },
+          clientInfo: { name: "Mo's iPhone", platform: "web" },
           permissions: ["daemon.read", "workspace.read"],
           identity: {
             transport: "direct",
@@ -78,7 +78,7 @@ describe("buildConnectedClientsSnapshot", () => {
     expect(snapshot.sessions[0]).toMatchObject({
       isCurrentSession: true,
       principalId: "owner",
-      clientType: "mobile",
+      clientType: "browser",
       platform: "macos",
       transport: "local_ipc",
     });
@@ -89,19 +89,19 @@ describe("buildConnectedClientsSnapshot", () => {
       transport: "hub",
       permissions: ["hub.execute", "workspace.read"],
     });
-    // Transport "hub" never overwrites clientType "mobile".
+    // Transport "hub" never overwrites clientType "browser".
     expect(snapshot.sessions[2]).toMatchObject({
       principalId: "princ_alex",
-      clientType: "mobile",
-      platform: "ios",
+      clientType: "browser",
+      platform: "web",
       name: "Alex's iPhone",
       transport: "hub",
       permissions: ["daemon.read", "workspace.read"],
     });
     expect(snapshot.sessions[3]).toMatchObject({
       principalId: "owner",
-      clientType: "mobile",
-      platform: "ios",
+      clientType: "browser",
+      platform: "web",
       name: "Mo's iPhone",
       transport: "tailscale",
       permissions: ["daemon.read", "workspace.read"],
@@ -149,8 +149,8 @@ describe("buildConnectedClientsSnapshot", () => {
     const routedPhone = makeRecord({
       sessionId: "sess_routed",
       principalId: "princ_phone",
-      clientType: "mobile",
-      clientInfo: { name: "Mo's iPhone", platform: "ios" },
+      clientType: "browser",
+      clientInfo: { name: "Mo's iPhone", platform: "web" },
       appVersion: "0.18.1",
       permissions: ["daemon.read", "workspace.read"],
       viaSessionId: "sess_peer",
@@ -178,8 +178,8 @@ describe("buildConnectedClientsSnapshot", () => {
         principalId: "princ_phone",
         isCurrentSession: false,
         name: "Mo's iPhone",
-        platform: "ios",
-        clientType: "mobile",
+        platform: "web",
+        clientType: "browser",
         appVersion: "0.18.1",
         transport: "via",
         viaSessionId: "sess_peer",

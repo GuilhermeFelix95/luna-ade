@@ -9,9 +9,7 @@ export async function loadDaemonClientConstructor<ClientConfig, ClientInstance>(
   new (config: ClientConfig) => ClientInstance
 > {
   const repoRoot = path.resolve(__dirname, "../../../../../");
-  const moduleUrl = pathToFileURL(
-    path.join(repoRoot, "core/client/dist/daemon-client.js"),
-  ).href;
+  const moduleUrl = pathToFileURL(path.join(repoRoot, "core/client/dist/daemon-client.js")).href;
   const mod = (await import(moduleUrl)) as {
     DaemonClient: new (config: ClientConfig) => ClientInstance;
   };

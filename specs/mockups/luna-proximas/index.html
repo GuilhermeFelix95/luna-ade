@@ -1,9 +1,520 @@
-﻿<!doctype html><html lang="pt-br"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Luna — propostas</title><style>
-:root{--bg:#000;--surface:#0a0a0a;--panel:#181818;--border:#242424;--text:#f4f4f5;--muted:#a1a1aa;--accent:#20744a;--bright:#7ccba0;--r:12px;--space:16px}*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font:14px Segoe UI,sans-serif;margin:0;padding:32px}main{max-width:1400px;margin:auto}h1{font-size:27px}h2{margin:0;font-size:20px}h3{font-size:15px;margin:0 0 8px}p{line-height:1.5;color:var(--muted)}.intro{max-width:900px}section{margin:36px 0}.caption{display:flex;justify-content:space-between;align-items:baseline;gap:20px}.badge,.chip,button{border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:9px 12px;font:inherit}.badge{color:var(--bright);font-size:12px}.screen{height:540px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;background:var(--bg);margin-top:14px}.side{width:220px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px;color:var(--muted);line-height:2.7}.side b{color:var(--text);font-size:16px}.side .selected{color:var(--text);background:var(--panel);border-radius:8px;padding:7px}.content{flex:1;min-width:0;padding:50px 7%;overflow:auto}.crumb{font-size:12px;color:var(--muted);margin-bottom:36px}.moon{font-size:27px;color:white}.title{font-size:25px;font-weight:600;letter-spacing:-.4px}.sub{color:var(--muted);margin:8px 0 24px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chip{font-size:12px;color:var(--muted)}.chip strong{color:var(--text);font-weight:500}.composer{border:1px solid var(--border);background:var(--surface);border-radius:var(--r);padding:16px;margin:18px 0;min-height:135px;display:flex;flex-direction:column;justify-content:space-between}.placeholder{color:var(--muted)}.bottom{display:flex;justify-content:space-between;align-items:center}.go{background:var(--accent);border:0;color:white;border-radius:8px}.muted{color:var(--muted)}.split{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:20px}.card{background:var(--surface);border:1px solid var(--border);padding:16px;border-radius:var(--r)}.card p{font-size:12px;margin:8px 0}.hero{display:flex;align-items:center;gap:16px;margin-bottom:24px}.hero .moon{font-size:42px}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick .card{min-height:100px}.settingnav{width:205px;border-right:1px solid var(--border);padding:28px 18px;line-height:2.8;flex:none;color:var(--muted)}.settingnav strong{display:block;color:var(--text);font-size:18px;margin-bottom:14px}.settingnav .active{background:var(--panel);color:white;border-radius:7px;padding:7px}.settings{max-width:780px}.settingrow{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--border);padding:15px 0}.settingrow small{display:block;color:var(--muted);margin-top:5px}.search{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:11px;border-radius:8px;margin-bottom:20px}.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.states .card{min-height:95px}.current{width:100%;border:1px solid var(--border);border-radius:var(--r)}.note{color:var(--bright)}@media(max-width:800px){body{padding:16px}.screen{height:auto;min-height:520px}.side{width:150px}.content{padding:28px 18px}.split{grid-template-columns:1fr}.quick{grid-template-columns:1fr}.settingnav{width:150px}}
-</style><main><h1>Luna · próximas telas</h1><p class="intro">Comparação de propostas para criar um workspace e reorganizar as configurações. O conteúdo é ilustrativo: nenhuma ação aqui altera a Luna. Em todos os exemplos, a conexão local é usada automaticamente.</p><p class="note">Recomendação: A — mantém a mensagem como ação principal e organiza as escolhas em uma linha clara.</p>
-<section><div class="caption"><h2>Atual · Novo workspace</h2><span class="muted">Tela enviada</span></div><img class="current" src="atual.png" alt="Tela atual de criação de workspace"></section>
-<section id="a"><div class="caption"><h2>A · Comando em foco</h2><span class="badge">RECOMENDADA</span></div><p>Uma área central para escrever. Pasta, provedor e permissões ficam juntos, acima da mensagem.</p><div class="screen"><aside class="side"><b>☾ Luna</b><br>＋ Novo workspace<br>◷ Histórico<br>⌕ Buscar<br><hr><span class="selected">▸ teste-app</span><br>　 Luna ADE<br>　＋ Novo workspace</aside><div class="content"><div class="crumb">WORKSPACES / NOVO</div><div class="hero"><div class="moon">☾</div><div><div class="title">O que vamos criar?</div><div class="sub">Inicie um workspace para seu projeto.</div></div></div><div class="row"><div class="chip">PASTA　<strong>teste-app ▾</strong></div><div class="chip">AGENTE　<strong>Claude · Haiku 5.5 ▾</strong></div><div class="chip">PERMISSÕES　<strong>Revisar ▾</strong></div></div><div class="composer"><div class="placeholder">Descreva sua tarefa ou use @ para adicionar arquivos...</div><div class="bottom"><span class="muted">＋ Anexar　 / Comandos　 ·　 Ctrl+L</span><button class="go">Iniciar ↗</button></div></div><button>Importar sessão</button></div></div></section>
-<section id="b"><div class="caption"><h2>B · Contexto ao lado</h2><span class="muted">Mais visível</span></div><p>A mensagem ocupa a área principal; um painel lateral reúne contexto e opções antes de iniciar.</p><div class="screen"><aside class="side"><b>☾ Luna</b><br>＋ Novo workspace<br>◷ Histórico<br>⌕ Buscar<br><hr><span class="selected">▸ teste-app</span><br>　 Luna ADE<br>　＋ Novo workspace</aside><div class="content"><div class="crumb">WORKSPACES / NOVO</div><div class="title">Novo workspace</div><div class="sub">Descreva o que você quer fazer.</div><div class="split"><div><div class="composer"><div class="placeholder">Descreva sua tarefa ou use @ para adicionar arquivos...</div><div class="bottom"><span class="muted">＋ Anexar　 / Comandos</span><button class="go">Iniciar ↗</button></div></div><button>Importar sessão</button></div><div class="card"><h3>Contexto</h3><p>PASTA</p>teste-app　⌄<hr><p>AGENTE</p>Claude · Haiku 5.5　⌄<hr><p>PERMISSÕES</p>Revisar　⌄</div></div></div></div></section>
-<section id="c"><div class="caption"><h2>C · Partida guiada</h2><span class="muted">Mais estruturada</span></div><p>Um roteiro compacto destaca o projeto, o agente e a tarefa em sequência.</p><div class="screen"><aside class="side"><b>☾ Luna</b><br>＋ Novo workspace<br>◷ Histórico<br>⌕ Buscar<br><hr><span class="selected">▸ teste-app</span><br>　 Luna ADE<br>　＋ Novo workspace</aside><div class="content"><div class="crumb">WORKSPACES / NOVO</div><div class="title">Comece pela sua ideia</div><div class="sub">Escolha o contexto e dê a primeira instrução.</div><div class="quick"><div class="card"><p>01 · PASTA</p><strong>teste-app　⌄</strong></div><div class="card"><p>02 · AGENTE</p><strong>Claude · Haiku 5.5　⌄</strong></div><div class="card"><p>03 · PERMISSÕES</p><strong>Revisar　⌄</strong></div></div><div class="composer"><div class="placeholder">Descreva sua tarefa ou use @ para adicionar arquivos...</div><div class="bottom"><span class="muted">＋ Anexar　 / Comandos</span><button class="go">Iniciar ↗</button></div></div><button>Importar sessão</button></div></div></section>
-<section id="settings"><div class="caption"><h2>Configurações · uma navegação</h2><span class="badge">PROPOSTA</span></div><p>Busca no topo e seis grupos. Plugins permanecem disponíveis; conexões remotas ficam em Avançado.</p><div class="screen"><aside class="settingnav"><strong>☾ Configurações</strong><div class="active">Geral</div>Aparência<br>Agentes<br>Ambiente<br>Ferramentas<br>Avançado</aside><div class="content settings"><div class="search">⌕　Buscar em configurações</div><div class="title">Geral</div><div class="sub">Preferências para o funcionamento da Luna.</div><div class="settingrow"><div>Idioma<small>Idioma da interface</small></div><button>Português (Brasil) ▾</button></div><div class="settingrow"><div>Notificações<small>Avise quando um agente precisar de atenção</small></div><button>Ativadas</button></div><div class="settingrow"><div>Atualizações<small>Procure atualizações da Luna</small></div><button>Verificar</button></div><div class="settingrow"><div>Inicialização<small>Comportamento ao abrir a Luna</small></div><button>Configurar</button></div></div></div></section>
-<section><h2>Estados e comportamento previstos</h2><p>Os cartões abaixo registram os estados para o plano. As propostas acima ilustram o estado principal.</p><div class="states"><div class="card"><h3>Sem pasta</h3><p>“Escolha uma pasta” abre o seletor; iniciar fica desativado até existir um destino válido.</p></div><div class="card"><h3>Sem provedor</h3><p>Explicar que nenhum agente está pronto e oferecer “Configurar provedores”.</p></div><div class="card"><h3>Carregando ou erro</h3><p>Manter controles estáveis; mostrar o erro junto ao item com “Tentar novamente”.</p></div><div class="card"><h3>Conexão remota</h3><p>Mostrar seletor de computador quando houver alternativa; indicar desconexão e reconectar.</p></div><div class="card"><h3>Busca e alterações</h3><p>Sem resultados, sugerir outro termo. Mostrar salvamento, falha e alterações externas.</p></div><div class="card"><h3>Janela estreita e teclado</h3><p>Reorganizar painéis, preservar acesso às ações e mostrar foco; nomes longos têm detalhe acessível.</p></div><div class="card"><h3>Animação das barras</h3><p>Transição curta de largura e opacidade, com conteúdo estável; respeitar movimento reduzido.</p></div></div></section></main></html>
+﻿<!doctype html>
+<html lang="pt-br">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>
+    Luna — propostas</title
+  ><style>
+    :root {
+      --bg: #000;
+      --surface: #0a0a0a;
+      --panel: #181818;
+      --border: #242424;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #20744a;
+      --bright: #7ccba0;
+      --r: 12px;
+      --space: 16px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font:
+        14px Segoe UI,
+        sans-serif;
+      margin: 0;
+      padding: 32px;
+    }
+    main {
+      max-width: 1400px;
+      margin: auto;
+    }
+    h1 {
+      font-size: 27px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 15px;
+      margin: 0 0 8px;
+    }
+    p {
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .intro {
+      max-width: 900px;
+    }
+    section {
+      margin: 36px 0;
+    }
+    .caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+    }
+    .badge,
+    .chip,
+    button {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 12px;
+      font: inherit;
+    }
+    .badge {
+      color: var(--bright);
+      font-size: 12px;
+    }
+    .screen {
+      height: 540px;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      display: flex;
+      background: var(--bg);
+      margin-top: 14px;
+    }
+    .side {
+      width: 220px;
+      flex: none;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      color: var(--muted);
+      line-height: 2.7;
+    }
+    .side b {
+      color: var(--text);
+      font-size: 16px;
+    }
+    .side .selected {
+      color: var(--text);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 7px;
+    }
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 50px 7%;
+      overflow: auto;
+    }
+    .crumb {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+    .moon {
+      font-size: 27px;
+      color: white;
+    }
+    .title {
+      font-size: 25px;
+      font-weight: 600;
+      letter-spacing: -0.4px;
+    }
+    .sub {
+      color: var(--muted);
+      margin: 8px 0 24px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .composer {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--r);
+      padding: 16px;
+      margin: 18px 0;
+      min-height: 135px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .placeholder {
+      color: var(--muted);
+    }
+    .bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .go {
+      background: var(--accent);
+      border: 0;
+      color: white;
+      border-radius: 8px;
+    }
+    .muted {
+      color: var(--muted);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 245px;
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: var(--r);
+    }
+    .card p {
+      font-size: 12px;
+      margin: 8px 0;
+    }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .hero .moon {
+      font-size: 42px;
+    }
+    .quick {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .quick .card {
+      min-height: 100px;
+    }
+    .settingnav {
+      width: 205px;
+      border-right: 1px solid var(--border);
+      padding: 28px 18px;
+      line-height: 2.8;
+      flex: none;
+      color: var(--muted);
+    }
+    .settingnav strong {
+      display: block;
+      color: var(--text);
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+    .settingnav .active {
+      background: var(--panel);
+      color: white;
+      border-radius: 7px;
+      padding: 7px;
+    }
+    .settings {
+      max-width: 780px;
+    }
+    .settingrow {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid var(--border);
+      padding: 15px 0;
+    }
+    .settingrow small {
+      display: block;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    .search {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 11px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .states {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .states .card {
+      min-height: 95px;
+    }
+    .current {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    .note {
+      color: var(--bright);
+    }
+    @media (max-width: 800px) {
+      body {
+        padding: 16px;
+      }
+      .screen {
+        height: auto;
+        min-height: 520px;
+      }
+      .side {
+        width: 150px;
+      }
+      .content {
+        padding: 28px 18px;
+      }
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .quick {
+        grid-template-columns: 1fr;
+      }
+      .settingnav {
+        width: 150px;
+      }
+    }
+  </style>
+  <main>
+    <h1>Luna · próximas telas</h1>
+    <p class="intro">
+      Comparação de propostas para criar um workspace e reorganizar as configurações. O conteúdo é
+      ilustrativo: nenhuma ação aqui altera a Luna. Em todos os exemplos, a conexão local é usada
+      automaticamente.
+    </p>
+    <p class="note">
+      Recomendação: A — mantém a mensagem como ação principal e organiza as escolhas em uma linha
+      clara.
+    </p>
+    <section>
+      <div class="caption">
+        <h2>Atual · Novo workspace</h2>
+        <span class="muted">Tela enviada</span>
+      </div>
+      <img class="current" src="atual.png" alt="Tela atual de criação de workspace" />
+    </section>
+    <section id="a">
+      <div class="caption">
+        <h2>A · Comando em foco</h2>
+        <span class="badge">RECOMENDADA</span>
+      </div>
+      <p>
+        Uma área central para escrever. Pasta, provedor e permissões ficam juntos, acima da
+        mensagem.
+      </p>
+      <div class="screen">
+        <aside class="side">
+          <b>☾ Luna</b><br />＋ Novo workspace<br />◷ Histórico<br />⌕ Buscar<br />
+          <hr />
+          <span class="selected">▸ teste-app</span><br />　 Luna ADE<br />　＋ Novo workspace
+        </aside>
+        <div class="content">
+          <div class="crumb">WORKSPACES / NOVO</div>
+          <div class="hero">
+            <div class="moon">☾</div>
+            <div>
+              <div class="title">O que vamos criar?</div>
+              <div class="sub">Inicie um workspace para seu projeto.</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="chip">PASTA　<strong>teste-app ▾</strong></div>
+            <div class="chip">AGENTE　<strong>Claude · Haiku 5.5 ▾</strong></div>
+            <div class="chip">PERMISSÕES　<strong>Revisar ▾</strong></div>
+          </div>
+          <div class="composer">
+            <div class="placeholder">Descreva sua tarefa ou use @ para adicionar arquivos...</div>
+            <div class="bottom">
+              <span class="muted">＋ Anexar　 / Comandos　 ·　 Ctrl+L</span
+              ><button class="go">Iniciar ↗</button>
+            </div>
+          </div>
+          <button>Importar sessão</button>
+        </div>
+      </div>
+    </section>
+    <section id="b">
+      <div class="caption">
+        <h2>B · Contexto ao lado</h2>
+        <span class="muted">Mais visível</span>
+      </div>
+      <p>
+        A mensagem ocupa a área principal; um painel lateral reúne contexto e opções antes de
+        iniciar.
+      </p>
+      <div class="screen">
+        <aside class="side">
+          <b>☾ Luna</b><br />＋ Novo workspace<br />◷ Histórico<br />⌕ Buscar<br />
+          <hr />
+          <span class="selected">▸ teste-app</span><br />　 Luna ADE<br />　＋ Novo workspace
+        </aside>
+        <div class="content">
+          <div class="crumb">WORKSPACES / NOVO</div>
+          <div class="title">Novo workspace</div>
+          <div class="sub">Descreva o que você quer fazer.</div>
+          <div class="split">
+            <div>
+              <div class="composer">
+                <div class="placeholder">
+                  Descreva sua tarefa ou use @ para adicionar arquivos...
+                </div>
+                <div class="bottom">
+                  <span class="muted">＋ Anexar　 / Comandos</span
+                  ><button class="go">Iniciar ↗</button>
+                </div>
+              </div>
+              <button>Importar sessão</button>
+            </div>
+            <div class="card">
+              <h3>Contexto</h3>
+              <p>PASTA</p>
+              teste-app　⌄
+              <hr />
+              <p>AGENTE</p>
+              Claude · Haiku 5.5　⌄
+              <hr />
+              <p>PERMISSÕES</p>
+              Revisar　⌄
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="c">
+      <div class="caption">
+        <h2>C · Partida guiada</h2>
+        <span class="muted">Mais estruturada</span>
+      </div>
+      <p>Um roteiro compacto destaca o projeto, o agente e a tarefa em sequência.</p>
+      <div class="screen">
+        <aside class="side">
+          <b>☾ Luna</b><br />＋ Novo workspace<br />◷ Histórico<br />⌕ Buscar<br />
+          <hr />
+          <span class="selected">▸ teste-app</span><br />　 Luna ADE<br />　＋ Novo workspace
+        </aside>
+        <div class="content">
+          <div class="crumb">WORKSPACES / NOVO</div>
+          <div class="title">Comece pela sua ideia</div>
+          <div class="sub">Escolha o contexto e dê a primeira instrução.</div>
+          <div class="quick">
+            <div class="card">
+              <p>01 · PASTA</p>
+              <strong>teste-app　⌄</strong>
+            </div>
+            <div class="card">
+              <p>02 · AGENTE</p>
+              <strong>Claude · Haiku 5.5　⌄</strong>
+            </div>
+            <div class="card">
+              <p>03 · PERMISSÕES</p>
+              <strong>Revisar　⌄</strong>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="placeholder">Descreva sua tarefa ou use @ para adicionar arquivos...</div>
+            <div class="bottom">
+              <span class="muted">＋ Anexar　 / Comandos</span><button class="go">Iniciar ↗</button>
+            </div>
+          </div>
+          <button>Importar sessão</button>
+        </div>
+      </div>
+    </section>
+    <section id="settings">
+      <div class="caption">
+        <h2>Configurações · uma navegação</h2>
+        <span class="badge">PROPOSTA</span>
+      </div>
+      <p>
+        Busca no topo e seis grupos. Plugins permanecem disponíveis; conexões remotas ficam em
+        Avançado.
+      </p>
+      <div class="screen">
+        <aside class="settingnav">
+          <strong>☾ Configurações</strong>
+          <div class="active">Geral</div>
+          Aparência<br />Agentes<br />Ambiente<br />Ferramentas<br />Avançado
+        </aside>
+        <div class="content settings">
+          <div class="search">⌕　Buscar em configurações</div>
+          <div class="title">Geral</div>
+          <div class="sub">Preferências para o funcionamento da Luna.</div>
+          <div class="settingrow">
+            <div>Idioma<small>Idioma da interface</small></div>
+            <button>Português (Brasil) ▾</button>
+          </div>
+          <div class="settingrow">
+            <div>Notificações<small>Avise quando um agente precisar de atenção</small></div>
+            <button>Ativadas</button>
+          </div>
+          <div class="settingrow">
+            <div>Atualizações<small>Procure atualizações da Luna</small></div>
+            <button>Verificar</button>
+          </div>
+          <div class="settingrow">
+            <div>Inicialização<small>Comportamento ao abrir a Luna</small></div>
+            <button>Configurar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Estados e comportamento previstos</h2>
+      <p>
+        Os cartões abaixo registram os estados para o plano. As propostas acima ilustram o estado
+        principal.
+      </p>
+      <div class="states">
+        <div class="card">
+          <h3>Sem pasta</h3>
+          <p>
+            “Escolha uma pasta” abre o seletor; iniciar fica desativado até existir um destino
+            válido.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Sem provedor</h3>
+          <p>Explicar que nenhum agente está pronto e oferecer “Configurar provedores”.</p>
+        </div>
+        <div class="card">
+          <h3>Carregando ou erro</h3>
+          <p>Manter controles estáveis; mostrar o erro junto ao item com “Tentar novamente”.</p>
+        </div>
+        <div class="card">
+          <h3>Conexão remota</h3>
+          <p>
+            Mostrar seletor de computador quando houver alternativa; indicar desconexão e
+            reconectar.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Busca e alterações</h3>
+          <p>
+            Sem resultados, sugerir outro termo. Mostrar salvamento, falha e alterações externas.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Janela estreita e teclado</h3>
+          <p>
+            Reorganizar painéis, preservar acesso às ações e mostrar foco; nomes longos têm detalhe
+            acessível.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Animação das barras</h3>
+          <p>
+            Transição curta de largura e opacidade, com conteúdo estável; respeitar movimento
+            reduzido.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+</html>

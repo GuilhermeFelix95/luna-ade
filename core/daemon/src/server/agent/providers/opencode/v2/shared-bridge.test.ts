@@ -236,9 +236,9 @@ test("a shared plugin rebinds a session after the previous bridge stops listenin
       previous.close(() => resolve());
       previous.closeAllConnections();
     });
-    await expect(
-      rpc.bind({ sessionID: "luna", ...current.sharedV2Connection() }),
-    ).resolves.toEqual(BOUND_WITHOUT_MCP);
+    await expect(rpc.bind({ sessionID: "luna", ...current.sharedV2Connection() })).resolves.toEqual(
+      BOUND_WITHOUT_MCP,
+    );
   } finally {
     await dispose?.();
     releaseCurrent?.();

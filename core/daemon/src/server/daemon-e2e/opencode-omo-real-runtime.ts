@@ -54,8 +54,7 @@ export interface OpenCodeOmoRealRuntime {
 
 export async function createOpenCodeOmoRealRuntime(): Promise<OpenCodeOmoRealRuntime> {
   const paths = createRuntimePaths();
-  const openCodeVersion =
-    process.env.LUNA_REAL_OPENCODE_VERSION?.trim() || PINNED_OPENCODE_VERSION;
+  const openCodeVersion = process.env.LUNA_REAL_OPENCODE_VERSION?.trim() || PINNED_OPENCODE_VERSION;
   const omoVersion = process.env.LUNA_REAL_OMO_VERSION?.trim() || PINNED_OMO_VERSION;
   const openRouterApiKey = process.env.OPENROUTER_API_KEY?.trim() || null;
   const model = resolveModel(openRouterApiKey);

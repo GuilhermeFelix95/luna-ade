@@ -148,7 +148,10 @@ function PrimaryActionButton({ icon: Icon, title, description, onPress, testID }
           {description}
         </Text>
       </View>
-      <ArrowRight size={16} color={hovered ? theme.colors.foreground : theme.colors.foregroundMuted} />
+      <ArrowRight
+        size={16}
+        color={hovered ? theme.colors.foreground : theme.colors.foregroundMuted}
+      />
     </Pressable>
   );
 }

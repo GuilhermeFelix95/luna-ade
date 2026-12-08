@@ -104,7 +104,7 @@ import('node:fs').then(({appendFileSync}) => {
 
   supervisorProcess = spawn(
     process.execPath,
-    ["--import", "tsx", "../server/scripts/supervisor-entrypoint.ts", "--dev"],
+    ["--import", "tsx", "../daemon/scripts/supervisor-entrypoint.ts", "--dev"],
     {
       cwd: cliRoot,
       env: {

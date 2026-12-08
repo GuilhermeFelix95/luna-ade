@@ -57,10 +57,7 @@ try {
     }),
   );
 
-  const statusResult = await runLocalLuna(
-    ["daemon", "status", "--home", lunaHome, "--json"],
-    env,
-  );
+  const statusResult = await runLocalLuna(["daemon", "status", "--home", lunaHome, "--json"], env);
   assert.strictEqual(
     statusResult.exitCode,
     0,

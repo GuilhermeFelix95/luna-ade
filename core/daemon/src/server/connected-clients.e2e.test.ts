@@ -38,7 +38,7 @@ describe("daemon.clients.list", () => {
 
     const owner = createHostClient(`127.0.0.1:${host.port}`, {
       clientId: "cid_desktop_owner",
-      clientType: "mobile",
+      clientType: "browser",
       appVersion: "0.18.1",
       clientInfo: { name: "Mo's MacBook Pro", platform: "macos" },
       reconnect: { enabled: false },
@@ -71,7 +71,7 @@ describe("daemon.clients.list", () => {
       isCurrentSession: true,
       principalId: "owner",
       name: "Mo's MacBook Pro",
-      clientType: "mobile",
+      clientType: "browser",
       platform: "macos",
       appVersion: "0.18.1",
       transport: "local",
@@ -81,9 +81,9 @@ describe("daemon.clients.list", () => {
     // Connect a second client with narrowed read-only permissions.
     const viewer = createHostClient(`127.0.0.1:${host.port}`, {
       clientId: "cid_phone_viewer",
-      clientType: "mobile",
+      clientType: "browser",
       appVersion: "0.18.1",
-      clientInfo: { name: "Mo's iPhone", platform: "ios" },
+      clientInfo: { name: "Mo's iPhone", platform: "web" },
       sessionPermissions: ["daemon.read", "workspace.read"],
       reconnect: { enabled: false },
     });
@@ -98,8 +98,8 @@ describe("daemon.clients.list", () => {
       isCurrentSession: false,
       principalId: "owner",
       name: "Mo's iPhone",
-      clientType: "mobile",
-      platform: "ios",
+      clientType: "browser",
+      platform: "web",
       permissions: ["daemon.read", "workspace.read"],
       socketCount: 1,
     });
@@ -120,7 +120,7 @@ describe("daemon.clients.list", () => {
 
     const clientA = createHostClient(`127.0.0.1:${a.port}`, {
       clientId: "cid_a_owner",
-      clientType: "mobile",
+      clientType: "browser",
       clientInfo: { name: "Laptop", platform: "macos" },
       reconnect: { enabled: false },
     });
@@ -133,7 +133,7 @@ describe("daemon.clients.list", () => {
 
     const clientB = createHostClient(`127.0.0.1:${b.port}`, {
       clientId: "cid_b_owner",
-      clientType: "mobile",
+      clientType: "browser",
       clientInfo: { name: "Server UI", platform: "linux" },
       reconnect: { enabled: false },
     });

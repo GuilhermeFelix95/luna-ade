@@ -163,10 +163,7 @@ export function onboardCommand(): Command {
     );
 }
 
-async function resolveAndPersistVoice(
-  lunaHome: string,
-  options: OnboardOptions,
-): Promise<boolean> {
+async function resolveAndPersistVoice(lunaHome: string, options: OnboardOptions): Promise<boolean> {
   let persisted = loadPersistedConfig(lunaHome) as OnboardPersistedConfig;
   const persistedVoiceSelection = resolvePersistedVoiceSelection(persisted);
   const shouldPrompt = options.voice === "ask" || options.voice === undefined;

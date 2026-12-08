@@ -167,13 +167,13 @@ describe("wire schema compatibility", () => {
     const legacy = WSHelloMessageSchema.parse({
       type: "hello",
       clientId: "legacy-client",
-      clientType: "mobile",
+      clientType: "browser",
       protocolVersion: 1,
     });
     const capable = WSHelloMessageSchema.parse({
       type: "hello",
       clientId: "capable-client",
-      clientType: "mobile",
+      clientType: "browser",
       protocolVersion: 1,
       capabilities: { project_updates: true },
     });
@@ -182,13 +182,13 @@ describe("wire schema compatibility", () => {
       {
         type: "hello",
         clientId: "legacy-client",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
       },
       {
         type: "hello",
         clientId: "capable-client",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: { project_updates: true },
       },
@@ -200,7 +200,7 @@ describe("wire schema compatibility", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "capable-client",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: { timeline_replacement_invalidation: true },
       }).capabilities,
@@ -222,7 +222,7 @@ describe("wire schema compatibility", () => {
       WSHelloMessageSchema.parse({
         type: "hello",
         clientId: "capable-client",
-        clientType: "mobile",
+        clientType: "browser",
         protocolVersion: 1,
         capabilities: { timeline_rewind_operations: true },
       }).capabilities,
@@ -503,7 +503,7 @@ describe("wire schema compatibility", () => {
 });
 
 test("0.8 timeline and setup capabilities remain optional in the hello", () => {
-  const hello = { type: "hello", clientId: "compat", clientType: "mobile", protocolVersion: 1 };
+  const hello = { type: "hello", clientId: "compat", clientType: "browser", protocolVersion: 1 };
   expect(WSHelloMessageSchema.safeParse(hello).success).toBe(true);
   expect(
     WSHelloMessageSchema.parse({

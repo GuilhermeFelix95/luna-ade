@@ -888,10 +888,7 @@ export class HubRelationshipHarness {
   }
 
   async durableOwnedAgentIdsOnDisk(): Promise<string[]> {
-    const storage = new AgentStorage(
-      path.join(this.lunaHome, "agents"),
-      pino({ level: "silent" }),
-    );
+    const storage = new AgentStorage(path.join(this.lunaHome, "agents"), pino({ level: "silent" }));
     return (await storage.listAll())
       .filter((record) => record.owner?.kind === "daemon")
       .map((record) => record.id);
@@ -1303,10 +1300,7 @@ export class HubRelationshipHarness {
   }
 
   async reconstructAndReplay(executionId = "execution-1") {
-    const storage = new AgentStorage(
-      path.join(this.lunaHome, "agents"),
-      pino({ level: "silent" }),
-    );
+    const storage = new AgentStorage(path.join(this.lunaHome, "agents"), pino({ level: "silent" }));
     const manager = new AgentManager({
       clients: createTestAgentClients(),
       registry: storage,
@@ -1322,10 +1316,7 @@ export class HubRelationshipHarness {
 
   async removeOwnedAgent(agentId: string) {
     await this.daemon!.agentStorage.remove(agentId);
-    const storage = new AgentStorage(
-      path.join(this.lunaHome, "agents"),
-      pino({ level: "silent" }),
-    );
+    const storage = new AgentStorage(path.join(this.lunaHome, "agents"), pino({ level: "silent" }));
     return {
       durableAgentCount: (await storage.listAll()).filter(
         (record) => record.owner?.kind === "daemon",

@@ -4,13 +4,7 @@ import { DaemonPermissionSchema } from "./daemon-permissions.js";
 export const WSClientTypeSchema = z.enum(["browser", "cli", "mcp", "hub"]);
 export type WSClientType = z.infer<typeof WSClientTypeSchema>;
 
-export const HelloClientPlatformSchema = z.enum([
-  "macos",
-  "linux",
-  "windows",
-  "web",
-  "unknown",
-]);
+export const HelloClientPlatformSchema = z.enum(["macos", "linux", "windows", "web", "unknown"]);
 export type HelloClientPlatform = z.infer<typeof HelloClientPlatformSchema>;
 
 export const HelloClientInfoSchema = z.object({

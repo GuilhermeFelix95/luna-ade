@@ -28,7 +28,7 @@ test("byte-stream headless terminal matches daemon state after high-output attac
   const client = new DaemonClient({
     url: `ws://127.0.0.1:${daemon.port}/ws`,
     appVersion: "0.1.96",
-    clientType: "mobile",
+    clientType: "browser",
   });
   const terminalCwd = await createPackageLockTerminalCwd();
 
@@ -188,7 +188,10 @@ async function readReplayViewport(input: { port: number; terminalId: string }): 
   lines: string[];
   cursor: TerminalState["cursor"];
 }> {
-  const client = new DaemonClient({ url: `ws://127.0.0.1:${input.port}/ws`, clientType: "mobile" });
+  const client = new DaemonClient({
+    url: `ws://127.0.0.1:${input.port}/ws`,
+    clientType: "browser",
+  });
   const headless = new ClientHeadlessTerminal(BYTE_TEST_SIZE);
   const stop = pipeTerminalStreamToHeadless({ client, terminalId: input.terminalId, headless });
   try {

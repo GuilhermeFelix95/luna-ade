@@ -82,14 +82,10 @@ async function createListedPlugin(root: string) {
     "export default function () { return () => {}; }",
   );
   const git = (...args: string[]) =>
-    execFileSync(
-      "git",
-      ["-c", "user.name=Luna Tests", "-c", "user.email=e2e@luna.test", ...args],
-      {
-        cwd: repository,
-        encoding: "utf8",
-      },
-    ).trim();
+    execFileSync("git", ["-c", "user.name=Luna Tests", "-c", "user.email=e2e@luna.test", ...args], {
+      cwd: repository,
+      encoding: "utf8",
+    }).trim();
   git("add", "-A");
   git("commit", "-m", "initial");
   const date = "2026-10-03T00:00:00.000Z";

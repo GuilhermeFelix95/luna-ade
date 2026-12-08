@@ -2,10 +2,7 @@ const { withAppDelegate } = require("expo/config-plugins");
 const SCENE_START = "super.scene(scene, willConnectTo: session, options: connectionOptions)";
 
 function configureHardwareKeyboardAppDelegate(source) {
-  source = source.replace(
-    /^import LunaHardwareKeyboard$/m,
-    "internal import LunaHardwareKeyboard",
-  );
+  source = source.replace(/^import LunaHardwareKeyboard$/m, "internal import LunaHardwareKeyboard");
   if (source.includes("LunaHardwareKeyboardWindow.observing(window)")) return source;
   if (!source.includes(SCENE_START)) {
     throw new Error("Hardware keyboard observation requires the app's Expo scene delegate");

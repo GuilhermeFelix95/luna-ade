@@ -58,8 +58,7 @@ try {
   // Test 2: send requires id argument
   {
     console.log("Test 2: send requires id argument");
-    const result =
-      await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} send`.nothrow();
+    const result = await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} send`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without id");
     const output = result.stdout + result.stderr;
     // Commander should complain about missing argument

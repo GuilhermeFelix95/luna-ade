@@ -318,15 +318,14 @@ function QuestionOtherInput({
     [onChange, qIndex],
   );
   const otherInputStyle = useMemo(
-    () =>
-      [
-        styles.otherInput,
-        {
-          borderColor: value.length > 0 ? theme.colors.borderAccent : theme.colors.border,
-          color: theme.colors.foreground,
-          backgroundColor: theme.colors.surface2,
-        },
-      ],
+    () => [
+      styles.otherInput,
+      {
+        borderColor: value.length > 0 ? theme.colors.borderAccent : theme.colors.border,
+        color: theme.colors.foreground,
+        backgroundColor: theme.colors.surface2,
+      },
+    ],
     [
       value.length,
       theme.colors.borderAccent,

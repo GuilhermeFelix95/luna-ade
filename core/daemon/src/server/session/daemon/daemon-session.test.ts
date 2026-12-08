@@ -255,7 +255,7 @@ describe("DaemonSession", () => {
     });
     writeFileSync(
       join(lunaHome, "daemon.log"),
-      "first line\nrelay.secret.test:443 token=super-secret luna://pairing-secret\n",
+      "first line\n127.0.0.1:6767 token=super-secret luna://pairing-secret\n",
     );
 
     await subsystem.handleDiagnosticsRequest({ type: "diagnostics.request", requestId: "d-1" });
@@ -269,7 +269,7 @@ describe("DaemonSession", () => {
     expect(message.payload.requestId).toBe("d-1");
     expect(message.payload.diagnostic).toContain("Daemon log tail");
     expect(message.payload.diagnostic).toContain("first line");
-    expect(message.payload.diagnostic).not.toContain("relay.secret.test:443");
+    expect(message.payload.diagnostic).not.toContain("127.0.0.1:6767");
     expect(message.payload.diagnostic).not.toContain("super-secret");
     expect(message.payload.diagnostic).not.toContain("pairing-secret");
   });

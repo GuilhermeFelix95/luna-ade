@@ -104,14 +104,12 @@ class FakeDebugger {
   }
 }
 
-type ConsoleMessageListener = (
-  event: {
-    level: unknown;
-    message: unknown;
-    lineNumber: unknown;
-    sourceId: unknown;
-  },
-) => void;
+type ConsoleMessageListener = (event: {
+  level: unknown;
+  message: unknown;
+  lineNumber: unknown;
+  sourceId: unknown;
+}) => void;
 
 class FakeWebContents {
   public backgroundThrottling = true;

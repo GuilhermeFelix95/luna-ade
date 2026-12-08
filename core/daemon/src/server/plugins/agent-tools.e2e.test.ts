@@ -256,9 +256,7 @@ test("resume uses the stored title and labels, and close removes the attachment"
       labels: { x: "y" },
       reason: "resume",
     });
-    expect(h.launches.at(-1)!.context!.lunaTools!.getTool("plugin_echo")?.name).toBe(
-      "plugin_echo",
-    );
+    expect(h.launches.at(-1)!.context!.lunaTools!.getTool("plugin_echo")?.name).toBe("plugin_echo");
   } finally {
     await h.close();
   }
@@ -651,9 +649,7 @@ test("a busy agent is steered after plugin reload and reopens only at its next i
     await sendAndFinish(h, a.id, "idle prompt");
     expect(h.launches).toHaveLength(2);
     expect(h.events.interrupts).toBe(0);
-    expect(h.launches.at(-1)!.context!.lunaTools!.getTool("plugin_echo")?.name).toBe(
-      "plugin_echo",
-    );
+    expect(h.launches.at(-1)!.context!.lunaTools!.getTool("plugin_echo")?.name).toBe("plugin_echo");
     await sendAndFinish(h, a.id, "stable prompt");
     expect(h.launches).toHaveLength(2);
   } finally {
@@ -1354,9 +1350,7 @@ test("a plugin can reload an agent through the SDK and rerun session hooks with 
     });
     expect(h.launches).toHaveLength(2);
     expect(JSON.parse(h.launches.at(-1)!.context!.env!.OPEN_INFO).reason).toBe("refresh");
-    expect(h.launches.at(-1)!.context!.lunaTools!.getTool("plugin_echo")?.name).toBe(
-      "plugin_echo",
-    );
+    expect(h.launches.at(-1)!.context!.lunaTools!.getTool("plugin_echo")?.name).toBe("plugin_echo");
   } finally {
     await h.close();
   }

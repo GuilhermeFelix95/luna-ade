@@ -308,7 +308,6 @@ Confirm that `npm view @getluna/cli dist-tags` shows `latest` at the shipped ver
 
 The Docker workflow builds images from the checked-out source tree on `main` as non-publishing checks (a running check finishes, and a newer merge replaces the pending one). Stable `vX.Y.Z` tag pushes publish `ghcr.io/getluna/luna:X.Y.Z` and `ghcr.io/getluna/luna:latest`; beta `vX.Y.Z-beta.N` tag pushes publish only `ghcr.io/getluna/luna:X.Y.Z-beta.N` and never move `latest`.
 
-
 **Stable means stable.** If the user says "stable" or "ship stable", do not ask whether they want a beta first. They picked stable; treat it as a direct stable release. Only run the beta flow when the user explicitly says "beta".
 
 ## Manual step-by-step
@@ -732,7 +731,7 @@ product behavior that changed.
 
 | Avoid                                                        | Write                                                 |
 | ------------------------------------------------------------ | ----------------------------------------------------- |
-| Luna stays responsive with many idle Git workspaces         | Removed periodic Git polling for idle workspaces      |
+| Luna stays responsive with many idle Git workspaces          | Removed periodic Git polling for idle workspaces      |
 | Incompatible saved app data no longer crashes after upgrades | Fixed crash when persisted cache was incompatible     |
 | Splitting layouts no longer remounts the active agent        | Fixed scroll position resetting when splitting a pane |
 | Mobile model selector is faster and more straightforward     | Added search to the mobile model selector             |
@@ -762,7 +761,7 @@ Each row is from the first draft of 0.17.1:
 | Open a provider's settings from Settings, setup, or the model picker to update supported CLIs and watch their output                                                                                                                                      | Update supported CLIs from the app                                                                |
 | Use Antigravity CLI 1.5.0 or later on the daemon host, and include `acp` if you override its command                                                                                                                                                      | Requires Antigravity CLI 1.5.0 or later                                                           |
 | Reports and notifications from other agents arrive in order when the current turn ends instead of interrupting it. An interrupt or your own prompt carries earlier queued messages in the same turn, and Stop holds queued messages until the next prompt | By default, messages from other agents wait for the current turn to end                           |
-| Changed worktree teardown to keep the worktree when the command exceeds one minute or the `worktree.teardownTimeoutMs` limit in `luna.json`                                                                                                              | Changed worktree teardown to keep the worktree when the command times out                         |
+| Changed worktree teardown to keep the worktree when the command exceeds one minute or the `worktree.teardownTimeoutMs` limit in `luna.json`                                                                                                               | Changed worktree teardown to keep the worktree when the command times out                         |
 | Fixed file views losing their scroll position when switching Preview and Source, except HTML previews on iOS                                                                                                                                              | Fixed Markdown previews and source views losing their scroll position when switching between them |
 
 Section bullets also follow these limits:
@@ -819,7 +818,7 @@ reader who stops after the highlights should have missed nothing they would ask 
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | `**iPad and touch screens:**`                                                              | `**Touch-sized tablet controls:**`                                                  |
 | `**Hardware keyboard shortcuts:**`                                                         | `**Keyboard shortcuts on mobile:**`                                                 |
-| When an agent ends its turn while shells it started are still running, a pill lists them   | Luna now shows the background tasks an agent is running                            |
+| When an agent ends its turn while shells it started are still running, a pill lists them   | Luna now shows the background tasks an agent is running                             |
 | A diff no longer waits 4 to 40 seconds behind worktree scans                               | Opening Changes shows the file tree right away, and diffs load about 6 times sooner |
 | The same shortcuts as desktop: command center, file picker, new workspace, workspace jumps | The same shortcuts as desktop, including your custom bindings                       |
 

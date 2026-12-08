@@ -121,7 +121,7 @@ describe("workspace ranking", () => {
       title: "luna",
       activityAt: new Date("2026-10-01T00:00:00Z"),
     });
-    for (const query of ["p", "pa", "pas", "pase", "luna"]) {
+    for (const query of ["l", "lu", "lun", "luna"]) {
       expect(ids([newer, older], query), query).toEqual(["newer", "older"]);
     }
   });

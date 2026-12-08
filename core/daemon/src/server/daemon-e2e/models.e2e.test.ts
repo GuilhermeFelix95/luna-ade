@@ -421,9 +421,7 @@ test("bundled Hoplite requires a config entry and removal survives restart", asy
       (await client.getProvidersSnapshot()).entries.some((entry) => entry.provider === "hoplite"),
     ).toBe(false);
     expect((await client.getDaemonConfig()).config.providers?.hoplite).toBeUndefined();
-    const persisted = JSON.parse(
-      await readFile(path.join(daemon.lunaHome, "config.json"), "utf8"),
-    );
+    const persisted = JSON.parse(await readFile(path.join(daemon.lunaHome, "config.json"), "utf8"));
     expect(persisted.agents?.providers?.hoplite).toBeUndefined();
     const launchesAfterRemoval = await readFile(record, "utf8");
     await client.close();

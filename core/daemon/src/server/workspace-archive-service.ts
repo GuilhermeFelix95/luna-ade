@@ -684,9 +684,7 @@ async function resolveCheckoutTeardownPlan(
   if (untrustedSourceToPersist) {
     // Runs inside workspaceArchiveOperations.withCheckout alongside Run setup approval,
     // so retained pre-upgrade checkouts keep their block without racing approval clears.
-    await setLunaWorktreeUntrustedSource(backing.path, untrustedSourceToPersist).catch(
-      () => false,
-    );
+    await setLunaWorktreeUntrustedSource(backing.path, untrustedSourceToPersist).catch(() => false);
   }
   return {
     allowedTargets: teardownGate.allowed,

@@ -3759,11 +3759,11 @@ const x = 1;
     const forge = createGitHubServiceRecordingPullRequestTargets({ requestedTargets });
 
     await renameCurrentBranch(workspaceCwd, "feature/renamed");
-    expect(
-      (await readLunaWorktreeMetadata(workspaceDir))?.changeRequestLookupTarget,
-    ).toMatchObject({
-      localBranchName: "feature/renamed",
-    });
+    expect((await readLunaWorktreeMetadata(workspaceDir))?.changeRequestLookupTarget).toMatchObject(
+      {
+        localBranchName: "feature/renamed",
+      },
+    );
     const renamedFacts = await getCheckoutSnapshotFacts(workspaceDir, { lunaHome });
     const renamedStatus = await getPullRequestStatus(
       workspaceDir,

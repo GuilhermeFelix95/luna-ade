@@ -579,8 +579,7 @@ test("reports every named additional limit with its own duration identity", asyn
 
 test("a weekly pin means weekly after the provider moves it between slots", async () => {
   const { resolvePinnedUsage } = await import("../../../apps/ui/src/usage/pinned.js");
-  const { DEFAULT_USAGE_PREFERENCES } =
-    await import("../../../apps/ui/src/usage/preferences.js");
+  const { DEFAULT_USAGE_PREFERENCES } = await import("../../../apps/ui/src/usage/preferences.js");
   const preferences = {
     ...DEFAULT_USAGE_PREFERENCES,
     pins: [{ sourceId: "codex", windowId: "weekly" }],

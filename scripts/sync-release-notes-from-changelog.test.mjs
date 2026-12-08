@@ -179,10 +179,9 @@ test("creates missing beta releases as drafts", () => {
       throw new Error(`Unexpected gh call: ${command} ${args.join(" ")}`);
     };
 
-    syncReleaseNotes(
-      ["--repo", "getluna/luna", "--tag", "v0.1.60-beta.1", "--create-if-missing"],
-      { execFileSync },
-    );
+    syncReleaseNotes(["--repo", "getluna/luna", "--tag", "v0.1.60-beta.1", "--create-if-missing"], {
+      execFileSync,
+    });
 
     const createCall = calls.find(
       (call) => call.args[0] === "release" && call.args[1] === "create",

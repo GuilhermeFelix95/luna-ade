@@ -69,5 +69,4 @@ describe("notifications settings model", () => {
     expect(next.events.agentError).toBe(true);
     expect(DEFAULT_NOTIFICATION_PREFERENCES.events.agentFinished).toBe(false);
   });
-
 });

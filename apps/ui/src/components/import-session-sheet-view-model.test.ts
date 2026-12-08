@@ -286,9 +286,9 @@ describe("resolveDirectoryLabel", () => {
   });
 
   it("qualifies a worktree under the project with its path below the root", () => {
-    expect(
-      resolveDirectoryLabel("/home/me/luna/.dev/worktrees/abc/zebra", [projects[0]!]),
-    ).toEqual({ name: "luna", detail: ".dev/worktrees/abc/zebra" });
+    expect(resolveDirectoryLabel("/home/me/luna/.dev/worktrees/abc/zebra", [projects[0]!])).toEqual(
+      { name: "luna", detail: ".dev/worktrees/abc/zebra" },
+    );
   });
 
   it("tells two worktrees of the same project apart", () => {

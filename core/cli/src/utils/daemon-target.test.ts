@@ -31,9 +31,10 @@ test("endpoint connections resolve local credentials from LUNA_HOME", () => {
 });
 
 test("local operations ignore routing environment but reject an explicit endpoint", () => {
-  expect(
-    selectDaemonTarget({}, { LUNA_HOME: "/tmp/b", LUNA_HOST: "unused:12345" }, true),
-  ).toEqual({ kind: "instance", home: "/tmp/b" });
+  expect(selectDaemonTarget({}, { LUNA_HOME: "/tmp/b", LUNA_HOST: "unused:12345" }, true)).toEqual({
+    kind: "instance",
+    home: "/tmp/b",
+  });
   expect(() => selectDaemonTarget({ host: "chosen:23456" }, {}, true)).toThrow();
 });
 

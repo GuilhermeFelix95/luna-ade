@@ -35,12 +35,10 @@ describe("path equivalence", () => {
   });
 
   test("checks Windows root containment case-insensitively", () => {
-    expect(
-      isPathInsideRoot("C:\\Luna\\node_modules", "c:/luna/node_modules/@getluna/server"),
-    ).toBe(true);
-    expect(isPathInsideRoot("C:\\Luna\\node_modules", "C:\\Luna\\node_modules-other")).toBe(
-      false,
+    expect(isPathInsideRoot("C:\\Luna\\node_modules", "c:/luna/node_modules/@getluna/server")).toBe(
+      true,
     );
+    expect(isPathInsideRoot("C:\\Luna\\node_modules", "C:\\Luna\\node_modules-other")).toBe(false);
   });
 
   test.each([

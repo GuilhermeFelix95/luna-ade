@@ -25,7 +25,7 @@ describe("FileHtmlPreview on web", () => {
 
       const preview = within(view.container);
       const status = preview.getByRole("status");
-      const message = within(status).getByText("panels.file.tooLargeToDisplay");
+      const message = within(status).getByText("This file is too large to display");
       expect(getComputedStyle(message).color).toBe("rgb(102, 102, 102)");
       expect(preview.queryByTestId("preview")).toBeNull();
 

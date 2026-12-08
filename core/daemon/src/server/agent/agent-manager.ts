@@ -6372,8 +6372,7 @@ export class AgentManager {
     const supportsHttpMcp =
       session.capabilities.supportsMcpServers === true &&
       session.capabilities.supportsHttpMcpServers !== false;
-    const hasMcpSpeak =
-      Boolean(launchConfig.mcpServers?.[LUNA_MCP_SERVER_NAME]) && supportsHttpMcp;
+    const hasMcpSpeak = Boolean(launchConfig.mcpServers?.[LUNA_MCP_SERVER_NAME]) && supportsHttpMcp;
     if (hasNativeSpeak || hasMcpSpeak) {
       return;
     }

@@ -1621,6 +1621,7 @@ test("request outcomes for import and attention reach only their requesting sock
     mcpEnabled: false,
     isDev: true,
     agentClients: { mock: new MockLoadTestAgentClient() },
+    providerOverrides: { mock: { extends: "codex", label: "Test provider" } },
   });
   const requester = await SubscriptionPeer.connect(daemon.port, "reply-shared");
   const sibling = await SubscriptionPeer.connect(daemon.port, "reply-shared");
@@ -1692,6 +1693,7 @@ test("clearing a closed agent's attention does not resume its provider session",
     mcpEnabled: false,
     isDev: true,
     agentClients: { mock: new MockLoadTestAgentClient() },
+    providerOverrides: { mock: { extends: "codex", label: "Test provider" } },
   });
   const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });
   try {
@@ -1725,6 +1727,7 @@ test("clearing a closed agent's attention succeeds when its provider session is 
     mcpEnabled: false,
     isDev: true,
     agentClients: { mock: agentClient },
+    providerOverrides: { mock: { extends: "codex", label: "Test provider" } },
   });
   const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });
   try {

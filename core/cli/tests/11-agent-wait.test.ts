@@ -52,8 +52,7 @@ try {
   // Test 2: wait requires id argument
   {
     console.log("Test 2: wait requires id argument");
-    const result =
-      await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} wait`.nothrow();
+    const result = await $`LUNA_HOME=${lunaHome} npx luna --host localhost:${port} wait`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without id");
     const output = result.stdout + result.stderr;
     // Commander should complain about missing argument

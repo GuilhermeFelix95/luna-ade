@@ -207,9 +207,7 @@ function parseLegacyEnvelopes(text: string): AgentMessage[] | null {
     return [{ id, source: { kind: "schedule" }, text: schedule[1] }];
   }
   // Bodies are XML escaped, so a literal closing tag unambiguously ends an entry.
-  const messages = text
-    .split(/(?<=<\/luna-system>)\n+(?=<luna-system )/)
-    .map(parseLegacyEnvelope);
+  const messages = text.split(/(?<=<\/luna-system>)\n+(?=<luna-system )/).map(parseLegacyEnvelope);
   return messages.every((message) => message !== null) ? messages : null;
 }
 

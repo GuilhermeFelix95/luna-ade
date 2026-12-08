@@ -253,9 +253,7 @@ export async function startTestDaemon(options?: {
     cwd: options?.cwd,
     env: {
       ...Object.fromEntries(
-        Object.entries(options?.baseEnv ?? process.env).filter(
-          ([key]) => !key.startsWith("LUNA_"),
-        ),
+        Object.entries(options?.baseEnv ?? process.env).filter(([key]) => !key.startsWith("LUNA_")),
       ),
       ...TEST_DAEMON_ENV_DEFAULTS,
       LUNA_HOME: lunaHome,

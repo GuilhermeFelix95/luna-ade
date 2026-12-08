@@ -438,11 +438,7 @@ export class PluginRuntime {
     this.appendLog(pluginId, "stdout", "[luna] Loading plugin");
     const loaded = await this.loadDirectoryPlugin(pluginId, configuredPath, canPublish).catch(
       (error) => {
-        this.appendLog(
-          pluginId,
-          "stderr",
-          `[luna] Plugin failed to load: ${describeError(error)}`,
-        );
+        this.appendLog(pluginId, "stderr", `[luna] Plugin failed to load: ${describeError(error)}`);
         throw error;
       },
     );

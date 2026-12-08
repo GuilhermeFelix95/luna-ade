@@ -690,13 +690,16 @@ describe("loadPersistedConfig", () => {
     try {
       writeFileSync(
         path.join(home, "config.json"),
-        JSON.stringify({ version: 1, daemon: { relay: { enabled: true, endpoint: "relay.test:443" } } }),
+        JSON.stringify({
+          version: 1,
+          daemon: { relay: { enabled: true, endpoint: "relay.test:443" } },
+        }),
       );
       const config = loadPersistedConfig(home);
       expect(config.daemon).not.toHaveProperty("relay");
-      expect(JSON.parse(readFileSync(path.join(home, "config.json"), "utf8")).daemon).toHaveProperty(
-        "relay",
-      );
+      expect(
+        JSON.parse(readFileSync(path.join(home, "config.json"), "utf8")).daemon,
+      ).toHaveProperty("relay");
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

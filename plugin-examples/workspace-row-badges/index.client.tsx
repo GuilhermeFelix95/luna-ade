@@ -1,8 +1,5 @@
 import { useWorkspace } from "@getluna/plugin/client";
-import type {
-  PluginClientContext,
-  PluginWorkspaceRowBadgeItemProps,
-} from "@getluna/plugin/client";
+import type { PluginClientContext, PluginWorkspaceRowBadgeItemProps } from "@getluna/plugin/client";
 import { WorkspaceRowBadge } from "@getluna/plugin/client/ui";
 
 function WorkspaceAttention({ workspaceId }: PluginWorkspaceRowBadgeItemProps) {

@@ -102,7 +102,6 @@ export function AddHostMethodModal({
           </View>
         </PressHighlight>
       ) : null}
-
     </AdaptiveModalSheet>
   );
 }

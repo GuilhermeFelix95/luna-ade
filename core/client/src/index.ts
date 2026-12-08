@@ -168,10 +168,7 @@ export interface LunaAgentListResult {
   entries: FetchAgentsEntry[];
   pageInfo: FetchAgentsPageInfo;
 }
-export type LunaWorkspaceListOptions = Omit<
-  FetchWorkspacesRequestMessage,
-  "type" | "requestId"
-> & {
+export type LunaWorkspaceListOptions = Omit<FetchWorkspacesRequestMessage, "type" | "requestId"> & {
   requestId?: string;
 };
 
@@ -261,10 +258,7 @@ export interface LunaWorkspaceActions {
   >;
   list(options?: LunaWorkspaceListOptions): Promise<LunaWorkspaceListResult>;
   ref(workspace: string | LunaWorkspace): LunaWorkspaceHandle;
-  open(
-    input: string | LunaWorkspaceOpenOptions,
-    requestId?: string,
-  ): Promise<LunaWorkspaceHandle>;
+  open(input: string | LunaWorkspaceOpenOptions, requestId?: string): Promise<LunaWorkspaceHandle>;
   create(options: LunaWorkspaceCreateOptions): Promise<LunaWorkspaceHandle>;
   archive(
     workspace: string | LunaWorkspaceHandle,

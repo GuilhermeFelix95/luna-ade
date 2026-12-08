@@ -548,9 +548,9 @@ describe("installSkills / updateSkills", () => {
       "SKILL.md": "untracked skill",
     });
     expect((await autoUpdateInstalledSkills(sandbox.targets, ALL_SKILLS)).state).toBe("up-to-date");
-    expect(
-      await fs.readFile(path.join(sandbox.targets.codexDir, "luna", "SKILL.md"), "utf8"),
-    ).toBe("personalized skill");
+    expect(await fs.readFile(path.join(sandbox.targets.codexDir, "luna", "SKILL.md"), "utf8")).toBe(
+      "personalized skill",
+    );
     expect(
       await fs.readFile(path.join(sandbox.targets.codexDir, "luna-loop", "SKILL.md"), "utf8"),
     ).toBe("untracked skill");
@@ -692,16 +692,10 @@ describe("installSkills / updateSkills", () => {
       installed: ["luna", "luna-loop"],
     });
     expect(
-      await fs.readFile(
-        path.join(sandbox.targets.agentsDir, "luna", "hooks", "guard.sh"),
-        "utf-8",
-      ),
+      await fs.readFile(path.join(sandbox.targets.agentsDir, "luna", "hooks", "guard.sh"), "utf-8"),
     ).toBe("user guard");
     expect(
-      await fs.readFile(
-        path.join(sandbox.targets.claudeDir, "luna", "notes", "local.md"),
-        "utf-8",
-      ),
+      await fs.readFile(path.join(sandbox.targets.claudeDir, "luna", "notes", "local.md"), "utf-8"),
     ).toBe("claude notes");
     expect(
       await fs.readFile(
@@ -751,10 +745,7 @@ describe("installSkills / updateSkills", () => {
       await fs.readFile(path.join(sandbox.targets.agentsDir, "luna", "SKILL.md"), "utf-8"),
     ).toBe("luna-v1");
     expect(
-      await fs.readFile(
-        path.join(sandbox.targets.agentsDir, "luna", "hooks", "guard.sh"),
-        "utf-8",
-      ),
+      await fs.readFile(path.join(sandbox.targets.agentsDir, "luna", "hooks", "guard.sh"), "utf-8"),
     ).toBe("user guard");
     expect(
       await fs.readFile(path.join(sandbox.targets.antigravityDir, "luna", "SKILL.md"), "utf-8"),

@@ -10,9 +10,7 @@ import { createAppWebSocketFactory } from "@/runtime/websocket-factory";
 import { createHostLogger } from "@/runtime/host-logger";
 import { getOrCreateClientId } from "./client-id";
 import { resolveAppVersion } from "./app-version";
-import {
-  buildDaemonWebSocketUrl,
-} from "./daemon-endpoints";
+import { buildDaemonWebSocketUrl } from "./daemon-endpoints";
 import {
   buildDesktopDaemonTransportUrl,
   createDesktopDaemonTransportFactory,
