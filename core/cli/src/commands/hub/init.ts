@@ -715,7 +715,8 @@ async function requiredText(
     ...options,
     validate(value: string | undefined) {
       const input = value ?? "";
-      const customError = options.validate?.(input);
+      const customError =
+        typeof options.validate === "function" ? options.validate(input) : undefined;
       if (customError !== undefined) return customError;
       return input.trim().length === 0 ? "A value is required" : undefined;
     },
