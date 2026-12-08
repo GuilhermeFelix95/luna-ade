@@ -3371,7 +3371,7 @@ function WorkspaceScreenContent({
         setHoveredCloseTabKey={setHoveredCloseTabKey}
         onSelectTab={selectTabInPane}
         onCloseTab={handleCloseTabById}
-        onCreateNewTab={handleCreateNewTab}
+        onCreateTerminal={handleCreateTerminal}
         onCopyResumeCommand={handleCopyResumeCommand}
         onCopyAgentId={handleCopyAgentId}
         onCopyTerminalId={handleCopyTerminalId}
@@ -3412,7 +3412,7 @@ function WorkspaceScreenContent({
     hoveredCloseTabKey,
     selectTabInPane,
     handleCloseTabById,
-    handleCreateNewTab,
+    handleCreateTerminal,
     handleCopyResumeCommand,
     handleCopyAgentId,
     handleCopyTerminalId,
