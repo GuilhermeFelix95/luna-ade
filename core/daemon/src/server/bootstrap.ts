@@ -231,7 +231,15 @@ import {
 } from "./hub/relationship-remote.js";
 import { DaemonExecutions } from "./hub/daemon-executions.js";
 import { PluginService } from "./plugins/index.js";
-import { TunnelManager } from "./tunnels/index.js";
+import {
+  TunnelManager,
+  closeWorkspaceServiceTunnels,
+  parseServiceTunnelExposureId,
+} from "./tunnels/index.js";
+import { ScriptHealthMonitor } from "./script-health-monitor.js";
+import { createScriptStatusEmitter } from "./script-status-projection.js";
+import { WorkspaceScriptRuntimeStore } from "./workspace-script-runtime-store.js";
+import { releaseWorkspaceServicePortPlan } from "./workspace-service-port-registry.js";
 import { MuseConnectorService } from "./muse-connector.js";
 import { BuiltinPluginLoader } from "./plugins/builtin/index.js";
 import { ManagedPluginSources } from "./plugins/managed-source.js";
@@ -741,6 +749,7 @@ async function assembleLunaDaemon({
   );
   applyTerminalAgentHookSetting({ store: daemonConfigStore, logger });
 
+  const scriptRuntimeStore = new WorkspaceScriptRuntimeStore();
   const workspaceSetupRuntime = new WorkspaceSetupRuntime();
   const workspaceArchiveOperations = new WorkspaceArchiveOperations();
   let configuredHostnames = config.hostnames ?? config.allowedHosts;
@@ -752,6 +761,31 @@ async function assembleLunaDaemon({
     appBaseUrl = typeof value === "string" ? value : "https://app.luna.sh";
   });
   let wsServer: VoiceAssistantWebSocketServer | null = null;
+  let scriptHealthMonitor!: ScriptHealthMonitor;
+  const emitScriptStatus = createScriptStatusEmitter({
+    sessions: () =>
+      wsServer?.listSessions().map((session) => ({
+        emit: (message) => session.emitServerMessage(message),
+      })) ?? [],
+    runtimeStore: scriptRuntimeStore,
+    tunnelManager,
+    resolveWorkspaceDirectory: async (workspaceId) =>
+      (await workspaceRegistry?.get(workspaceId))?.cwd ?? null,
+    resolveHealth: (workspaceId, scriptName) =>
+      scriptHealthMonitor.getHealthForScript(workspaceId, scriptName),
+    logger,
+  });
+  scriptHealthMonitor = new ScriptHealthMonitor({
+    runtimeStore: scriptRuntimeStore,
+    onChange: emitScriptStatus,
+  });
+  const unsubscribeServiceTunnelStatus = tunnelManager.subscribe((event) => {
+    if (event.type !== "exposure.changed") return;
+    const parsed = parseServiceTunnelExposureId(event.exposure.id);
+    if (parsed) {
+      void emitScriptStatus(parsed.workspaceId);
+    }
+  });
 
   let museConnector: MuseConnectorService | null = null;
   let museConnectorPublicRouter: express.Router | null = null;
@@ -1106,6 +1140,11 @@ async function assembleLunaDaemon({
   });
   await workspaceLabelService.initialize();
   logger.info({ elapsed: elapsed() }, "Workspace registries bootstrapped");
+  const teardownArchivedWorkspaceRuntime = (workspaceId: string): void => {
+    void closeWorkspaceServiceTunnels(tunnelManager, workspaceId);
+    scriptRuntimeStore.removeForWorkspace(workspaceId);
+    releaseWorkspaceServicePortPlan(workspaceId);
+  };
   const workspaceReconciliation = new WorkspaceReconciliationService({
     serverId,
     projectRegistry,
@@ -1113,6 +1152,7 @@ async function assembleLunaDaemon({
     logger,
     workspaceGitService,
     onProjectUpdate: (update) => wsServer?.publishProjectUpdate(update),
+    onWorkspaceArchived: teardownArchivedWorkspaceRuntime,
     onWorkspacesChanged: async (workspaceIds) => {
       await fanOutReconciledWorkspaceUpdates({
         sessions: wsServer?.listSessions() ?? [],
@@ -2028,6 +2068,9 @@ async function assembleLunaDaemon({
               workspaceArchiveOperations,
               tunnelManager,
               agentMessageQueueStore,
+              scriptRuntimeStore,
+              (workspaceId, scriptName) =>
+                scriptHealthMonitor.getHealthForScript(workspaceId, scriptName),
             );
             pluginRuntime.bindLunaSessionHost(wsServer);
             await pluginRuntime.start();
@@ -2043,6 +2086,7 @@ async function assembleLunaDaemon({
             await changeRequestWatches.start();
             await listeners.apply(config.listen);
             wsServer.beginAcceptingConnections();
+            scriptHealthMonitor.start();
             await hubRelationships.start();
           };
 
@@ -2068,6 +2112,8 @@ async function assembleLunaDaemon({
       localCredential = null;
       await deleteLocalCredential(config.lunaHome);
       unsubscribePluginProviders();
+      scriptHealthMonitor.stop();
+      unsubscribeServiceTunnelStatus();
       await tunnelManager.closeAll().catch(() => undefined);
       await museConnector?.stopTunnel().catch(() => undefined);
       unsubscribeObservedUsage();
@@ -2153,6 +2199,8 @@ async function assembleLunaDaemon({
         timeoutMs: AGENT_CLOSE_TIMEOUT_MS,
         label: "close active tunnels",
       }).catch((error) => logger.warn({ err: error }, "Failed to close active tunnels"));
+      scriptHealthMonitor.stop();
+      unsubscribeServiceTunnelStatus();
       await pluginRuntime.stopAllPlugins();
       try {
         if (keepTerminals) {

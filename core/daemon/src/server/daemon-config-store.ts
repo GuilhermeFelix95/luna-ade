@@ -19,6 +19,7 @@ import {
   MutableDaemonConfigPatchSchema,
 } from "@getluna/protocol/messages";
 import type { AgentSkillSelection } from "@getluna/protocol/messages";
+import type { LunaServicePortAllocation } from "@getluna/protocol/luna-config-schema";
 import type { SpeechSettingsPatch } from "@getluna/protocol/speech/rpc-schemas";
 import { mergeSpeechSettingsPatch, type SpeechSettingsOwner } from "./speech/speech-settings.js";
 import { resolveDaemonToolsFromMutableConfig } from "./tools-config.js";
@@ -739,6 +740,11 @@ export class DaemonConfigStore {
 
   public attachListeners(listeners: ReturnType<typeof createDaemonListeners>) {
     this.listeners = listeners;
+  }
+
+  public async readServicePorts(): Promise<LunaServicePortAllocation | undefined> {
+    const persisted = await loadPersistedConfigAsync(this.lunaHome, this.logger);
+    return persisted.worktrees?.servicePorts;
   }
 
   public setTailscaleEnabled(

@@ -16,6 +16,8 @@
     "**/*.gen.ts",
     "**/*.gen.tsx",
     "**/*.icon/**",
-    "core/markdown/**"
+    "core/markdown/**",
+    "core/protocol/src/generated/validation/**",
+    "core/protocol/codegen/generated/**"
   ]
 }

@@ -3,6 +3,14 @@ import { type WorkspaceRuntimeStore } from "./workspace-runtime-store/index.js";
 import type { AgentMessageBehavior, AgentMessageDelivery } from "./agent/agent-messages/index.js";
 import { AgentDirectory, type BackgroundVisibility } from "./agent/directory.js";
 import { ConnectedHostSession } from "./connected-hosts/index.js";
+import type { ScriptStatusUpdateMessage } from "./messages.js";
+import type { ScriptHealthState } from "./script-health-monitor.js";
+import type { WorkspaceScriptRuntimeStore } from "./workspace-script-runtime-store.js";
+import {
+  createWorkspaceScriptsService,
+  type WorkspaceScriptsService,
+} from "./session/workspace-scripts/workspace-scripts-service.js";
+import { spawnWorkspaceScript } from "./worktree-bootstrap.js";
 import { TunnelSession, type TunnelManager } from "./tunnels/index.js";
 import type { ConnectedHosts } from "./connected-hosts/index.js";
 import {
@@ -62,6 +70,12 @@ import {
   type CloseItemsRequest,
   type DirectorySuggestionsRequest,
   type ProjectPlacementPayload,
+  type StartWorkspaceScriptRequest,
+  type WorkspaceScriptListRequest,
+  type WorkspaceScriptStartRequest,
+  type WorkspaceScriptStopRequest,
+  type WorkspaceScriptTunnelCloseRequest,
+  type WorkspaceScriptTunnelOpenRequest,
   type WorkspaceSetupSnapshot,
   type WorkspaceDescriptorPayload,
 } from "./messages.js";
@@ -522,8 +536,6 @@ const nodeSessionFileSystem: SessionFileSystem = {
 // Stub types for features under development (modules not yet available)
 type AgentMcpTransportFactory = () => Promise<unknown>;
 
-const WORKSPACE_SCRIPTS_REMOVED_ERROR = "Workspace scripts were removed from Luna";
-
 export interface SessionOptions {
   connectedHosts?: ConnectedHosts;
   tunnelManager?: TunnelManager;
@@ -678,6 +690,9 @@ export interface SessionOptions {
     includeInternal?: boolean;
   }) => import("@getluna/protocol/messages").DaemonClientsSnapshot;
   observeConnectedClients?: (listener: () => void) => () => void;
+  scriptRuntimeStore?: WorkspaceScriptRuntimeStore;
+  resolveScriptHealth?: (workspaceId: string, scriptName: string) => ScriptHealthState | null;
+  publishScriptStatusUpdate?: (message: ScriptStatusUpdateMessage) => void;
 }
 
 export type SessionLifecycleIntent =
@@ -937,6 +952,11 @@ export class Session {
     { owner: OwnedSubscription; events: Set<SessionEventSubscription>; notifications: boolean }
   >();
   private readonly terminalManager: TerminalManager | null;
+  private readonly scriptRuntimeStore: WorkspaceScriptRuntimeStore | null;
+  private readonly resolveScriptHealth:
+    | ((workspaceId: string, scriptName: string) => ScriptHealthState | null)
+    | null;
+  private readonly workspaceScripts: WorkspaceScriptsService;
   private readonly providerSnapshotManager: ProviderSnapshotManager;
   private readonly getDaemonTcpPort: (() => number | null) | null;
   private readonly getDaemonTcpHost: (() => string | null) | null;
@@ -1023,6 +1043,9 @@ export class Session {
       daemonVersion,
       daemonRuntimeConfig,
       getWebSocketRuntimeMetrics,
+      scriptRuntimeStore,
+      resolveScriptHealth,
+      publishScriptStatusUpdate,
     } = options;
     this.browserToolsBroker = options.browserToolsBroker;
     this.createNetworkTunnelTicket = createNetworkTunnelTicket;
@@ -1334,6 +1357,27 @@ export class Session {
       : null;
     this.daemonConfigStore = daemonConfigStore;
     this.terminalManager = terminalManager;
+    this.scriptRuntimeStore = scriptRuntimeStore ?? null;
+    this.resolveScriptHealth = resolveScriptHealth ?? null;
+    this.workspaceScripts = createWorkspaceScriptsService({
+      scriptRuntimeStore: this.scriptRuntimeStore,
+      terminalManager: this.terminalManager,
+      tunnelManager: options.tunnelManager ?? null,
+      workspaceRegistry: this.workspaceRegistry,
+      workspaceRuntimeStore: this.workspaceRuntimeStore,
+      getDaemonTcpHost: getDaemonTcpHost ?? null,
+      resolveScriptHealth: this.resolveScriptHealth,
+      logger: this.sessionLogger,
+      emit: (message) => this.emit(message),
+      publishStatusUpdate: (message) => {
+        if (publishScriptStatusUpdate) publishScriptStatusUpdate(message);
+        else this.emit(message);
+      },
+      spawnWorkspaceScript,
+      assertAutomationAllowed: (workspaceId) =>
+        assertWorkspaceAutomationAllowedForWorkspace(this.workspaceRegistry, workspaceId),
+      getGlobalServicePorts: () => this.daemonConfigStore.readServicePorts(),
+    });
     this.terminalController = new TerminalSessionController({
       terminalManager,
       emit: (msg) => this.emit(msg),
@@ -1343,6 +1387,12 @@ export class Session {
       isPathWithinRoot: (rootPath, candidatePath) => this.isPathWithinRoot(rootPath, candidatePath),
       sessionLogger: this.sessionLogger,
       listTerminalWorkspaceRefs: () => this.listActiveWorkspaceRefs(),
+      isScriptTerminal: (terminal) =>
+        this.scriptRuntimeStore
+          ?.listForWorkspace(terminal.workspaceId)
+          .some((script) => script.terminalId === terminal.id) ?? false,
+      subscribeTerminalMetadata: (listener) =>
+        this.scriptRuntimeStore?.subscribe(listener) ?? (() => {}),
       getClientBufferedAmount: (source) => this.getTransportBufferedAmount(source),
     });
     this.agentDirectory = new AgentDirectory({
@@ -3834,13 +3884,17 @@ export class Session {
   private dispatchTerminalMessage(msg: SessionInboundMessage): Promise<void> | undefined {
     switch (msg.type) {
       case "start_workspace_script_request":
+        return this.handleStartWorkspaceScriptRequest(msg);
       case "workspace.script.list.request":
+        return this.handleWorkspaceScriptListRequest(msg);
       case "workspace.script.start.request":
+        return this.handleWorkspaceScriptStartRequest(msg);
       case "workspace.script.stop.request":
+        return this.handleWorkspaceScriptStopRequest(msg);
       case "workspace.script.tunnel.open.request":
+        return this.handleWorkspaceScriptTunnelOpenRequest(msg);
       case "workspace.script.tunnel.close.request":
-        this.handleRemovedWorkspaceScriptRequest(msg);
-        return undefined;
+        return this.handleWorkspaceScriptTunnelCloseRequest(msg);
       default:
         return this.terminalController.dispatch(msg, this.delivery);
     }
@@ -6605,7 +6659,7 @@ export class Session {
       activityAt: null,
       createdAt: workspace.createdAt,
       diffStat,
-      scripts: [],
+      scripts: await this.buildWorkspaceScriptPayloadSnapshot(workspace, resolvedProjectRecord),
       ...(resolvedProjectRecord
         ? {
             project: await this.buildProjectPlacementForWorkspace(workspace, resolvedProjectRecord),
@@ -6703,7 +6757,10 @@ export class Session {
       createdAt: result.workspace.createdAt,
       lastUserMessageAt: null,
       diffStat: { additions: 0, deletions: 0 },
-      scripts: [],
+      scripts: await this.buildWorkspaceScriptPayloadSnapshot(
+        result.workspace,
+        projectRecord ?? null,
+      ),
       gitRuntime: {
         currentBranch: result.worktree.branchName || null,
         remoteUrl: null,
@@ -7138,6 +7195,7 @@ export class Session {
 
   private async teardownArchivedWorkspace(workspaceId: string): Promise<void> {
     this.workspaceGitObserver.removeForWorkspaceId(workspaceId);
+    this.scriptRuntimeStore?.removeForWorkspace(workspaceId);
   }
 
   private async emitWorkspaceUpdatesForWorkspaceIds(
@@ -8525,61 +8583,157 @@ export class Session {
     }
   }
 
-  // COMPAT(workspaceScriptsRemoved): workspace scripts were removed in v1. Old clients still send
-  // these RPCs; answer each with an error so they stop waiting. Remove after 2027-06-01.
-  private handleRemovedWorkspaceScriptRequest(
-    request: Extract<
-      SessionInboundMessage,
-      {
-        type:
-          | "start_workspace_script_request"
-          | "workspace.script.list.request"
-          | "workspace.script.start.request"
-          | "workspace.script.stop.request"
-          | "workspace.script.tunnel.open.request"
-          | "workspace.script.tunnel.close.request";
-      }
-    >,
-  ): void {
-    const base = { requestId: request.requestId, workspaceId: request.workspaceId };
-    const error = WORKSPACE_SCRIPTS_REMOVED_ERROR;
-    switch (request.type) {
-      case "start_workspace_script_request":
-        this.emit({
-          type: "start_workspace_script_response",
-          payload: { ...base, scriptName: request.scriptName, terminalId: null, error },
-        });
-        return;
-      case "workspace.script.list.request":
-        this.emit({
-          type: "workspace.script.list.response",
-          payload: { ...base, scripts: [], error },
-        });
-        return;
-      case "workspace.script.start.request":
-        this.emit({
-          type: "workspace.script.start.response",
-          payload: { ...base, scriptName: request.scriptName, script: null, error },
-        });
-        return;
-      case "workspace.script.stop.request":
-        this.emit({
-          type: "workspace.script.stop.response",
-          payload: { ...base, scriptName: request.scriptName, script: null, error },
-        });
-        return;
-      case "workspace.script.tunnel.open.request":
-        this.emit({
-          type: "workspace.script.tunnel.open.response",
-          payload: { ...base, scriptName: request.scriptName, script: null, error },
-        });
-        return;
-      case "workspace.script.tunnel.close.request":
-        this.emit({
-          type: "workspace.script.tunnel.close.response",
-          payload: { ...base, scriptName: request.scriptName, script: null, error },
-        });
-        return;
+  private buildWorkspaceScriptPayloadSnapshot(
+    workspace: PersistedWorkspaceRecord,
+    project: PersistedProjectRecord | null,
+  ): Promise<WorkspaceDescriptorPayload["scripts"]> {
+    return this.workspaceScripts.buildSnapshot(workspace, project);
+  }
+
+  private handleStartWorkspaceScriptRequest(request: StartWorkspaceScriptRequest): Promise<void> {
+    return this.workspaceScripts.start(request);
+  }
+
+  private async handleWorkspaceScriptListRequest(
+    request: WorkspaceScriptListRequest,
+  ): Promise<void> {
+    try {
+      const scripts = await this.workspaceScripts.list(request.workspaceId);
+      this.emit({
+        type: "workspace.script.list.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scripts,
+          error: null,
+        },
+      });
+    } catch (error) {
+      this.emit({
+        type: "workspace.script.list.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scripts: [],
+          error: error instanceof Error ? error.message : "Failed to list workspace scripts",
+        },
+      });
+    }
+  }
+
+  private async handleWorkspaceScriptStartRequest(
+    request: WorkspaceScriptStartRequest,
+  ): Promise<void> {
+    try {
+      const script = await this.workspaceScripts.launch(request);
+      this.emit({
+        type: "workspace.script.start.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script,
+          error: null,
+        },
+      });
+    } catch (error) {
+      this.emit({
+        type: "workspace.script.start.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script: null,
+          error: error instanceof Error ? error.message : "Failed to start workspace script",
+        },
+      });
+    }
+  }
+
+  private async handleWorkspaceScriptStopRequest(
+    request: WorkspaceScriptStopRequest,
+  ): Promise<void> {
+    try {
+      const script = await this.workspaceScripts.stop(request);
+      this.emit({
+        type: "workspace.script.stop.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script,
+          error: null,
+        },
+      });
+    } catch (error) {
+      this.emit({
+        type: "workspace.script.stop.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script: null,
+          error: error instanceof Error ? error.message : "Failed to stop workspace script",
+        },
+      });
+    }
+  }
+
+  private async handleWorkspaceScriptTunnelOpenRequest(
+    request: WorkspaceScriptTunnelOpenRequest,
+  ): Promise<void> {
+    try {
+      const script = await this.workspaceScripts.openTunnel(request);
+      this.emit({
+        type: "workspace.script.tunnel.open.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script,
+          error: null,
+        },
+      });
+    } catch (error) {
+      this.emit({
+        type: "workspace.script.tunnel.open.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script: null,
+          error: error instanceof Error ? error.message : "Failed to open tunnel",
+        },
+      });
+    }
+  }
+
+  private async handleWorkspaceScriptTunnelCloseRequest(
+    request: WorkspaceScriptTunnelCloseRequest,
+  ): Promise<void> {
+    try {
+      const script = await this.workspaceScripts.closeTunnel(request);
+      this.emit({
+        type: "workspace.script.tunnel.close.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script,
+          error: null,
+        },
+      });
+    } catch (error) {
+      this.emit({
+        type: "workspace.script.tunnel.close.response",
+        payload: {
+          requestId: request.requestId,
+          workspaceId: request.workspaceId,
+          scriptName: request.scriptName,
+          script: null,
+          error: error instanceof Error ? error.message : "Failed to stop tunnel",
+        },
+      });
     }
   }
 

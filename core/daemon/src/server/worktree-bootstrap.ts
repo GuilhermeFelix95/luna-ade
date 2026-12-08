@@ -1,3 +1,19 @@
+import { getScriptConfigs, isServiceScript } from "../utils/workspace-script-config.js";
+import { readLunaConfig, lunaConfigParseError } from "../utils/worktree.js";
+import { allocateWorkspaceServicePort } from "./workspace-service-port-allocator.js";
+import type { WorkspaceScriptRuntimeStore } from "./workspace-script-runtime-store.js";
+import { closeServiceTunnel, type TunnelManager } from "./tunnels/index.js";
+import {
+  assertNoServiceEnvNameCollisions,
+  buildWorkspaceServiceEnv,
+  type WorkspaceServicePeer,
+} from "./workspace-service-env.js";
+import {
+  ensureWorkspaceServicePortPlan,
+  requirePlannedWorkspaceServicePort,
+  refreshWorkspaceServicePort,
+} from "./workspace-service-port-registry.js";
+import type { LunaServicePortAllocation } from "@getluna/protocol/luna-config-schema";
 import type { Logger } from "pino";
 import type { TerminalManager } from "../terminal/terminal-manager.js";
 import type { TerminalSession } from "../terminal/terminal.js";
@@ -325,4 +341,321 @@ export async function runWorktreeAutoTerminals(options: {
       }
     }),
   );
+}
+
+export interface WorktreeScriptResult {
+  scriptName: string;
+  port: number | null;
+  terminalId: string;
+}
+
+export interface SpawnWorkspaceScriptOptions {
+  repoRoot: string;
+  workspaceId: string;
+  branchName: string | null;
+  scriptName: string;
+  daemonListenHost?: string | null;
+  runtimeStore: WorkspaceScriptRuntimeStore;
+  terminalManager: TerminalManager;
+  tunnelManager?: Pick<TunnelManager, "close"> | null;
+  globalServicePorts?: LunaServicePortAllocation;
+  logger?: Logger;
+  onLifecycleChanged?: () => void;
+}
+
+interface ServiceScriptSetupResult {
+  port: number;
+  env: Record<string, string>;
+}
+
+async function setupServiceScript(params: {
+  repoRoot: string;
+  scriptConfigs: ReturnType<typeof getScriptConfigs>;
+  config: { port?: number };
+  scriptName: string;
+  branchName: string | null;
+  workspaceId: string;
+  daemonListenHost: string | null | undefined;
+  existingRuntimeEntry: ReturnType<WorkspaceScriptRuntimeStore["get"]>;
+  servicePortAllocation: LunaServicePortAllocation | undefined;
+}): Promise<ServiceScriptSetupResult> {
+  const {
+    scriptConfigs,
+    repoRoot,
+    config,
+    scriptName,
+    branchName,
+    workspaceId,
+    daemonListenHost,
+    existingRuntimeEntry,
+    servicePortAllocation,
+  } = params;
+
+  const serviceDeclarations: Array<{ scriptName: string; port?: number }> = [];
+  for (const [configuredScriptName, scriptConfig] of scriptConfigs) {
+    if (isServiceScript(scriptConfig)) {
+      serviceDeclarations.push({
+        scriptName: configuredScriptName,
+        port: scriptConfig.port,
+      });
+    }
+  }
+  assertNoServiceEnvNameCollisions(
+    serviceDeclarations.map((serviceDeclaration) => serviceDeclaration.scriptName),
+  );
+
+  const plannedPorts = await ensureWorkspaceServicePortPlan({
+    workspaceId,
+    services: serviceDeclarations,
+    allocatePort: ({ scriptName: serviceScriptName, reservedPorts }) =>
+      allocateWorkspaceServicePort({
+        allocation: servicePortAllocation,
+        cwd: repoRoot,
+        scriptName: serviceScriptName,
+        workspaceId,
+        branchName,
+        reservedPorts,
+      }),
+  });
+  const port =
+    existingRuntimeEntry?.lifecycle === "stopped"
+      ? await refreshWorkspaceServicePort({
+          workspaceId,
+          service: { scriptName, port: config.port },
+          allocatePort: ({ scriptName: serviceScriptName, reservedPorts }) =>
+            allocateWorkspaceServicePort({
+              allocation: servicePortAllocation,
+              cwd: repoRoot,
+              scriptName: serviceScriptName,
+              workspaceId,
+              branchName,
+              reservedPorts,
+            }),
+        })
+      : requirePlannedWorkspaceServicePort(plannedPorts, scriptName);
+
+  const peers: WorkspaceServicePeer[] = [];
+  for (const [peerScriptName, peerPort] of plannedPorts) {
+    peers.push({
+      scriptName: peerScriptName,
+      port: peerScriptName === scriptName ? port : peerPort,
+    });
+  }
+
+  const env = buildWorkspaceServiceEnv({
+    scriptName,
+    daemonListenHost,
+    peers,
+  });
+
+  return { port, env };
+}
+
+async function acquireWorkspaceScriptTerminal(params: {
+  serviceScript: boolean;
+  existingRuntimeEntry: ReturnType<WorkspaceScriptRuntimeStore["get"]>;
+  terminalManager: TerminalManager;
+  repoRoot: string;
+  workspaceId: string;
+  scriptName: string;
+  command: string;
+  env: Record<string, string> | undefined;
+}): Promise<{ terminal: TerminalSession; reusableTerminal: TerminalSession | null }> {
+  const {
+    serviceScript,
+    existingRuntimeEntry,
+    terminalManager,
+    repoRoot,
+    workspaceId,
+    scriptName,
+    command,
+    env,
+  } = params;
+  let reusableTerminal: TerminalSession | null = null;
+  if (!serviceScript && existingRuntimeEntry?.terminalId) {
+    reusableTerminal = terminalManager.getTerminal(existingRuntimeEntry.terminalId) ?? null;
+  }
+  const terminal =
+    reusableTerminal ??
+    (await terminalManager.createTerminal({
+      origin: { source: "script", input: command },
+      cwd: repoRoot,
+      workspaceId,
+      name: scriptName,
+      title: scriptName,
+      env,
+    }));
+  return { terminal, reusableTerminal };
+}
+
+export async function spawnWorkspaceScript(
+  options: SpawnWorkspaceScriptOptions,
+): Promise<WorktreeScriptResult> {
+  const {
+    repoRoot,
+    workspaceId,
+    branchName,
+    scriptName,
+    daemonListenHost,
+    runtimeStore,
+    terminalManager,
+    tunnelManager,
+    globalServicePorts,
+    logger,
+    onLifecycleChanged,
+  } = options;
+  const configResult = await readLunaConfig(repoRoot);
+  if (!configResult.ok) {
+    throw lunaConfigParseError(configResult);
+  }
+  const scriptConfigs = getScriptConfigs(configResult.config);
+  const config = scriptConfigs.get(scriptName);
+  if (!config) {
+    throw new Error(`Script '${scriptName}' is not configured in luna.json`);
+  }
+
+  const serviceScript = isServiceScript(config);
+  const scriptType = serviceScript ? "service" : "script";
+  let port: number | null = null;
+  let runtimeRegistered = false;
+  let disposeLifecycleListeners: (() => void) | null = null;
+
+  try {
+    if (runtimeStore.isRunning({ workspaceId, scriptName })) {
+      throw new Error(`Script '${scriptName}' is already running`);
+    }
+
+    const existingRuntimeEntry = runtimeStore.get({ workspaceId, scriptName });
+    let env: Record<string, string> | undefined;
+    if (serviceScript) {
+      await closeServiceTunnel(tunnelManager, workspaceId, scriptName);
+      const serviceSetup = await setupServiceScript({
+        repoRoot,
+        scriptConfigs,
+        config,
+        scriptName,
+        branchName,
+        workspaceId,
+        daemonListenHost,
+        existingRuntimeEntry,
+        servicePortAllocation: configResult.config?.worktree?.servicePorts ?? globalServicePorts,
+      });
+      port = serviceSetup.port;
+      env = serviceSetup.env;
+    }
+
+    const { terminal, reusableTerminal } = await acquireWorkspaceScriptTerminal({
+      serviceScript,
+      existingRuntimeEntry,
+      terminalManager,
+      repoRoot,
+      workspaceId,
+      scriptName,
+      command: config.command,
+      env,
+    });
+
+    runtimeStore.set({
+      workspaceId,
+      scriptName,
+      type: scriptType,
+      lifecycle: "running",
+      terminalId: terminal.id,
+      exitCode: null,
+      port,
+    });
+    runtimeRegistered = true;
+
+    const stopRuntimeIfCurrent = (input: { exitCode: number | null; closeTunnel: boolean }) => {
+      const current = runtimeStore.get({ workspaceId, scriptName });
+      if (current?.terminalId !== terminal.id || current.lifecycle !== "running") {
+        return;
+      }
+
+      disposeLifecycleListeners?.();
+      disposeLifecycleListeners = null;
+
+      if (input.closeTunnel && serviceScript) {
+        void closeServiceTunnel(tunnelManager, workspaceId, scriptName);
+      }
+      runtimeStore.set({
+        workspaceId,
+        scriptName,
+        type: scriptType,
+        lifecycle: "stopped",
+        terminalId: terminal.id,
+        exitCode: input.exitCode,
+        port: null,
+      });
+      onLifecycleChanged?.();
+      logger?.info(
+        {
+          scriptName,
+          exitCode: input.exitCode,
+          terminalId: terminal.id,
+        },
+        "Stopped worktree script",
+      );
+    };
+
+    const unsubscribeExit = terminal.onExit((info) => {
+      stopRuntimeIfCurrent({
+        exitCode: info.exitCode,
+        closeTunnel: true,
+      });
+    });
+
+    let unsubscribeCommandFinished: (() => void) | null = null;
+    if (!serviceScript) {
+      unsubscribeCommandFinished = terminal.onCommandFinished((info) => {
+        stopRuntimeIfCurrent({ exitCode: info.exitCode, closeTunnel: false });
+      });
+    }
+    disposeLifecycleListeners = () => {
+      unsubscribeExit();
+      unsubscribeCommandFinished?.();
+    };
+
+    if (!reusableTerminal) {
+      await waitForTerminalBootstrapReadiness(terminal);
+    }
+    terminal.send({ type: "input", data: `${config.command}\r` });
+
+    logger?.info(
+      {
+        scriptName,
+        port,
+        terminalId: terminal.id,
+        type: scriptType,
+      },
+      serviceScript ? `Started workspace service on 127.0.0.1:${port}` : "Started workspace script",
+    );
+
+    onLifecycleChanged?.();
+    return {
+      scriptName,
+      port,
+      terminalId: terminal.id,
+    };
+  } catch (error) {
+    disposeLifecycleListeners?.();
+    if (serviceScript) {
+      void closeServiceTunnel(tunnelManager, workspaceId, scriptName);
+    }
+    if (runtimeRegistered) {
+      runtimeStore.remove({ workspaceId, scriptName });
+    }
+    logger?.error(
+      {
+        err: error,
+        scriptName,
+        repoRoot,
+        branchName,
+        port,
+        command: config.command,
+      },
+      "Failed to spawn worktree script",
+    );
+    throw error;
+  }
 }

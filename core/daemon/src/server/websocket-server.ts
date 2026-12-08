@@ -28,6 +28,9 @@ import {
   type ConnectedClientRecord,
 } from "./connected-clients.js";
 import type { TunnelManager } from "./tunnels/index.js";
+import type { ScriptStatusUpdateMessage } from "./messages.js";
+import type { ScriptHealthState } from "./script-health-monitor.js";
+import type { WorkspaceScriptRuntimeStore } from "./workspace-script-runtime-store.js";
 import { stat, unlink } from "node:fs/promises";
 import {
   createWorkspaceBaseBranchService,
@@ -674,6 +677,10 @@ export class VoiceAssistantWebSocketServer {
   private readonly directorySync = new DirectorySyncService();
   private readonly pluginRuntime: SessionOptions["pluginRuntime"];
   private readonly tunnelManager: TunnelManager | null;
+  private scriptRuntimeStore: WorkspaceScriptRuntimeStore | null = null;
+  private resolveScriptHealth:
+    | ((workspaceId: string, scriptName: string) => ScriptHealthState | null)
+    | null = null;
   private readonly orchestrationSkills: SessionOptions["orchestrationSkills"];
 
   private async validateCompletedCreation(snapshot: CreationSnapshot): Promise<void> {
@@ -740,6 +747,10 @@ export class VoiceAssistantWebSocketServer {
     workspaceArchiveOperations?: WorkspaceArchiveOperations,
     tunnelManager?: TunnelManager | null,
     agentMessageQueueStore?: AgentMessageQueueStore,
+    scriptRuntimeStore?: WorkspaceScriptRuntimeStore | null,
+    resolveScriptHealth?:
+      | ((workspaceId: string, scriptName: string) => ScriptHealthState | null)
+      | null,
   ) {
     this.logger = logger.child({ module: "websocket-server" });
     void this.removeLegacyPushTokensFile(lunaHome);
@@ -898,6 +909,8 @@ export class VoiceAssistantWebSocketServer {
       onBranchChanged,
       getDaemonTcpPort,
       getDaemonTcpHost,
+      scriptRuntimeStore,
+      resolveScriptHealth,
     });
     if (!providerSnapshotManager) {
       throw new Error("providerSnapshotManager is required");
@@ -956,9 +969,16 @@ export class VoiceAssistantWebSocketServer {
       | undefined;
     getDaemonTcpPort: (() => number | null) | undefined;
     getDaemonTcpHost: (() => string | null) | undefined;
+    scriptRuntimeStore: WorkspaceScriptRuntimeStore | null | undefined;
+    resolveScriptHealth:
+      | ((workspaceId: string, scriptName: string) => ScriptHealthState | null)
+      | null
+      | undefined;
   }): void {
     this.speech = params.speech ?? null;
     this.terminalManager = params.terminalManager ?? null;
+    this.scriptRuntimeStore = params.scriptRuntimeStore ?? null;
+    this.resolveScriptHealth = params.resolveScriptHealth ?? null;
     if (this.terminalManager) {
       this.unsubscribeTerminalActivity = this.terminalManager.subscribeTerminalActivity((event) => {
         const reason = resolveTerminalAttentionReason({
@@ -1174,6 +1194,12 @@ export class VoiceAssistantWebSocketServer {
       void session
         .emitProjectUpdate(update)
         .catch((error) => this.logger.warn({ err: error }, "Failed to publish project update"));
+    }
+  }
+
+  public publishScriptStatusUpdate(message: ScriptStatusUpdateMessage): void {
+    for (const session of this.listSessions()) {
+      session.emitServerMessage(message);
     }
   }
 
@@ -1774,6 +1800,9 @@ export class VoiceAssistantWebSocketServer {
     return new Session({
       connectedHosts: this.connectedHosts,
       tunnelManager: this.tunnelManager ?? undefined,
+      scriptRuntimeStore: this.scriptRuntimeStore ?? undefined,
+      resolveScriptHealth: this.resolveScriptHealth ?? undefined,
+      publishScriptStatusUpdate: (message) => this.publishScriptStatusUpdate(message),
       getSourceLocalEndpoint: (source) => this.socketLocalEndpoints.get(source),
       getConnectedHostBufferedAmount: () => {
         let total = 0;

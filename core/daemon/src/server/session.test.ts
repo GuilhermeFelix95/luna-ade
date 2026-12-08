@@ -4925,7 +4925,7 @@ describe("session luna worktree creation handling", () => {
 });
 
 describe("session workspace script handling", () => {
-  test("answers removed workspace script RPCs with an error", async () => {
+  test("reports unavailable workspace scripts when runtime store is missing", async () => {
     const messages: SessionOutboundMessage[] = [];
     const session = createSessionForTest({ messages });
 
@@ -4948,7 +4948,7 @@ describe("session workspace script handling", () => {
         workspaceId: "workspace-1",
         scriptName: "api",
         terminalId: null,
-        error: "Workspace scripts were removed from Luna",
+        error: "Workspace scripts are not available on this daemon",
       },
     });
     expect(messages).toContainEqual({
@@ -4957,7 +4957,7 @@ describe("session workspace script handling", () => {
         requestId: "request-list",
         workspaceId: "workspace-1",
         scripts: [],
-        error: "Workspace scripts were removed from Luna",
+        error: "Workspace scripts are not available on this daemon",
       },
     });
   });
