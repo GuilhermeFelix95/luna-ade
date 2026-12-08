@@ -15,6 +15,7 @@ import type { WorkspacePaneContentModel } from "@/screens/workspace/workspace-pa
 import type { WorkspaceTabDescriptor } from "@/screens/workspace/workspace-tabs-types";
 import { useWorkspaceLayoutStore, type SplitPane } from "@/stores/workspace-layout-store";
 import { buildWorkspaceTabPersistenceKey, type WorkspaceTab } from "@/workspace-tabs/model";
+import { HEADER_INNER_HEIGHT, HEADER_INNER_HEIGHT_MOBILE } from "@/constants/layout";
 import { WindowChromeRegion, WindowChromeSafeArea } from "@/utils/desktop-window";
 import { OrchestratorSidebarPane } from "@/orchestrator/orchestrator-sidebar-pane";
 import { resolveSidebarTerminalAction } from "@/screens/workspace/explorer-sidebar-terminal";
@@ -285,8 +286,8 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     flexShrink: 0,
+    height: { xs: HEADER_INNER_HEIGHT_MOBILE, md: HEADER_INNER_HEIGHT },
     paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[3],
     gap: theme.spacing[2],
     backgroundColor: theme.colors.surfaceSidebar,
   },
