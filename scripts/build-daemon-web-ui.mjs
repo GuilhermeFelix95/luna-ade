@@ -6,9 +6,9 @@ import { precompressAssets } from "./precompress-assets.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const APP_DIR = path.join(REPO_ROOT, "packages", "app");
+const APP_DIR = path.join(REPO_ROOT, "apps", "ui");
 const SOURCE_DIST = path.join(APP_DIR, "dist");
-const TARGET_DIST = path.join(REPO_ROOT, "packages", "server", "dist", "server", "web-ui");
+const TARGET_DIST = path.join(REPO_ROOT, "core", "daemon", "dist", "server", "web-ui");
 
 function fmtMiB(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
@@ -16,9 +16,10 @@ function fmtMiB(bytes) {
 
 function run(command, args, options) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
+    const resolvedCommand = process.platform === "win32" && command === "npm" ? "npm.cmd" : command;
+    const child = spawn(resolvedCommand, args, {
       stdio: "inherit",
-      shell: false,
+      shell: process.platform === "win32",
       ...options,
     });
     child.on("error", reject);
