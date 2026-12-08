@@ -17,6 +17,7 @@ import { useWorkspaceLayoutStore, type SplitPane } from "@/stores/workspace-layo
 import { buildWorkspaceTabPersistenceKey, type WorkspaceTab } from "@/workspace-tabs/model";
 import { WindowChromeRegion, WindowChromeSafeArea } from "@/utils/desktop-window";
 import { OrchestratorSidebarPane } from "@/orchestrator/orchestrator-sidebar-pane";
+import { resolveSidebarTerminalAction } from "@/screens/workspace/explorer-sidebar-terminal";
 import { useOrchestratorRuntimeStore } from "@/orchestrator/runtime-store";
 
 interface ExplorerSidebarDockProps extends Pick<
@@ -27,9 +28,9 @@ interface ExplorerSidebarDockProps extends Pick<
   | "onCopyTerminalId"
   | "onReloadAgent"
   | "onRenameTab"
-  | "onCreateNewTab"
   | "onExitFocusMode"
 > {
+  onCreateTerminal: (input: { paneId?: string }) => void;
   hoveredCloseTabKey: string | null;
   onCloseTabsToLeft: (tabId: string, tabs: WorkspaceTabDescriptor[]) => Promise<void> | void;
   onCloseTabsToRight: (tabId: string, tabs: WorkspaceTabDescriptor[]) => Promise<void> | void;
@@ -116,7 +117,7 @@ export function ExplorerSidebarDock({
   isWorkspaceFocused,
   paneFocusSuspended,
   onSelectTab,
-  onCreateNewTab,
+  onCreateTerminal,
   buildPaneContentModel,
   headerAction,
 }: ExplorerSidebarDockProps) {
@@ -179,13 +180,13 @@ export function ExplorerSidebarDock({
 
   const handleSelectTerminal = useCallback(() => {
     if (workspaceKey) selectOrchestratorInSidebar(workspaceKey, false);
-    const existing = tabs.find((tab) => tab.kind === "terminal" || tab.kind === "new_tab");
-    if (existing) {
-      onSelectTab(pane.id, existing.tabId);
+    const action = resolveSidebarTerminalAction(tabs);
+    if (action.kind === "select") {
+      onSelectTab(pane.id, action.tabId);
       return;
     }
-    onCreateNewTab({ paneId: pane.id });
-  }, [onCreateNewTab, onSelectTab, pane.id, selectOrchestratorInSidebar, tabs, workspaceKey]);
+    onCreateTerminal({ paneId: pane.id });
+  }, [onCreateTerminal, onSelectTab, pane.id, selectOrchestratorInSidebar, tabs, workspaceKey]);
 
   const handleSelectOrchestrator = useCallback(() => {
     if (workspaceKey) selectOrchestratorInSidebar(workspaceKey, true);
