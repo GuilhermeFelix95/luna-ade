@@ -10,7 +10,6 @@ import React, {
 import {
   defaultRangeExtractor,
   observeElementOffset,
-  measureElement as measureVirtualElement,
   useVirtualizer,
   type Range as VirtualRange,
   type Virtualizer,
@@ -740,7 +739,9 @@ function WebStreamViewport(props: StreamRenderInput & { isMobileBreakpoint: bool
       const index = Number(element.dataset.index);
       const measurement = rowVirtualizer.measurementsCache[index];
       if (!measurement) continue;
-      const height = measureVirtualElement(element, undefined, rowVirtualizer);
+      // Read committed DOM height directly: @tanstack/virtual-core >= 3.19 returns
+      // cached sizes from measureElement(el, undefined, ...) when no ResizeObserverEntry is passed.
+      const height = element.offsetHeight;
       if (measurement.size === height) continue;
       rowVirtualizer.resizeItem(index, height);
       resized = true;

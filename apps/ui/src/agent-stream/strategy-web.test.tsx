@@ -212,44 +212,62 @@ describe("createWebStreamStrategy", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
-
-    act(() => {
-      root?.render(
-        <>
-          {strategy.render({
-            agentId: "agent",
-            segments: {
-              historyVirtualized,
-              historyMounted: [],
-              liveHead: [],
-            },
-            boundary: {
-              hasVirtualizedHistory: true,
-              hasMountedHistory: false,
-              hasLiveHead: false,
-            },
-            renderers: createRenderers(rowRenderCount),
-            listEmptyComponent: null,
-            viewportRef,
-            routeBottomAnchorRequest: null,
-            isAuthoritativeHistoryReady: true,
-            onNearBottomChange: vi.fn(),
-            onNearHistoryStart: vi.fn().mockReturnValue(true),
-            isLoadingOlderHistory: false,
-            hasOlderHistory: false,
-            olderHistoryProgressKey: null,
-            scrollEnabled: true,
-            listStyle: null,
-            baseListContentContainerStyle: null,
-            forwardListContentContainerStyle: null,
-            contentMaxWidth: DEFAULT_CONTENT_MAX_WIDTH,
-          })}
-        </>,
-      );
+    const originalClientHeight = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "clientHeight",
+    );
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get() {
+        return 500;
+      },
     });
 
-    expect(rowRenderCount.mock.calls.length).toBeGreaterThan(0);
-    expect(rowRenderCount.mock.calls.length).toBeLessThanOrEqual(historyVirtualized.length);
+    try {
+      act(() => {
+        root?.render(
+          <>
+            {strategy.render({
+              agentId: "agent",
+              segments: {
+                historyVirtualized,
+                historyMounted: [],
+                liveHead: [],
+              },
+              boundary: {
+                hasVirtualizedHistory: true,
+                hasMountedHistory: false,
+                hasLiveHead: false,
+              },
+              renderers: createRenderers(rowRenderCount),
+              listEmptyComponent: null,
+              viewportRef,
+              routeBottomAnchorRequest: null,
+              isAuthoritativeHistoryReady: true,
+              onNearBottomChange: vi.fn(),
+              onNearHistoryStart: vi.fn().mockReturnValue(true),
+              isLoadingOlderHistory: false,
+              hasOlderHistory: false,
+              olderHistoryProgressKey: null,
+              scrollEnabled: true,
+              listStyle: null,
+              baseListContentContainerStyle: null,
+              forwardListContentContainerStyle: null,
+              contentMaxWidth: DEFAULT_CONTENT_MAX_WIDTH,
+            })}
+          </>,
+        );
+      });
+
+      expect(rowRenderCount.mock.calls.length).toBeGreaterThan(0);
+      expect(rowRenderCount.mock.calls.length).toBeLessThanOrEqual(historyVirtualized.length);
+    } finally {
+      if (originalClientHeight) {
+        Object.defineProperty(HTMLElement.prototype, "clientHeight", originalClientHeight);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+      }
+    }
   });
 
   it("retains a row's DOM and local state when recent history becomes virtualized", () => {

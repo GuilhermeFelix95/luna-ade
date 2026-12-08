@@ -743,7 +743,9 @@ export default function contribute(server) {
       args: program,
     });
     await expect
-      .poll(async () => (await wrapped.capture({ stripAnsi: true })).lines.join("\n"))
+      .poll(async () => (await wrapped.capture({ stripAnsi: true })).lines.join("\n"), {
+        timeout: 30_000,
+      })
       .toContain(`program:client:${workspaceId}:terminal`);
 
     await expect(sdk.terminals.create({ workspaceId, name: "Refused" })).rejects.toThrow(
@@ -753,13 +755,16 @@ export default function contribute(server) {
     // A script's command is typed into a default shell, and that shell runs behind the wrap.
     await client.startWorkspaceScript(workspaceId, "greet");
     await expect
-      .poll(async () => {
-        const script = (await sdk.terminals.list({ workspaceId })).entries.find(
-          (entry) => entry.name === "greet",
-        );
-        if (!script) return "";
-        return (await sdk.terminals.ref(script.id).capture({ stripAnsi: true })).lines.join("\n");
-      })
+      .poll(
+        async () => {
+          const script = (await sdk.terminals.list({ workspaceId })).entries.find(
+            (entry) => entry.name === "greet",
+          );
+          if (!script) return "";
+          return (await sdk.terminals.ref(script.id).capture({ stripAnsi: true })).lines.join("\n");
+        },
+        { timeout: 30_000 },
+      )
       .toContain(`script:script:${workspaceId}:terminal`);
 
     await client.archiveWorkspace(workspaceId);

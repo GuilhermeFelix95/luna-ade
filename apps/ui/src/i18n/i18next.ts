@@ -2,6 +2,7 @@ import { createInstance, type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { observeI18nInit } from "./init";
 import { en } from "./resources/en";
+import { ptBR } from "./resources/pt-BR";
 import { DEFAULT_LOCALE } from "./locales";
 
 // Literal requires keep every locale bundled for offline use, while evaluating
@@ -31,7 +32,7 @@ const bundledTranslations: BackendModule = {
         callback(null, require("./resources/ko").ko);
         return;
       case "pt-BR":
-        callback(null, require("./resources/pt-BR").ptBR);
+        callback(null, ptBR);
         return;
       case "ru":
         callback(null, require("./resources/ru").ru);
@@ -58,6 +59,7 @@ observeI18nInit(
       partialBundledLanguages: true,
       resources: {
         en: { translation: en },
+        "pt-BR": { translation: ptBR },
       },
       interpolation: {
         escapeValue: false,
