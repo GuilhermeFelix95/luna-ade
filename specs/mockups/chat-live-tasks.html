@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><title>Luna - Tarefas ao vivo no chat</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --ink: #1c1f24;
+      --mut: #7a828d;
+      --line: #dfe2e7;
+      --run: #2563eb;
+      --ok: #16a34a;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.5 system-ui,
+        sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--mut);
+      font-weight: 600;
+    }
+    .box {
+      width: 620px;
+    }
+    .msg {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .head b {
+      font-weight: 600;
+    }
+    .head span {
+      color: var(--mut);
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 4px 12px;
+      color: var(--mut);
+    }
+    .row.run {
+      color: var(--ink);
+    }
+    .row.run .ic {
+      color: var(--run);
+    }
+    .row.ok {
+      text-decoration: line-through;
+    }
+    .row.ok .ic {
+      color: var(--ok);
+    }
+    .ic {
+      width: 16px;
+      text-align: center;
+    }
+    .bar {
+      height: 3px;
+      background: #e5e7eb;
+    }
+    .bar i {
+      display: block;
+      height: 3px;
+      background: var(--run);
+    }
+    .note {
+      color: var(--mut);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+  </style>
+  <body>
+    <div class="box">
+      <h2>1. Lista criada (3 tarefas, todas pendentes)</h2>
+      <div class="card">
+        <div class="head"><b>Tarefas</b><span>0/3 concluídas ▾</span></div>
+        <div class="bar"><i style="width: 0"></i></div>
+        <div class="row"><span class="ic">○</span>Ler o reducer de todos</div>
+        <div class="row"><span class="ic">○</span>Escrever o teste</div>
+        <div class="row"><span class="ic">○</span>Implementar o card</div>
+      </div>
+    </div>
+    <div class="box">
+      <h2>2. Atualizada no lugar: 1 concluída, 1 em andamento (mesmo card, sem badge novo)</h2>
+      <div class="card">
+        <div class="head"><b>Tarefas</b><span>1/3 concluídas ▾</span></div>
+        <div class="bar"><i style="width: 33%"></i></div>
+        <div class="row ok"><span class="ic">✓</span>Ler o reducer de todos</div>
+        <div class="row run"><span class="ic">◉</span>Escrevendo o teste</div>
+        <div class="row"><span class="ic">○</span>Implementar o card</div>
+      </div>
+      <div class="note">
+        Em andamento mostra a forma ativa ("Escrevendo o teste"), como hoje no painel.
+      </div>
+    </div>
+    <div class="box">
+      <h2>3. Tudo concluído: recolhe sozinho em resumo</h2>
+      <div class="card">
+        <div class="head"><b>Tarefas</b><span>3/3 concluídas ▸</span></div>
+      </div>
+      <div class="note">
+        Clique reabre a lista completa. O usuário pode reabrir e fechar à vontade; o recolhimento
+        automático acontece só uma vez, ao completar.
+      </div>
+    </div>
+    <div class="box">
+      <h2>4. Novo turno: nova pergunta, nova lista (card antigo fica no histórico)</h2>
+      <div class="card">
+        <div class="head"><b>Tarefas</b><span>3/3 concluídas ▸</span></div>
+      </div>
+      <div class="msg" style="margin-top: 8px">Agora corrija também o botão X</div>
+      <div class="card">
+        <div class="head"><b>Tarefas</b><span>0/1 concluídas ▾</span></div>
+        <div class="row run"><span class="ic">◉</span>Corrigindo o botão X</div>
+      </div>
+    </div>
+  </body>
+</html>

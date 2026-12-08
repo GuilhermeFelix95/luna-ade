@@ -1511,96 +1511,44 @@ function appendTodoList(
     ...(item.activeForm ? { activeForm: item.activeForm } : {}),
   }));
 
+  // One live card per turn: a user message closes the turn, so the next list starts a new card.
+  const turnStart = state.findLastIndex((item) => item.kind === "user_message");
   const previousIndex = state.findLastIndex(
-    (item) => item.kind === "todo_list" && item.provider === provider,
+    (item, index) => index > turnStart && item.kind === "todo_list" && item.provider === provider,
   );
   const previous = state[previousIndex];
-  const previousItems = previous?.kind === "todo_list" ? previous.items : [];
-  const activities = deriveTaskActivities(previousItems, normalizedItems);
+  const activity: TaskActivity = { type: "created", count: normalizedItems.length };
 
-  if (activities.length === 0) {
-    if (!previous || previous.kind !== "todo_list") return state;
+  if (previous?.kind === "todo_list") {
     const next = [...state];
+    if (normalizedItems.length === 0) {
+      next.splice(previousIndex, 1);
+      return next;
+    }
     next[previousIndex] = {
       ...previous,
       ...advanceTimelinePosition(previous.timelineCursor, timelineCursor),
       items: normalizedItems,
+      activity,
       timestamp,
     };
     return next;
   }
 
-  const lastItem = state[state.length - 1];
-  if (
-    activities.length === 1 &&
-    activities[0]?.type === "added" &&
-    lastItem?.kind === "todo_list" &&
-    lastItem.provider === provider &&
-    lastItem.activity.type === "created" &&
-    normalizedItems.every((item) => taskStatus(item) === "pending")
-  ) {
-    const next = [...state];
-    next[next.length - 1] = {
-      ...lastItem,
-      ...advanceTimelinePosition(lastItem.timelineCursor, timelineCursor),
-      items: normalizedItems,
-      activity: { type: "created", count: normalizedItems.length },
-      timestamp,
-    };
-    return next;
-  }
-
-  const next = [...state];
-  for (const activity of activities) {
-    const idSeed = `${provider}:${JSON.stringify(activity)}:${JSON.stringify(normalizedItems)}`;
-    next.push({
+  if (normalizedItems.length === 0) return state;
+  const idSeed = `${provider}:${JSON.stringify(normalizedItems)}`;
+  return [
+    ...state,
+    {
       kind: "todo_list",
-      id: createUniqueTimelineId(next, "todo", idSeed, timestamp),
+      id: createUniqueTimelineId(state, "todo", idSeed, timestamp),
       ...(timelineCursor ? { timelineCursor } : {}),
       timestamp,
       provider,
       items: normalizedItems,
       activity,
-    });
-  }
-  return next;
-}
-
-function taskStatus(task: TodoEntry): NonNullable<TodoEntry["status"]> {
-  if (task.completed || task.status === "completed") return "completed";
-  return task.status === "in_progress" ? "in_progress" : "pending";
-}
-
-function taskKey(task: TodoEntry, index: number): string {
-  return task.id ?? `${index}:${task.text}`;
-}
-
-function deriveTaskActivities(
-  previous: readonly TodoEntry[],
-  current: readonly TodoEntry[],
-): TaskActivity[] {
-  if (previous.length === 0) {
-    return current.length > 0 ? [{ type: "created", count: current.length }] : [];
-  }
-
-  const previousByKey = new Map(previous.map((task, index) => [taskKey(task, index), task]));
-  const activities: TaskActivity[] = [];
-  for (const [index, task] of current.entries()) {
-    const prior = previousByKey.get(taskKey(task, index));
-    if (!prior) {
-      activities.push({ type: "added", task: task.text });
-      continue;
-    }
-    const before = taskStatus(prior);
-    const after = taskStatus(task);
-    if (before === after) continue;
-    if (after === "completed") {
-      activities.push({ type: "completed", task: task.text });
-    } else if (after === "in_progress") {
-      activities.push({ type: "started", task: task.text });
-    }
-  }
-  return activities;
+    },
+  ];
 }
 
 function reduceTimelineToolCall(

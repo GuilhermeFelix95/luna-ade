@@ -1490,69 +1490,83 @@ describe("stream reducer canonical tool calls", () => {
     assert.deepStrictEqual(todos.activity, { type: "created", count: 2 });
   });
 
-  it("turns task snapshots into semantic timeline activity", () => {
-    const state = hydrateStreamState([
-      {
-        event: todoTimeline([
-          { id: "a", text: "Inspect provider", completed: false, status: "pending" },
-          { id: "b", text: "Ship fix", completed: false, status: "pending" },
-        ]),
-        timestamp: new Date("2025-01-01T10:50:00Z"),
-      },
-      {
-        event: todoTimeline([
-          { id: "a", text: "Inspect provider", completed: false, status: "in_progress" },
-          { id: "b", text: "Ship fix", completed: false, status: "pending" },
-        ]),
-        timestamp: new Date("2025-01-01T10:50:01Z"),
-      },
-      {
-        event: todoTimeline([
-          { id: "a", text: "Inspect provider", completed: true, status: "completed" },
-          { id: "b", text: "Ship fix", completed: false, status: "in_progress" },
-        ]),
-        timestamp: new Date("2025-01-01T10:50:02Z"),
-      },
-      {
-        event: todoTimeline([
-          { id: "a", text: "Inspect provider", completed: true, status: "completed" },
-          { id: "b", text: "Ship fix", completed: true, status: "completed" },
-        ]),
-        timestamp: new Date("2025-01-01T10:50:03Z"),
-      },
-    ]);
+  // Spec chat-live-tasks: one live card per turn, updated in place. The old contract pushed one
+  // badge per status change, so these two cases are rewritten rather than loosened.
+  it("updates a single todo_list card in place as task statuses change", () => {
+    const snapshots = [
+      [
+        { id: "a", text: "Inspect provider", completed: false, status: "pending" as const },
+        { id: "b", text: "Ship fix", completed: false, status: "pending" as const },
+      ],
+      [
+        { id: "a", text: "Inspect provider", completed: false, status: "in_progress" as const },
+        { id: "b", text: "Ship fix", completed: false, status: "pending" as const },
+      ],
+      [
+        { id: "a", text: "Inspect provider", completed: true, status: "completed" as const },
+        { id: "b", text: "Ship fix", completed: true, status: "completed" as const },
+      ],
+    ];
+    const state = hydrateStreamState(
+      snapshots.map((items, index) => ({
+        event: todoTimeline(items),
+        timestamp: new Date(`2025-01-01T10:50:0${index}Z`),
+      })),
+    );
 
-    expect(state.flatMap((item) => (item.kind === "todo_list" ? [item.activity] : []))).toEqual([
-      { type: "created", count: 2 },
-      { type: "started", task: "Inspect provider" },
-      { type: "completed", task: "Inspect provider" },
-      { type: "started", task: "Ship fix" },
-      { type: "completed", task: "Ship fix" },
-    ]);
+    const cards = state.filter((item) => item.kind === "todo_list");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toEqual(
+      expect.objectContaining({
+        activity: { type: "created", count: 2 },
+        items: [
+          expect.objectContaining({ id: "a", status: "completed" }),
+          expect.objectContaining({ id: "b", status: "completed" }),
+        ],
+      }),
+    );
   });
 
-  it("reports new work after completed tasks without reopening anything", () => {
+  it("starts a new todo_list card after the next user message", () => {
     const state = hydrateStreamState([
       {
         event: todoTimeline([
           { id: "0", text: "Finish old work", completed: true, status: "completed" },
-          { id: "1", text: "Verify old work", completed: true, status: "completed" },
         ]),
         timestamp: new Date("2025-01-01T10:50:00Z"),
       },
       {
+        event: {
+          type: "timeline",
+          provider: "codex",
+          item: { type: "user_message", text: "Now something else", messageId: "next" },
+        },
+        timestamp: new Date("2025-01-01T10:50:30Z"),
+      },
+      {
         event: todoTimeline([
-          { id: "0", text: "Investigate unrelated bug", completed: false, status: "in_progress" },
-          { id: "1", text: "Write unrelated test", completed: false, status: "pending" },
+          { id: "0", text: "Investigate bug", completed: false, status: "in_progress" },
         ]),
         timestamp: new Date("2025-01-01T10:51:00Z"),
       },
     ]);
 
-    expect(state.flatMap((item) => (item.kind === "todo_list" ? [item.activity] : []))).toEqual([
-      { type: "created", count: 2 },
-      { type: "started", task: "Investigate unrelated bug" },
+    const cards = state.filter((item) => item.kind === "todo_list");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.items[0]?.text).toBe("Finish old work");
+    expect(cards[1]?.items[0]?.text).toBe("Investigate bug");
+  });
+
+  it("removes the todo_list card when the provider empties the list", () => {
+    const state = hydrateStreamState([
+      {
+        event: todoTimeline([{ id: "a", text: "Only task", completed: false, status: "pending" }]),
+        timestamp: new Date("2025-01-01T10:50:00Z"),
+      },
+      { event: todoTimeline([]), timestamp: new Date("2025-01-01T10:50:01Z") },
     ]);
+
+    expect(state.some((item) => item.kind === "todo_list")).toBe(false);
   });
 
   it("groups consecutive initial Claude TaskCreate snapshots", () => {
