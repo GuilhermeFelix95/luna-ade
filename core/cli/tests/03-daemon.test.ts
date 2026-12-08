@@ -99,3 +99,6 @@ try {
     const configured = await daemonCommand(["config", "set", "daemon.listen", `127.0.0.1:${port}`]);
     assert.strictEqual(configured.exitCode, 0, configured.stderr);
   }
+} finally {
+  await rm(lunaHome, { recursive: true, force: true });
+}

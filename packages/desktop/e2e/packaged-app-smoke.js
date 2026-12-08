@@ -38,7 +38,7 @@ function createTempDir(prefix) {
 async function assertBuiltinPluginsStarted(listen) {
   const { DaemonClient } = await import("@getluna/client/internal/daemon-client");
   const { builtinPlugins } =
-    await import("../../server/dist/server/server/plugins/builtin/index.js");
+    await import("../../../core/daemon/dist/server/server/plugins/builtin/index.js");
   const client = new DaemonClient({
     url: `ws://${listen}/ws`,
     clientId: "packaged-builtin-smoke",

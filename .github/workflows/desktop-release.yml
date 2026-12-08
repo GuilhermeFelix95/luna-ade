@@ -181,6 +181,13 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=${{ matrix.node_heap_mb }}
         run: |
           set -euo pipefail
+          if [[ -z "${CSC_LINK:-}" ]]; then
+            unset CSC_LINK CSC_KEY_PASSWORD
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          if [[ -z "${APPLE_ID:-}" ]]; then
+            unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+          fi
           export LUNA_REAL_XCRUN="$(command -v xcrun)"
           xcrun_bin="$(mktemp -d)"
           trap 'rm -rf "$xcrun_bin"' EXIT

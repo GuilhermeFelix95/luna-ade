@@ -72,11 +72,7 @@ async function createWorkspaceFixture() {
   );
 
   // Plain ESM module without createRequire (e.g. terminal.js resolving bin and package.json).
-  await writeFixtureFile(
-    root,
-    "core/daemon/dist/terminal.js",
-    'export const kind = "terminal";\n',
-  );
+  await writeFixtureFile(root, "core/daemon/dist/terminal.js", 'export const kind = "terminal";\n');
 
   // Native-style dependency whose package.json is resolved at runtime.
   await writeFixtureFile(
@@ -128,10 +124,7 @@ test("traces runtime dependencies from an ESM bundle with aliased createRequire,
       ],
       runtimeDependencies: new Map([
         ["core/cli/dist/index.js", ["@fixture/server"]],
-        [
-          "core/daemon/dist/terminal.js",
-          ["@fixture/cli/bin/fixture", "fake-native/package.json"],
-        ],
+        ["core/daemon/dist/terminal.js", ["@fixture/cli/bin/fixture", "fake-native/package.json"]],
         ["packages/desktop/dist/runtime-paths.js", ["@fixture/server"]],
       ]),
     });
@@ -139,10 +132,7 @@ test("traces runtime dependencies from an ESM bundle with aliased createRequire,
     const traced = new Set(files);
     // Aliased createRequire ESM bundle traces @fixture/server export and its transitive dependency.
     assert.ok(traced.has("core/daemon/dist/exports.js"), "expected server export to be traced");
-    assert.ok(
-      traced.has("core/daemon/dist/dep.js"),
-      "expected server transitive dep to be traced",
-    );
+    assert.ok(traced.has("core/daemon/dist/dep.js"), "expected server transitive dep to be traced");
     assert.ok(traced.has("node_modules/@fixture/server"), "expected server workspace symlink");
 
     // Plain ESM traces extensionless bin script and JSON manifest.
@@ -188,9 +178,9 @@ test("fails loudly naming the missing edge when a declared runtime dependency is
           additionalInputs: ["core/daemon/dist/exports.js"],
         }),
       (error) => {
-        assert.match(error.message, /packages\/cli\/dist\/index\.js/);
+        assert.match(error.message, /core\/cli\/dist\/index\.js/);
         assert.match(error.message, /@fixture\/server/);
-        assert.match(error.message, /packages\/server\/dist\/exports\.js/);
+        assert.match(error.message, /core\/daemon\/dist\/exports\.js/);
         return true;
       },
     );
@@ -213,9 +203,9 @@ test("fails loudly when a runtime dependency importer is never reached even if a
           ]),
         }),
       (error) => {
-        assert.match(error.message, /packages\/cli\/dist\/index\.js/);
+        assert.match(error.message, /core\/cli\/dist\/index\.js/);
         assert.match(error.message, /@fixture\/server/);
-        assert.match(error.message, /packages\/server\/dist\/exports\.js/);
+        assert.match(error.message, /core\/daemon\/dist\/exports\.js/);
         return true;
       },
     );
