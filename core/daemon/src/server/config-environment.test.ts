@@ -62,6 +62,19 @@ describe("daemonLaunchEnvironment AppImage sanitization", () => {
     expect(result.PATH).toBe("/usr/bin");
   });
 
+  test("managed launches keep LUNA_LISTEN so a Luna-owned port override reaches the daemon", () => {
+    const result = daemonLaunchEnvironment({
+      env: { LUNA_LISTEN: "127.0.0.1:0", LUNA_LOG_LEVEL: "debug" },
+      home: "C:\\Users\\user\\.luna",
+      mode: "managed",
+      desktopManaged: true,
+      platform: "win32",
+    });
+
+    expect(result.LUNA_LISTEN).toBe("127.0.0.1:0");
+    expect(result.LUNA_LOG_LEVEL).toBeUndefined();
+  });
+
   test("is a no-op on non-Linux platforms", () => {
     const darwinAppDir = "/tmp/.mount_Luna-darwin";
     const result = daemonLaunchEnvironment({
