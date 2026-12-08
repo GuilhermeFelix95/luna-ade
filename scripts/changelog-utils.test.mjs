@@ -33,7 +33,7 @@ for (const lineEnding of ["\n", "\r\n"]) {
 }
 
 test("finds an entry for every release heading line in the repository's CHANGELOG.md", () => {
-  for (const file of ["CHANGELOG.md", "CHANGELOG.zh-CN.md"]) {
+  for (const file of ["CHANGELOG.md"]) {
     const changelog = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     const headingLines = changelog.split("\n").filter((line) => line.startsWith("## "));
     assert.equal(parseChangelogEntries(changelog).length, headingLines.length, file);

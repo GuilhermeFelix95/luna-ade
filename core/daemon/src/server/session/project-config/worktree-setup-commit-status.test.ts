@@ -83,7 +83,7 @@ describe("worktree setup commit status", () => {
 
   test("resolves luna.json relative to a nested project root", async () => {
     const repoRoot = makeGitRepo();
-    const projectRoot = join(repoRoot, "packages", "app");
+    const projectRoot = join(repoRoot, "apps", "ui");
     mkdirSync(projectRoot, { recursive: true });
     writeConfig(projectRoot, { worktree: { setup: "npm ci" } });
     execFileSync("git", ["add", "apps/ui/luna.json"], { cwd: repoRoot });

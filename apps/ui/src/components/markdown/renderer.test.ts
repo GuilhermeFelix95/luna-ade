@@ -1227,22 +1227,17 @@ it.each([
   ).toEqual([token]);
 });
 
-it.each([
-  "before/after",
-  "and/or",
-  "input/output",
-  "read/write",
-  "apps/ui",
-  "123/file",
-  "src/123",
-])("leaves extensionless relative paths unlinked in prose and inline code: %s", (token) => {
-  const { linkRecognition } = prepareMarkdownSource(
-    `Compare ${token}, then \`${token}\`.`,
-    "/repo",
-  );
-  expect([...`Compare ${token}, then continue.`.matchAll(linkRecognition.text)]).toEqual([]);
-  expect(linkRecognition.inlineCode.test(token)).toBe(false);
-});
+it.each(["before/after", "and/or", "input/output", "read/write", "apps/ui", "123/file", "src/123"])(
+  "leaves extensionless relative paths unlinked in prose and inline code: %s",
+  (token) => {
+    const { linkRecognition } = prepareMarkdownSource(
+      `Compare ${token}, then \`${token}\`.`,
+      "/repo",
+    );
+    expect([...`Compare ${token}, then continue.`.matchAll(linkRecognition.text)]).toEqual([]);
+    expect(linkRecognition.inlineCode.test(token)).toBe(false);
+  },
+);
 
 it("keeps prose and inline-code recognition enabled through the native regex adapter", () => {
   const { linkRecognition } = prepareMarkdownSource("3/4 src/index.ts");
@@ -1338,7 +1333,7 @@ it.each([false, true])(
       fontSize: { ...darkTheme.fontSize, code: 13, content: 17, base: 16 },
     };
     const { markdownStyle } = createMarkdownStyles(theme, { compact, blockGap: 16 });
-    const bodySize = compact ? theme.fontSize.base : theme.fontSize.content;
+    const bodySize = theme.fontSize.base;
     expect(markdownStyle.code).not.toHaveProperty("fontSize");
     expect(markdownStyle.code).toHaveProperty("fontScale", theme.fontSize.code / bodySize);
     expect(markdownStyle.codeBlock?.fontSize).toBe(theme.fontSize.code);

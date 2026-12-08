@@ -107,7 +107,10 @@ describe("desktop packaging", () => {
 
   it("uses the server skill catalog without a duplicate desktop resource", () => {
     const config = readFileSync(join(packageRoot, "electron-builder.yml"), "utf8");
-    const serverPackage = readFileSync(join(packageRoot, "..", "server", "package.json"), "utf8");
+    const serverPackage = readFileSync(
+      join(packageRoot, "..", "..", "core", "daemon", "package.json"),
+      "utf8",
+    );
     const runtimeTrace = readFileSync(
       join(packageRoot, "..", "..", "scripts", "trace-daemon.mjs"),
       "utf8",

@@ -9,8 +9,22 @@ import type {
   FetchRecentProviderSessionEntry,
 } from "@getluna/client/internal/daemon-client";
 import type { ProviderSnapshotEntry } from "@getluna/protocol/agent-types";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { i18n } from "@/i18n/i18next";
 import { ImportSessionSheet } from "@/components/import-session-sheet";
+
+let previousLanguage: string | undefined;
+
+beforeAll(async () => {
+  previousLanguage = i18n.language;
+  await i18n.changeLanguage("en");
+});
+
+afterAll(async () => {
+  if (previousLanguage) {
+    await i18n.changeLanguage(previousLanguage);
+  }
+});
 
 const { theme } = vi.hoisted(() => ({
   theme: {

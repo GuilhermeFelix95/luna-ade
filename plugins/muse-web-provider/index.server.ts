@@ -45,10 +45,7 @@ async function readBridgeConfig(): Promise<BridgeConfig | null> {
   }
 }
 
-async function fetchBridgeStatus(): Promise<{
-  available: boolean;
-  diagnostic?: string;
-}> {
+async function fetchBridgeStatus(): Promise<ProviderStatus> {
   const bridge = await readBridgeConfig();
   if (!bridge) {
     return {
@@ -115,18 +112,19 @@ function buildCatalog(): ProviderCatalog {
       },
     ],
     defaultModel: "muse-web-default",
-    capabilities: {
-      reasoningEffort: [],
-      modes: [],
-    },
+    modes: [],
   };
 }
 
 function extractPromptText(prompt: ProviderPrompt, systemPrompt?: string): string {
-  const textParts = prompt.parts
-    .filter((part): part is Extract<typeof part, { type: "text" }> => part.type === "text")
-    .map((part) => part.text);
-  const body = textParts.join("\n").trim();
+  const body =
+    prompt.input.type === "message"
+      ? prompt.input.content
+          .filter((part): part is Extract<typeof part, { type: "text" }> => part.type === "text")
+          .map((part) => part.text)
+          .join("\n")
+          .trim()
+      : `/${prompt.input.name} ${prompt.input.arguments}`.trim();
   if (systemPrompt?.trim()) {
     return `${systemPrompt.trim()}\n\n${body}`;
   }

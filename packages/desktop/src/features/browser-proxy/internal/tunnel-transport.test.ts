@@ -19,9 +19,9 @@ import {
 import {
   createTestLunaDaemon,
   type TestLunaDaemon,
-} from "../../../../../server/src/server/test-utils/luna-daemon.js";
-import { hashDaemonPassword } from "../../../../../server/src/server/auth.js";
-import { readLocalCredential } from "../../../../../server/src/server/local-credential.js";
+} from "../../../../../../core/daemon/src/server/test-utils/luna-daemon.js";
+import { hashDaemonPassword } from "../../../../../../core/daemon/src/server/auth.js";
+import { readLocalCredential } from "../../../../../../core/daemon/src/server/local-credential.js";
 import { createBrowserProxyManager, type BrowserProxySessionLike } from "./proxy-manager.js";
 import {
   openTunnelWireConnection,

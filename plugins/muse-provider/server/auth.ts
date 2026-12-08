@@ -14,7 +14,7 @@ export async function readMuseAccountStatus(
   launch: ProviderLaunch | undefined,
 ): Promise<MuseAccountStatus> {
   const hasApiKey = Boolean(launch?.env?.META_API_KEY?.trim());
-  if (!launch?.resolved) {
+  if (!launch?.command) {
     return {
       cliInstalled: false,
       state: "unavailable",
@@ -51,7 +51,7 @@ export async function readMuseAccountStatus(
 
 /** Starts `muse login` and returns either completion status or an OAuth URL to open. */
 export async function runMuseLogin(launch: ProviderLaunch | undefined): Promise<MuseLoginResult> {
-  if (!launch?.resolved) {
+  if (!launch?.command) {
     return {
       ok: false,
       state: "unavailable",
@@ -87,7 +87,7 @@ export async function runMuseLogin(launch: ProviderLaunch | undefined): Promise<
 
 /** Logs out of the Muse CLI session when available. */
 export async function runMuseLogout(launch: ProviderLaunch | undefined): Promise<MuseLogoutResult> {
-  if (!launch?.resolved) {
+  if (!launch?.command) {
     return { ok: true };
   }
 

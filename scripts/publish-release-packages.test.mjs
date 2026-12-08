@@ -334,7 +334,8 @@ test("marks publish and dist-tag invocations interactive and forwards --otp when
 
 test("published workspaces identify their repository and directory", () => {
   for (const workspace of PUBLISH_WORKSPACES) {
-    const directory = `packages/${workspace.split("/")[1]}`;
+    const pkgName = workspace.split("/")[1];
+    const directory = `core/${pkgName === "server" ? "daemon" : pkgName}`;
     const pkg = JSON.parse(readFileSync(new URL(`../${directory}/package.json`, import.meta.url)));
     assert.deepEqual(pkg.repository, {
       type: "git",
@@ -540,7 +541,7 @@ test("publishes the whole wave before checking visibility through extended lag",
           return ok();
         }
         if (args[0] === "view") {
-          if (published.size < 7) return fail("E404");
+          if (published.size < PUBLISH_WORKSPACES.length) return fail("E404");
           const count = (checks.get(args[1]) ?? 0) + 1;
           checks.set(args[1], count);
           return count > 15 ? ok(JSON.stringify("0.17.0-beta.2")) : fail("E404");
@@ -549,8 +550,8 @@ test("publishes the whole wave before checking visibility through extended lag",
       },
     },
   );
-  assert.equal(published.size, 7);
-  assert.equal(checks.size, 7);
+  assert.equal(published.size, PUBLISH_WORKSPACES.length);
+  assert.equal(checks.size, PUBLISH_WORKSPACES.length);
 });
 
 test("surfaces successful publish and dist-tag notices and retries indexing errors", async () => {
@@ -580,7 +581,7 @@ test("surfaces successful publish and dist-tag notices and retries indexing erro
   );
   assert.match(stderr, /Signed provenance statement/);
   assert.match(stderr, /dist-tag notice/);
-  assert.deepEqual([...attempts.values()], Array(7).fill(3));
+  assert.deepEqual([...attempts.values()], Array(PUBLISH_WORKSPACES.length).fill(3));
 });
 
 test("final visibility checks run concurrently and exhaust the configured window", async () => {
@@ -597,7 +598,7 @@ test("final visibility checks run concurrently and exhaust the configured window
             sleeps++;
           },
           checkVersion: async () => {
-            if (published === 7) checks++;
+            if (published === PUBLISH_WORKSPACES.length) checks++;
             return fail("E404");
           },
           runNpm(args) {
@@ -609,9 +610,9 @@ test("final visibility checks run concurrently and exhaust the configured window
       ),
     /did not become visible/,
   );
-  assert.equal(published, 7);
-  assert.equal(checks, 28);
-  assert.equal(sleeps, 21);
+  assert.equal(published, PUBLISH_WORKSPACES.length);
+  assert.equal(checks, PUBLISH_WORKSPACES.length * 4);
+  assert.equal(sleeps, PUBLISH_WORKSPACES.length * 3);
 });
 
 test("visibility timeout includes time spent in registry requests", async () => {
