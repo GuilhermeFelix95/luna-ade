@@ -1,6 +1,6 @@
 # Onboarding conversacional e seletor de modelos
 
-Status: mockups aprovados. Mockups: [onboarding](mockups/onboarding.html), [modelos](mockups/models.html).
+Status: mockups aprovados. Seletor de modelos revisado em 2026-12-08 (opção A, [mockup](mockups/model-selector-options.html)). Mockups: [onboarding](mockups/onboarding.html), [modelos](mockups/models.html).
 Escopo: desktop (Windows, macOS, Linux). Mobile fora de escopo, o app mobile não está pronto.
 
 ## Onboarding conversacional
@@ -23,13 +23,12 @@ Regras: pular a qualquer momento; textos em i18n (pt-BR primeiro); a escolha "Pr
 
 ## Seletor de modelos
 
-O gatilho é `apps/ui/src/components/combined-model-selector.tsx`; o conteúdo do popover é `model-browser-panes.tsx`. Comportamento, atalhos de teclado e testIDs não mudam.
+O gatilho é `apps/ui/src/components/combined-model-selector.tsx`; o conteúdo do popover é `model-browser-panes.tsx`. Comportamento no mobile/sheet compacto não muda.
 
-- Provedores viram chips no topo, no lugar da coluna lateral. Provedores com erro aparecem em cor muted.
-- Modelos em cards numa grade de 2 colunas. Seção "Recomendados" acima do fold, quando há modelos anteriores para recolher. "Modelos anteriores (N)" é o fold recolhido.
-- "Da sua configuração" não é exibida. O protocolo não marca quais modelos vêm do settings.json, e a seção só entra com esse dado. Pendência: campo de origem em `AgentModelDefinition` (mudança de protocolo, fora deste escopo).
-- Card selecionado: borda `accent` e fundo `surface2`, com check. O mockup usa rosa, mas o tema do app é slate com preto primário (`specs/ui-redesign.md`). Rosa exige token novo no tema: pendência de decisão.
-- Medidores de velocidade e raciocínio (1 a 4 pontos): tabela curada em `apps/ui/src/provider-selection/model-meters.ts`, chaveada pelo id do modelo. Os valores iniciais vêm do mockup e não são medidos. Modelo fora da tabela não mostra medidor.
+- **Layout de dois painéis (`560px`):** barra de busca global no topo (`"Buscar modelos..."`), trilho lateral esquerdo (`168px`) apenas com as CLIs/provedores (sem seção de Perfis), e painel direito exibindo os modelos da CLI selecionada.
+- **Trilho de CLIs:** cada item exibe ícone e nome; provedores em carregamento mostram spinner e provedores com erro mostram ícone de alerta (`AlertTriangle`) discreto no trilho sem poluir a lista principal.
+- **Painel direito:** cabeçalho com nome do provedor e atalho de configurações, modelos em linhas com ícone, nome, descrição curta e check no selecionado (sem bolinhas de medidores), além do fold `"Modelos anteriores (N)"`.
+- **Navegação por teclado:** `↑`/`↓` navegam nas linhas ou no trilho; `←`/`→` alternam entre trilho e lista; `Enter` seleciona; `Esc` limpa a busca antes de fechar.
 
 ## Pendências
 

@@ -16,7 +16,15 @@ type ModelCardItem<TProfile extends NavigableProfileRow> = Extract<
 >;
 
 export type ListEntry<TProfile extends NavigableProfileRow = NavigableProfileRow> =
-  | { kind: "heading"; key: string; title: string; action?: ListEntryAction }
+  | {
+      kind: "heading";
+      key: string;
+      title: string;
+      action?: ListEntryAction;
+      /** A provider heading leads with that provider's glyph. */
+      providerId?: string;
+    }
+  | { kind: "note"; key: string; text: string; tone: "muted" | "error" }
   | { kind: "item"; key: string; item: ModelPickerListItem<TProfile> }
   | { kind: "cards"; key: string; items: ModelCardItem<TProfile>[] };
 
@@ -86,7 +94,7 @@ export function resolveRevealTarget<TProfile extends NavigableProfileRow>(
 ): "top" | number | null {
   if (!activeKey) return null;
   const index = entries.findIndex((entry) => entryHoldsKey(entry, activeKey));
-  const firstItem = entries.findIndex((entry) => entry.kind !== "heading");
+  const firstItem = entries.findIndex((entry) => entry.kind !== "heading" && entry.kind !== "note");
   return index === firstItem ? "top" : index;
 }
 

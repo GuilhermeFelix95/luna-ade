@@ -242,7 +242,14 @@ function buildSectionBody<TProfile extends NavigableProfileRow>(
       foldOverrides: state.foldOverrides,
     },
   );
-  if (picker.pane.kind === "search" || picker.pane.kind === "noMatches") return null;
+  if (
+    picker.pane.kind === "search" ||
+    picker.pane.kind === "noMatches" ||
+    picker.pane.kind === "all" ||
+    picker.pane.kind === "favorites"
+  ) {
+    return null;
+  }
   return picker.pane;
 }
 

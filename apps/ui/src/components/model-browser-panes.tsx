@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Text, View, type PressableStateCallbackType } from "react-native";
+import { FlatList, ScrollView, Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import {
   AlertTriangle,
@@ -48,7 +48,6 @@ import {
 import { focusedModelBrowserControlOwnsEnter } from "@/components/model-browser-focus";
 import {
   computeListEntryLayout,
-  groupModelCards,
   resolveRevealTarget,
   type ListEntry,
 } from "@/components/model-browser-list-rows";
@@ -67,9 +66,9 @@ import {
 } from "@/components/model-browser-panes-view";
 import { groupProfilesByProviderModel } from "@/components/model-browser-view";
 import { Button } from "@/components/ui/button";
-import { Combobox, type ComboboxDesktopPlacement } from "@/components/ui/combobox";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { PressHighlight } from "@/components/ui/press-highlight";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { Combobox, type ComboboxDesktopPlacement } from "@/components/ui/combobox";
 import {
   useInitialFlatListScroll,
   useRevealActiveFlatListRow,
@@ -82,7 +81,7 @@ import type { ProviderSelectorProvider } from "@/provider-selection/provider-sel
 import { useProviderSettingsStore } from "@/stores/provider-settings-store";
 import { ICON_SIZE, type Theme } from "@/styles/theme";
 
-/** Wide enough for two model cards with their meters, whatever the number of providers. */
+/** Wide enough for the left CLI rail and the right model list. */
 const PICKER_WIDTH = 560;
 /** A card row: the card plus 4pt above and below it. */
 const CARD_ROW_HEIGHT = MODEL_PICKER_CARD_HEIGHT + 8;
@@ -96,6 +95,7 @@ const ThemedLayers = withUnistyles(Layers);
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
 const ThemedPlus = withUnistyles(Plus);
 
+const foregroundMapping = (theme: Theme) => ({ color: theme.colors.foreground });
 const foregroundMutedMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 
 function noop() {}
@@ -137,19 +137,19 @@ export function DesktopModelPicker({
   providers,
   selectedProvider,
   selectedModel,
-  profiles,
+  profiles: _profiles,
   serverId,
   ...actions
 }: DesktopModelPickerProps) {
   const input = useMemo<ModelPickerInput<AgentProfilePickerRow>>(
     () => ({
       providers,
-      profiles: profiles?.rows ?? null,
-      canCreateProfile: Boolean(actions.onEditProfiles),
+      profiles: null,
+      canCreateProfile: false,
       selectedProvider,
       selectedModel,
     }),
-    [actions.onEditProfiles, profiles, providers, selectedModel, selectedProvider],
+    [providers, selectedModel, selectedProvider],
   );
   const height = useMemo(() => resolveModelPickerHeight(input), [input]);
   const keyboardHandlerRef = useRef<KeyboardHandler | null>(null);
@@ -290,16 +290,6 @@ function ModelPickerBody({
     [dispatch, input.profiles, searchResetKey, t],
   );
 
-  const handleSelectRail = useCallback(
-    (railKey: string) => {
-      setState((current) => ({
-        ...reduceModelPicker(current, { kind: "selectRail", railKey }),
-        focus: "list",
-      }));
-      focusSearch();
-    },
-    [focusSearch],
-  );
   const handleToggleFold = useCallback(
     (item: Extract<ModelPickerListItem, { kind: "fold" }>) => {
       setState((current) =>
@@ -318,155 +308,161 @@ function ModelPickerBody({
     [dispatch],
   );
 
-  const isSearching = projection.pane.kind === "search" || projection.pane.kind === "noMatches";
-  let body: ReactNode;
-  if (isSearching || projection.layout === "singlePane") {
-    body = (
-      <ListPane
-        projection={projection}
-        pickerHeight={pickerHeight}
-        query={state.query}
-        serverId={serverId}
-        input={input}
-        onToggleFold={handleToggleFold}
-        onActivate={handleActivate}
-        actions={stableActions}
-      />
-    );
-  } else {
-    body = (
-      <>
-        <ProviderChips
-          projection={projection}
-          serverId={serverId}
-          onSelectRail={handleSelectRail}
-        />
-        <ListPane
-          projection={projection}
-          pickerHeight={pickerHeight}
-          query={state.query}
-          serverId={serverId}
-          input={input}
-          onToggleFold={handleToggleFold}
-          onActivate={handleActivate}
-          actions={stableActions}
-        />
-      </>
-    );
-  }
+  const handleSelectRail = useCallback(
+    (railKey: string) => {
+      dispatch({ kind: "selectRail", railKey });
+      focusSearch();
+    },
+    [dispatch, focusSearch],
+  );
+
+  const showRail =
+    projection.layout === "twoPane" &&
+    projection.rail.length > 0 &&
+    projection.pane.kind !== "search" &&
+    projection.pane.kind !== "noMatches";
+
+  const listPane = (
+    <ListPane
+      projection={projection}
+      pickerHeight={pickerHeight}
+      query={state.query}
+      serverId={serverId}
+      input={input}
+      onToggleFold={handleToggleFold}
+      onActivate={handleActivate}
+      actions={stableActions}
+    />
+  );
 
   return (
     <View style={styles.root} testID="model-picker">
       <InlineHeaderView header={header} />
-      {body}
+      <View style={styles.panesRow}>
+        {showRail ? (
+          <ProviderRail
+            rail={projection.rail}
+            activeRailKey={projection.railKey}
+            railFocused={projection.focus === "rail"}
+            serverId={serverId}
+            onSelectRail={handleSelectRail}
+          />
+        ) : null}
+        {listPane}
+      </View>
+      <PickerHints hasQuery={state.query.length > 0} />
     </View>
   );
 }
 
-function ProviderChips({
-  projection,
+function ProviderRail({
+  rail,
+  activeRailKey,
+  railFocused,
   serverId,
   onSelectRail,
 }: {
-  projection: ModelPickerProjection<AgentProfilePickerRow>;
+  rail: readonly ModelPickerRailItem[];
+  activeRailKey: string;
+  railFocused: boolean;
   serverId: string | null;
   onSelectRail: (railKey: string) => void;
 }) {
   return (
-    <View style={styles.chipRow} testID="model-picker-rail">
-      {projection.rail.map((item) => (
-        <ProviderChip
+    <ScrollView
+      style={styles.rail}
+      contentContainerStyle={styles.railContent}
+      showsVerticalScrollIndicator={false}
+      testID="model-picker-rail"
+    >
+      {rail.map((item) => (
+        <ProviderRailRow
           key={item.key}
           item={item}
+          selected={item.key === activeRailKey}
+          railFocused={railFocused}
           serverId={serverId}
-          selected={item.key === projection.railKey}
-          onSelect={onSelectRail}
+          onSelectRail={onSelectRail}
         />
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
-function ProviderChip({
+function ProviderRailRow({
   item,
-  serverId,
   selected,
-  onSelect,
+  railFocused,
+  serverId,
+  onSelectRail,
 }: {
   item: ModelPickerRailItem;
-  serverId: string | null;
   selected: boolean;
-  onSelect: (railKey: string) => void;
+  railFocused: boolean;
+  serverId: string | null;
+  onSelectRail: (railKey: string) => void;
 }) {
   const { t } = useTranslation();
-  const handlePress = useCallback(() => onSelect(item.key), [item.key, onSelect]);
-  const providerId = item.kind === "provider" ? item.providerId : null;
-  const muted = item.kind === "provider" && item.status === "error";
+  const isError = item.kind === "provider" && item.status === "error";
+  const isLoading = item.kind === "provider" && item.status === "loading";
   const label = item.kind === "profiles" ? t("modelSelector.profiles") : item.label;
-  const leadingSlot = useMemo(
-    () =>
-      providerId === null ? (
-        <ThemedLayers size={ICON_SIZE.sm} uniProps={foregroundMutedMapping} />
-      ) : (
-        <ModelProviderGlyph provider={providerId} serverId={serverId} size={ICON_SIZE.sm} />
-      ),
-    [providerId, serverId],
-  );
-  const chipStyle = useCallback(
-    ({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [
-      styles.chip,
-      selected ? styles.chipSelected : null,
-      !selected && Boolean(hovered) ? styles.chipHovered : null,
-    ],
-    [selected],
-  );
+  const handlePress = useCallback(() => onSelectRail(item.key), [item.key, onSelectRail]);
   const accessibilityState = useMemo(() => ({ selected }), [selected]);
+  const rowStyle = useMemo(
+    () => [
+      styles.railItem,
+      selected && styles.railItemSelected,
+      selected && railFocused && styles.railItemFocused,
+    ],
+    [railFocused, selected],
+  );
   return (
     <PressHighlight
       onPress={handlePress}
+      style={rowStyle}
       accessibilityRole="button"
       accessibilityState={accessibilityState}
-      style={chipStyle}
-      highlightStyle={styles.chipPressed}
-      testID={
-        item.kind === "profiles"
-          ? "model-picker-rail-profiles"
-          : `model-provider-${item.providerId}`
-      }
+      testID={`model-picker-rail-${item.key}`}
     >
-      {leadingSlot}
-      <Text numberOfLines={1} style={chipLabelStyle(selected, muted)}>
-        {label}
-      </Text>
-      <ProviderChipStatus item={item} />
+      <View style={styles.railItemLeft}>
+        {item.kind === "profiles" ? (
+          <ThemedLayers
+            size={ICON_SIZE.xs}
+            uniProps={selected ? foregroundMapping : foregroundMutedMapping}
+          />
+        ) : (
+          <ModelProviderGlyph
+            provider={item.providerId}
+            serverId={serverId}
+            size={ICON_SIZE.xs}
+            tone={selected ? "foreground" : "muted"}
+          />
+        )}
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.railItemLabel,
+            selected && styles.railItemLabelSelected,
+            isError && !selected && styles.railItemLabelError,
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+      {isLoading ? <ThemedLoadingSpinner size="small" /> : null}
+      {!isLoading && isError ? (
+        <ThemedAlertTriangle size={ICON_SIZE.xs} uniProps={foregroundMutedMapping} />
+      ) : null}
     </PressHighlight>
   );
 }
 
-/** A selected chip is filled, so its label takes the fill's foreground. An errored one reads muted. */
-function chipLabelStyle(selected: boolean, muted: boolean) {
-  if (selected) return styles.chipLabelSelected;
-  return muted ? styles.chipLabelMuted : styles.chipLabel;
-}
-
 const INLINE_HEADER_HEIGHT = 56;
+const HINTS_HEIGHT = 33;
 const PANE_HEADER_HEIGHT = 36;
 
-function ProviderChipStatus({ item }: { item: ModelPickerRailItem }) {
-  if (item.kind === "provider" && item.status === "loading") {
-    return (
-      <View style={styles.chipSpinner}>
-        <ThemedLoadingSpinner size={ICON_SIZE.sm} uniProps={foregroundMutedMapping} />
-      </View>
-    );
-  }
-  if (item.kind === "provider" && item.status === "error") {
-    return <ThemedAlertTriangle size={ICON_SIZE.xs} uniProps={foregroundMutedMapping} />;
-  }
-  return null;
-}
-
-type PickerListEntry = ListEntry<AgentProfilePickerRow>;
+/** The browse list has no card rows: models are rows, grouped as cards only by the compact page. */
+type PickerListEntry = Exclude<ListEntry<AgentProfilePickerRow>, { kind: "cards" }>;
 
 function paneHasInlineProfiles(pane: ModelPickerPane<AgentProfilePickerRow>): boolean {
   return (
@@ -525,6 +521,69 @@ function useListEntries(pane: ModelPickerPane<AgentProfilePickerRow>): PickerLis
           : []),
       ];
     }
+    if (pane.kind === "favorites") {
+      const entries: PickerListEntry[] = [];
+      if (pane.favorites.length > 0) {
+        entries.push({
+          kind: "heading",
+          key: "heading:favorites",
+          title: t("modelSelector.favorites"),
+        });
+        entries.push(...pane.favorites.map(toEntry));
+      }
+      if (pane.profiles.length > 0) {
+        entries.push({
+          kind: "heading",
+          key: "heading:profiles",
+          title: t("modelSelector.profiles"),
+          action: { kind: "editProfiles" },
+        });
+        entries.push(...pane.profiles.map(toEntry));
+      }
+      return entries;
+    }
+    if (pane.kind === "all") {
+      const entries: PickerListEntry[] = [];
+      if (pane.profiles.length > 0) {
+        entries.push({
+          kind: "heading",
+          key: "heading:profiles",
+          title: t("modelSelector.profiles"),
+          action: { kind: "editProfiles" },
+        });
+        entries.push(...pane.profiles.map(toEntry));
+      }
+      for (const group of pane.groups) {
+        entries.push({
+          kind: "heading",
+          key: `heading:provider:${group.providerId}`,
+          title: group.label,
+          providerId: group.providerId,
+          action: {
+            kind: "customizeProvider",
+            providerId: group.providerId,
+            providerLabel: group.label,
+          },
+        });
+        if (group.status === "loading") {
+          entries.push({
+            kind: "note",
+            key: `note:${group.providerId}`,
+            text: t("common.states.loading"),
+            tone: "muted",
+          });
+        } else if (group.status === "error") {
+          entries.push({
+            kind: "note",
+            key: `note:${group.providerId}`,
+            text: group.message ?? t("modelSelector.providerUnavailable"),
+            tone: "error",
+          });
+        }
+        entries.push(...group.models.map(toEntry));
+      }
+      return entries;
+    }
     if (pane.kind !== "search") {
       const items = pane.items.map(toEntry);
       return pane.kind === "provider" ? withRecommended(items, pane.sectioned) : items;
@@ -551,7 +610,14 @@ function getListEntryKey(entry: PickerListEntry): string {
 }
 
 function paneShowsHeader(pane: ModelPickerPane<AgentProfilePickerRow>): boolean {
-  if (pane.kind === "search" || pane.kind === "noMatches") return false;
+  if (
+    pane.kind === "search" ||
+    pane.kind === "noMatches" ||
+    pane.kind === "all" ||
+    pane.kind === "favorites"
+  ) {
+    return false;
+  }
   if (paneHasInlineProfiles(pane)) return false;
   return true;
 }
@@ -578,7 +644,7 @@ function ListPane({
 }) {
   const { pane, activeKey } = projection;
   const paneEntries = useListEntries(pane);
-  const entries = useMemo(() => groupModelCards(paneEntries), [paneEntries]);
+  const entries = paneEntries;
   const profiledLookup = useMemo(
     () => groupProfilesByProviderModel(input.profiles ?? []),
     [input.profiles],
@@ -589,7 +655,10 @@ function ListPane({
   const visibleCount = Math.max(
     1,
     Math.floor(
-      (pickerHeight - INLINE_HEADER_HEIGHT - (hasPaneHeader ? PANE_HEADER_HEIGHT : 0)) /
+      (pickerHeight -
+        INLINE_HEADER_HEIGHT -
+        HINTS_HEIGHT -
+        (hasPaneHeader ? PANE_HEADER_HEIGHT : 0)) /
         MODEL_PICKER_ROW_HEIGHT,
     ),
   );
@@ -612,16 +681,26 @@ function ListPane({
             />
           );
         }
-        return <ModelBrowserSectionHeading title={entry.title} action={headingAction} />;
+        return (
+          <ModelBrowserSectionHeading
+            title={entry.title}
+            action={headingAction}
+            providerId={entry.providerId}
+            serverId={serverId}
+          />
+        );
       }
-      const renderItem = (
-        item: ModelPickerListItem<AgentProfilePickerRow>,
-        variant: "row" | "card",
-      ) => (
+      if (entry.kind === "note") {
+        return (
+          <Text style={entry.tone === "error" ? styles.noteError : styles.noteMuted}>
+            {entry.text}
+          </Text>
+        );
+      }
+      const renderItem = (item: ModelPickerListItem<AgentProfilePickerRow>) => (
         <ModelPickerItemRow
           key={item.key}
           item={item}
-          variant={variant}
           active={item.key === activeKey}
           selected={
             item.kind === "model" &&
@@ -636,15 +715,7 @@ function ListPane({
           actions={actions}
         />
       );
-      if (entry.kind === "cards") {
-        return (
-          <View style={styles.cardRow}>
-            {entry.items.map((item) => renderItem(item, "card"))}
-            {entry.items.length === 1 ? <View style={styles.cardSpacer} /> : null}
-          </View>
-        );
-      }
-      return renderItem(entry.item, "row");
+      return renderItem(entry.item);
     },
     [
       actions,
@@ -784,7 +855,14 @@ function ListPaneHeader({
       </View>
     );
   }
-  if (pane.kind === "search" || pane.kind === "noMatches") return null;
+  if (
+    pane.kind === "search" ||
+    pane.kind === "noMatches" ||
+    pane.kind === "all" ||
+    pane.kind === "favorites"
+  ) {
+    return null;
+  }
   return (
     <View style={styles.paneHeader}>
       <Text style={styles.paneTitle} numberOfLines={1}>
@@ -843,6 +921,19 @@ export function CustomizeProviderButton({
   );
 }
 
+function PickerHints({ hasQuery }: { hasQuery: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.hints} testID="model-picker-hints">
+      <Text style={styles.hintText}>{`↑↓ ${t("modelSelector.hintNavigate")}`}</Text>
+      <Text style={styles.hintText}>{`↵ ${t("modelSelector.hintSelect")}`}</Text>
+      {hasQuery ? (
+        <Text style={styles.hintText}>{`Esc ${t("modelSelector.hintClear")}`}</Text>
+      ) : null}
+    </View>
+  );
+}
+
 function PaneState({
   pane,
   actions,
@@ -881,7 +972,7 @@ export function ModelPickerItemRow({
   selected,
   inSearch,
   serverId,
-  profiledLookup,
+  profiledLookup: _profiledLookup,
   onToggleFold,
   onActivate,
   actions,
@@ -898,7 +989,7 @@ export function ModelPickerItemRow({
   onActivate: (key: string) => void;
   actions: ModelPickerActions;
 }) {
-  const { onSelect, onApplyProfile, onEditProfiles, onCreateProfile, onEditProfile } = actions;
+  const { onSelect, onApplyProfile, onEditProfiles } = actions;
   const { t } = useTranslation();
   const tag = useFoldTag(item.kind === "model" ? item.tag : null);
   const leadingSlot = useMemo(() => {
@@ -950,12 +1041,10 @@ export function ModelPickerItemRow({
         showProviderLabel={inSearch}
         tag={tag}
         variant={variant}
+        hideMeters
         onPress={handlePress}
         onFocus={handleFocus}
-        profiledRows={profiledLookup.get(`${item.row.provider}:${item.row.modelId}`) ?? []}
-        onCreateProfile={onCreateProfile}
-        onEditProfile={onEditProfile}
-        onEditProfiles={onEditProfiles}
+        profiledRows={[]}
       />
     );
   }
@@ -1008,58 +1097,78 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minHeight: 0,
   },
-  chipRow: {
+  panesRow: {
+    flex: 1,
+    minHeight: 0,
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing[1.5],
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
   },
-  chip: {
-    height: 28,
+  rail: {
+    width: 168,
+    flexGrow: 0,
+    flexShrink: 0,
+    borderRightWidth: 1,
+    borderRightColor: theme.colors.border,
+  },
+  railContent: {
+    padding: theme.spacing[1] + 2,
+    gap: 2,
+  },
+  railItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[1.5],
-    paddingHorizontal: theme.spacing[3],
-    borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.surface1,
+    justifyContent: "space-between",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[2],
+    paddingVertical: theme.spacing[1] + 2,
+    borderRadius: theme.borderRadius.md,
   },
-  chipHovered: {
+  railItemSelected: {
     backgroundColor: theme.colors.surface2,
   },
-  chipPressed: {
+  railItemFocused: {
     backgroundColor: theme.colors.surface3,
   },
-  chipSelected: {
-    backgroundColor: theme.colors.brandRose,
+  railItemLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    flex: 1,
+    minWidth: 0,
   },
-  chipLabel: {
+  railItemLabel: {
     fontSize: theme.fontSize.sm,
-    color: theme.colors.foreground,
-    flexShrink: 1,
+    fontWeight: theme.fontWeight.medium,
+    color: theme.colors.foregroundMuted,
   },
-  // An errored provider stays listed, drawn quieter. Solid color, not opacity.
-  chipLabelMuted: {
+  railItemLabelSelected: {
+    color: theme.colors.foreground,
+  },
+  railItemLabelError: {
+    opacity: 0.7,
+  },
+  hints: {
+    flexDirection: "row",
+    gap: theme.spacing[4],
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+  },
+  hintText: {
     fontSize: theme.fontSize.sm,
     color: theme.colors.foregroundMuted,
-    flexShrink: 1,
   },
-  chipLabelSelected: {
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.brandRoseForeground,
-    flexShrink: 1,
-  },
-  chipSpinner: {
-    transform: [{ scale: 0.7 }],
-  },
-  cardRow: {
-    flexDirection: "row",
-    gap: theme.spacing[2],
+  noteMuted: {
     paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[1],
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.foregroundMuted,
   },
-  cardSpacer: {
-    flex: 1,
+  noteError: {
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[1],
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.destructive,
   },
   listPane: {
     flex: 1,

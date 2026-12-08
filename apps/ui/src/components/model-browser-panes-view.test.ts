@@ -693,3 +693,103 @@ describe("model picker provider sections", () => {
     });
   });
 });
+
+describe("unified model picker", () => {
+  const unified = (overrides: Parameters<typeof input>[0] = {}) =>
+    input({ unified: true, favoriteKeys: ["claude:opus-5.5", "codex:gpt-5.4"], ...overrides });
+  const openAll = (pickerInput = unified()) => {
+    const opened = open(pickerInput);
+    const state = reduceModelPicker(opened.state, { kind: "toggleShowAll" });
+    return { state, projection: projectModelPicker(pickerInput, state) };
+  };
+
+  it("opens in favorites pane with pinned models and profiles, with no rail", () => {
+    const { projection } = open(unified());
+    expect(projection.rail).toEqual([]);
+    expect(projection.focus).toBe("list");
+    expect(projection.pane.kind).toBe("favorites");
+    if (projection.pane.kind !== "favorites") return;
+    expect(keys(projection.pane.favorites)).toEqual([
+      "model:claude:opus-5.5",
+      "model:codex:gpt-5.4",
+    ]);
+    expect(keys(projection.pane.profiles)).toEqual(["profile:deep-review", "profile:quick"]);
+  });
+
+  it("searches across all models even while in favorites mode", () => {
+    const pickerInput = unified();
+    const state = reduceModelPicker(open(pickerInput).state, { kind: "query", query: "sonnet" });
+    const projection = projectModelPicker(pickerInput, state);
+    expect(projection.pane.kind).toBe("search");
+    if (projection.pane.kind !== "search") return;
+    expect(keys(projection.pane.models)).toContain("model:claude:sonnet-5.5");
+  });
+
+  it("filters by provider and clears filter on Escape when query is empty", () => {
+    const pickerInput = unified();
+    let state = reduceModelPicker(open(pickerInput).state, {
+      kind: "providerFilter",
+      providerId: "codex",
+    });
+    let projection = projectModelPicker(pickerInput, state);
+    expect(projection.pane.kind).toBe("all");
+    if (projection.pane.kind === "all") {
+      expect(projection.pane.groups.map((g) => g.providerId)).toEqual(["codex"]);
+    }
+    state = nextState(press(pickerInput, state, "Escape"));
+    projection = projectModelPicker(pickerInput, state);
+    expect(state.providerFilter).toBeNull();
+    expect(projection.pane.kind).toBe("favorites");
+  });
+
+  it("lists profiles first, then each provider's models when expanded to Show all", () => {
+    const { projection } = openAll();
+    expect(projection.rail).toEqual([]);
+    expect(projection.focus).toBe("list");
+    expect(projection.pane.kind).toBe("all");
+    if (projection.pane.kind !== "all") return;
+    expect(keys(projection.pane.profiles)).toEqual(["profile:deep-review", "profile:quick"]);
+    expect(projection.pane.groups.map((group) => group.providerId)).toEqual([
+      "claude",
+      "codex",
+      "opencode",
+      "pi",
+      "copilot",
+    ]);
+  });
+
+  it("reports an errored provider with its message and a loading one without models", () => {
+    const { projection } = openAll();
+    if (projection.pane.kind !== "all") throw new Error("expected the all pane");
+    const copilotGroup = projection.pane.groups.find((group) => group.providerId === "copilot");
+    const opencodeGroup = projection.pane.groups.find((group) => group.providerId === "opencode");
+    expect(copilotGroup).toMatchObject({ status: "error", message: "Not signed in", models: [] });
+    expect(opencodeGroup).toMatchObject({ status: "loading", message: null, models: [] });
+  });
+
+  it("moves through the rows with the arrow keys", () => {
+    const pickerInput = unified();
+    let { state } = openAll(pickerInput);
+    // Opens on the selected model, in the Claude group.
+    expect(projectModelPicker(pickerInput, state).activeKey).toBe("model:claude:opus-5.5");
+    // The row above the first model is the last profile.
+    state = nextState(press(pickerInput, state, "ArrowUp"));
+    expect(projectModelPicker(pickerInput, state).activeKey).toBe("profile:quick");
+    // Down from the last profile returns to the first model again.
+    state = nextState(press(pickerInput, state, "ArrowDown"));
+    expect(projectModelPicker(pickerInput, state).activeKey).toBe("model:claude:opus-5.5");
+  });
+
+  it("has no rail keys: ArrowLeft and ArrowRight are left to text editing", () => {
+    const pickerInput = unified();
+    const state = open(pickerInput).state;
+    expect(press(pickerInput, state, "ArrowLeft")).toBeNull();
+    expect(press(pickerInput, state, "ArrowRight")).toBeNull();
+  });
+
+  it("keeps the non-unified picker's rail unchanged", () => {
+    const { projection } = open(input());
+    expect(projection.rail.length).toBeGreaterThan(0);
+    expect(projection.pane.kind).not.toBe("all");
+  });
+});

@@ -863,6 +863,7 @@ export function ModelRow({
   showProviderLabel = false,
   tag,
   variant = "row",
+  hideMeters = false,
   onPress,
   onFocus,
   activeItemRef,
@@ -881,6 +882,7 @@ export function ModelRow({
   tag?: string;
   /** `card` draws the model as a grid cell with its speed and reasoning meters. */
   variant?: "row" | "card";
+  hideMeters?: boolean;
   onPress: () => void;
   onFocus?: () => void;
   activeItemRef?: RefObject<View | null>;
@@ -897,6 +899,7 @@ export function ModelRow({
     [row.provider, serverId],
   );
 
+  const meters = variant === "card" || hideMeters ? null : getModelMeters(row.modelId);
   const description = showProviderLabel ? buildProviderQualifiedDescription(row) : row.description;
   const primary = profiledRows[profiledRows.length - 1];
 
@@ -1060,6 +1063,7 @@ export function ModelRow({
               ) : null}
             </View>
             <View style={styles.browserRowTrailing}>
+              {meters ? <ModelMetersLine meters={meters} compact /> : null}
               <View style={styles.browserRowSelection}>
                 {isSelected ? (
                   <ThemedCheck size={ICON_SIZE.sm} uniProps={foregroundMutedMapping} />
@@ -1125,11 +1129,12 @@ function ModelCardBody({
 
 const METER_STEPS: readonly MeterLevel[] = [1, 2, 3, 4];
 
-function ModelMetersLine({ meters }: { meters: ModelMeters }) {
+function ModelMetersLine({ meters, compact = false }: { meters: ModelMeters; compact?: boolean }) {
   const { t } = useTranslation();
   return (
     <View style={styles.meters}>
       <MeterDots
+        compact={compact}
         label={t("modelSelector.speed")}
         level={meters.speed}
         valueLabel={t("modelSelector.meterValue", {
@@ -1138,6 +1143,7 @@ function ModelMetersLine({ meters }: { meters: ModelMeters }) {
         })}
       />
       <MeterDots
+        compact={compact}
         label={t("modelSelector.reasoning")}
         level={meters.reasoning}
         valueLabel={t("modelSelector.meterValue", {
@@ -1153,16 +1159,21 @@ function MeterDots({
   label,
   level,
   valueLabel,
+  compact = false,
 }: {
   label: string;
   level: MeterLevel;
   valueLabel: string;
+  /** Dots only, for a row that has no room for the labels. */
+  compact?: boolean;
 }) {
   return (
     <View style={styles.meter} accessible accessibilityLabel={valueLabel}>
-      <Text numberOfLines={1} style={styles.meterLabel}>
-        {label}
-      </Text>
+      {compact ? null : (
+        <Text numberOfLines={1} style={styles.meterLabel}>
+          {label}
+        </Text>
+      )}
       <View style={styles.meterDots}>
         {METER_STEPS.map((step) => (
           <View
@@ -1753,12 +1764,22 @@ export function ModelSearchNoMatches({ query }: { query: string }) {
 export function ModelBrowserSectionHeading({
   title,
   action,
+  providerId,
+  serverId = null,
 }: {
   title: string;
   action?: React.ReactNode;
+  /** Leads the heading with this provider's glyph. */
+  providerId?: string;
+  serverId?: string | null;
 }) {
   return (
     <View style={styles.sectionHeading}>
+      {providerId ? (
+        <View style={styles.sectionHeadingLeading}>
+          <ModelProviderGlyph provider={providerId} serverId={serverId} size={ICON_SIZE.sm} />
+        </View>
+      ) : null}
       <Text style={styles.sectionHeadingText}>{title}</Text>
       {action ? <View style={styles.sectionHeadingAction}>{action}</View> : null}
     </View>
@@ -2150,6 +2171,11 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     gap: theme.spacing[2],
     paddingHorizontal: { xs: theme.spacing[4], md: theme.spacing[3] },
+  },
+  sectionHeadingLeading: {
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
   },
   sectionHeadingAction: {
     flexShrink: 0,

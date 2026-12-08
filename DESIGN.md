@@ -56,6 +56,14 @@ Words: minimalist, technical, discreet.
 - 2026-12-06 — Lua em vetor: usar `assets/brand/marks/luna-*.svg`. Sem "Automações" nem "Pull requests" globais na navegação (não existem como telas).
 - 2026-12-06 — Código mobile será arquivado por completo em PR separado, fora do redesign.
 
+- 2026-12-08 — Seletor de modelos: aprovar a opção A (lista compacta, uma coluna, provedores em trilho de ícones que vira abas no estreito, sem rosa, seleção neutra, perfis como primeira seção da lista). Substitui os chips rosa e a grade de 2 colunas. Mockup em `specs/mockups/model-selector-options.html`.
+
+- 2026-12-08 — Seletor de modelos, rodada 2: a opção A foi rejeitada ("tudo"). Aprovar a direção P (paleta de comandos): uma lista única agrupada por provedor com logo, Favoritos e Recentes no topo, estrela ao passar o mouse, rodapé com atalhos, sem chips e sem rosa. Inspiração: Zed (favoritos) e shadcn AI Elements (paleta agrupada). Mockup em `specs/mockups/model-selector-options-2.html`.
+
+- 2026-12-08 — Seletor de modelos, rodada 3 (T3 + Luna): a direção P foi rejeitada. Novo desenho inspirado no T3 Chat: largura fixa enxuta (420px), abertura padrão em Favoritos (modelos fixados com estrela + Perfis), botão "Mostrar todos" no rodapé, busca que pesquisa em todos os modelos + filtro de provedor ao lado, e linha enxuta com micro-ícones discretos de raciocínio/velocidade. Mockup em `specs/mockups/model-selector-t3.html`.
+
+- 2026-12-08 — Seletor de modelos, rodada 4 (Dois painéis): direção T3 em coluna única rejeitada após revisão no app. Aprovado o layout de dois painéis (`560px`): trilho esquerdo (`168px`) com Perfis e CLIs (com spinner/alerta discreto para provedores com erro) e painel direito exibindo os modelos da CLI selecionada.
+
 ## Open questions
 
 - Tema adicional GTA VI é uma exceção opcional à paleta discreta; suas duas variantes e superfícies estão documentadas em `specs/themes/gta-vi.md`.

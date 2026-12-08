@@ -76,7 +76,11 @@ export function daemonLaunchEnvironment(input: {
 }): NodeJS.ProcessEnv {
   const env = { ...input.env };
   if (input.mode === "managed") {
-    for (const key of DAEMON_SETTING_ENV_KEYS) delete env[key];
+    // LUNA_LISTEN is Luna's own port override. Managed launches drop the other settings
+    // so the persisted config wins, but an explicit listen address must still reach the daemon.
+    for (const key of DAEMON_SETTING_ENV_KEYS) {
+      if (key !== "LUNA_LISTEN") delete env[key];
+    }
   }
   delete env.LUNA_HOST;
   delete env.LUNA_DESKTOP_MANAGED;
