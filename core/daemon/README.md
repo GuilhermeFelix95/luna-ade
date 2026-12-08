@@ -82,7 +82,7 @@ LUNA_HOME=~/.luna        # Runtime state directory (agents/, etc.)
 LUNA_LISTEN=127.0.0.1:6767  # Listen address (host:port or /path/to/socket)
 ```
 
-`LUNA_HOME` defaults to `~/.luna` and isolates runtime artifacts like `agents/`. `LUNA_LISTEN` controls the daemon listen address; it is Luna's own variable and applies to the desktop-launched daemon too. Use port `0` (`LUNA_LISTEN=127.0.0.1:0`) to let the OS pick any free port. The bound address is written to `luna.pid` and reported by `luna daemon status`. For blue/green testing you can run a parallel server without touching production state:
+`LUNA_HOME` defaults to `~/.luna` and isolates runtime artifacts like `agents/`. `LUNA_LISTEN` controls the daemon listen address. For blue/green testing you can run a parallel server without touching production state:
 
 ```bash
 LUNA_HOME=~/.luna-blue LUNA_LISTEN=127.0.0.1:7777 npm run dev
