@@ -204,6 +204,7 @@ export const fr: TranslationResources = {
       dropImagesHere: "Déposez des images ici",
       dropFilesHere: "Déposez des fichiers ici",
       openImage: "Ouvrir l’image jointe",
+      inlineImage: "Image {{index}}",
       removeAttachment: "Supprimer la pièce jointe",
       removeImage: "Retirer l’image jointe",
       removeFile: "Retirer le fichier joint",

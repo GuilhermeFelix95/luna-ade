@@ -203,6 +203,7 @@ export const es: TranslationResources = {
       dropImagesHere: "Suelta imágenes aquí",
       dropFilesHere: "Drop files here",
       openImage: "Abrir imagen adjunta",
+      inlineImage: "Imagen {{index}}",
       removeAttachment: "Quitar adjunto",
       removeImage: "Quitar imagen adjunta",
       removeFile: "Remove file attachment",

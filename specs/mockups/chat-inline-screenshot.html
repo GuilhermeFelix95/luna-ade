@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><title>Luna - Print inline no chat</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --ink: #1c1f24;
+      --mut: #7a828d;
+      --line: #dfe2e7;
+      --acc: #2563eb;
+      --err: #b91c1c;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.5 system-ui,
+        sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      align-items: center;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--mut);
+      font-weight: 600;
+    }
+    .box {
+      width: 620px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .msg {
+      background: #eef0f3;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      vertical-align: middle;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 1px 8px 1px 2px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .chip:hover {
+      border-color: var(--acc);
+    }
+    .chip.err {
+      border-color: var(--err);
+      color: var(--err);
+    }
+    .th {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #93c5fd, #c4b5fd);
+      display: inline-block;
+    }
+    .th.ph {
+      background: #e5e7eb;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pill {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #93c5fd, #c4b5fd);
+    }
+    .pill.hl {
+      outline: 2px solid var(--acc);
+    }
+    .pill b {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      background: #000a;
+      color: #fff;
+      font-size: 11px;
+      border-radius: 6px;
+      padding: 0 5px;
+    }
+    .pill i {
+      position: absolute;
+      right: 3px;
+      top: 2px;
+      color: #fff;
+      font-style: normal;
+      font-size: 12px;
+    }
+    .input {
+      color: var(--ink);
+    }
+    .mk {
+      background: #dbeafe;
+      border-radius: 4px;
+    }
+    .lb {
+      width: 620px;
+      height: 200px;
+      background: #000c;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      position: relative;
+    }
+    .lb span {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+    }
+    .note {
+      color: var(--mut);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+  </style>
+  <body>
+    <div class="box">
+      <h2>1. Composer: colou 2 prints (marcadores no cursor, miniaturas numeradas acima)</h2>
+      <div class="card">
+        <div class="row">
+          <div class="pill"><b>1</b><i>×</i></div>
+          <div class="pill"><b>2</b><i>×</i></div>
+        </div>
+        <div class="input">
+          O botão está torto <span class="mk">[Image #1]</span> e aqui o menu também
+          <span class="mk">[Image #2]</span> corrige
+        </div>
+      </div>
+      <div class="note">
+        Apagar o marcador do texto remove o anexo. Remover a miniatura (×) remove o marcador. Hover
+        num marcador destaca a miniatura correspondente (contorno azul).
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>2. Composer: hover no marcador #2 destaca a miniatura</h2>
+      <div class="card">
+        <div class="row">
+          <div class="pill"><b>1</b><i>×</i></div>
+          <div class="pill hl"><b>2</b><i>×</i></div>
+        </div>
+        <div class="input">
+          O botão está torto [Image #1] e aqui o menu também
+          <span class="mk">[Image #2]</span> corrige
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>3. Mensagem enviada: chips no ponto exato do texto</h2>
+      <div class="msg">
+        O botão está torto <span class="chip"><span class="th"></span>Imagem 1</span> e aqui o menu
+        também <span class="chip"><span class="th"></span>Imagem 2</span> corrige
+      </div>
+      <div class="note">Clique no chip abre o lightbox existente (AttachmentLightbox).</div>
+    </div>
+
+    <div class="box">
+      <h2>4. Mensagem enviada: imagem ainda carregando / indisponível</h2>
+      <div class="msg">
+        Veja <span class="chip"><span class="th ph"></span>Imagem 1</span> e
+        <span class="chip err"><span class="th ph"></span>Imagem 2 indisponível</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>5. Mensagem antiga ou de outro cliente (sem marcador): comportamento atual</h2>
+      <div class="msg">Texto sem marcadores.</div>
+      <div class="row" style="margin-top: 8px">
+        <div class="pill"></div>
+        <div class="pill"></div>
+      </div>
+      <div class="note">
+        Imagens sem marcador correspondente continuam no bloco atual, sem perder nenhuma.
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>6. Lightbox ao clicar no chip</h2>
+      <div class="lb"><span>×</span>Imagem 1</div>
+    </div>
+  </body>
+</html>

@@ -1,4 +1,8 @@
 import {
+  formatImageMarker,
+  renumberMarkersAfterRemoval,
+} from "@/composer/attachments/image-markers";
+import {
   useComposerEditingSession,
   useComposerFullscreen,
   type ComposerEditingSession,
@@ -169,7 +173,10 @@ import type {
   WorkspaceComposerAttachment,
 } from "@/attachments/types";
 import { selectedFileFromWebFile, type SelectedFile } from "@/attachments/selected-file";
-import { resolveComposerAttachmentSubmitFormat } from "@/composer/attachments/submit";
+import {
+  resolveComposerAttachmentSubmitFormat,
+  splitComposerAttachmentsForSubmit,
+} from "@/composer/attachments/submit";
 import { ComposerInputProvider, type ComposerInput } from "@/composer/session";
 import type { ComposerFocusOptions } from "@/composer/model";
 import { useRetainedPanelActive } from "@/components/retained-panel";
@@ -1649,12 +1656,20 @@ function ComposerContentImpl({
 
   const addImages = useCallback(
     (images: ImageAttachment[]) => {
+      if (images.length > 0) {
+        // Markers number the images by their final position in the submitted images list.
+        const firstNumber =
+          splitComposerAttachmentsForSubmit(selectedAttachments).images.length + 1;
+        insertUserInput(
+          `${images.map((_, offset) => formatImageMarker(firstNumber + offset)).join(" ")} `,
+        );
+      }
       setSelectedAttachments((prev) => [
         ...prev,
         ...images.map((metadata) => ({ kind: "image" as const, metadata })),
       ]);
     },
-    [setSelectedAttachments],
+    [insertUserInput, selectedAttachments, setSelectedAttachments],
   );
 
   const addFiles = useCallback(
@@ -2100,6 +2115,11 @@ function ComposerContentImpl({
   const handleRemoveAttachment = useCallback(
     (index: number) => {
       forgeAutoAttachRef.current?.markForgeAttachmentRemoved(selectedAttachments[index]);
+      if (selectedAttachments[index]?.kind === "image") {
+        const removedNumber =
+          splitComposerAttachmentsForSubmit(selectedAttachments.slice(0, index)).images.length + 1;
+        replaceUserInput(renumberMarkersAfterRemoval(textSource.getSnapshot(), removedNumber));
+      }
       const didRemoveWorkspaceAttachment = removeAttachment({
         selectedAttachments,
         index,
@@ -2111,7 +2131,7 @@ function ComposerContentImpl({
         removeComposerAttachmentAtIndex({ attachments: prev, index, deleteAttachments }),
       );
     },
-    [removeAttachment, selectedAttachments, setSelectedAttachments],
+    [removeAttachment, replaceUserInput, selectedAttachments, setSelectedAttachments, textSource],
   );
 
   const handleOpenAttachment = useCallback(

@@ -3,6 +3,7 @@ import { useDisclosureHold } from "@/agent-stream/disclosure";
 import { MessagePreview, MessageSender } from "@/components/user-message";
 import { useStableEvent } from "@/hooks/use-stable-event";
 import { getAgentAttachmentPillContent } from "@/attachments/attachment-pill-content";
+import { formatImageMarker, splitTextByImageMarkers } from "@/composer/attachments/image-markers";
 import type { AttachmentMetadata } from "@/attachments/types";
 import { useDaemonUploadedImage } from "@/attachments/use-daemon-uploaded-image";
 import { AssistantForkMenu, type AssistantForkTarget } from "@/components/assistant-fork-menu";
@@ -313,6 +314,14 @@ const userMessageStylesheet = StyleSheet.create((theme) => ({
         }
       : {}),
   },
+  inlineImageChip: {
+    color: theme.colors.accent,
+    fontWeight: "500",
+    textDecorationLine: "underline",
+  },
+  inlineImageChipMuted: {
+    color: theme.colors.foregroundMuted,
+  },
   imagePreviewContainer: {
     flexDirection: "row",
     gap: theme.spacing[2],
@@ -449,6 +458,75 @@ function UserMessageImagePill({
   );
 }
 
+interface InlineImageMarkerProps {
+  image: UserMessageImageAttachment;
+  index: number;
+  client?: DaemonClient | null;
+  serverId?: string;
+  onOpen: (image: AttachmentMetadata) => void;
+}
+
+function InlineImageMarkerChip({
+  label,
+  metadata,
+  onOpen,
+}: {
+  label: string;
+  metadata: AttachmentMetadata | null;
+  onOpen: (image: AttachmentMetadata) => void;
+}) {
+  const handlePress = useCallback(() => {
+    if (metadata) onOpen(metadata);
+  }, [metadata, onOpen]);
+  return (
+    <Text
+      style={
+        metadata
+          ? userMessageStylesheet.inlineImageChip
+          : userMessageStylesheet.inlineImageChipMuted
+      }
+      onPress={metadata ? handlePress : undefined}
+      accessibilityRole={metadata ? "button" : undefined}
+    >
+      {label}
+    </Text>
+  );
+}
+
+function DaemonInlineImageMarker({
+  image,
+  label,
+  client,
+  serverId,
+  onOpen,
+}: {
+  image: DaemonUploadedImageAttachment;
+  label: string;
+  client?: DaemonClient | null;
+  serverId?: string;
+  onOpen: (image: AttachmentMetadata) => void;
+}) {
+  const resolved = useDaemonUploadedImage({ image, client, serverId });
+  return <InlineImageMarkerChip label={label} metadata={resolved ?? null} onOpen={onOpen} />;
+}
+
+function InlineImageMarker({ image, index, client, serverId, onOpen }: InlineImageMarkerProps) {
+  const { t } = useTranslation();
+  const label = t("composer.attachments.inlineImage", { index });
+  if (image.storageType === "daemon-upload") {
+    return (
+      <DaemonInlineImageMarker
+        image={image}
+        label={label}
+        client={client}
+        serverId={serverId}
+        onOpen={onOpen}
+      />
+    );
+  }
+  return <InlineImageMarkerChip label={label} metadata={image} onOpen={onOpen} />;
+}
+
 const MESSAGE_TEXT_DATASET = { messageText: "true" };
 
 export const UserMessage = memo(function UserMessage({
@@ -479,6 +557,16 @@ export const UserMessage = memo(function UserMessage({
   );
   const resolvedDisableOuterSpacing = useDisableOuterSpacing(disableOuterSpacing);
   const hasText = message.trim().length > 0;
+  const textSegments = useMemo(() => {
+    let offset = 0;
+    return splitTextByImageMarkers(message, images.length).map((segment) => {
+      const key = `${segment.type}:${offset}`;
+      offset +=
+        segment.type === "text" ? segment.text.length : formatImageMarker(segment.index).length;
+      return { key, segment };
+    });
+  }, [message, images.length]);
+  const hasInlineImages = textSegments.some((item) => item.segment.type === "image");
   const hasImages = images.length > 0;
   const hasAttachments = attachments.length > 0;
   const showTrailingRow = !isPending && hasText && (isCompact || isNative || isHovered);
@@ -581,7 +669,22 @@ export const UserMessage = memo(function UserMessage({
                 style={userMessageStylesheet.text}
                 dataSet={MESSAGE_TEXT_DATASET}
               >
-                {message}
+                {hasInlineImages
+                  ? textSegments.map(({ key, segment }) =>
+                      segment.type === "text" ? (
+                        segment.text
+                      ) : (
+                        <InlineImageMarker
+                          key={key}
+                          image={images[segment.index - 1]}
+                          index={segment.index}
+                          client={client}
+                          serverId={serverId}
+                          onOpen={setLightboxMetadata}
+                        />
+                      ),
+                    )
+                  : message}
               </AppearanceText>
             ) : null}
           </MessagePreview>
