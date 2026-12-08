@@ -1,6 +1,6 @@
 {
   "name": "@getluna/plugin",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Luna plugin SDK package",
   "license": "Apache-2.0",
   "repository": {
@@ -88,8 +88,8 @@
     "use-sync-external-store": "^1.6.0"
   },
   "devDependencies": {
-    "@getluna/client": "1.0.1",
-    "@getluna/protocol": "1.0.1",
+    "@getluna/client": "1.0.3",
+    "@getluna/protocol": "1.0.3",
     "@types/node": "^20.9.0",
     "@types/react": "~19.2.0",
     "react": "19.2.3",
@@ -99,8 +99,8 @@
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@getluna/client": "1.0.1",
-    "@getluna/protocol": "1.0.1",
+    "@getluna/client": "1.0.3",
+    "@getluna/protocol": "1.0.3",
     "react": ">=19.1.0 <20",
     "react-native": ">=0.81.5",
     "zod": "^4.4.3"
