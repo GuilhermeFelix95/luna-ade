@@ -5,30 +5,30 @@ import type { SyncResponsePayload } from "@getluna/protocol/sync/descriptor";
 import { AgentQueueCollection } from "@getluna/protocol/sync/resources";
 import { afterEach, describe, expect, test } from "vitest";
 // The daemon side of these proofs is the server's own sync code; the client never ships it.
-import type { PersistedQueuedMessage } from "../../../server/src/server/agent/agent-messages/store.js";
-import { createAgentQueueBackend } from "../../../server/src/server/session/agent-queue-source.js";
+import type { PersistedQueuedMessage } from "../../../daemon/src/server/agent/agent-messages/store.js";
+import { createAgentQueueBackend } from "../../../daemon/src/server/session/agent-queue-source.js";
 import {
   createDirectoryBackend,
   createDirectorySource,
   type DirectoryAgent,
   directoryProjection,
   TestDirectory,
-} from "../../../server/src/server/sync/test-utils/directory.js";
+} from "../../../daemon/src/server/sync/test-utils/directory.js";
 import {
   createSyncTestHost,
   type SyncTestConnection,
   type SyncTestHost,
   type SyncTestRoute,
   syncRoute,
-} from "../../../server/src/server/sync/test-utils/host.js";
+} from "../../../daemon/src/server/sync/test-utils/host.js";
 import {
   createMemoryTimelineStore,
   createTimelineBackend,
   TestTimeline,
   type TimelineStore,
   timelineReducer,
-} from "../../../server/src/server/sync/test-utils/timeline.js";
-import { openSqliteTimelineStore } from "../../../server/src/server/sync/test-utils/sqlite-timeline.js";
+} from "../../../daemon/src/server/sync/test-utils/timeline.js";
+import { openSqliteTimelineStore } from "../../../daemon/src/server/sync/test-utils/sqlite-timeline.js";
 import { DaemonClientCore, type Logger } from "../daemon-client-core.js";
 import {
   createMemorySyncPersistence,

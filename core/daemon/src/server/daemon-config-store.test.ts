@@ -1347,11 +1347,11 @@ describe("DaemonConfigStore reload", () => {
       );
     }
     const persisted = loadPersistedConfig(lunaHome);
-    const store = new DaemonConfigStore(lunaHome, initialMutable, undefined, {
+    const store = new DaemonConfigStore(lunaHome, reloadableConfig(persisted), undefined, {
       reloadSource: {
-        resolve: (_nextPersisted) => {
+        resolve: (nextPersisted) => {
           return {
-            mutable,
+            mutable: reloadableConfig(nextPersisted),
             overrideControlledPaths: options.overrideControlledPaths ?? [],
           };
         },

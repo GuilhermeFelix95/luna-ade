@@ -6,7 +6,7 @@ const baseURL =
 export default defineConfig({
   testDir: "./e2e",
   testMatch: ["**/*.spec.ts"],
-  globalSetup: "../app/e2e/support/global-setup.ts",
+  globalSetup: "../../apps/ui/e2e/support/global-setup.ts",
   timeout: 60_000,
   expect: {
     timeout: 10_000,

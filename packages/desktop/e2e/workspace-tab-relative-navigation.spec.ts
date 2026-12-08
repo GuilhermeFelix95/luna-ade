@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../../apps/ui/e2e/support/fixtures";
-import { clickNewTerminal, gotoWorkspace } from "../../apps/ui/e2e/support/helpers/launcher";
-import { seedWorkspace } from "../../apps/ui/e2e/support/helpers/seed-client";
-import { waitForWorkspaceTabsVisible } from "../../apps/ui/e2e/support/helpers/workspace-tabs";
+import { test, expect } from "../../../apps/ui/e2e/support/fixtures";
+import { clickNewTerminal, gotoWorkspace } from "../../../apps/ui/e2e/support/helpers/launcher";
+import { seedWorkspace } from "../../../apps/ui/e2e/support/helpers/seed-client";
+import { waitForWorkspaceTabsVisible } from "../../../apps/ui/e2e/support/helpers/workspace-tabs";
 
 // macOS desktop switches tabs with Cmd+Shift+brackets, like other Mac apps.
 // Web keeps Alt+Shift (the browser owns Cmd+Shift+brackets) and is covered in

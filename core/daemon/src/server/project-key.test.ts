@@ -87,7 +87,7 @@ describe("deriveProjectKey", () => {
         worktreeRoot,
         mainRepoRoot: null,
       }),
-    ).toBe("remote:github.com/getluna/luna#subdir:apps/ui");
+    ).toBe("remote:github.com/getluna/luna#subdir:packages/app");
   });
 
   test("groups the same subproject across different absolute checkout roots", () => {

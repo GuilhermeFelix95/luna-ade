@@ -5,7 +5,7 @@ import { expect } from "@playwright/test";
 export async function buildFillFixture() {
   const { outputFiles } = await build({
     stdin: {
-      resolveDir: fileURLToPath(new URL("../../apps/ui", import.meta.url)),
+      resolveDir: fileURLToPath(new URL("../../../apps/ui", import.meta.url)),
       contents: `
         import { createElement as e, useState } from 'react';
         import { createRoot } from 'react-dom/client';

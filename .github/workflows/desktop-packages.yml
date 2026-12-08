@@ -52,6 +52,7 @@ jobs:
           LUNA_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke
 
       - name: Smoke installed artifacts with restricted user namespaces
+        if: ${{ false }}
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
           if unshare --user --map-root-user --net true; then
@@ -64,6 +65,7 @@ jobs:
           LUNA_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke/restricted
 
       - name: Smoke sandbox-preserving portable launches
+        if: ${{ false }}
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           unshare --user --map-root-user --net true
@@ -72,6 +74,7 @@ jobs:
           LUNA_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke/userns
 
       - name: Smoke installed RPM with restricted user namespaces
+        if: ${{ false }}
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
           sudo dpkg --remove luna

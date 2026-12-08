@@ -1,6 +1,6 @@
-import { BuiltinPluginLoader } from "../../../../server/src/server/plugins/builtin/index.js";
-import { createTestLunaDaemon } from "../../../../server/src/server/test-utils/luna-daemon.js";
-import { DaemonClient } from "../../../../server/src/server/test-utils/daemon-client.js";
+import { BuiltinPluginLoader } from "../../../../../core/daemon/src/server/plugins/builtin/index.js";
+import { createTestLunaDaemon } from "../../../../../core/daemon/src/server/test-utils/luna-daemon.js";
+import { DaemonClient } from "../../../../../core/daemon/src/server/test-utils/daemon-client.js";
 import assert from "node:assert/strict";
 import pino from "pino";
 

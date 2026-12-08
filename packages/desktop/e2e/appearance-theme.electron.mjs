@@ -10,7 +10,7 @@ import { build } from "esbuild";
 export async function runAdaptiveThemeRegression(artifactDir) {
   const { outputFiles } = await build({
     stdin: {
-      resolveDir: fileURLToPath(new URL("../../apps/ui", import.meta.url)),
+      resolveDir: fileURLToPath(new URL("../../../apps/ui", import.meta.url)),
       contents: `
         import { createElement } from "react";
         import { createRoot } from "react-dom/client";

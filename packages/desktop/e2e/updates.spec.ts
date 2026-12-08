@@ -1,11 +1,11 @@
-import { expect, test } from "../../apps/ui/e2e/support/fixtures";
-import { gotoAppShell, openSettings } from "../../apps/ui/e2e/support/helpers/app";
-import { getServerId } from "../../apps/ui/e2e/support/helpers/server-id";
+import { expect, test } from "../../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell, openSettings } from "../../../apps/ui/e2e/support/helpers/app";
+import { getServerId } from "../../../apps/ui/e2e/support/helpers/server-id";
 import {
   openHostSection,
   openSettingsHost,
   seedSavedSettingsHosts,
-} from "../../apps/ui/e2e/support/helpers/settings";
+} from "../../../apps/ui/e2e/support/helpers/settings";
 import {
   loadRealDaemonState,
   installDesktopRuntime,

@@ -1,23 +1,23 @@
-import { buildHostWorkspaceRoute } from "../../apps/ui/src/utils/host-routes";
-import { expect, test, type Page } from "../../apps/ui/e2e/support/fixtures";
-import { gotoAppShell } from "../../apps/ui/e2e/support/helpers/app";
-import { expectWorkspaceTabVisible } from "../../apps/ui/e2e/support/helpers/archive-tab";
-import { getE2EDaemonPort } from "../../apps/ui/e2e/support/helpers/daemon-port";
-import { installDaemonWebSocketGate } from "../../apps/ui/e2e/support/helpers/daemon-websocket-gate";
-import { expectAppRoute } from "../../apps/ui/e2e/support/helpers/route-assertions";
-import { seedWorkspace } from "../../apps/ui/e2e/support/helpers/seed-client";
+import { buildHostWorkspaceRoute } from "../../../apps/ui/src/utils/host-routes";
+import { expect, test, type Page } from "../../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell } from "../../../apps/ui/e2e/support/helpers/app";
+import { expectWorkspaceTabVisible } from "../../../apps/ui/e2e/support/helpers/archive-tab";
+import { getE2EDaemonPort } from "../../../apps/ui/e2e/support/helpers/daemon-port";
+import { installDaemonWebSocketGate } from "../../../apps/ui/e2e/support/helpers/daemon-websocket-gate";
+import { expectAppRoute } from "../../../apps/ui/e2e/support/helpers/route-assertions";
+import { seedWorkspace } from "../../../apps/ui/e2e/support/helpers/seed-client";
 import {
   openAgentRoute,
   seedMockAgentWorkspace,
-} from "../../apps/ui/e2e/support/helpers/mock-agent";
-import { scrollAgentChatToBottom } from "../../apps/ui/e2e/support/helpers/agent-bottom-anchor";
-import { getServerId } from "../../apps/ui/e2e/support/helpers/server-id";
-import { waitForWorkspaceTabsVisible } from "../../apps/ui/e2e/support/helpers/workspace-tabs";
+} from "../../../apps/ui/e2e/support/helpers/mock-agent";
+import { scrollAgentChatToBottom } from "../../../apps/ui/e2e/support/helpers/agent-bottom-anchor";
+import { getServerId } from "../../../apps/ui/e2e/support/helpers/server-id";
+import { waitForWorkspaceTabsVisible } from "../../../apps/ui/e2e/support/helpers/workspace-tabs";
 import {
   expectWorkspaceHeader,
   switchWorkspaceViaSidebar,
   waitForSidebarHydration,
-} from "../../apps/ui/e2e/support/helpers/workspace-ui";
+} from "../../../apps/ui/e2e/support/helpers/workspace-ui";
 import { installDesktopRuntime, waitForDesktopDaemonStartRequest } from "./support/runtime";
 
 type StartupPresentation = "splash" | "app";

@@ -16,8 +16,8 @@ describe.skipIf(isPlatform("win32"))("service POSIX-only", () => {
     const root = await createTempDir("luna-file-explorer-");
 
     try {
-      await mkdir(path.join(root, "packages", "server"), { recursive: true });
-      const serverDir = path.join(root, "packages", "server");
+      await mkdir(path.join(root, "core", "daemon"), { recursive: true });
+      const serverDir = path.join(root, "core", "daemon");
       await writeFile(path.join(serverDir, "README.md"), "# server\n", "utf-8");
       await symlink("CLAUDE.md", path.join(serverDir, "AGENTS.md"));
 

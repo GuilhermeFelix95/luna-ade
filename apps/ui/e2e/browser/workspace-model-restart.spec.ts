@@ -237,7 +237,7 @@ async function startRestartDaemon(input: {
     return startRestartDaemon(input);
   }
 
-  const serverDir = path.resolve(__dirname, "../../../core/daemon");
+  const serverDir = path.resolve(__dirname, "../../../../core/daemon");
   const child = spawnTsx("scripts/supervisor-entrypoint.ts", ["--dev"], {
     cwd: serverDir,
     env: withDisabledE2ESpeechEnv({

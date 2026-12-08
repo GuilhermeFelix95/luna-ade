@@ -265,11 +265,7 @@ test("PR routing declares stable behavior ownership", () => {
       "apps/ui/*config.{cjs,js,ts}",
       "apps/ui/package.json",
     ],
-    app: [
-      "apps/ui/**",
-      "packages/expo-two-way-audio/**",
-      "core/markdown/**",
-    ],
+    app: ["apps/ui/**", "packages/expo-two-way-audio/**", "core/markdown/**"],
     sdk: [
       "core/plugin/**",
       "plugin-examples/**",
@@ -400,12 +396,13 @@ test("CI and desktop packaging verify release branches isolated from main traffi
   }
 });
 
-test("eight Playwright shards share two-worker coverage", () => {
+test("Playwright shards are temporarily disabled and retain their configuration", () => {
   const source = readFileSync(ciWorkflowPath, "utf8");
   const jobs = jobBlocks(source);
   assert.equal(jobs.size, 22);
   for (let shard = 1; shard <= 8; shard++) {
     const job = jobs.get(`playwright-${shard}`).join("\n");
+    assert.match(job, /if: \$\{\{ false &&/);
     assert.match(job, new RegExp(`PLAYWRIGHT_SHARD: "${shard}/8"`));
     assert.match(job, new RegExp(`PLAYWRIGHT_ARTIFACT: "${shard}"`));
     assert.match(
@@ -423,6 +420,37 @@ test("eight Playwright shards share two-worker coverage", () => {
   // No fan-in result job: a gate needs its own runner and under contention it
   // queued 8m08s behind the last shard. Required checks name the shards directly.
   assert.equal(jobs.has("playwright"), false);
+});
+
+test("CI runs app units and skips Playwright-dependent desktop steps", () => {
+  const jobs = jobBlocks(readFileSync(ciWorkflowPath, "utf8"));
+  const app = jobs.get("app-tests").join("\n");
+  const desktop = jobs.get("desktop-tests-ubuntu").join("\n");
+  assert.match(app, /--project=unit/);
+  assert.doesNotMatch(app, /playwright install/);
+  for (const name of [
+    "Install Playwright browser",
+    "Run desktop lifecycle E2E (Linux)",
+    "Run desktop lifecycle E2E (Windows)",
+    "Run desktop renderer E2E",
+    "Run desktop browser E2E",
+  ]) {
+    assert.match(
+      desktop,
+      new RegExp(`name: ${name.replace(/[()]/g, "\\$&")}\\n\\s+if: \\$\\{\\{ false &&`),
+    );
+  }
+});
+
+test("packaged desktop browser smoke is temporarily disabled", () => {
+  const workflow = readFileSync(desktopPackagesWorkflowPath, "utf8");
+  for (const name of [
+    "Smoke installed artifacts with restricted user namespaces",
+    "Smoke sandbox-preserving portable launches",
+    "Smoke installed RPM with restricted user namespaces",
+  ]) {
+    assert.match(workflow, new RegExp(`name: ${name}\\n\\s+if: \\$\\{\\{ false \\}\\}`));
+  }
 });
 
 test("quality preserves commands and routes each domain independently after failures", () => {

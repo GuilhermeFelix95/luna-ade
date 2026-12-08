@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../../apps/ui/e2e/support/fixtures";
-import { gotoAppShell } from "../../apps/ui/e2e/support/helpers/app";
+import { test, expect } from "../../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell } from "../../../apps/ui/e2e/support/helpers/app";
 
 // Windows and Linux draw their window controls top-right, so the desktop sidebar has no
 // chrome row of its own. Its window-drag surface is the strip above the navigation rows.

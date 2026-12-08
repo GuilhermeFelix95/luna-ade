@@ -1,7 +1,7 @@
-import { test } from "../../apps/ui/e2e/support/fixtures";
-import { gotoAppShell, openSettings } from "../../apps/ui/e2e/support/helpers/app";
-import { getServerId } from "../../apps/ui/e2e/support/helpers/server-id";
-import { expectLocalHostEntryFirst } from "../../apps/ui/e2e/support/helpers/settings";
+import { test } from "../../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell, openSettings } from "../../../apps/ui/e2e/support/helpers/app";
+import { getServerId } from "../../../apps/ui/e2e/support/helpers/server-id";
+import { expectLocalHostEntryFirst } from "../../../apps/ui/e2e/support/helpers/settings";
 
 test("sidebar pins the local desktop daemon host first", async ({ page }) => {
   const serverId = getServerId();

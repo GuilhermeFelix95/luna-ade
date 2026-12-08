@@ -1,5 +1,5 @@
-import { test, expect } from "../../apps/ui/e2e/support/fixtures";
-import { gotoAppShell, openSettings } from "../../apps/ui/e2e/support/helpers/app";
+import { test, expect } from "../../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell, openSettings } from "../../../apps/ui/e2e/support/helpers/app";
 
 test.describe("Settings sidebar scrolling", () => {
   test.use({ viewport: { width: 900, height: 260 } });
