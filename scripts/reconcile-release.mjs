@@ -60,6 +60,18 @@ function splitRawEntries(content) {
   return { preamble, blocks };
 }
 
+function splitMainEntries(content) {
+  try {
+    return splitRawEntries(content);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("No release headings found")) {
+      const firstHeading = content.split(/\r?\n/).find((line) => /^#\s+/.test(line.trim()));
+      return { preamble: firstHeading ? firstHeading.trimEnd() : "", blocks: [] };
+    }
+    throw error;
+  }
+}
+
 function safeParseVersion(version) {
   try {
     return parseReleaseVersion(version);
@@ -76,7 +88,7 @@ export function mergeChangelogEntry(mainContent, releaseContent, targetVersion) 
     throw new Error(`No changelog entry found for ${target.version} in release changelog.`);
   }
 
-  const mainParsed = splitRawEntries(mainContent);
+  const mainParsed = splitMainEntries(mainContent);
 
   // Never downgrade an already-reconciled newer entry in the same beta series
   // (e.g. a retried beta.1 reconciliation after beta.2 or stable promotion landed).
@@ -214,7 +226,15 @@ export function reconcileRelease(options, deps = {}) {
         "changelogs",
         `${versionCode}.txt`,
       );
-      const content = readRefFile(ref, relativePath.replaceAll("\\", "/"));
+      let content;
+      try {
+        content = readRefFile(ref, relativePath.replaceAll("\\", "/"));
+      } catch {
+        continue;
+      }
+      if (typeof content !== "string") {
+        continue;
+      }
       const destination = path.join(cwd, relativePath);
       mkdirSync(path.dirname(destination), { recursive: true });
       writeFileSync(destination, content);

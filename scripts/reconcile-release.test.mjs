@@ -393,3 +393,45 @@ test("reconcileRelease requires exactly one of ref or tag", () => {
     /exactly one of --ref or --tag/,
   );
 });
+
+test("merges into a main changelog that has no release headings yet", () => {
+  const mainContent = "# 更新日志\n\n尚未发布版本。\n";
+  const releaseContent = "# 更新日志\n\n## 1.0.1 - 2026-12-08\n\n- 新功能\n";
+  const merged = mergeChangelogEntry(mainContent, releaseContent, "1.0.1");
+  assert.match(merged, /^# 更新日志\n\n## 1\.0\.1 - 2026-12-08\n\n- 新功能\n$/);
+  assert.doesNotMatch(merged, /尚未发布版本/);
+});
+
+test("reconcileRelease skips missing F-Droid changelogs on stable refs", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "reconcile-no-fdroid-"));
+  try {
+    writeFileSync(path.join(dir, "CHANGELOG.md"), MAIN_CHANGELOG_WITH_BETA);
+    writeFileSync(path.join(dir, "CHANGELOG.zh-CN.md"), "# 更新日志\n\n尚未发布版本。\n");
+    writeFileSync(
+      path.join(dir, "package.json"),
+      `${JSON.stringify({ name: "luna", version: "1.0.0" }, null, 2)}\n`,
+    );
+
+    const refFiles = new Map([
+      ["package.json", `${JSON.stringify({ name: "luna", version: "1.0.1" })}\n`],
+      ["CHANGELOG.md", "# Changelog\n\n## 1.0.1 - 2026-12-08\n\n- Stable fix\n"],
+      ["CHANGELOG.zh-CN.md", "# 更新日志\n\n## 1.0.1 - 2026-12-08\n\n- 稳定版修复\n"],
+    ]);
+    const calls = {};
+
+    const result = reconcileRelease(
+      { ref: "release/v1.0.1", cwd: dir },
+      makeRefDeps(dir, refFiles, calls),
+    );
+
+    assert.equal(result.version, "1.0.1");
+    assert.equal(result.versionUpdated, true);
+    assert.deepEqual(result.fdroidFiles, []);
+    assert.match(
+      readFileSync(path.join(dir, "CHANGELOG.zh-CN.md"), "utf8"),
+      /## 1\.0\.1 - 2026-12-08/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
