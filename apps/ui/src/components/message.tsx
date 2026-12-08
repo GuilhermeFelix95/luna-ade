@@ -34,7 +34,6 @@ import { LabelShimmer, useLabelMeasurements } from "@/components/label-shimmer";
 import { buildToolCallPresentation } from "@/tool-calls/presentation";
 import type {
   DaemonUploadedImageAttachment,
-  TaskActivity,
   TodoEntry,
   UserMessageImageAttachment,
 } from "@/types/stream";
@@ -63,12 +62,10 @@ import {
   ChevronDown,
   ChevronRight,
   CircleCheck,
-  CircleDot,
   Copy,
   FileSymlink,
   Info,
   MicVocal,
-  Plus,
   Scissors,
   TriangleAlertIcon,
   XCircle,
@@ -1724,21 +1721,7 @@ export const ProviderSwitchMarker = memo(function ProviderSwitchMarker({
 
 interface TodoListCardProps {
   items: TodoEntry[];
-  activity: TaskActivity;
   disableOuterSpacing?: boolean;
-}
-
-function taskActivityIcon(activity: TaskActivity) {
-  switch (activity.type) {
-    case "added":
-      return Plus;
-    case "started":
-      return CircleDot;
-    case "completed":
-      return Check;
-    default:
-      return CheckSquare;
-  }
 }
 
 const todoListCardStylesheet = StyleSheet.create((theme) => ({
@@ -1756,23 +1739,21 @@ const todoListCardStylesheet = StyleSheet.create((theme) => ({
 
 export const TodoListCard = memo(function TodoListCard({
   items,
-  activity,
   disableOuterSpacing,
 }: TodoListCardProps) {
   const { t } = useTranslation();
-  const [isExpanded, setIsExpanded] = useState(false);
-  const activityDisplay = useMemo(() => {
-    if (activity.type === "created") {
-      return {
-        label: t("message.todo.activity.created", { count: activity.count }),
-        secondaryLabel: undefined,
-      };
-    }
-    return {
-      label: t(`message.todo.activity.${activity.type}`),
-      secondaryLabel: activity.task,
-    };
-  }, [activity, t]);
+  const completed = useMemo(
+    () => items.filter((task) => task.completed || task.status === "completed").length,
+    [items],
+  );
+  const isAllCompleted = items.length > 0 && completed === items.length;
+  // Open while there is work; folds once when the last task completes, then the reader decides.
+  const [isExpanded, setIsExpanded] = useState(!isAllCompleted);
+  const wasAllCompleted = useRef(isAllCompleted);
+  useEffect(() => {
+    if (isAllCompleted && !wasAllCompleted.current) setIsExpanded(false);
+    wasAllCompleted.current = isAllCompleted;
+  }, [isAllCompleted]);
 
   const hold = useDisclosureHold();
   const toggleExpanded = useCallback(() => setIsExpanded((prev) => !prev), []);
@@ -1782,21 +1763,19 @@ export const TodoListCard = memo(function TodoListCard({
     return (
       <View style={todoListCardStylesheet.detailsWrapper}>
         <View style={todoListCardStylesheet.list}>
-          {items.length === 0 ? (
-            <Text style={todoListCardStylesheet.emptyText}>{t("message.todo.empty")}</Text>
-          ) : (
-            items.map((item) => <TaskListRow key={item.id ?? item.text} task={item} />)
-          )}
+          {items.map((item) => (
+            <TaskListRow key={item.id ?? item.text} task={item} />
+          ))}
         </View>
       </View>
     );
-  }, [items, t]);
+  }, [items]);
 
   return (
     <ExpandableBadge
-      label={activityDisplay.label}
-      secondaryLabel={activityDisplay.secondaryLabel}
-      icon={taskActivityIcon(activity)}
+      label={t("message.todo.title")}
+      secondaryLabel={t("message.todo.tasksProgress", { completed, total: items.length })}
+      icon={CheckSquare}
       isExpanded={isExpanded}
       onToggle={handleToggle}
       renderDetails={renderDetails}
