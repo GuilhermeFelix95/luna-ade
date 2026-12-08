@@ -3,10 +3,7 @@ import {
   normalizeDirectConnectionHost,
   type DirectConnectionHostLabels,
 } from "@/components/direct-connection-host";
-import {
-  parseConnectionUri,
-  serializeConnectionUri,
-} from "@/utils/daemon-endpoints";
+import { parseConnectionUri, serializeConnectionUri } from "@/utils/daemon-endpoints";
 
 /**
  * What the Direct connection step holds. The mode is the input: a hidden mode keeps no values,
@@ -31,13 +28,13 @@ export interface DirectConnectionUri {
   prompt: { host: string; password: string } | null;
 }
 
-export type ResolvedDirectConnection = {
+export interface ResolvedDirectConnection {
   kind: "direct";
   uri: string;
   endpoint: string;
   useTls: boolean;
   password?: string;
-};
+}
 
 const DEFAULT_PORT = "6767";
 const TCP_URI_PATTERN = /^tcp:\/\//i;

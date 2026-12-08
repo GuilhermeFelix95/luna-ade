@@ -28,6 +28,18 @@ interface MobilePanelOverlayProps {
   panelStyle?: ComponentProps<typeof Animated.View>["style"];
 }
 
+function resolveOverlayPointerEvents(isOpen: boolean): "auto" | "box-none" | "none" {
+  if (!isWeb) return "box-none";
+  return isOpen ? "auto" : "none";
+}
+
+function getDockedFrameHiddenStyle(docked: boolean, dockHidden: boolean, dockVisible: boolean) {
+  if (docked && dockHidden && !dockVisible) {
+    return { display: "none" as const };
+  }
+  return undefined;
+}
+
 export function MobilePanelOverlay({
   children,
   closeGesture,
@@ -138,12 +150,8 @@ export function MobilePanelOverlay({
     ],
     [docked, panelStyle, positionedPanelStyle, sidebarAnimatedStyle, width],
   );
-  let overlayPointerEvents: "auto" | "box-none" | "none";
-  if (!isWeb) {
-    overlayPointerEvents = "box-none";
-  } else {
-    overlayPointerEvents = isOpen ? "auto" : "none";
-  }
+  const overlayPointerEvents = resolveOverlayPointerEvents(isOpen);
+  const dockedFrameHiddenStyle = getDockedFrameHiddenStyle(docked, dockHidden, dockVisible);
 
   return (
     <GestureDetector gesture={closeGesture} touchAction="pan-y">
@@ -159,7 +167,7 @@ export function MobilePanelOverlay({
           docked ? styles.dock : styles.overlay,
           frameStyle,
           docked && !isLeft && dockFrameAnimatedStyle,
-          docked && dockHidden && !dockVisible && { display: "none" },
+          dockedFrameHiddenStyle,
         ]}
       >
         <Animated.View style={[docked ? styles.dockedPanel : styles.overlay, overlayAnimatedStyle]}>

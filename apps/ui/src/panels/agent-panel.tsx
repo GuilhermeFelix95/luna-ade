@@ -1658,7 +1658,7 @@ function DraftComposerSection({
   isPaneFocused: boolean;
   editingSession: ComposerEditingSession;
 }) {
-  const { openImportSheet, retargetCurrentTab } = usePaneContext();
+  const { retargetCurrentTab } = usePaneContext();
   const handleCreated = useCallback(
     (agentSnapshot: Parameters<typeof normalizeAgentSnapshot>[0]) => {
       const normalized = normalizeAgentSnapshot(agentSnapshot, serverId);

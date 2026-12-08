@@ -6,7 +6,6 @@ import {
   routedOriginServerId,
   toBrowserRoutingHost,
   type BrowserRoutingHost,
-  extractBrowserProxyTarget,
   isLoopbackBrowserUrl,
   isLoopbackHost,
   shouldOpenUrlInProxiedWorkspaceBrowser,
@@ -94,8 +93,6 @@ describe("classifyHostBrowserRouting", () => {
       }),
     ).toEqual({ kind: "local" });
   });
-
-  ;
 
   it("fails closed for old daemons, connecting hosts, and offline remote hosts", () => {
     expect(
@@ -232,8 +229,6 @@ describe("classifyHostBrowserRouting for routed hosts", () => {
       target: { via: "tcp://127.0.0.1:6767", serverId: "srv-b" },
     });
   });
-
-  ;
 
   it.each([
     ["connecting", "host_connecting"],

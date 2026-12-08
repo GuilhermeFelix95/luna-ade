@@ -134,12 +134,12 @@ function bindWsMessageHandler(
         ? (eventOrData as { data: unknown }).data
         : eventOrData;
     const isBinary = isNodeBinary ?? typeof eventData !== "string";
-    const data =
-      isBinary && ArrayBuffer.isView(eventData)
+    let data: unknown = eventData;
+    if (ArrayBuffer.isView(eventData)) {
+      data = isBinary
         ? copyArrayBufferViewToArrayBuffer(eventData)
-        : !isBinary && ArrayBuffer.isView(eventData)
-          ? new TextDecoder().decode(eventData)
-          : eventData;
+        : new TextDecoder().decode(eventData);
+    }
     handler(data, isBinary);
   };
   return bindWsHandler(ws, "message", listener);

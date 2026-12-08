@@ -696,7 +696,13 @@ describe("client activity tracking", () => {
       expect(attention.reason).toBe("finished");
 
       const snapshots = await client1.fetchAgents();
-      const completed = snapshots.entries.find((entry) => entry.agent.id === agent.id)?.agent;
+      let completed;
+      for (const entry of snapshots.entries) {
+        if (entry.agent.id === agent.id) {
+          completed = entry.agent;
+          break;
+        }
+      }
       expect(completed).toMatchObject({ requiresAttention: true, attentionReason: "finished" });
     }, 120000);
   });

@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultHostAppearance } from "@/hosts/appearance";
-import { parseHostTarget } from "@getluna/protocol/host-target";
 import {
   createRemoteSshHostConnection,
-  hostConnectionUri,
   normalizeStoredHostProfile,
   orderHostsLocalFirst,
   readHostRegistry,
@@ -108,16 +106,10 @@ describe("normalizeStoredHostProfile", () => {
     expect(profile?.preferredConnectionId).toBe("direct:remote:6767");
   });
 
-  ;
-
-  ;
-
   it("gives a host stored before appearance existed the default appearance without an icon key", () => {
     const profile = normalizeStoredHostProfile({
       serverId: "srv_old",
-      connections: [
-        { id: "socket:/tmp/luna.sock", type: "directSocket", path: "/tmp/luna.sock" },
-      ],
+      connections: [{ id: "socket:/tmp/luna.sock", type: "directSocket", path: "/tmp/luna.sock" }],
     });
 
     expect(profile?.appearance).toEqual({ color: "none", badgeDisplay: null });
@@ -128,9 +120,7 @@ describe("normalizeStoredHostProfile", () => {
     const profile = normalizeStoredHostProfile({
       serverId: "srv_new",
       appearance: { color: "teal", icon: "laptop", badgeDisplay: "icon" },
-      connections: [
-        { id: "socket:/tmp/luna.sock", type: "directSocket", path: "/tmp/luna.sock" },
-      ],
+      connections: [{ id: "socket:/tmp/luna.sock", type: "directSocket", path: "/tmp/luna.sock" }],
     });
 
     expect(profile?.appearance).toEqual({ color: "teal", icon: "laptop", badgeDisplay: "icon" });
@@ -140,9 +130,7 @@ describe("normalizeStoredHostProfile", () => {
     const profile = normalizeStoredHostProfile({
       serverId: "srv_future_icon",
       appearance: { color: "violet", icon: "future-device", badgeDisplay: "name" },
-      connections: [
-        { id: "socket:/tmp/luna.sock", type: "directSocket", path: "/tmp/luna.sock" },
-      ],
+      connections: [{ id: "socket:/tmp/luna.sock", type: "directSocket", path: "/tmp/luna.sock" }],
     });
 
     expect(profile?.appearance).toEqual({
@@ -378,10 +366,6 @@ describe("upsertHostConnectionInProfiles", () => {
   });
 });
 
-;
-
-;
-
 describe("resolveActiveHostServerId", () => {
   it("uses the selected host when one is set", () => {
     expect(
@@ -452,10 +436,4 @@ describe("resolveActiveHostServerId", () => {
       }),
     ).toBe("srv_local");
   });
-});
-
-;
-
-describe("upsertHostConnectionInProfiles identity replacement", () => {
-  ;
 });

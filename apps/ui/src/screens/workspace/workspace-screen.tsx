@@ -57,9 +57,6 @@ import {
   MobileWorkspaceTabSwitcher,
 } from "@/screens/workspace/compact-workspace-header";
 import { WorkspaceHeaderAgentStatus } from "@/screens/workspace/workspace-header-agent-status";
-import { WorkspaceHeaderDiff } from "@/screens/workspace/workspace-header-diff";
-import { WorkspaceHeaderProjectRow } from "@/screens/workspace/workspace-header-project-row";
-import { ScreenTitle } from "@/components/headers/screen-title";
 import {
   FloatingPanelPortalHost,
   FloatingPanelPortalHostNameProvider,
@@ -224,10 +221,7 @@ import { getIsElectron, isNative, isWeb } from "@/constants/platform";
 import { buildHostRootRoute, buildSettingsHostRoute } from "@/utils/host-routes";
 import { useWorkspaceTerminals } from "@/screens/workspace/terminals/use-workspace-terminals";
 import type { TerminalProfile } from "@getluna/protocol/messages";
-import {
-  WorkspaceHeaderMenuDesktop,
-  WorkspaceHeaderMenuMobile,
-} from "@/screens/workspace/workspace-header-menu";
+import { WorkspaceHeaderMenuMobile } from "@/screens/workspace/workspace-header-menu";
 import { PluginHeaderButtons } from "@/plugins";
 import {
   createWorkspaceFileTabTarget,
@@ -445,85 +439,6 @@ export const WorkspaceScreen = memo(function WorkspaceScreen({
     />
   );
 });
-
-interface WorkspaceHeaderTitleBarProps {
-  isLoading: boolean;
-  title: string;
-  subtitle: string;
-  isSubtitleDistinct: boolean;
-  currentBranchName: string | null;
-  normalizedServerId: string;
-  normalizedWorkspaceId: string;
-  showWorkspaceSetup: boolean;
-  importAgentDisabled: boolean;
-  copyPathDisabled: boolean;
-  onOpenImportSheet: () => void;
-  onCopyWorkspacePath: () => void;
-  onCopyBranchName: () => void;
-  onOpenSetupTab: () => void;
-}
-
-function WorkspaceHeaderTitleBar({
-  isLoading,
-  title,
-  subtitle,
-  isSubtitleDistinct,
-  currentBranchName,
-  normalizedServerId,
-  normalizedWorkspaceId,
-  showWorkspaceSetup,
-  importAgentDisabled,
-  copyPathDisabled,
-  onOpenImportSheet,
-  onCopyWorkspacePath,
-  onCopyBranchName,
-  onOpenSetupTab,
-}: WorkspaceHeaderTitleBarProps) {
-  const isCompact = useIsCompactFormFactor();
-  const actionsInBar = resolveWorkspaceActionPlacement(useWindowLayout()) === "vertical-bar";
-  return (
-    <View style={styles.headerTitleContainer}>
-      {isLoading ? (
-        <View style={styles.headerTitleTextGroup}>
-          <View style={styles.headerTitleSkeleton} />
-        </View>
-      ) : (
-        <View style={styles.headerTitleTextGroup}>
-          <ScreenTitle testID="workspace-header-title">{title}</ScreenTitle>
-          {!isCompact && currentBranchName ? (
-            <Text
-              style={styles.headerBranchName}
-              numberOfLines={1}
-              testID="workspace-header-branch"
-            >
-              {currentBranchName}
-            </Text>
-          ) : null}
-          <WorkspaceHeaderProjectRow
-            subtitle={subtitle}
-            isSubtitleDistinct={isSubtitleDistinct}
-            serverId={normalizedServerId}
-          />
-          <WorkspaceHeaderDiff serverId={normalizedServerId} workspaceId={normalizedWorkspaceId} />
-        </View>
-      )}
-      {actionsInBar ? null : (
-        <View style={styles.compactHeaderMenuCluster}>
-          <WorkspaceHeaderMenuDesktop
-            currentBranchName={currentBranchName}
-            showWorkspaceSetup={showWorkspaceSetup}
-            importAgentDisabled={importAgentDisabled}
-            copyPathDisabled={copyPathDisabled}
-            onOpenImportSheet={onOpenImportSheet}
-            onCopyWorkspacePath={onCopyWorkspacePath}
-            onCopyBranchName={onCopyBranchName}
-            onOpenSetupTab={onOpenSetupTab}
-          />
-        </View>
-      )}
-    </View>
-  );
-}
 
 type PaneDirection = "left" | "right" | "up" | "down";
 
@@ -3136,10 +3051,10 @@ function WorkspaceScreenContent({
       `${WORKSPACE_FLOATING_PANEL_PORTAL_HOST_PREFIX}:${normalizedServerId}:${normalizedWorkspaceId}`,
     [normalizedServerId, normalizedWorkspaceId],
   );
+  const sidebarMenuToggle = useMemo(() => <SidebarMenuToggle />, []);
   const renderWorkspaceScreenHeader = useCallback(
-    () =>
-      showScreenHeader ? <ScreenHeader left={<SidebarMenuToggle />} right={headerRight} /> : null,
-    [headerRight, showScreenHeader],
+    () => (showScreenHeader ? <ScreenHeader left={sidebarMenuToggle} right={headerRight} /> : null),
+    [headerRight, showScreenHeader, sidebarMenuToggle],
   );
   const renderWorkspaceTabSwitcher = useCallback(
     ({

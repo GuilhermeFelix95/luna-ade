@@ -3,7 +3,7 @@
   "options": {
     "typeAware": false
   },
-  "ignorePatterns": [".dev/**", "core/markdown/**"],
+  "ignorePatterns": [".dev/**", "core/markdown/**", "core/protocol/src/generated/**"],
   "plugins": ["react", "react-perf", "unicorn", "typescript", "oxc", "import", "promise"],
   "jsPlugins": ["./scripts/oxlint/luna-plugin.mjs"],
   "categories": {
@@ -256,10 +256,7 @@
       "rules": { "luna/no-sync-io": "off" }
     },
     {
-      "files": [
-        "plugins/*-provider/server/**/*.ts",
-        "core/plugin/src/server/acp-internal/**/*.ts"
-      ],
+      "files": ["plugins/*-provider/server/**/*.ts", "core/plugin/src/server/acp-internal/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",

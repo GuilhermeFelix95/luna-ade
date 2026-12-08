@@ -18,9 +18,7 @@ function usageEnabled(persisted: PersistedConfig): boolean {
   return persisted.daemon?.usage?.enabled !== false;
 }
 
-function reloadableConfig(
-  persisted: PersistedConfig,
-): MutableDaemonConfig {
+function reloadableConfig(persisted: PersistedConfig): MutableDaemonConfig {
   const daemon = persisted.daemon ?? {};
   const git = daemon.git ?? {};
   const agents = persisted.agents ?? {};
@@ -1351,7 +1349,7 @@ describe("DaemonConfigStore reload", () => {
     const persisted = loadPersistedConfig(lunaHome);
     const store = new DaemonConfigStore(lunaHome, initialMutable, undefined, {
       reloadSource: {
-        resolve: (nextPersisted) => {
+        resolve: (_nextPersisted) => {
           return {
             mutable,
             overrideControlledPaths: options.overrideControlledPaths ?? [],

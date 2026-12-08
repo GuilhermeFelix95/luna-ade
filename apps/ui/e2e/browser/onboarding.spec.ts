@@ -7,7 +7,6 @@ import {
   continueSetup,
   expectSetupStep,
   expectSheetCoversSetupCard,
-  finishSetup,
   goToSetupStep,
   hostGivesAgentsLunaTools,
   hostToolGroups,
@@ -35,11 +34,7 @@ import {
 } from "../support/helpers/agent-skills";
 import { installDaemonWebSocketGate } from "../support/helpers/daemon-websocket-gate";
 import { seedWorkspace } from "../support/helpers/seed-client";
-import {
-  installAcpCatalogProvider,
-  openAddProvider,
-  openSettingsHostSection,
-} from "../support/helpers/settings";
+import { installAcpCatalogProvider, openAddProvider } from "../support/helpers/settings";
 import { createTempDirectory, createTempGitRepo } from "../support/helpers/workspace";
 
 // Midnight's muted foreground (#9a9db0), which the step description is drawn in.

@@ -1,6 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DaemonClientConfig } from "@getluna/client/internal/daemon-client";
-import { DaemonAuthenticationError } from "@getluna/client/internal/daemon-client";
 import type { DaemonConnectionDependencies, DaemonProbeClient } from "./test-daemon-connection";
 import { createHostLogger } from "@/runtime/host-logger";
 
@@ -79,5 +77,3 @@ class FakeDaemonProbe {
     return this.createdClients.map((client) => client.config);
   }
 }
-
-;

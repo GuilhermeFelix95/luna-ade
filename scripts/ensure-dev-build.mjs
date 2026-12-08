@@ -35,11 +35,7 @@ const PACKAGES = [
     name: "@getluna/highlight",
     dir: "core/highlight",
     deps: [],
-    inputs: [
-      "core/highlight/src",
-      "core/highlight/package.json",
-      "core/highlight/tsconfig.json",
-    ],
+    inputs: ["core/highlight/src", "core/highlight/package.json", "core/highlight/tsconfig.json"],
     requiredOutputs: ["core/highlight/dist/index.js"],
     buildArgs: ["run", "build", "--workspace=@getluna/highlight"],
   },
@@ -48,11 +44,7 @@ const PACKAGES = [
     name: "@getluna/client",
     dir: "core/client",
     deps: ["protocol"],
-    inputs: [
-      "core/client/src",
-      "core/client/package.json",
-      "core/client/tsconfig.json",
-    ],
+    inputs: ["core/client/src", "core/client/package.json", "core/client/tsconfig.json"],
     requiredOutputs: ["core/client/dist/index.js"],
     buildArgs: ["run", "build:only", "--workspace=@getluna/client"],
   },
@@ -61,11 +53,7 @@ const PACKAGES = [
     name: "@getluna/plugin",
     dir: "core/plugin",
     deps: ["protocol", "client"],
-    inputs: [
-      "core/plugin/src",
-      "core/plugin/package.json",
-      "core/plugin/tsconfig.json",
-    ],
+    inputs: ["core/plugin/src", "core/plugin/package.json", "core/plugin/tsconfig.json"],
     requiredOutputs: ["core/plugin/dist/index.js"],
     buildArgs: ["run", "build", "--workspace=@getluna/plugin"],
   },
@@ -94,15 +82,8 @@ const PACKAGES = [
     name: "@getluna/cli",
     dir: "core/cli",
     deps: ["protocol", "client", "server"],
-    inputs: [
-      "core/cli/src",
-      "core/cli/scripts",
-      "core/cli/package.json",
-    ],
-    requiredOutputs: [
-      "core/cli/dist/index.js",
-      "core/cli/dist/run.js",
-    ],
+    inputs: ["core/cli/src", "core/cli/scripts", "core/cli/package.json"],
+    requiredOutputs: ["core/cli/dist/index.js", "core/cli/dist/run.js"],
     buildArgs: ["run", "build", "--workspace=@getluna/cli"],
   },
 ];
@@ -143,7 +124,11 @@ function computeSignature(pkg) {
   for (const input of pkg.inputs) {
     collectFiles(input, pkg.ignorePrefixes, files);
   }
-  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  files.sort((a, b) => {
+    if (a.path < b.path) return -1;
+    if (a.path > b.path) return 1;
+    return 0;
+  });
 
   const hash = createHash("sha256");
   hash.update(`v${STAMP_VERSION}\n`);
@@ -181,7 +166,7 @@ function hasRequiredOutputs(pkg) {
 function runNpm(args, label) {
   return new Promise((resolve, reject) => {
     const isWin = process.platform === "win32";
-    const cmd = isWin ? (process.env.ComSpec || "cmd.exe") : "npm";
+    const cmd = isWin ? process.env.ComSpec || "cmd.exe" : "npm";
     const cmdArgs = isWin ? ["/d", "/s", "/c", "npm", ...args] : args;
     const child = spawn(cmd, cmdArgs, {
       cwd: repoRoot,
@@ -206,7 +191,9 @@ async function main() {
     for (const pkg of PACKAGES) {
       writeStamp(pkg, computeSignature(pkg));
     }
-    console.log(`[dev-build] Rebuild completo concluído em ${((Date.now() - startedAt) / 1000).toFixed(1)}s.`);
+    console.log(
+      `[dev-build] Rebuild completo concluído em ${((Date.now() - startedAt) / 1000).toFixed(1)}s.`,
+    );
     return;
   }
 
@@ -229,11 +216,12 @@ async function main() {
       if (!entry.ownDirty && !depRebuilt) {
         return;
       }
-      const reason = !hasRequiredOutputs(entry.pkg)
-        ? "dist ausente"
-        : entry.ownDirty
-          ? "arquivos alterados"
-          : "dependência atualizada";
+      let reason = "dependência atualizada";
+      if (!hasRequiredOutputs(entry.pkg)) {
+        reason = "dist ausente";
+      } else if (entry.ownDirty) {
+        reason = "arquivos alterados";
+      }
       console.log(`[dev-build] Compilando ${entry.pkg.name} (${reason})...`);
       await runNpm(entry.pkg.buildArgs, entry.pkg.name);
       writeStamp(entry.pkg, entry.signature);

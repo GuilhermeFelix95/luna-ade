@@ -37,10 +37,8 @@ import {
   selectHostConnectionType,
   selectDirectConnectionMode,
   expectDirectConnectionMode,
-  expectDirectFormModeDisabled,
   connectDirectHost,
   connectDirectHostExpectingPassword,
-  pasteIntoDirectHost,
   fillDirectHostPromptPassword,
   openCompactSettings,
   expectCompactSettingsList,
@@ -350,10 +348,7 @@ test.describe("Settings sidebar navigation", () => {
     });
 
     await test.step("a URI becomes Form fields", async () => {
-      await fillDirectHostUri(
-        page,
-        "tcp://example.luna.test:7443?ssl=true&password=shared-secret",
-      );
+      await fillDirectHostUri(page, "tcp://example.luna.test:7443?ssl=true&password=shared-secret");
       await selectDirectConnectionMode(page, "Form");
       await expectDirectHostFormValues(page, {
         host: "example.luna.test",
@@ -363,7 +358,6 @@ test.describe("Settings sidebar navigation", () => {
       await expectDirectHostSslEnabled(page);
       await expectDirectHostUriHidden(page);
     });
-
   });
 
   test("direct connection connects to a URI with Host blank", async ({ page }) => {

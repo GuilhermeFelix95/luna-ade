@@ -388,6 +388,70 @@ function useRefPicker(base: NewWorkspaceFormProps["base"], isPending: boolean) {
  * that does not apply to the selected project is left out. Host always shows, even with one host, so
  * its Add host action keeps multi-host discoverable.
  */
+function renderProjectFieldIcon(
+  selectedProject: NewWorkspaceFormProps["project"]["selectedProject"],
+  selectedProjectIconUri: string | null,
+) {
+  if (!selectedProject) return folderIcon;
+  return (
+    <ProjectIcon
+      projectViewKey={selectedProject.viewKey}
+      projectName={selectedProject.projectName}
+      iconDataUri={selectedProjectIconUri}
+    />
+  );
+}
+
+function renderBasePickerField({
+  choice,
+  worktreePicker,
+  base,
+  refPicker,
+  variant,
+  isPending,
+  t,
+}: {
+  choice: NewWorkspaceFormProps["isolation"]["choice"];
+  worktreePicker: ReturnType<typeof useWorktreePicker>;
+  base: NewWorkspaceFormProps["base"];
+  refPicker: ReturnType<typeof useRefPicker>;
+  variant: FieldTriggerVariant;
+  isPending: boolean;
+  t: ReturnType<typeof useTranslation>["t"];
+}) {
+  if (choice === "existing" && worktreePicker.selected) {
+    return (
+      <FieldTrigger
+        ref={worktreePicker.anchorRef}
+        variant={variant}
+        label={t("newWorkspace.worktreePicker.title")}
+        tooltip={t("newWorkspace.tooltips.worktree")}
+        icon={branchIcon}
+        value={worktreePicker.selected.name}
+        onPress={worktreePicker.open}
+        disabled={isPending}
+        testID="new-workspace-worktree-picker-trigger"
+      />
+    );
+  }
+  if (!base.showRefPicker) return null;
+  return (
+    <FieldTrigger
+      ref={base.anchorRef}
+      variant={variant}
+      label={refPicker.trigger.label}
+      accessibilityLabel={t("newWorkspace.refPicker.startingRef")}
+      tooltip={t("newWorkspace.tooltips.startingRef")}
+      icon={refPicker.trigger.icon}
+      qualifier={refPicker.trigger.qualifier}
+      value={refPicker.trigger.value}
+      onPress={refPicker.open}
+      disabled={isPending || !base.selectedSourceDirectory}
+      testID="new-workspace-ref-picker-trigger"
+    />
+  );
+}
+
 export function useNewWorkspaceForm(props: NewWorkspaceFormProps): ReactElement {
   const { t } = useTranslation();
   const {
@@ -418,16 +482,7 @@ export function useNewWorkspaceForm(props: NewWorkspaceFormProps): ReactElement 
     ? (project.iconDataByProjectViewKey.get(selectedProject.viewKey) ?? null)
     : null;
   const projectIcon = useMemo(
-    () =>
-      selectedProject ? (
-        <ProjectIcon
-          projectViewKey={selectedProject.viewKey}
-          projectName={selectedProject.projectName}
-          iconDataUri={selectedProjectIconUri}
-        />
-      ) : (
-        folderIcon
-      ),
+    () => renderProjectFieldIcon(selectedProject, selectedProjectIconUri),
     [selectedProject, selectedProjectIconUri],
   );
   const hostIcon = useCallback(
@@ -498,38 +553,16 @@ export function useNewWorkspaceForm(props: NewWorkspaceFormProps): ReactElement 
       testID="workspace-create-isolation-trigger"
     />
   ) : null;
-  const worktreeField =
-    choice === "existing" && worktreePicker.selected ? (
-      <FieldTrigger
-        ref={worktreePicker.anchorRef}
-        variant={variant}
-        label={t("newWorkspace.worktreePicker.title")}
-        tooltip={t("newWorkspace.tooltips.worktree")}
-        icon={branchIcon}
-        value={worktreePicker.selected.name}
-        onPress={worktreePicker.open}
-        disabled={isPending}
-        testID="new-workspace-worktree-picker-trigger"
-      />
-    ) : null;
-  const refField =
-    base.showRefPicker && !worktreeField ? (
-      <FieldTrigger
-        ref={base.anchorRef}
-        variant={variant}
-        label={refPicker.trigger.label}
-        accessibilityLabel={t("newWorkspace.refPicker.startingRef")}
-        tooltip={t("newWorkspace.tooltips.startingRef")}
-        icon={refPicker.trigger.icon}
-        qualifier={refPicker.trigger.qualifier}
-        value={refPicker.trigger.value}
-        onPress={refPicker.open}
-        disabled={isPending || !base.selectedSourceDirectory}
-        testID="new-workspace-ref-picker-trigger"
-      />
-    ) : null;
   // Which one shows follows the isolation; they share a slot.
-  const baseField = worktreeField ?? refField;
+  const baseField = renderBasePickerField({
+    choice,
+    worktreePicker,
+    base,
+    refPicker,
+    variant,
+    isPending,
+    t,
+  });
   const launchField = (
     <LaunchControl
       variant={variant}

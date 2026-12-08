@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  canSwitchToForm,
   editForm,
   editHost,
   editPromptPassword,
@@ -129,8 +128,6 @@ describe("switching from URI to Form", () => {
       expect(switchMode(switchMode(input, "uri"), "form")).toEqual(input);
     }
   });
-
-  ;
 });
 
 describe("typing in Host", () => {
@@ -163,8 +160,6 @@ describe("password prompt", () => {
     const prompted = promptForPassword(uri("tcp://h:7000"));
     expect(editUri(prompted, "tcp://")).toMatchObject({ prompt: { host: "h:7000" } });
   });
-
-  ;
 
   it("keeps a typed password when the host asks again", () => {
     const prompted = editPromptPassword(promptForPassword(uri("tcp://h:7000")), "wrong");
@@ -217,5 +212,4 @@ describe("resolving the connection", () => {
     );
     expect(() => resolveConnection(uri(""), LABELS)).toThrow("Connection URI is required");
   });
-
 });

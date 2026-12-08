@@ -382,6 +382,55 @@ interface AppContainerProps {
 
 const WINDOW_SIDEBAR_TOGGLE_HORIZONTAL_PADDING = 12;
 
+function computeDesktopSidebarState({
+  chromeEnabled,
+  isCompactLayout,
+  isWorkspaceFocusModeEnabled,
+  desktopSidebarMounted,
+  divisionLayout,
+  appContentMinimumWidth,
+  viewportWidth,
+  isDesktopAgentListOpen,
+  sidebarWidth,
+}: {
+  chromeEnabled: boolean;
+  isCompactLayout: boolean;
+  isWorkspaceFocusModeEnabled: boolean;
+  desktopSidebarMounted: boolean;
+  divisionLayout: ReturnType<typeof resolveDesktopDivisionLayout>;
+  appContentMinimumWidth: number;
+  viewportWidth: number;
+  isDesktopAgentListOpen: boolean;
+  sidebarWidth: number;
+}) {
+  const canShowDesktopRail =
+    chromeEnabled &&
+    !isCompactLayout &&
+    !isWorkspaceFocusModeEnabled &&
+    desktopSidebarMounted &&
+    divisionLayout === null &&
+    canDesktopAppSidebarShare({
+      contentMinimumWidth: appContentMinimumWidth,
+      requestedSidebarWidth: 56,
+      viewportWidth,
+    });
+  const isDesktopSidebarCollapsed = canShowDesktopRail && !isDesktopAgentListOpen;
+  const desktopSidebarVisible =
+    resolveDesktopSidebarVisibility({
+      chromeEnabled,
+      isCompactLayout,
+      isMounted: desktopSidebarMounted,
+      isOpen: isDesktopAgentListOpen,
+      divisionLayout,
+      canShare: canDesktopAppSidebarShare({
+        contentMinimumWidth: appContentMinimumWidth,
+        requestedSidebarWidth: sidebarWidth,
+        viewportWidth,
+      }),
+    }) || isDesktopSidebarCollapsed;
+  return { isDesktopSidebarCollapsed, desktopSidebarVisible };
+}
+
 function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppContainerProps) {
   const keyboardActionDispatcher = useKeyboardActionDispatcher();
   const daemons = useHosts();
@@ -457,31 +506,17 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
     isSettingsRoute: pathname.includes("/settings"),
   });
   const desktopSidebarMounted = hasMountedDesktopSidebar && !isWorkspaceFocusModeEnabled;
-  const canShowDesktopRail =
-    chromeEnabled &&
-    !isCompactLayout &&
-    !isWorkspaceFocusModeEnabled &&
-    desktopSidebarMounted &&
-    divisionLayout === null &&
-    canDesktopAppSidebarShare({
-      contentMinimumWidth: appContentMinimumWidth,
-      requestedSidebarWidth: 56,
-      viewportWidth,
-    });
-  const isDesktopSidebarCollapsed = canShowDesktopRail && !isDesktopAgentListOpen;
-  const desktopSidebarVisible =
-    resolveDesktopSidebarVisibility({
-      chromeEnabled,
-      isCompactLayout,
-      isMounted: desktopSidebarMounted,
-      isOpen: isDesktopAgentListOpen,
-      divisionLayout,
-      canShare: canDesktopAppSidebarShare({
-        contentMinimumWidth: appContentMinimumWidth,
-        requestedSidebarWidth: sidebarWidth,
-        viewportWidth,
-      }),
-    }) || isDesktopSidebarCollapsed;
+  const { isDesktopSidebarCollapsed, desktopSidebarVisible } = computeDesktopSidebarState({
+    chromeEnabled,
+    isCompactLayout,
+    isWorkspaceFocusModeEnabled,
+    desktopSidebarMounted,
+    divisionLayout,
+    appContentMinimumWidth,
+    viewportWidth,
+    isDesktopAgentListOpen,
+    sidebarWidth,
+  });
   const { presentation: sidebarPresentation, visible: sidebarVisible } =
     useSettingsSidebarPresentation({
       visible: chromeEnabled,
