@@ -71,10 +71,16 @@ if (dirty) {
 
 // Keep tagging atomic at `release:push` so `release:prep:*` can push the
 // release branch for CI verification without creating a local tag early.
-execFileSync("npm", ["version", nextVersion, "--include-workspace-root", "--no-git-tag-version"], {
-  cwd: rootDir,
-  stdio: "inherit",
-});
+const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+execFileSync(
+  npmCommand,
+  ["version", nextVersion, "--include-workspace-root", "--no-git-tag-version"],
+  {
+    cwd: rootDir,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  },
+);
 execFileSync("git", ["commit", "-m", `chore(release): cut ${nextVersion}`], {
   cwd: rootDir,
   stdio: "inherit",

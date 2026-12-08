@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.1 - 2026-12-08
+
+- **Workspace scripts and tunnels:** Run and stop `luna.json` workspace scripts per worktree with isolated ports, health checks, and service tunnels.
+
+### Fixed
+
+- Fixed agent stream rows keeping stale heights after content resizes
+- Fixed Portuguese (`pt-BR`) localization failing to load on startup
+- Fixed AMOLED Pure Black theme tabs blending into the background surface
+- Fixed Windows default terminal shell path resolution
+- Fixed Windows terminals exiting early when ConPTY startup is slow
+- Fixed Muse CLI account detection when checking status, logging in, or logging out
+- Fixed Muse Web provider failing to read prompts from message and slash-command turns
+- Fixed `luna hub init` failing when a text prompt has no custom validator
+
 ## 1.0.0 - 2026-12-07
 
 ### Highlights

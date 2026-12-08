@@ -1,6 +1,6 @@
 {
   "name": "@getluna/client",
-  "version": "0.19.2",
+  "version": "1.0.1",
   "description": "Luna client SDK package",
   "license": "Apache-2.0",
   "repository": {
@@ -63,7 +63,7 @@
     "measure:diff-materialization": "tsx scripts/measure-diff-materialization.ts"
   },
   "dependencies": {
-    "@getluna/protocol": "0.19.2",
+    "@getluna/protocol": "1.0.1",
     "ws": "^8.20.0",
     "zod": "^4.4.3"
   },
