@@ -6,6 +6,7 @@ import type { ComboboxOption } from "@/components/ui/combobox";
 import type { ToastApi } from "@/components/toast-host";
 import { invalidateCheckoutGitQueriesForClient } from "@/git/query-keys";
 import { createBranchSwitcherOperations } from "@/git/branch-switcher-operations";
+import { buildBranchOptions } from "@/git/branch-options";
 import { confirmDialog } from "@/utils/confirm-dialog";
 
 interface UseBranchSwitcherInput {
@@ -16,6 +17,7 @@ interface UseBranchSwitcherInput {
   currentBranchName: string | null;
   isGitCheckout: boolean;
   isConnected: boolean;
+  hasActiveAgents?: boolean;
   toast: ToastApi;
   queryClient: QueryClient;
 }
@@ -28,6 +30,7 @@ interface UseBranchSwitcherResult {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   handleBranchSelect: (branchId: string) => void;
+  handleCreateBranch: (newBranchName: string) => Promise<boolean>;
   invalidateStashAndCheckout: () => Promise<void>;
 }
 
@@ -39,6 +42,7 @@ export function useBranchSwitcher({
   currentBranchName,
   isGitCheckout,
   isConnected,
+  hasActiveAgents = false,
   toast,
   queryClient,
 }: UseBranchSwitcherInput): UseBranchSwitcherResult {
@@ -65,7 +69,7 @@ export function useBranchSwitcher({
       if (payload.error) {
         throw new Error(payload.error);
       }
-      return payload.branches ?? [];
+      return { branches: payload.branches ?? [], details: payload.branchDetails };
     },
     enabled: isOpen && isGitCheckout && Boolean(operations) && isConnected,
     retry: false,
@@ -73,9 +77,9 @@ export function useBranchSwitcher({
   });
 
   const branchOptions = useMemo<ComboboxOption[]>(() => {
-    const branches = branchSuggestionsQuery.data ?? [];
-    return branches.map((name) => ({ id: name, label: name }));
-  }, [branchSuggestionsQuery.data]);
+    const data = branchSuggestionsQuery.data;
+    return buildBranchOptions(data?.branches ?? [], data?.details, t("branchSwitcher.remoteLabel"));
+  }, [branchSuggestionsQuery.data, t]);
 
   const stashListQueryKey = useMemo(
     () => ["stashList", normalizedServerId, normalizedWorkspaceId] as const,
@@ -152,12 +156,52 @@ export function useBranchSwitcher({
     [operations, currentBranchName, invalidateStashAndCheckout, toast, t],
   );
 
+  const confirmActiveAgents = useCallback(
+    () =>
+      confirmDialog({
+        title: t("branchSwitcher.activeAgentsTitle"),
+        message: t("branchSwitcher.activeAgentsMessage"),
+        confirmLabel: t("branchSwitcher.activeAgentsConfirm"),
+        cancelLabel: t("common.actions.cancel"),
+      }),
+    [t],
+  );
+
+  const handleCreateBranch = useCallback(
+    async (newBranchName: string): Promise<boolean> => {
+      if (!operations || !currentBranchName) return false;
+      if (hasActiveAgents && !(await confirmActiveAgents())) return false;
+      try {
+        const payload = await operations.createBranch(newBranchName, currentBranchName);
+        if (payload.error) {
+          toast.error(payload.error.message);
+          return false;
+        }
+        await invalidateStashAndCheckout();
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : t("branchSwitcher.failedToCreate"));
+        return false;
+      }
+    },
+    [
+      operations,
+      currentBranchName,
+      hasActiveAgents,
+      confirmActiveAgents,
+      invalidateStashAndCheckout,
+      toast,
+      t,
+    ],
+  );
+
   const handleBranchSelect = useCallback(
     (branchId: string) => {
       if (branchId === currentBranchName) return;
 
       void (async () => {
         if (!operations) return;
+        if (hasActiveAgents && !(await confirmActiveAgents())) return;
         try {
           const payload = await operations.switchBranch(branchId);
           if (payload.error) {
@@ -180,6 +224,8 @@ export function useBranchSwitcher({
     [
       operations,
       currentBranchName,
+      hasActiveAgents,
+      confirmActiveAgents,
       invalidateStashAndCheckout,
       maybeRestoreStashForBranch,
       stashAndSwitch,
@@ -196,6 +242,7 @@ export function useBranchSwitcher({
     isOpen,
     setIsOpen,
     handleBranchSelect,
+    handleCreateBranch,
     invalidateStashAndCheckout,
   };
 }

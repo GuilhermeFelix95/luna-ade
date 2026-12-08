@@ -25,6 +25,10 @@ function createRecordingClient() {
       cwds.push(cwd);
       return { error: null };
     },
+    createBranch: async (cwd: string) => {
+      cwds.push(cwd);
+      return { error: null };
+    },
   } as unknown as DaemonClient;
   return { client, cwds };
 }
@@ -41,8 +45,10 @@ describe("createBranchSwitcherOperations", () => {
     await operations.saveStash("main");
     await operations.popStash(0);
     await operations.switchBranch("feature");
+    await operations.createBranch("new", "main");
 
     expect(cwds).toEqual([
+      workspaceDirectory,
       workspaceDirectory,
       workspaceDirectory,
       workspaceDirectory,

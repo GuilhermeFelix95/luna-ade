@@ -9,6 +9,7 @@ import type {
   CheckoutCommitsListRequest,
   CheckoutCommitFileDiffRequest,
   CheckoutRefreshRequest,
+  CheckoutCreateBranchRequest,
   CheckoutRenameBranchRequest,
   CheckoutStatusRequest,
   CheckoutWorktreesListRequest,
@@ -123,7 +124,10 @@ export interface CheckoutDiffSubscriber {
 
 export interface CheckoutSessionOptions {
   host: CheckoutSessionHost;
-  gitMutation: Pick<GitMutationService, "checkoutExistingBranch" | "notifyGitMutation">;
+  gitMutation: Pick<
+    GitMutationService,
+    "checkoutExistingBranch" | "createBranchFromBase" | "notifyGitMutation"
+  >;
   workspaceGitService: WorkspaceGitService;
   github: ForgeService;
   checkoutDiffManager: CheckoutDiffSubscriber;
@@ -149,7 +153,7 @@ export class CheckoutSession {
   private readonly host: CheckoutSessionHost;
   private readonly gitMutation: Pick<
     GitMutationService,
-    "checkoutExistingBranch" | "notifyGitMutation"
+    "checkoutExistingBranch" | "createBranchFromBase" | "notifyGitMutation"
   >;
   private readonly workspaceGitService: WorkspaceGitService;
   private readonly github: ForgeService;
@@ -615,6 +619,48 @@ export class CheckoutSession {
           cwd,
           success: false,
           branch,
+          error: toCheckoutError(error),
+          requestId,
+        },
+      });
+    }
+  }
+
+  async handleCheckoutCreateBranchRequest(msg: CheckoutCreateBranchRequest): Promise<void> {
+    const { cwd, newBranchName, baseBranch, requestId } = msg;
+    const validation = validateBranchSlug(newBranchName);
+
+    if (!validation.valid) {
+      this.host.emit({
+        type: "checkout.create_branch.response",
+        payload: {
+          cwd,
+          success: false,
+          currentBranch: null,
+          error: toCheckoutError(new Error(validation.error ?? "Invalid branch name")),
+          requestId,
+        },
+      });
+      return;
+    }
+
+    try {
+      await this.gitMutation.createBranchFromBase({ cwd, baseBranch, newBranchName });
+      await this.scheduleDiffRefresh(cwd);
+      this.host.handleWorkspaceGitBranchSnapshot(cwd, newBranchName);
+      await this.host.emitWorkspaceUpdateForCwd(cwd);
+
+      this.host.emit({
+        type: "checkout.create_branch.response",
+        payload: { cwd, success: true, currentBranch: newBranchName, error: null, requestId },
+      });
+    } catch (error) {
+      this.host.emit({
+        type: "checkout.create_branch.response",
+        payload: {
+          cwd,
+          success: false,
+          currentBranch: null,
           error: toCheckoutError(error),
           requestId,
         },
