@@ -1845,53 +1845,41 @@ export const ru: TranslationResources = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "Шаг {{current}} из {{total}}",
-      skip: "Пропустить настройку",
-      continue: "Продолжить",
-      finish: "Открыть папку",
-      steps: {
-        appearance: {
-          label: "Оформление",
-          title: "Добро пожаловать в Luna",
-          description: "Начнём с выбора оформления",
-        },
-        providers: {
-          label: "Провайдеры",
-          title: "Ваши провайдеры",
-          description: "Luna использует CLI агентов, уже установленные на этом компьютере",
-        },
-        projects: {
-          label: "Проекты",
-          title: "Добавьте проекты",
-          description: "Где будут работать ваши агенты",
-          addProject: "Добавить проект",
-          added: "Добавлено",
-          suggestions: {
-            loading: "Ищем папки, в которых вы работали",
-            empty: "Недавних проектов не найдено",
-            lastUsed: "Последнее использование {{time}}",
-            addSelected_one: "Добавить {{count}} проект",
-            addSelected_other: "Добавить проекты: {{count}}",
-            adding: "Добавляем…",
-            addFailed: "Не удалось добавить эту папку",
-          },
-        },
-        orchestration: {
-          label: "Оркестрация",
-          title: "Дайте агентам доступ к Luna",
-          description:
-            "Разрешите агентам создавать рабочие пространства и общаться с другими агентами",
-        },
-        phone: {
-          label: "Мобильный",
-          title: "Агенты всегда под рукой",
-          description:
-            "Полнофункциональное нативное мобильное приложение позволяет управлять любым компьютером с Luna с телефона",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "Первый запуск",
+      saving: "Сохраняю…",
+      saveFailed: "Не удалось сохранить. Попробуйте ещё раз.",
+      greeting: "Привет, я Luna. Посмотрю ваш компьютер, чтобы найти агентов для кода. Можно?",
+      chips: {
+        look: "Можно",
+        choose: "Лучше выберу сам",
+        skip: "Пропустить",
+        otherFolder: "Другая папка…",
+        start: "Начать",
+      },
+      typing: "Luna печатает…",
+      agents: {
+        found: "Нашёл агентов, готовых к работе.",
+        installed: "установлен",
+        installedVersion: "установлен · v{{version}}",
+        notInstalled: "не установлен",
+        unknown: "нет данных",
+      },
+      projects: {
+        offer: "Ещё я видел недавние проекты. Открыть один из них?",
+        none: "Недавних проектов не нашлось. Выберите папку, чтобы начать.",
+      },
+      noAgents:
+        "На этом компьютере не нашлось установленных агентов. Установите один и вернитесь или пропустите пока.",
+      errors: {
+        noHost: "Не удалось посмотреть компьютер. Luna сейчас к нему не подключён.",
+        failed: "Не удалось прочитать агентов на этом компьютере.",
+      },
+      manual: "Хорошо. Выберите проект или папку.",
+      done: {
+        project: "Готово. Я открыл {{project}}. Отправьте первую задачу одному из агентов.",
+        folder: "Готово. Выберите папку, в которой хотите работать.",
+        skip: "Хорошо. Можно начать в любой момент.",
       },
     },
     title: "Добро пожаловать в Luna",
@@ -1936,6 +1924,10 @@ export const ru: TranslationResources = {
     allModels: "Все модели ({{count}})",
     olderTag: "Старая",
     allModelsTag: "Все модели",
+    recommended: "Рекомендуемые",
+    speed: "Скорость",
+    reasoning: "Рассуждение",
+    meterValue: "{{label}}: {{value}} из 4",
   },
   providerCatalog: {
     title: "Добавить провайдера",
@@ -2781,11 +2773,6 @@ export const ru: TranslationResources = {
     general: {
       title: "Основные",
       sending: "Отправка",
-      setup: {
-        label: "Настройка",
-        description: "Открыть приветственное руководство снова",
-        action: "Показать",
-      },
       pluginExecutionBypass: {
         label: "Запускать плагины без запроса",
         description:

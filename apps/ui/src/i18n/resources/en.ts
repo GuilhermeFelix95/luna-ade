@@ -1841,52 +1841,41 @@ export const en = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "Step {{current}} of {{total}}",
-      skip: "Skip setup",
-      continue: "Continue",
-      finish: "Open a folder",
-      steps: {
-        appearance: {
-          label: "Appearance",
-          title: "Welcome to Luna",
-          description: "Let's start by picking a look",
-        },
-        providers: {
-          label: "Providers",
-          title: "Your providers",
-          description: "Luna runs the agent CLIs already on this computer",
-        },
-        projects: {
-          label: "Projects",
-          title: "Add your projects",
-          description: "Where do you want your agents to work on",
-          addProject: "Add project",
-          added: "Added",
-          suggestions: {
-            loading: "Looking for folders you've worked in",
-            empty: "No recent projects found",
-            lastUsed: "Last used {{time}}",
-            addSelected_one: "Add {{count}} project",
-            addSelected_other: "Add {{count}} projects",
-            adding: "Adding…",
-            addFailed: "Couldn't add this folder",
-          },
-        },
-        orchestration: {
-          label: "Orchestration",
-          title: "Let agents use Luna",
-          description: "Let your agents create workspaces and talk to other agents",
-        },
-        phone: {
-          label: "Mobile",
-          title: "Take your agents with you",
-          description:
-            "The fully featured native mobile app allows you to control any Luna computer from your phone",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "First use",
+      saving: "Saving…",
+      saveFailed: "I couldn't save that. Try again.",
+      greeting: "Hi, I'm Luna. I'll look at your computer to find your coding agents. Is that OK?",
+      chips: {
+        look: "Go ahead",
+        choose: "I'd rather choose",
+        skip: "Skip",
+        otherFolder: "Other folder…",
+        start: "Start",
+      },
+      typing: "Luna is typing…",
+      agents: {
+        found: "Found agents ready to use.",
+        installed: "installed",
+        installedVersion: "installed · v{{version}}",
+        notInstalled: "not installed",
+        unknown: "no information",
+      },
+      projects: {
+        offer: "I also saw recent projects. Want to open one?",
+        none: "No recent projects found. Choose a folder to start.",
+      },
+      noAgents:
+        "No installed agents found on this computer. Install one and come back, or skip for now.",
+      errors: {
+        noHost: "I couldn't look at your computer. Luna isn't connected to it right now.",
+        failed: "I couldn't read the agents on this computer.",
+      },
+      manual: "Okay. Choose a project or a folder.",
+      done: {
+        project: "Done. I opened {{project}} for you. Send your first task to one of the agents.",
+        folder: "Done. Choose the folder you want to work in.",
+        skip: "Okay. You can start whenever you want.",
       },
     },
     title: "Welcome to Luna",
@@ -1931,6 +1920,10 @@ export const en = {
     allModels: "All models ({{count}})",
     olderTag: "Older",
     allModelsTag: "All models",
+    recommended: "Recommended",
+    speed: "Speed",
+    reasoning: "Reasoning",
+    meterValue: "{{label}}: {{value}} of 4",
   },
   providerCatalog: {
     title: "Add provider",
@@ -2887,11 +2880,6 @@ export const en = {
     general: {
       title: "General",
       sending: "Sending",
-      setup: {
-        label: "Setup",
-        description: "Run the welcome guide again",
-        action: "Show",
-      },
       pluginExecutionBypass: {
         label: "Run plugins without asking",
         description:

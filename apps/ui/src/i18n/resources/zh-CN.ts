@@ -1795,51 +1795,40 @@ export const zhCN: TranslationResources = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "第 {{current}} 步，共 {{total}} 步",
-      skip: "跳过设置",
-      continue: "继续",
-      finish: "打开文件夹",
-      steps: {
-        appearance: {
-          label: "外观",
-          title: "欢迎使用 Luna",
-          description: "先选择一个外观",
-        },
-        providers: {
-          label: "提供方",
-          title: "你的提供方",
-          description: "Luna 使用这台电脑上已安装的代理 CLI",
-        },
-        projects: {
-          label: "项目",
-          title: "添加项目",
-          description: "你希望代理在哪里工作",
-          addProject: "添加项目",
-          added: "已添加",
-          suggestions: {
-            loading: "正在查找你工作过的文件夹",
-            empty: "未找到最近的项目",
-            lastUsed: "上次使用 {{time}}",
-            addSelected_one: "添加 {{count}} 个项目",
-            addSelected_other: "添加 {{count}} 个项目",
-            adding: "正在添加…",
-            addFailed: "无法添加此文件夹",
-          },
-        },
-        orchestration: {
-          label: "编排",
-          title: "让代理使用 Luna",
-          description: "让你的代理创建工作区并与其他代理对话",
-        },
-        phone: {
-          label: "移动端",
-          title: "随身带上你的代理",
-          description: "功能完整的原生移动应用让你可以在手机上控制任意一台 Luna 电脑",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "首次使用",
+      saving: "正在保存…",
+      saveFailed: "无法保存。请重试。",
+      greeting: "你好，我是 Luna。我会查看这台电脑，找出你的代码智能体。可以吗？",
+      chips: {
+        look: "可以查看",
+        choose: "我想自己选",
+        skip: "跳过",
+        otherFolder: "其他文件夹…",
+        start: "开始",
+      },
+      typing: "Luna 正在输入…",
+      agents: {
+        found: "找到了可以直接使用的智能体。",
+        installed: "已安装",
+        installedVersion: "已安装 · v{{version}}",
+        notInstalled: "未安装",
+        unknown: "无信息",
+      },
+      projects: {
+        offer: "我还看到了最近的项目。要打开其中一个吗？",
+        none: "没有找到最近的项目。选择一个文件夹开始吧。",
+      },
+      noAgents: "这台电脑上没有找到已安装的智能体。安装一个后再回来，或者先跳过。",
+      errors: {
+        noHost: "无法查看这台电脑。Luna 当前未连接到它。",
+        failed: "无法读取这台电脑上的智能体。",
+      },
+      manual: "好的。请选择一个项目或文件夹。",
+      done: {
+        project: "完成。我已为你打开 {{project}}。把第一个任务发给某个智能体即可。",
+        folder: "完成。请选择你要工作的文件夹。",
+        skip: "好的。你随时可以开始。",
       },
     },
     title: "欢迎使用 Luna",
@@ -1884,6 +1873,10 @@ export const zhCN: TranslationResources = {
     allModels: "所有模型 ({{count}})",
     olderTag: "旧版",
     allModelsTag: "所有模型",
+    recommended: "推荐",
+    speed: "速度",
+    reasoning: "推理",
+    meterValue: "{{label}}：{{value}}/4",
   },
   providerCatalog: {
     title: "添加 provider",
@@ -2710,11 +2703,6 @@ export const zhCN: TranslationResources = {
     general: {
       title: "通用",
       sending: "发送",
-      setup: {
-        label: "设置",
-        description: "重新打开欢迎指南",
-        action: "显示",
-      },
       pluginExecutionBypass: {
         label: "无需询问直接运行插件",
         description: "任何已连接的主机都可以在 Luna 内运行插件代码，并访问您的其他主机",

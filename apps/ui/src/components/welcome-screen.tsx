@@ -1,265 +1,239 @@
-import { useAddHost } from "@/hosts/add-host";
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useReducer } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, View, ScrollView } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
-import { Link2, Settings, Terminal } from "lucide-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getHostRuntimeStore, isHostRuntimeConnected, useHosts } from "@/runtime/host-runtime";
-import { Button } from "@/components/ui/button";
-import { resolveAppVersion } from "@/utils/app-version";
-import { formatVersionWithPrefix } from "@/desktop/updates/desktop-updates";
-import { buildOpenProjectRoute } from "@/utils/host-routes";
+import { StyleSheet } from "react-native-unistyles";
 import { LunaLogo } from "@/components/icons/luna-logo";
-import { isElectronRuntime } from "@/desktop/host";
-
-interface WelcomeAction {
-  key: "direct-connection" | "remote-ssh";
-  label: string;
-  testID: string;
-  primary: boolean;
-  icon: typeof Link2;
-  onPress: () => void;
-}
+import { useOpenAddProject } from "@/hooks/use-open-add-project";
+import { buildNewWorkspaceRoute, buildOpenProjectRoute } from "@/utils/host-routes";
+import { AgentRows, LunaBubble, LunaText, UserBubble } from "@/onboarding/chat-bubble";
+import { ChatChips, type ChatChip } from "@/onboarding/chips";
+import {
+  CHAT_INITIAL,
+  chipIntentsFor,
+  reduceChat,
+  type ChipIntent,
+  type ChatTurn,
+} from "@/onboarding/chat-transcript";
+import type { OnboardingProject, OnboardingState, OnboardingTarget } from "@/onboarding/script";
+import { markFirstUseOnboardingCompleted } from "@/onboarding/use-first-use-status";
+import { useOnboardingProjects, useOnboardingScan } from "@/onboarding/use-onboarding-scan";
 
 const styles = StyleSheet.create((theme) => ({
   root: {
     flex: 1,
     backgroundColor: theme.colors.surface0,
   },
-  scrollView: {
+  scroll: {
     flex: 1,
-  },
-  container: {
-    flexGrow: 1,
-    padding: theme.spacing[6],
-    paddingBottom: 0,
-    alignItems: "center",
   },
   content: {
     width: "100%",
-    flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    maxWidth: 640,
+    alignSelf: "center",
+    padding: theme.spacing[6],
+    gap: theme.spacing[4],
   },
-  title: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
-    fontWeight: theme.fontWeight.medium,
-    textAlign: "center",
-  },
-  subtitle: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.base,
-    textAlign: "center",
-  },
-  copyBlock: {
+  header: {
+    flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
-    marginBottom: theme.spacing[12],
   },
-  actions: {
-    width: "100%",
-    maxWidth: 420,
-    gap: theme.spacing[3],
-  },
-  actionButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing[3],
-    paddingVertical: theme.spacing[4],
-    borderRadius: theme.borderRadius.xl,
-    backgroundColor: theme.colors.surface2,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  actionButtonPrimary: {
-    backgroundColor: theme.colors.accent,
-    borderColor: theme.colors.accent,
-  },
-  actionText: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
-    fontWeight: theme.fontWeight.medium,
-  },
-  actionTextPrimary: {
-    color: theme.colors.accentForeground,
-  },
-  setupLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  setupLinkText: {
-    color: theme.colors.accent,
-    fontSize: theme.fontSize.base,
-    fontWeight: theme.fontWeight.medium,
-  },
-  versionLabel: {
-    color: theme.colors.foregroundMuted,
+  headerText: {
+    color: theme.colors.brandMuted,
     fontSize: theme.fontSize.sm,
-    textAlign: "center",
-    marginTop: theme.spacing[6],
   },
-  settingsButton: {
-    alignSelf: "center",
-    marginTop: theme.spacing[6],
+  turns: {
+    gap: theme.spacing[3],
+  },
+  saveError: {
+    color: theme.colors.statusDanger,
+    fontSize: theme.fontSize.sm,
   },
 }));
 
-function useAnyHostOnline(serverIds: string[]): string | null {
-  const runtime = getHostRuntimeStore();
-  return useSyncExternalStore(
-    (onStoreChange) => runtime.subscribeAll(onStoreChange),
-    () => {
-      let firstOnlineServerId: string | null = null;
-      let firstOnlineAt: string | null = null;
-      for (const serverId of serverIds) {
-        const snapshot = runtime.getSnapshot(serverId);
-        const lastOnlineAt = snapshot?.lastOnlineAt ?? null;
-        if (!isHostRuntimeConnected(snapshot) || !lastOnlineAt) {
-          continue;
-        }
-        if (!firstOnlineAt || lastOnlineAt < firstOnlineAt) {
-          firstOnlineAt = lastOnlineAt;
-          firstOnlineServerId = serverId;
-        }
+function chipKey(intent: ChipIntent): string {
+  if (intent.kind === "pickProject") return `project-${intent.project.key}`;
+  return intent.kind;
+}
+
+function StepMessage({
+  state,
+  projects,
+}: {
+  state: OnboardingState;
+  projects: readonly OnboardingProject[];
+}) {
+  const { t } = useTranslation();
+  switch (state.step) {
+    case "asking":
+      return <LunaText>{t("onboarding.chat.greeting")}</LunaText>;
+    case "scanning":
+      return <LunaText>{t("onboarding.chat.typing")}</LunaText>;
+    case "error":
+      if (state.reason === "no_host") {
+        return <LunaText>{t("onboarding.chat.errors.noHost")}</LunaText>;
       }
-      return firstOnlineServerId;
-    },
-    () => {
-      let firstOnlineServerId: string | null = null;
-      let firstOnlineAt: string | null = null;
-      for (const serverId of serverIds) {
-        const snapshot = runtime.getSnapshot(serverId);
-        const lastOnlineAt = snapshot?.lastOnlineAt ?? null;
-        if (!isHostRuntimeConnected(snapshot) || !lastOnlineAt) {
-          continue;
-        }
-        if (!firstOnlineAt || lastOnlineAt < firstOnlineAt) {
-          firstOnlineAt = lastOnlineAt;
-          firstOnlineServerId = serverId;
-        }
-      }
-      return firstOnlineServerId;
-    },
-  );
+      return <LunaText>{t("onboarding.chat.errors.failed")}</LunaText>;
+    case "noAgents":
+      return <LunaText>{t("onboarding.chat.noAgents")}</LunaText>;
+    case "agents":
+      return (
+        <>
+          <LunaText>{t("onboarding.chat.agents.found")}</LunaText>
+          <AgentRows agents={state.agents} />
+          <LunaText>
+            {projects.length > 0
+              ? t("onboarding.chat.projects.offer")
+              : t("onboarding.chat.projects.none")}
+          </LunaText>
+        </>
+      );
+    case "manual":
+      return <LunaText>{t("onboarding.chat.manual")}</LunaText>;
+    case "done":
+      return <DoneMessage target={state.target} />;
+  }
+}
+
+function DoneMessage({ target }: { target: OnboardingTarget }) {
+  const { t } = useTranslation();
+  if (target.kind === "project") {
+    return (
+      <LunaText>{t("onboarding.chat.done.project", { project: target.project.label })}</LunaText>
+    );
+  }
+  if (target.kind === "folder") {
+    return <LunaText>{t("onboarding.chat.done.folder")}</LunaText>;
+  }
+  return <LunaText>{t("onboarding.chat.done.skip")}</LunaText>;
+}
+
+/** Only the newest scan turn is a typing indicator; older ones are dropped from the transcript. */
+function isHiddenTurn(turn: ChatTurn, isLast: boolean): boolean {
+  return turn.kind === "luna" && turn.state.step === "scanning" && !isLast;
 }
 
 export function WelcomeScreen() {
-  const { theme } = useUnistyles();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const appVersion = resolveAppVersion();
-  const appVersionText = formatVersionWithPrefix(appVersion);
-  const hosts = useHosts();
-  const anyOnlineServerId = useAnyHostOnline(hosts.map((h) => h.serverId));
+  const scan = useOnboardingScan();
+  const projects = useOnboardingProjects();
+  const openAddProject = useOpenAddProject();
+  const [chat, dispatchChat] = useReducer(reduceChat, CHAT_INITIAL);
 
-  useEffect(() => {
-    if (!anyOnlineServerId) return;
-    router.replace(buildOpenProjectRoute());
-  }, [anyOnlineServerId, router]);
-
-  const finishOnboarding = useCallback(() => {
-    router.replace(buildOpenProjectRoute());
-  }, [router]);
-
-  const handleOpenSettings = useCallback(() => {
-    router.push("/settings");
-  }, [router]);
-
-  const handleOpenDirect = useAddHost({ method: "direct", onAdded: finishOnboarding });
-  const handleOpenRemoteSsh = useAddHost({ method: "ssh", onAdded: finishOnboarding });
-  const actions: WelcomeAction[] = [
-    {
-      key: "direct-connection",
-      label: t("pairing.connectionMethods.direct.title"),
-      testID: "welcome-direct-connection",
-      primary: true,
-      icon: Link2,
-      onPress: handleOpenDirect,
+  const finish = useMutation({
+    mutationFn: async (target: OnboardingTarget) => {
+      await markFirstUseOnboardingCompleted();
+      return target;
     },
-  ];
+    onSuccess: (target) => {
+      if (target.kind === "project") {
+        router.replace(
+          buildNewWorkspaceRoute({
+            serverId: target.project.serverId,
+            sourceDirectory: target.project.repoRoot,
+            displayName: target.project.label,
+            projectId: target.project.projectId,
+          }),
+        );
+        return;
+      }
+      router.replace(buildOpenProjectRoute());
+      if (target.kind === "folder") openAddProject();
+    },
+  });
 
-  if (isElectronRuntime()) {
-    actions.splice(1, 0, {
-      key: "remote-ssh",
-      label: t("pairing.connectionMethods.remoteSsh.title"),
-      testID: "welcome-remote-ssh",
-      primary: false,
-      icon: Terminal,
-      onPress: handleOpenRemoteSsh,
-    });
-  }
+  // The scan is read while the chat waits on it; its result is one event, not a state to mirror.
+  useEffect(() => {
+    if (chat.state.step !== "scanning" || scan === null) return;
+    dispatchChat({ event: { type: "scanned", scan } });
+  }, [chat.state.step, scan]);
 
-  const scrollContentContainerStyle = useMemo(
-    () => [styles.container, { paddingBottom: theme.spacing[6] + insets.bottom }],
-    [theme.spacing, insets.bottom],
-  );
+  const chipLabel = (intent: ChipIntent): string => {
+    switch (intent.kind) {
+      case "look":
+        return t("onboarding.chat.chips.look");
+      case "choose":
+        return t("onboarding.chat.chips.choose");
+      case "skip":
+        return t("onboarding.chat.chips.skip");
+      case "pickProject":
+        return intent.project.label;
+      case "pickFolder":
+        return t("onboarding.chat.chips.otherFolder");
+      case "start":
+        return finish.isPending ? t("onboarding.chat.saving") : t("onboarding.chat.chips.start");
+    }
+  };
 
+  const runIntent = (intent: ChipIntent) => {
+    switch (intent.kind) {
+      case "look":
+        dispatchChat({ event: { type: "look" }, userText: chipLabel(intent) });
+        return;
+      case "choose":
+        dispatchChat({ event: { type: "choose" }, userText: chipLabel(intent) });
+        return;
+      case "skip":
+        dispatchChat({ event: { type: "skip" }, userText: chipLabel(intent) });
+        return;
+      case "pickProject":
+        dispatchChat({
+          event: { type: "pickProject", project: intent.project },
+          userText: intent.project.label,
+        });
+        return;
+      case "pickFolder":
+        dispatchChat({ event: { type: "pickFolder" }, userText: chipLabel(intent) });
+        return;
+      case "start":
+        if (chat.state.step === "done") finish.mutate(chat.state.target);
+        return;
+    }
+  };
+
+  const chips: ChatChip[] = chipIntentsFor(chat.state, projects).map(({ intent, tone }) => ({
+    key: chipKey(intent),
+    testID: `welcome-chip-${chipKey(intent)}`,
+    label: chipLabel(intent),
+    tone,
+    disabled: finish.isPending,
+    loading: intent.kind === "start" && finish.isPending,
+    onPress: () => runIntent(intent),
+  }));
+
+  const lastIndex = chat.turns.length - 1;
   return (
     <View style={styles.root}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={scrollContentContainerStyle}
-        showsVerticalScrollIndicator={false}
-        testID="welcome-screen"
-      >
+      <ScrollView style={styles.scroll} testID="welcome-screen">
         <View style={styles.content}>
-          <LunaLogo size={96} />
-          <View style={styles.copyBlock}>
-            <Text style={styles.title}>{t("onboarding.title")}</Text>
-            <Text style={styles.subtitle}>{t("onboarding.subtitle")}</Text>
+          <View style={styles.header}>
+            <LunaLogo size={28} />
+            <Text style={styles.headerText}>{t("onboarding.chat.header")}</Text>
           </View>
 
-          <View style={styles.actions}>
-            {actions.map((action) => (
-              <WelcomeActionButton key={action.key} action={action} />
-            ))}
+          <View style={styles.turns}>
+            {chat.turns.map((turn, index) => {
+              if (isHiddenTurn(turn, index === lastIndex)) return null;
+              if (turn.kind === "user") {
+                return <UserBubble key={turn.id} text={turn.text} />;
+              }
+              return (
+                <LunaBubble key={turn.id}>
+                  <StepMessage state={turn.state} projects={projects} />
+                </LunaBubble>
+              );
+            })}
           </View>
 
-          <Button
-            variant="ghost"
-            leftIcon={Settings}
-            onPress={handleOpenSettings}
-            style={styles.settingsButton}
-            testID="welcome-open-settings"
-          >
-            {t("onboarding.actions.settings")}
-          </Button>
+          <ChatChips chips={chips} />
+          {finish.isError ? (
+            <Text style={styles.saveError}>{t("onboarding.chat.saveFailed")}</Text>
+          ) : null}
         </View>
-        <Text style={styles.versionLabel}>{appVersionText}</Text>
       </ScrollView>
     </View>
-  );
-}
-
-interface WelcomeActionButtonProps {
-  action: WelcomeAction;
-}
-
-function WelcomeActionButton({ action }: WelcomeActionButtonProps) {
-  const { theme } = useUnistyles();
-  const Icon = action.icon;
-  const buttonStyle = useMemo(
-    () => [styles.actionButton, action.primary ? styles.actionButtonPrimary : null],
-    [action.primary],
-  );
-  const textStyle = useMemo(
-    () => [styles.actionText, action.primary ? styles.actionTextPrimary : null],
-    [action.primary],
-  );
-  return (
-    <Pressable style={buttonStyle} onPress={action.onPress} testID={action.testID}>
-      <Icon
-        size={18}
-        color={action.primary ? theme.colors.accentForeground : theme.colors.foreground}
-      />
-      <Text style={textStyle}>{action.label}</Text>
-    </Pressable>
   );
 }

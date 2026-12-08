@@ -62,14 +62,20 @@ $env:LUNA_CORS_ORIGINS = "*"
 # works while the installed app is open. Without this the dev build loses the
 # Electron single-instance lock to the installed app and quits, and ends up
 # pointed at the production daemon, whose CORS allowlist rejects the Metro origin.
-# LUNA_HOME defaults to a script-managed dev home. If you override it (to point
-# dev at real data), we DON'T touch your config.json — only the managed home gets
-# its daemon config seeded below, so we never rewrite a production config.
+# The dev instance IGNORES a user-level LUNA_HOME (it usually points at the
+# installed app's ~/.luna, which would connect dev to the production daemon).
+# To point dev at another home on purpose, set LUNA_DEV_HOME. Only the
+# script-managed home gets its daemon config seeded below, so we never rewrite a
+# production config.
 $DevStateDir = "$DesktopDir\.dev"
-if (-not $env:LUNA_HOME) {
+if ($env:LUNA_HOME -and -not $env:LUNA_DEV_HOME) {
+    Write-Host "  (ignoring LUNA_HOME=$($env:LUNA_HOME); set LUNA_DEV_HOME to override)"
+}
+if (-not $env:LUNA_DEV_HOME) {
     $env:LUNA_HOME = "$DevStateDir\luna-home"
     $LunaHomeManaged = $true
 } else {
+    $env:LUNA_HOME = $env:LUNA_DEV_HOME
     $LunaHomeManaged = $false
 }
 New-Item -ItemType Directory -Force -Path $env:LUNA_HOME, $env:LUNA_ELECTRON_USER_DATA_DIR | Out-Null
@@ -104,7 +110,7 @@ fs.writeFileSync(path, JSON.stringify(cfg, null, 2));
     Remove-Item Env:\TMP_CFG_PATH -ErrorAction SilentlyContinue
     Remove-Item Env:\TMP_CFG_PORT -ErrorAction SilentlyContinue
 } else {
-    Write-Host "  (custom LUNA_HOME - leaving its config.json untouched)"
+    Write-Host "  (custom LUNA_DEV_HOME - leaving its config.json untouched)"
 }
 
 Write-Host @"

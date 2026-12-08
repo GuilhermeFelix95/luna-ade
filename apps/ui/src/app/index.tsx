@@ -1,7 +1,8 @@
 import React from "react";
 import { Redirect, usePathname } from "expo-router";
 import { StartupSplashScreen } from "@/screens/startup-splash-screen";
-import { useEarliestOnlineHostServerId, useHostRuntimeBootstrapState } from "@/app/_layout";
+import { useHostRuntimeBootstrapState } from "@/app/_layout";
+import { useEarliestOnlineHostServerId } from "@/runtime/use-earliest-online-host";
 import {
   resolveStartupRoute,
   resolveWorkspaceSelectionStatus,
@@ -13,6 +14,8 @@ import {
   useLastWorkspaceSelection,
 } from "@/stores/navigation-active-workspace-store";
 import { shouldUseDesktopDaemon } from "@/desktop/daemon/desktop-daemon";
+import { isElectronRuntime } from "@/desktop/host";
+import { useFirstUseOnboardingStatus } from "@/onboarding/use-first-use-status";
 
 const isDesktop = shouldUseDesktopDaemon();
 
@@ -31,6 +34,7 @@ export default function Index() {
     workspaceSelectionServerId,
     workspaceSelectionWorkspaceId,
   );
+  const firstUseStatus = useFirstUseOnboardingStatus();
 
   const startupRoute = resolveStartupRoute({
     route: { kind: "index", pathname },
@@ -45,7 +49,7 @@ export default function Index() {
     }),
     isWorkspaceSelectionLoaded,
     isWaitingForHost: bootstrapState.isWaitingForHost,
-    isWaitingForSetup: bootstrapState.isWaitingForSetup,
+    firstUseOnboarding: isElectronRuntime() ? firstUseStatus : "not_applicable",
   });
 
   const splash = <StartupSplashScreen bootstrapState={isDesktop ? bootstrapState : undefined} />;

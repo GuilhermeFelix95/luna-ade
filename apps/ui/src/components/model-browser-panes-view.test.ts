@@ -11,6 +11,7 @@ import {
   resolveModelPickerHeight,
   resolveModelPickerKey,
   resolveModelPickerLayout,
+  sectionsForProvider,
   type ModelPickerInput,
   type ModelPickerKeyResult,
   type ModelPickerListItem,
@@ -628,5 +629,67 @@ describe("model picker keyboard", () => {
     const { state } = open(pickerInput);
     expect(press(pickerInput, state, "Enter", { focusedControlOwnsEnter: true })).toBeNull();
     expect(press(pickerInput, state, "ArrowDown", { metaKey: true })).toBeNull();
+  });
+});
+
+describe("sectionsForProvider", () => {
+  const rows = [
+    row("pi", "Pi", "a"),
+    row("pi", "Pi", "b"),
+    row("pi", "Pi", "c", { legacy: true }),
+    row("pi", "Pi", "d", { legacy: true }),
+  ];
+
+  it("recommends the current models and folds previous releases as older", () => {
+    expect(sectionsForProvider(rows, undefined, "")).toEqual({
+      recommended: [rows[0], rows[1]],
+      older: [rows[2], rows[3]],
+      foldKind: "older",
+      defaultExpanded: false,
+    });
+  });
+
+  it("recommends the picked models and folds the rest", () => {
+    const sections = sectionsForProvider(rows, ["d", "a"], "");
+    expect(sections.recommended).toEqual([rows[0]]);
+    expect(sections.older).toEqual([rows[3], rows[1], rows[2]]);
+    expect(sections.foldKind).toBe("all");
+  });
+
+  it("keeps a picked previous release out of recommended, behind the fold", () => {
+    const sections = sectionsForProvider(rows, ["c", "a"], "");
+    expect(sections.recommended).toEqual([rows[0]]);
+    expect(sections.older).toEqual([rows[2], rows[1], rows[3]]);
+  });
+
+  it("has no fold, and no older section, when every model is current", () => {
+    const current = [row("pi", "Pi", "a"), row("pi", "Pi", "b")];
+    expect(sectionsForProvider(current, undefined, "")).toEqual({
+      recommended: current,
+      older: [],
+      foldKind: null,
+      defaultExpanded: false,
+    });
+  });
+
+  it("opens the fold when the selected model is a previous release", () => {
+    expect(sectionsForProvider(rows, undefined, "c").defaultExpanded).toBe(true);
+    expect(sectionsForProvider(rows, undefined, "a").defaultExpanded).toBe(false);
+  });
+});
+
+describe("model picker provider sections", () => {
+  it("marks a provider pane sectioned when older models fold behind its current ones", () => {
+    const { projection } = open(input());
+    expect(projection.pane).toMatchObject({ kind: "provider", sectioned: true });
+  });
+
+  it("does not mark a provider pane sectioned when there is nothing to fold", () => {
+    const { projection } = open(input({ selectedProvider: "codex", selectedModel: "" }));
+    expect(projection.pane).toMatchObject({
+      kind: "provider",
+      providerId: "codex",
+      sectioned: false,
+    });
   });
 });

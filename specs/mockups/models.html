@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><title>Luna - Seletor de modelos</title>
+  <style>
+    :root {
+      --bg: #fff4f2;
+      --ink: #3b2a2e;
+      --mut: #9a8085;
+      --rose: #e0607e;
+      --line: #f1d9d9;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.4 system-ui,
+        sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 32px;
+      display: flex;
+      justify-content: center;
+    }
+    .pop {
+      width: 640px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 12px 40px #e0607e22;
+    }
+    .search {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 14px;
+      color: var(--mut);
+      margin-bottom: 14px;
+    }
+    .prov {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .prov span {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: #fff0ee;
+      font-size: 13px;
+    }
+    .prov .on {
+      background: var(--rose);
+      color: #fff;
+    }
+    .prov .warn {
+      opacity: 0.55;
+    }
+    h4 {
+      margin: 12px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mut);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .c {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+    }
+    .c b {
+      display: block;
+      font-size: 15px;
+    }
+    .c small {
+      color: var(--mut);
+    }
+    .c.sel {
+      border-color: var(--rose);
+      background: #fff0ee;
+      box-shadow: 0 0 0 3px #e0607e22;
+    }
+    .c.sel:after {
+      content: "✓";
+      position: absolute;
+      right: 12px;
+      top: 10px;
+      color: var(--rose);
+    }
+    .bars {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--mut);
+      align-items: center;
+    }
+    .bar {
+      display: inline-flex;
+      gap: 2px;
+    }
+    .bar i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--line);
+    }
+    .bar i.f {
+      background: var(--rose);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      background: var(--rose);
+      color: #fff;
+      border-radius: 6px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .more {
+      margin-top: 12px;
+      color: var(--mut);
+      font-size: 13px;
+    }
+  </style>
+  <div class="pop">
+    <div class="search">🔍 Buscar modelos…</div>
+    <div class="prov">
+      <span>Perfis</span><span class="on">✳ Claude</span><span>Codex</span><span>Copilot</span
+      ><span>Antigravity</span><span class="warn">OpenCode ⚠</span
+      ><span class="warn">Muse Web ⚠</span>
+    </div>
+    <h4>Recomendados</h4>
+    <div class="grid">
+      <div class="c sel">
+        <b>Sonnet 5.5<span class="tag">padrão</span></b
+        ><small>Melhor no dia a dia</small>
+        <div class="bars">
+          <span
+            >Velocidade
+            <span class="bar"
+              ><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></span
+          ><span
+            >Raciocínio
+            <span class="bar"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span
+          ></span>
+        </div>
+      </div>
+      <div class="c">
+        <b>Opus 5.5</b><small>Lançamento mais recente</small>
+        <div class="bars">
+          <span
+            >Velocidade
+            <span class="bar"><i class="f"></i><i class="f"></i><i></i><i></i></span></span
+          ><span
+            >Raciocínio
+            <span class="bar"
+              ><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span
+          ></span>
+        </div>
+      </div>
+      <div class="c">
+        <b>Fable 5.2</b><small>Modelo mais poderoso</small>
+        <div class="bars">
+          <span
+            >Velocidade <span class="bar"><i class="f"></i><i></i><i></i><i></i></span></span
+          ><span
+            >Raciocínio
+            <span class="bar"
+              ><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span
+          ></span>
+        </div>
+      </div>
+      <div class="c">
+        <b>Haiku 5.5</b><small>Mais rápido para respostas curtas</small>
+        <div class="bars">
+          <span
+            >Velocidade
+            <span class="bar"
+              ><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></span
+          ><span
+            >Raciocínio <span class="bar"><i class="f"></i><i class="f"></i><i></i><i></i></span
+          ></span>
+        </div>
+      </div>
+    </div>
+    <h4>Da sua configuração</h4>
+    <div class="grid">
+      <div class="c"><b>sonnet</b><small>Vindo do settings.json</small></div>
+    </div>
+    <div class="more">▸ Modelos anteriores (14)</div>
+  </div>
+</html>

@@ -1832,53 +1832,43 @@ export const ja: TranslationResources = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "ステップ {{current}}/{{total}}",
-      skip: "セットアップをスキップ",
-      continue: "続ける",
-      finish: "フォルダーを開く",
-      steps: {
-        appearance: {
-          label: "外観",
-          title: "Luna へようこそ",
-          description: "まずは外観を選びましょう",
-        },
-        providers: {
-          label: "プロバイダー",
-          title: "プロバイダー",
-          description: "Luna はこのコンピューターにインストール済みのエージェント CLI を使います",
-        },
-        projects: {
-          label: "プロジェクト",
-          title: "プロジェクトを追加",
-          description: "エージェントにどこで作業させますか",
-          addProject: "プロジェクトを追加",
-          added: "追加済み",
-          suggestions: {
-            loading: "作業したフォルダーを探しています",
-            empty: "最近のプロジェクトは見つかりませんでした",
-            lastUsed: "最終使用 {{time}}",
-            addSelected_one: "{{count}} 件のプロジェクトを追加",
-            addSelected_other: "{{count}} 件のプロジェクトを追加",
-            adding: "追加しています…",
-            addFailed: "このフォルダーを追加できませんでした",
-          },
-        },
-        orchestration: {
-          label: "オーケストレーション",
-          title: "エージェントに Luna を使わせる",
-          description:
-            "エージェントがワークスペースを作成し、ほかのエージェントとやり取りできるようにします",
-        },
-        phone: {
-          label: "モバイル",
-          title: "エージェントを持ち歩く",
-          description:
-            "フル機能のネイティブモバイルアプリで、スマートフォンからどの Luna コンピューターでも操作できます",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "初回利用",
+      saving: "保存中…",
+      saveFailed: "保存できませんでした。もう一度お試しください。",
+      greeting:
+        "こんにちは、Lunaです。このコンピューターを確認して、コーディングエージェントを探してもいいですか？",
+      chips: {
+        look: "確認してもらう",
+        choose: "自分で選ぶ",
+        skip: "スキップ",
+        otherFolder: "別のフォルダー…",
+        start: "始める",
+      },
+      typing: "Lunaが入力中…",
+      agents: {
+        found: "すぐ使えるエージェントが見つかりました。",
+        installed: "インストール済み",
+        installedVersion: "インストール済み · v{{version}}",
+        notInstalled: "未インストール",
+        unknown: "情報なし",
+      },
+      projects: {
+        offer: "最近のプロジェクトも見つかりました。開きますか？",
+        none: "最近のプロジェクトは見つかりませんでした。フォルダーを選んで始めてください。",
+      },
+      noAgents:
+        "このコンピューターにインストール済みのエージェントは見つかりませんでした。インストールしてから戻るか、今はスキップしてください。",
+      errors: {
+        noHost: "このコンピューターを確認できませんでした。現在Lunaは接続されていません。",
+        failed: "このコンピューターのエージェントを読み取れませんでした。",
+      },
+      manual: "わかりました。プロジェクトかフォルダーを選んでください。",
+      done: {
+        project:
+          "完了しました。{{project}} を開きました。最初のタスクをエージェントに送ってください。",
+        folder: "完了しました。作業するフォルダーを選んでください。",
+        skip: "わかりました。いつでも始められます。",
       },
     },
     title: "Lunaへようこそ",
@@ -1923,6 +1913,10 @@ export const ja: TranslationResources = {
     allModels: "すべてのモデル ({{count}})",
     olderTag: "以前",
     allModelsTag: "すべてのモデル",
+    recommended: "おすすめ",
+    speed: "速度",
+    reasoning: "推論",
+    meterValue: "{{label}}: {{value}} / 4",
   },
   providerCatalog: {
     title: "プロバイダーを追加",
@@ -2761,11 +2755,6 @@ export const ja: TranslationResources = {
     general: {
       title: "一般",
       sending: "送信",
-      setup: {
-        label: "セットアップ",
-        description: "ようこそガイドをもう一度開く",
-        action: "表示",
-      },
       pluginExecutionBypass: {
         label: "確認せずにプラグインを実行",
         description:

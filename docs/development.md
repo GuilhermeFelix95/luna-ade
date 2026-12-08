@@ -65,7 +65,7 @@ LUNA_DEV_RESET_HOME=1 npm run dev            # clear and reseed the derived work
 - Root checkout dev daemon: `localhost:6768`.
 - Root checkout Expo: `http://localhost:8081`.
 - Root checkout desktop dev Expo: first free port from `8082` through `8089`.
-- `npm run dev` (Windows): `localhost:6767` for the daemon.
+- `npm run dev:win:desktop` (Windows): daemon on `localhost:6788`, home `packages/desktop/.dev/luna-home`, userData `packages/desktop/.dev/user-data`. It runs alongside the installed app. It ignores a user-level `LUNA_HOME` (which would point dev at the production daemon); set `LUNA_DEV_HOME` to override. Run it through the script: launching `electron` directly shares userData with the installed app and loses the single-instance lock.
 
 ### Expo Router
 

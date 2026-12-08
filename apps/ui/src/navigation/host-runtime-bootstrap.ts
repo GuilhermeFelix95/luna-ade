@@ -111,9 +111,11 @@ export interface ResolveIndexStartupRouteInput extends ResolveStartupRouteBaseIn
   isWorkspaceSelectionLoaded: boolean;
   /** A startup host source can still add a host; see `startHostRuntimeBootstrap`. */
   isWaitingForHost: boolean;
-  /** Setup may still open over the empty home; see `useIsSetupDecisionPending`. */
-  isWaitingForSetup: boolean;
+  /** Desktop first-use chat; `pending` sends the launch to welcome until it is finished or skipped. */
+  firstUseOnboarding: FirstUseOnboardingRouting;
 }
+
+export type FirstUseOnboardingRouting = "not_applicable" | "loading" | "pending" | "completed";
 
 export interface ResolveHostStartupRouteInput extends ResolveStartupRouteBaseInput {
   route: HostStartupRouteTarget;
@@ -178,6 +180,15 @@ function resolveReadyIndexStartupRoute(input: ResolveIndexStartupRouteInput): St
     return { kind: "render" };
   }
 
+  if (input.firstUseOnboarding === "loading") {
+    return { kind: "splash" };
+  }
+
+  // A first-use launch lands on the chat even when a host is online; the chat redirects on finish.
+  if (input.firstUseOnboarding === "pending") {
+    return { kind: "redirect", href: WELCOME_ROUTE };
+  }
+
   if (!input.isWorkspaceSelectionLoaded) {
     return { kind: "splash" };
   }
@@ -192,12 +203,6 @@ function resolveReadyIndexStartupRoute(input: ResolveIndexStartupRouteInput): St
       kind: "redirect",
       href: buildHostRootRoute(input.workspaceSelection.serverId),
     };
-  }
-
-  // Without a workspace to restore, startup lands on the empty home. A new user's setup opens
-  // over it, so hold the splash until that is known instead of flashing the home first.
-  if (input.isWaitingForSetup) {
-    return { kind: "splash" };
   }
 
   if (input.anyOnlineHostServerId) {

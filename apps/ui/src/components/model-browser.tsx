@@ -72,6 +72,11 @@ import {
   type ProviderSelectionModelRow,
   type ProviderSelectorProvider,
 } from "@/provider-selection/provider-selection";
+import {
+  getModelMeters,
+  type MeterLevel,
+  type ModelMeters,
+} from "@/provider-selection/model-meters";
 import { useProviderSettingsStore } from "@/stores/provider-settings-store";
 import { useCurrentOverlayLayer } from "@/lib/overlay-root";
 import { ICON_SIZE, type Theme } from "@/styles/theme";
@@ -107,6 +112,8 @@ const DESKTOP_MODEL_ROW_HEIGHT = 40;
 /** Fixed picker row heights so virtualized lists can mount directly at the selected row via `getItemLayout`. */
 export const MODEL_PICKER_ROW_HEIGHT = isWeb ? 36 : 44;
 export const MODEL_PICKER_HEADING_HEIGHT = 32;
+/** A model card in the two-column grid. Its row adds the gap above and below. */
+export const MODEL_PICKER_CARD_HEIGHT = 72;
 
 const ThemedAlertTriangle = withUnistyles(AlertTriangle);
 const ThemedCheck = withUnistyles(Check);
@@ -226,6 +233,10 @@ const ModelBrowserNavContext = createContext<ModelBrowserNavContextValue>({
 
 const foregroundMutedMapping = (theme: Theme) => ({
   color: theme.colors.foregroundMuted,
+});
+
+const brandMapping = (theme: Theme) => ({
+  color: theme.colors.brandRose,
 });
 
 const foregroundExtraMutedMapping = (theme: Theme) => ({
@@ -851,6 +862,7 @@ export function ModelRow({
   isActive = false,
   showProviderLabel = false,
   tag,
+  variant = "row",
   onPress,
   onFocus,
   activeItemRef,
@@ -867,6 +879,8 @@ export function ModelRow({
   showProviderLabel?: boolean;
   /** A short note beside the label, such as the fold a search result comes from. */
   tag?: string;
+  /** `card` draws the model as a grid cell with its speed and reasoning meters. */
+  variant?: "row" | "card";
   onPress: () => void;
   onFocus?: () => void;
   activeItemRef?: RefObject<View | null>;
@@ -980,18 +994,29 @@ export function ModelRow({
     t,
   ]);
 
+  const isCard = variant === "card";
   const pressableStyle = useCallback(
-    ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => [
-      styles.browserRow,
-      (Boolean(hovered) || isActive) && styles.browserRowHovered,
-      pressed && styles.browserRowPressed,
-    ],
-    [isActive],
+    ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => {
+      if (isCard) {
+        return [
+          styles.modelCard,
+          isSelected && styles.modelCardSelected,
+          (Boolean(hovered) || isActive) && !isSelected && styles.modelCardHovered,
+          pressed && styles.modelCardPressed,
+        ];
+      }
+      return [
+        styles.browserRow,
+        (Boolean(hovered) || isActive) && styles.browserRowHovered,
+        pressed && styles.browserRowPressed,
+      ];
+    },
+    [isActive, isCard, isSelected],
   );
 
   return (
     <View
-      style={[styles.modelRowHoverBoundary, styles.browserModelRow]}
+      style={[styles.modelRowHoverBoundary, isCard ? styles.modelCardCell : styles.browserModelRow]}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
@@ -1006,42 +1031,146 @@ export function ModelRow({
         onLayout={isActive ? onActiveLayout : undefined}
         testID={`model-row-${row.provider}-${row.modelId}`}
       >
-        <View style={styles.browserRowContent}>
-          <View style={styles.browserRowLeading}>{leadingSlot}</View>
-          <View style={[styles.browserRowText, description && styles.browserRowTextInline]}>
-            <Text numberOfLines={1} style={styles.browserRowLabel}>
-              {row.modelLabel}
-            </Text>
-            {tag ? (
-              <View style={styles.browserRowTag}>
-                <Text numberOfLines={1} style={styles.browserRowTagText}>
-                  {tag}
-                </Text>
-              </View>
-            ) : null}
-            {description ? (
-              <Text numberOfLines={1} style={styles.browserRowDescription}>
-                {description}
+        {isCard ? (
+          <ModelCardBody
+            label={row.modelLabel}
+            description={description}
+            tag={tag}
+            selected={isSelected}
+            meters={getModelMeters(row.modelId)}
+          />
+        ) : (
+          <View style={styles.browserRowContent}>
+            <View style={styles.browserRowLeading}>{leadingSlot}</View>
+            <View style={[styles.browserRowText, description && styles.browserRowTextInline]}>
+              <Text numberOfLines={1} style={styles.browserRowLabel}>
+                {row.modelLabel}
               </Text>
-            ) : null}
-          </View>
-          <View style={styles.browserRowTrailing}>
-            <View style={styles.browserRowSelection}>
-              {isSelected ? (
-                <ThemedCheck size={ICON_SIZE.sm} uniProps={foregroundMutedMapping} />
+              {tag ? (
+                <View style={styles.browserRowTag}>
+                  <Text numberOfLines={1} style={styles.browserRowTagText}>
+                    {tag}
+                  </Text>
+                </View>
+              ) : null}
+              {description ? (
+                <Text numberOfLines={1} style={styles.browserRowDescription}>
+                  {description}
+                </Text>
               ) : null}
             </View>
-            {profileAction ? <View style={styles.rowIconButton} /> : null}
+            <View style={styles.browserRowTrailing}>
+              <View style={styles.browserRowSelection}>
+                {isSelected ? (
+                  <ThemedCheck size={ICON_SIZE.sm} uniProps={foregroundMutedMapping} />
+                ) : null}
+              </View>
+              {profileAction ? <View style={styles.rowIconButton} /> : null}
+            </View>
           </View>
-        </View>
+        )}
       </ModelBrowserPressable>
       {/* The row renders a <button> on web, so its profile action sits beside it,
           over the slot reserved above, rather than inside it. */}
       {profileAction ? (
-        <View style={styles.modelRowProfileActionSlot} pointerEvents="box-none">
+        <View
+          style={isCard ? styles.modelCardProfileAction : styles.modelRowProfileActionSlot}
+          pointerEvents="box-none"
+        >
           {profileAction}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** The text of a model card. The check takes the place the row gives to its selection column. */
+function ModelCardBody({
+  label,
+  description,
+  tag,
+  selected,
+  meters,
+}: {
+  label: string;
+  description?: string;
+  tag?: string;
+  selected: boolean;
+  meters: ModelMeters | null;
+}) {
+  return (
+    <View style={styles.modelCardBody}>
+      <View style={styles.modelCardHeader}>
+        <Text numberOfLines={1} style={styles.modelCardLabel}>
+          {label}
+        </Text>
+        {tag ? (
+          <View style={styles.browserRowTag}>
+            <Text numberOfLines={1} style={styles.browserRowTagText}>
+              {tag}
+            </Text>
+          </View>
+        ) : null}
+        {selected ? <ThemedCheck size={ICON_SIZE.sm} uniProps={brandMapping} /> : null}
+      </View>
+      {description ? (
+        <Text numberOfLines={1} style={styles.browserRowDescription}>
+          {description}
+        </Text>
+      ) : null}
+      {meters ? <ModelMetersLine meters={meters} /> : null}
+    </View>
+  );
+}
+
+const METER_STEPS: readonly MeterLevel[] = [1, 2, 3, 4];
+
+function ModelMetersLine({ meters }: { meters: ModelMeters }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.meters}>
+      <MeterDots
+        label={t("modelSelector.speed")}
+        level={meters.speed}
+        valueLabel={t("modelSelector.meterValue", {
+          label: t("modelSelector.speed"),
+          value: meters.speed,
+        })}
+      />
+      <MeterDots
+        label={t("modelSelector.reasoning")}
+        level={meters.reasoning}
+        valueLabel={t("modelSelector.meterValue", {
+          label: t("modelSelector.reasoning"),
+          value: meters.reasoning,
+        })}
+      />
+    </View>
+  );
+}
+
+function MeterDots({
+  label,
+  level,
+  valueLabel,
+}: {
+  label: string;
+  level: MeterLevel;
+  valueLabel: string;
+}) {
+  return (
+    <View style={styles.meter} accessible accessibilityLabel={valueLabel}>
+      <Text numberOfLines={1} style={styles.meterLabel}>
+        {label}
+      </Text>
+      <View style={styles.meterDots}>
+        {METER_STEPS.map((step) => (
+          <View
+            key={step}
+            style={[styles.meterDot, step <= level ? styles.meterDotFilled : styles.meterDotEmpty]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
@@ -2050,6 +2179,80 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
   },
   browserModelRow: {},
+  modelCardCell: {
+    flex: 1,
+    minWidth: 0,
+  },
+  modelCard: {
+    height: MODEL_PICKER_CARD_HEIGHT,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing[3],
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.brandRoseLine,
+    backgroundColor: theme.colors.surface1,
+  },
+  modelCardHovered: {
+    backgroundColor: theme.colors.surface2,
+  },
+  modelCardPressed: {
+    backgroundColor: theme.colors.surface3,
+  },
+  // The selected card takes the brand rose outline, so the outline reads as the one selection mark.
+  modelCardSelected: {
+    borderColor: theme.colors.brandRose,
+    backgroundColor: theme.colors.brandRoseTint,
+  },
+  modelCardBody: {
+    gap: theme.spacing[0.5],
+  },
+  modelCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
+  modelCardLabel: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: theme.fontSize.base,
+    fontWeight: theme.fontWeight.normal,
+    color: theme.colors.foreground,
+  },
+  modelCardProfileAction: {
+    position: "absolute",
+    right: theme.spacing[2],
+    bottom: theme.spacing[2],
+  },
+  meters: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[3],
+  },
+  meter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[1],
+    minWidth: 0,
+  },
+  meterLabel: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.foregroundMuted,
+  },
+  meterDots: {
+    flexDirection: "row",
+    gap: theme.spacing[0.5],
+  },
+  meterDot: {
+    width: 6,
+    height: 6,
+    borderRadius: theme.borderRadius.full,
+  },
+  meterDotFilled: {
+    backgroundColor: theme.colors.brandRose,
+  },
+  meterDotEmpty: {
+    backgroundColor: theme.colors.brandRoseLine,
+  },
   browserRowHovered: {
     backgroundColor: theme.colors.surface1,
   },

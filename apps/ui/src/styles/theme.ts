@@ -219,6 +219,27 @@ const darkStatusDotColors = {
   statusDotRunning: "#ffffff",
 };
 
+// Luna brand rose — the identity of the onboarding chat and the model picker. Light values are the
+// approved mockup palette (specs/mockups/onboarding.html, models.html). Dark values are lighter so
+// the rose reads as text and outline on dark surfaces; ink on a rose fill is dark, not white.
+const lightBrandColors = {
+  brandRose: "#e0607e",
+  brandRoseForeground: "#ffffff",
+  brandRoseTint: "#fff0ee",
+  brandRoseLine: "#f1d9d9",
+  brandInk: "#3b2a2e",
+  brandMuted: "#9a8085",
+};
+
+const darkBrandColors = {
+  brandRose: "#f07f99",
+  brandRoseForeground: "#2a1217",
+  brandRoseTint: "#3a2529",
+  brandRoseLine: "#533a3f",
+  brandInk: "#f6ecee",
+  brandMuted: "#b49ca2",
+};
+
 export interface LightThemeConfig {
   surface0: string;
   surface1: string;
@@ -310,6 +331,7 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     ...lightStatusColors,
     ...lightStatusTints,
     ...lightStatusDotColors,
+    ...lightBrandColors,
 
     terminal: {
       background: tint.surface0,
@@ -444,6 +466,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     ...darkStatusColors,
     ...darkStatusTints,
     ...darkStatusDotColors,
+    ...darkBrandColors,
 
     terminal: {
       background: tint.surface0,

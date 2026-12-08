@@ -63,6 +63,7 @@ import { createExternalUrlOpener } from "./features/opener.js";
 import { createBrowserCaptureService } from "./features/browser-capture.js";
 import { registerEditorTargetHandlers } from "./features/editor-targets/ipc.js";
 import { resolveAppIconPath } from "./features/stamped-icon.js";
+import { getWindowIconCandidates } from "./features/window-icon-candidates.js";
 import { setupApplicationMenu } from "./features/menu.js";
 import {
   BROWSER_NEW_TAB_REQUEST_EVENT,
@@ -351,11 +352,20 @@ if (forcedUserDataDir) {
       app.setPath("userData", path.join(app.getPath("appData"), `Luna-${devWorktreeName}`));
       log.info("[worktree] isolated userData for worktree:", devWorktreeName);
     } else {
-      devWorktreeName = null;
+      isolateMainCheckoutDev();
     }
   } catch {
-    devWorktreeName = null;
+    isolateMainCheckoutDev();
   }
+}
+
+// An unpackaged main checkout must never share userData with the installed app:
+// the single-instance lock derives from userData, so sharing it makes the dev
+// build quit as soon as the installed Luna is open.
+function isolateMainCheckoutDev(): void {
+  devWorktreeName = "dev";
+  app.setPath("userData", path.join(app.getPath("appData"), "Luna-dev"));
+  log.info("[dev-user-data] isolated userData for unpackaged dev build");
 }
 
 // Allow users to pass Chromium flags via LUNA_ELECTRON_FLAGS for debugging
@@ -707,27 +717,13 @@ function getAppDistDir(): string {
   return path.resolve(__dirname, "../../../apps/ui/dist");
 }
 
-function getWindowIconCandidates(): string[] {
-  if (app.isPackaged) {
-    if (process.platform === "win32") {
-      return [
-        path.join(process.resourcesPath, "icon.ico"),
-        path.join(process.resourcesPath, "icon.png"),
-      ];
-    }
-    return [path.join(process.resourcesPath, "icon.png")];
-  }
-  if (process.platform === "win32") {
-    return [
-      path.resolve(__dirname, "../assets/icon.ico"),
-      path.resolve(__dirname, "../assets/icon.png"),
-    ];
-  }
-  return [path.resolve(__dirname, "../assets/icon.png")];
-}
-
 function getWindowIconPath(): string | null {
-  const candidates = getWindowIconCandidates();
+  const candidates = getWindowIconCandidates({
+    isPackaged: app.isPackaged,
+    platform: process.platform,
+    resourcesPath: process.resourcesPath,
+    assetsDir: path.resolve(__dirname, "../assets"),
+  });
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
 }
 
@@ -1136,7 +1132,7 @@ function ensureWindowsDevStartMenuShortcut(appUserModelId: string): void {
   if (process.platform !== "win32" || app.isPackaged) {
     return;
   }
-  const icoPath = path.resolve(__dirname, "../assets/icon.ico");
+  const icoPath = path.resolve(__dirname, "../assets/icon-dev.ico");
   if (!existsSync(icoPath)) {
     return;
   }

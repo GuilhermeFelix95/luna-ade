@@ -1,6 +1,7 @@
 # Specs
 
 - [Conector pessoal do Muse](muse-connector.md)
+- [Onboarding conversacional e seletor de modelos](onboarding-model-selector.md)
 - [Tema GTA VI — proposta aguardando aprovação visual](themes/gta-vi.md)
 
 - [Produto e plataformas](desktop-only.md)

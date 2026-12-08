@@ -39,6 +39,11 @@ remembered workspace for that host after the remembered selection has hydrated
 and the workspace has not been proven missing. If there is no restorable
 workspace, it goes to global `/open-project`.
 
+On desktop, a client whose first-use chat is not finished starts at `/welcome`
+even when a host is online. The chat sends the user to `/open-project` when it
+finishes or is skipped. The root route holds the splash while that record loads
+(`resolveStartupRoute`, `firstUseOnboarding`).
+
 This restore is based on the last navigated workspace, not current connection
 status. Do not redirect to another online host just because the remembered host
 is still connecting or offline; the workspace screen owns that offline/loading

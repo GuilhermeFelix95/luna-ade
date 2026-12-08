@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><title>Luna - Onboarding conversacional</title>
+  <style>
+    :root {
+      --bg: #fff4f2;
+      --ink: #3b2a2e;
+      --mut: #9a8085;
+      --rose: #e0607e;
+      --card: #fff;
+      --line: #f1d9d9;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      padding: 32px;
+    }
+    .win {
+      width: 760px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px #e0607e22;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .moon {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 70% 30%, #fff 0 30%, var(--rose) 31%);
+      box-shadow: 0 0 14px #e0607e66;
+    }
+    .top b {
+      font-size: 15px;
+    }
+    .top span {
+      margin-left: auto;
+      color: var(--mut);
+      font-size: 12px;
+    }
+    .chat {
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 430px;
+    }
+    .l {
+      max-width: 78%;
+      background: #fff0ee;
+      border-radius: 14px 14px 14px 4px;
+      padding: 10px 14px;
+    }
+    .u {
+      align-self: flex-end;
+      background: var(--rose);
+      color: #fff;
+      border-radius: 14px 14px 4px 14px;
+      padding: 8px 14px;
+    }
+    .scan {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px 14px;
+      max-width: 78%;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+    .row:last-child {
+      border: 0;
+    }
+    .ok {
+      color: #2e9d6a;
+    }
+    .no {
+      color: var(--mut);
+    }
+    .row em {
+      margin-left: auto;
+      font-style: normal;
+      font-size: 12px;
+      color: var(--mut);
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      border: 1px solid var(--rose);
+      color: var(--rose);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+    .chip.p {
+      background: var(--rose);
+      color: #fff;
+    }
+    .typing {
+      color: var(--mut);
+      font-size: 12px;
+    }
+    .in {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+    }
+    .in div {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--mut);
+    }
+    .note {
+      font-size: 12px;
+      color: var(--mut);
+      padding: 0 20px 14px;
+    }
+  </style>
+  <div class="win">
+    <div class="top">
+      <div class="moon"></div>
+      <b>Luna</b><span>Primeiro uso · Desktop</span>
+    </div>
+    <div class="chat">
+      <div class="l">
+        Oi, eu sou a Luna. Vou olhar o seu computador para achar seus agentes de código. Pode ser?
+      </div>
+      <div class="chips">
+        <span class="chip p">Pode olhar</span><span class="chip">Prefiro escolher</span>
+      </div>
+      <div class="u">Pode olhar</div>
+      <div class="scan">
+        <div class="row"><span class="ok">●</span> Claude Code <em>v2.x · logado</em></div>
+        <div class="row"><span class="ok">●</span> Codex <em>encontrado</em></div>
+        <div class="row"><span class="no">○</span> GitHub Copilot <em>não instalado</em></div>
+        <div class="row"><span class="no">○</span> OpenCode <em>não instalado</em></div>
+      </div>
+      <div class="l">Achei 2 agentes prontos. Também vi 3 projetos recentes. Quer abrir algum?</div>
+      <div class="chips">
+        <span class="chip p">Luna ADE</span><span class="chip">api-loja</span
+        ><span class="chip">site</span><span class="chip">Outra pasta…</span>
+      </div>
+      <div class="l">
+        Pronto. Abri o Luna ADE para você. É só mandar a primeira tarefa para um dos agentes.
+      </div>
+      <div class="chips"><span class="chip p">Começar</span></div>
+      <div class="typing">Luna está digitando…</div>
+    </div>
+    <div class="in"><div>Escreva ou toque numa opção</div></div>
+    <div class="note">
+      Falas e ações roteirizadas, sem IA. Detecção de agentes é real. Pular a qualquer momento.
+    </div>
+  </div>
+</html>

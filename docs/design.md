@@ -48,6 +48,8 @@ A theme states places and identity; `apps/ui/src/styles/derive-colors.ts` derive
 
 Accent is the one CTA per surface. A `<Button variant="default">` filled with `accent` appears at most once on a page. Most pages have zero — settings is mostly toggles and text, the workspace pane is mostly content, the chat composer is the input itself.
 
+Brand rose (`brandRose`, `brandRoseForeground`, `brandRoseTint`, `brandRoseLine`, `brandInk`, `brandMuted`, defined in `apps/ui/src/styles/theme.ts`) is the identity of the onboarding chat and the model picker only. It replaces `accent` for their CTA, selection and bubbles. Dark variants are lighter so the rose reads on dark surfaces; other screens keep `accent`.
+
 Destructive is a color, not a click. Restart-daemon and remove-host are `<Button variant="outline">` in the row trailing slot; the destructive surface only appears inside the `confirmDialog` (`apps/ui/src/screens/settings/host-page.tsx:541-547`). Workspace archive opens a confirm dialog before any red appears (`apps/ui/src/components/sidebar-workspace-list.tsx`). Red appears after the user has indicated intent.
 
 ---

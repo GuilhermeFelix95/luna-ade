@@ -1811,52 +1811,41 @@ export const ar: TranslationResources = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "الخطوة {{current}} من {{total}}",
-      skip: "تخطي الإعداد",
-      continue: "متابعة",
-      finish: "فتح مجلد",
-      steps: {
-        appearance: {
-          label: "المظهر",
-          title: "مرحبًا بك في Luna",
-          description: "لنبدأ باختيار المظهر",
-        },
-        providers: {
-          label: "المزوّدون",
-          title: "مزوّدوك",
-          description: "يشغّل Luna أدوات CLI للوكلاء المثبتة على هذا الكمبيوتر",
-        },
-        projects: {
-          label: "المشاريع",
-          title: "أضف مشاريعك",
-          description: "أين تريد أن يعمل وكلاؤك",
-          addProject: "إضافة مشروع",
-          added: "تمت الإضافة",
-          suggestions: {
-            loading: "جارٍ البحث عن المجلدات التي عملت فيها",
-            empty: "لم يتم العثور على مشاريع حديثة",
-            lastUsed: "آخر استخدام {{time}}",
-            addSelected_one: "إضافة مشروع واحد ({{count}})",
-            addSelected_other: "إضافة {{count}} مشاريع",
-            adding: "جارٍ الإضافة…",
-            addFailed: "تعذّرت إضافة هذا المجلد",
-          },
-        },
-        orchestration: {
-          label: "التنسيق",
-          title: "اسمح للوكلاء باستخدام Luna",
-          description: "اسمح لوكلائك بإنشاء مساحات عمل والتحدث مع وكلاء آخرين",
-        },
-        phone: {
-          label: "الجوال",
-          title: "خذ وكلاءك معك",
-          description:
-            "يتيح لك تطبيق الجوال الأصلي كامل الميزات التحكم في أي كمبيوتر يعمل عليه Luna من هاتفك",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "الاستخدام الأول",
+      saving: "جارٍ الحفظ…",
+      saveFailed: "لم أتمكن من الحفظ. حاول مرة أخرى.",
+      greeting:
+        "مرحبًا، أنا Luna. سأنظر إلى جهاز الكمبيوتر الخاص بك للعثور على وكلاء البرمجة لديك. هل يناسبك ذلك؟",
+      chips: {
+        look: "نعم، تفضل",
+        choose: "أفضّل الاختيار",
+        skip: "تخطي",
+        otherFolder: "مجلد آخر…",
+        start: "ابدأ",
+      },
+      typing: "Luna تكتب…",
+      agents: {
+        found: "وجدت وكلاء جاهزين للاستخدام.",
+        installed: "مثبّت",
+        installedVersion: "مثبّت · v{{version}}",
+        notInstalled: "غير مثبّت",
+        unknown: "لا توجد معلومات",
+      },
+      projects: {
+        offer: "رأيت أيضًا مشاريع حديثة. هل تريد فتح واحد منها؟",
+        none: "لم أجد مشاريع حديثة. اختر مجلدًا للبدء.",
+      },
+      noAgents: "لم أجد وكلاء مثبّتين على هذا الجهاز. ثبّت واحدًا ثم عُد، أو تخطَّ الآن.",
+      errors: {
+        noHost: "لم أتمكن من فحص الجهاز. Luna غير متصل به الآن.",
+        failed: "لم أتمكن من قراءة الوكلاء على هذا الجهاز.",
+      },
+      manual: "حسنًا. اختر مشروعًا أو مجلدًا.",
+      done: {
+        project: "تم. فتحت {{project}} لك. أرسل مهمتك الأولى إلى أحد الوكلاء.",
+        folder: "تم. اختر المجلد الذي تريد العمل فيه.",
+        skip: "حسنًا. يمكنك البدء متى شئت.",
       },
     },
     title: "مرحبا بكم في Luna",
@@ -1901,6 +1890,10 @@ export const ar: TranslationResources = {
     allModels: "كل النماذج ({{count}})",
     olderTag: "أقدم",
     allModelsTag: "كل النماذج",
+    recommended: "موصى بها",
+    speed: "السرعة",
+    reasoning: "الاستدلال",
+    meterValue: "{{label}}: {{value}} من 4",
   },
   providerCatalog: {
     title: "إضافة مزود",
@@ -2771,11 +2764,6 @@ export const ar: TranslationResources = {
     general: {
       title: "عام",
       sending: "الإرسال",
-      setup: {
-        label: "الإعداد",
-        description: "أعد تشغيل دليل الترحيب",
-        action: "عرض",
-      },
       pluginExecutionBypass: {
         label: "تشغيل الإضافات دون سؤال",
         description:

@@ -676,7 +676,7 @@ test.describe("Settings — compact master-detail", () => {
     await closeCompactSettings(page);
 
     await expect(page).toHaveURL(/\/welcome$/);
-    await expect(page.getByTestId("welcome-direct-connection")).toBeVisible();
+    await expect(page.getByTestId("welcome-screen")).toBeVisible();
   });
 });
 

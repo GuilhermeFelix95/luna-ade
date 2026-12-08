@@ -30,10 +30,12 @@ import {
 
 export const MODEL_PICKER_PROFILES_RAIL_KEY = "profiles";
 
-const TWO_PANE_HEIGHT = 392;
+const TWO_PANE_HEIGHT = 440;
 const SINGLE_PANE_MIN_HEIGHT = 220;
 const SINGLE_PANE_CHROME_HEIGHT = 96;
 const LIST_ROW_HEIGHT = 36;
+/** A grid row of two model cards. Matches the card row in `model-browser.tsx`. */
+const MODEL_CARD_ROW_HEIGHT = 80;
 
 export type ModelPickerLayout = "twoPane" | "singlePane";
 export type ModelPickerFocus = "rail" | "list";
@@ -104,6 +106,8 @@ export type ModelPickerPane<TProfile extends NavigableProfileRow = NavigableProf
       profiles: ModelPickerListItem<TProfile>[];
       /** Provider models, optional fold row, and trailing create-profile row in single-pane mode. */
       models: ModelPickerListItem<TProfile>[];
+      /** The models split into a recommended section and a fold of older ones. */
+      sectioned: boolean;
       items: ModelPickerListItem<TProfile>[];
     }
   | {
@@ -149,6 +153,44 @@ export type ModelPickerKeyResult =
   | { kind: "createProfile" }
   | null;
 
+export interface ProviderModelSections {
+  /** Current models, shown above the fold. Never empty while the provider has models. */
+  recommended: ProviderSelectionModelRow[];
+  /** Previous releases and models the user did not pick, behind the fold. */
+  older: ProviderSelectionModelRow[];
+  /** `null` when nothing folds, and then `older` is empty. */
+  foldKind: ModelFoldKind;
+  /** The selected model sits in `older`, so the fold opens to show it. */
+  defaultExpanded: boolean;
+}
+
+/**
+ * Splits one provider's models into the sections a picker draws. A previous release stays out of
+ * `recommended` even when the user picked it; it sits in `older` with the rest of the fold.
+ */
+export function sectionsForProvider(
+  rows: readonly ProviderSelectionModelRow[],
+  shownModels: readonly string[] | undefined,
+  selectedModelId: string,
+): ProviderModelSections {
+  const partition = partitionProviderModels(rows, shownModels, selectedModelId);
+  if (partition.foldKind === null) {
+    return { recommended: partition.primary, older: [], foldKind: null, defaultExpanded: false };
+  }
+  const current = partition.primary.filter((row) => row.legacy !== true);
+  const hasCurrent = current.length > 0;
+  const older = [
+    ...(hasCurrent ? partition.primary.filter((row) => row.legacy === true) : []),
+    ...partition.folded,
+  ];
+  return {
+    recommended: hasCurrent ? current : partition.primary,
+    older,
+    foldKind: partition.foldKind,
+    defaultExpanded: older.some((row) => row.modelId === selectedModelId),
+  };
+}
+
 export function modelPickerFoldKey(providerId: string): string {
   return `fold:${providerId}`;
 }
@@ -166,7 +208,7 @@ export function resolveModelPickerLayout(input: ModelPickerInput): ModelPickerLa
 export function resolveModelPickerHeight(input: ModelPickerInput): number {
   if (resolveModelPickerLayout(input) === "twoPane") return TWO_PANE_HEIGHT;
   const provider = input.providers[0];
-  const providerRows = provider ? countAllRows(provider) : 0;
+  const counts = provider ? countProviderRows(provider) : { models: 0, folds: 0 };
   let profileRows = 0;
   if (input.profiles !== null) {
     if (input.profiles.length > 0) {
@@ -176,11 +218,10 @@ export function resolveModelPickerHeight(input: ModelPickerInput): number {
       profileRows = 1;
     }
   }
-  return clamp(
-    SINGLE_PANE_CHROME_HEIGHT + (providerRows + profileRows) * LIST_ROW_HEIGHT,
-    SINGLE_PANE_MIN_HEIGHT,
-    TWO_PANE_HEIGHT,
-  );
+  const listHeight =
+    Math.ceil(counts.models / 2) * MODEL_CARD_ROW_HEIGHT +
+    (counts.folds + profileRows) * LIST_ROW_HEIGHT;
+  return clamp(SINGLE_PANE_CHROME_HEIGHT + listHeight, SINGLE_PANE_MIN_HEIGHT, TWO_PANE_HEIGHT);
 }
 
 export function createModelPickerState(input: ModelPickerInput): ModelPickerState {
@@ -455,8 +496,9 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
       items: singlePaneProfiles,
     };
   }
-  const partition = partitionFor(input, provider);
-  const providerModels = buildProviderItems<TProfile>(provider.id, partition, state);
+  const sections = sectionsFor(input, provider);
+  const sectioned = sections.foldKind !== null;
+  const providerModels = buildProviderItems<TProfile>(provider.id, sections, state);
   if (layout === "singlePane" && input.profiles !== null) {
     if (singlePaneProfiles.length > 0) {
       return {
@@ -465,6 +507,7 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
         label: provider.label,
         profiles: singlePaneProfiles,
         models: providerModels,
+        sectioned,
         items: [...singlePaneProfiles, ...providerModels],
       };
     }
@@ -479,6 +522,7 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
         label: provider.label,
         profiles: [],
         models: modelsWithCreate,
+        sectioned,
         items: modelsWithCreate,
       };
     }
@@ -489,28 +533,29 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
     label: provider.label,
     profiles: [],
     models: providerModels,
+    sectioned,
     items: providerModels,
   };
 }
 
 function buildProviderItems<TProfile extends NavigableProfileRow>(
   providerId: string,
-  partition: ProviderModelPartition,
+  sections: ProviderModelSections,
   state: ModelPickerState,
 ): ModelPickerListItem<TProfile>[] {
-  const primary = partition.primary.map((row) => toModelItem<TProfile>(row, null));
-  if (partition.foldKind === null) return primary;
-  const expanded = state.foldOverrides[providerId] ?? partition.defaultExpanded;
+  const recommended = sections.recommended.map((row) => toModelItem<TProfile>(row, null));
+  if (sections.foldKind === null) return recommended;
+  const expanded = state.foldOverrides[providerId] ?? sections.defaultExpanded;
   const fold: ModelPickerListItem<TProfile> = {
     kind: "fold",
     key: modelPickerFoldKey(providerId),
     providerId,
-    foldKind: partition.foldKind,
-    count: partition.folded.length,
+    foldKind: sections.foldKind,
+    count: sections.older.length,
     expanded,
   };
-  const folded = expanded ? partition.folded.map((row) => toModelItem<TProfile>(row, null)) : [];
-  return [...primary, fold, ...folded];
+  const older = expanded ? sections.older.map((row) => toModelItem<TProfile>(row, null)) : [];
+  return [...recommended, fold, ...older];
 }
 
 function buildProfileItems<TProfile extends NavigableProfileRow>(
@@ -584,11 +629,23 @@ function partitionFor(
   return partitionProviderModels(rows, provider.shownModels, selectedModel);
 }
 
-function countAllRows(provider: ProviderSelectorProvider): number {
-  if (provider.modelSelection.kind !== "models") return 0;
-  const partition = partitionProviderModels(provider.modelSelection.rows, provider.shownModels, "");
-  const foldRow = partition.foldKind === null ? 0 : 1;
-  return provider.modelSelection.rows.length + foldRow;
+function sectionsFor(
+  input: ModelPickerInput,
+  provider: ProviderSelectorProvider,
+): ProviderModelSections {
+  const rows = provider.modelSelection.kind === "models" ? provider.modelSelection.rows : [];
+  const selectedModel = provider.id === input.selectedProvider ? input.selectedModel : "";
+  return sectionsForProvider(rows, provider.shownModels, selectedModel);
+}
+
+/** Counts a provider's model cards and fold rows, all of them folded or not, so the size is stable. */
+function countProviderRows(provider: ProviderSelectorProvider): { models: number; folds: number } {
+  if (provider.modelSelection.kind !== "models") return { models: 0, folds: 0 };
+  const sections = sectionsForProvider(provider.modelSelection.rows, provider.shownModels, "");
+  return {
+    models: sections.recommended.length + sections.older.length,
+    folds: sections.foldKind === null ? 0 : 1,
+  };
 }
 
 function toModelItem<TProfile extends NavigableProfileRow>(

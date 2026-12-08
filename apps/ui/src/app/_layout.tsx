@@ -47,7 +47,7 @@ import { QuittingOverlay } from "@/components/quitting-overlay";
 import { KeyboardShortcutsDialog } from "@/components/keyboard-shortcuts-dialog";
 import { ConfirmDialogHost } from "@/components/confirm-dialog-host";
 import { ChangelogHost } from "@/changelog";
-import { OnboardingHost, useIsSetupDecisionPending } from "@/onboarding";
+import { useEarliestOnlineHostServerId } from "@/runtime/use-earliest-online-host";
 import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
@@ -158,7 +158,6 @@ export interface HostRuntimeBootstrapState {
   splashError: string | null;
   retry: () => void;
   isWaitingForHost: boolean;
-  isWaitingForSetup: boolean;
   storeReady: boolean;
   startupBlocker: StartupBlocker;
 }
@@ -167,7 +166,6 @@ const HostRuntimeBootstrapContext = createContext<HostRuntimeBootstrapState>({
   splashError: null,
   retry: () => {},
   isWaitingForHost: true,
-  isWaitingForSetup: false,
   storeReady: false,
   startupBlocker: { kind: "none" },
 });
@@ -225,26 +223,6 @@ function HostSessionManager() {
   );
 }
 
-export function useEarliestOnlineHostServerId(): string | null {
-  const store = getHostRuntimeStore();
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const unsubscribeAll = store.subscribeAll(listener);
-      const unsubscribeHostList = store.subscribeHostList(listener);
-      return () => {
-        unsubscribeAll();
-        unsubscribeHostList();
-      };
-    },
-    [store],
-  );
-  return useSyncExternalStore(
-    subscribe,
-    () => store.getEarliestOnlineHostServerId(),
-    () => store.getEarliestOnlineHostServerId(),
-  );
-}
-
 function useDaemonStartLastError(): string | null {
   const service = getDaemonStartService({ store: getHostRuntimeStore() });
   return useSyncExternalStore(
@@ -262,10 +240,6 @@ function useDaemonStartIsRunning(): boolean {
     () => service.isRunning(),
   );
 }
-
-// How long the splash waits on top of host startup to learn whether setup opens. A slow host
-// lands on the home instead, and setup opens over it once it is decided.
-const STARTUP_SETUP_WAIT_TIMEOUT_MS = 3_000;
 
 async function shouldStartBuiltInDaemon(): Promise<boolean> {
   if (!shouldUseDesktopDaemon()) {
@@ -318,23 +292,6 @@ function HostRuntimeBootstrapProvider({ children }: { children: ReactNode }) {
       }),
     [anyOnlineHostServerId, daemonStartError, daemonStartIsRunning, isDesktopRuntime],
   );
-  const isSetupDecisionPending = useIsSetupDecisionPending();
-  const [hasGivenUpWaitingForSetup, setHasGivenUpWaitingForSetup] = useState(false);
-  const isWaitingForSetup = isSetupDecisionPending && !hasGivenUpWaitingForSetup;
-  const shouldRunSetupWaitTimer = isWaitingForSetup && startupBlocker.kind === "none";
-
-  useEffect(() => {
-    if (!shouldRunSetupWaitTimer) {
-      return;
-    }
-    const handle = setTimeout(() => {
-      setHasGivenUpWaitingForSetup(true);
-    }, STARTUP_SETUP_WAIT_TIMEOUT_MS);
-    return () => {
-      clearTimeout(handle);
-    };
-  }, [shouldRunSetupWaitTimer]);
-
   const retry = useCallback(() => {
     const daemonStartService = getDaemonStartService({ store: getHostRuntimeStore() });
     void daemonStartService.startIfEnabled({ shouldStart: shouldStartBuiltInDaemon });
@@ -349,11 +306,10 @@ function HostRuntimeBootstrapProvider({ children }: { children: ReactNode }) {
       splashError,
       retry,
       isWaitingForHost,
-      isWaitingForSetup,
       storeReady,
       startupBlocker,
     }),
-    [splashError, retry, isWaitingForHost, isWaitingForSetup, storeReady, startupBlocker],
+    [splashError, retry, isWaitingForHost, storeReady, startupBlocker],
   );
 
   return (
@@ -626,10 +582,6 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <ChangelogHost />
         <QuittingOverlay />
       </AppearanceStyleBoundary>
-      {/* Setup changes the theme while it is open, so it stays out of the remount above. Its
-          colors are CSS variables and themed props, which update in place, and setup changes no
-          font size. */}
-      <OnboardingHost />
     </View>
   );
 

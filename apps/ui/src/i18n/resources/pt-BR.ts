@@ -1863,52 +1863,43 @@ export const ptBR: TranslationResources = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "Etapa {{current}} de {{total}}",
-      skip: "Pular configuração",
-      continue: "Continuar",
-      finish: "Abrir uma pasta",
-      steps: {
-        appearance: {
-          label: "Aparência",
-          title: "Boas-vindas ao Luna",
-          description: "",
-        },
-        providers: {
-          label: "Provedores",
-          title: "Conecte um provedor",
-          description: "Escolha um provedor agora ou faça isso depois em Configurações",
-        },
-        projects: {
-          label: "Projetos",
-          title: "Adicione seus projetos",
-          description: "Onde você quer que seus agentes trabalhem",
-          addProject: "Adicionar projeto",
-          added: "Adicionado",
-          suggestions: {
-            loading: "Procurando pastas em que você trabalhou",
-            empty: "Nenhum projeto recente encontrado",
-            lastUsed: "Último uso {{time}}",
-            addSelected_one: "Adicionar {{count}} projeto",
-            addSelected_other: "Adicionar {{count}} projetos",
-            adding: "Adicionando…",
-            addFailed: "Não foi possível adicionar esta pasta",
-          },
-        },
-        orchestration: {
-          label: "Orquestração",
-          title: "Deixe os agentes usarem o Luna",
-          description: "Deixe seus agentes criarem workspaces e conversarem com outros agentes",
-        },
-        phone: {
-          label: "Celular",
-          title: "Leve seus agentes com você",
-          description:
-            "O app móvel nativo completo permite controlar qualquer computador com Luna pelo seu celular",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "Primeiro uso",
+      saving: "Salvando…",
+      saveFailed: "Não consegui salvar. Tente de novo.",
+      greeting:
+        "Oi, eu sou a Luna. Vou olhar o seu computador para achar seus agentes de código. Pode ser?",
+      chips: {
+        look: "Pode olhar",
+        choose: "Prefiro escolher",
+        skip: "Pular",
+        otherFolder: "Outra pasta…",
+        start: "Começar",
+      },
+      typing: "Luna está digitando…",
+      agents: {
+        found: "Achei agentes prontos para usar.",
+        installed: "instalado",
+        installedVersion: "instalado · v{{version}}",
+        notInstalled: "não instalado",
+        unknown: "sem informação",
+      },
+      projects: {
+        offer: "Também vi projetos recentes. Quer abrir algum?",
+        none: "Não achei projetos recentes. Escolha uma pasta para começar.",
+      },
+      noAgents:
+        "Não achei agentes instalados neste computador. Instale um agente e volte, ou pule por enquanto.",
+      errors: {
+        noHost: "Não consegui olhar o computador. A Luna não está conectada a ele agora.",
+        failed: "Não consegui ler os agentes deste computador.",
+      },
+      manual: "Tudo bem. Escolha um projeto ou uma pasta.",
+      done: {
+        project:
+          "Pronto. Abri {{project}} para você. É só mandar a primeira tarefa para um dos agentes.",
+        folder: "Pronto. Escolha a pasta em que você quer trabalhar.",
+        skip: "Tudo bem. Você pode começar quando quiser.",
       },
     },
     title: "Bem-vindo ao Luna",
@@ -1953,6 +1944,10 @@ export const ptBR: TranslationResources = {
     allModels: "Todos os modelos ({{count}})",
     olderTag: "Anterior",
     allModelsTag: "Todos os modelos",
+    recommended: "Recomendados",
+    speed: "Velocidade",
+    reasoning: "Raciocínio",
+    meterValue: "{{label}}: {{value}} de 4",
   },
   providerCatalog: {
     title: "Adicionar provedor",
@@ -2833,11 +2828,6 @@ export const ptBR: TranslationResources = {
     general: {
       title: "Geral",
       sending: "Envio",
-      setup: {
-        label: "Configuração",
-        description: "Abrir o guia de boas-vindas novamente",
-        action: "Mostrar",
-      },
       pluginExecutionBypass: {
         label: "Executar plugins sem perguntar",
         description:

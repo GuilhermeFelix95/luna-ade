@@ -1,9 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { z } from "zod";
 import { readValidatedJson } from "@/storage/validated-storage";
-import type { OnboardingCompletionStorage } from "./model";
 
 export const ONBOARDING_STORAGE_KEY = "@luna:onboarding";
+
+export interface OnboardingCompletionStorage {
+  isCompleted(): Promise<boolean>;
+  markCompleted(): Promise<void>;
+}
 
 const OnboardingRecordSchema = z.object({ completedAt: z.string() });
 

@@ -12,7 +12,7 @@ appId: sh.luna
     timeout: 30000
 
 - tapOn:
-    id: "welcome-direct-connection"
+    id: "welcome-chip-choose"
 
 - extendedWaitUntil:
     visible:

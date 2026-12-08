@@ -147,8 +147,7 @@ import {
   useSettingsSidebarScroll,
 } from "@/navigation/settings-presentation";
 import { returnFromSettings, type SettingsView } from "@/navigation/settings-navigation";
-import { isNative, isWeb } from "@/constants/platform";
-import { useOpenOnboarding } from "@/onboarding";
+import { isWeb } from "@/constants/platform";
 
 // ---------------------------------------------------------------------------
 // View model
@@ -496,25 +495,8 @@ function GeneralSection({ settings, handleLanguageChange }: GeneralSectionProps)
             </DropdownMenuContent>
           </DropdownMenu>
         </View>
-        {isNative ? null : <ShowSetupAgainRow />}
       </SettingsCard>
     </SettingsSection>
-  );
-}
-
-function ShowSetupAgainRow() {
-  const { t } = useTranslation();
-  const openOnboarding = useOpenOnboarding();
-  return (
-    <View style={settingsStyles.row}>
-      <View style={settingsStyles.rowContent}>
-        <Text style={settingsStyles.rowTitle}>{t("settings.general.setup.label")}</Text>
-        <Text style={settingsStyles.rowHint}>{t("settings.general.setup.description")}</Text>
-      </View>
-      <Button variant="secondary" onPress={openOnboarding ?? undefined} disabled={!openOnboarding}>
-        {t("settings.general.setup.action")}
-      </Button>
-    </View>
   );
 }
 

@@ -1824,52 +1824,41 @@ export const ko: TranslationResources = {
     },
   },
   onboarding: {
-    setup: {
-      title: "Luna",
-      stepCounter: "{{total}}단계 중 {{current}}단계",
-      skip: "설정 건너뛰기",
-      continue: "계속",
-      finish: "폴더 열기",
-      steps: {
-        appearance: {
-          label: "모양",
-          title: "Luna에 오신 것을 환영합니다",
-          description: "먼저 모양을 골라 보세요",
-        },
-        providers: {
-          label: "제공자",
-          title: "제공자",
-          description: "Luna는 이 컴퓨터에 이미 설치된 에이전트 CLI를 사용합니다",
-        },
-        projects: {
-          label: "프로젝트",
-          title: "프로젝트 추가",
-          description: "에이전트가 어디에서 작업하길 원하나요",
-          addProject: "프로젝트 추가",
-          added: "추가됨",
-          suggestions: {
-            loading: "작업했던 폴더를 찾는 중",
-            empty: "최근 프로젝트를 찾지 못했습니다",
-            lastUsed: "마지막 사용 {{time}}",
-            addSelected_one: "프로젝트 {{count}}개 추가",
-            addSelected_other: "프로젝트 {{count}}개 추가",
-            adding: "추가하는 중…",
-            addFailed: "이 폴더를 추가하지 못했습니다",
-          },
-        },
-        orchestration: {
-          label: "오케스트레이션",
-          title: "에이전트가 Luna를 사용하도록 허용",
-          description: "에이전트가 워크스페이스를 만들고 다른 에이전트와 대화하게 하세요",
-        },
-        phone: {
-          label: "모바일",
-          title: "어디서나 에이전트와 함께",
-          description:
-            "모든 기능을 갖춘 네이티브 모바일 앱으로 휴대폰에서 어떤 Luna 컴퓨터든 제어할 수 있습니다",
-          appStore: "App Store",
-          googlePlay: "Google Play",
-        },
+    chat: {
+      header: "첫 사용",
+      saving: "저장 중…",
+      saveFailed: "저장하지 못했어요. 다시 시도해 주세요.",
+      greeting: "안녕하세요, Luna입니다. 이 컴퓨터에서 코딩 에이전트를 찾아봐도 될까요?",
+      chips: {
+        look: "찾아보기",
+        choose: "직접 고를게요",
+        skip: "건너뛰기",
+        otherFolder: "다른 폴더…",
+        start: "시작하기",
+      },
+      typing: "Luna가 입력 중…",
+      agents: {
+        found: "바로 사용할 수 있는 에이전트를 찾았어요.",
+        installed: "설치됨",
+        installedVersion: "설치됨 · v{{version}}",
+        notInstalled: "설치 안 됨",
+        unknown: "정보 없음",
+      },
+      projects: {
+        offer: "최근 프로젝트도 찾았어요. 열어 볼까요?",
+        none: "최근 프로젝트가 없어요. 폴더를 골라 시작하세요.",
+      },
+      noAgents:
+        "이 컴퓨터에서 설치된 에이전트를 찾지 못했어요. 하나 설치한 뒤 다시 오거나, 지금은 건너뛰세요.",
+      errors: {
+        noHost: "이 컴퓨터를 확인하지 못했어요. 지금 Luna가 연결되어 있지 않아요.",
+        failed: "이 컴퓨터의 에이전트를 읽지 못했어요.",
+      },
+      manual: "좋아요. 프로젝트나 폴더를 고르세요.",
+      done: {
+        project: "완료했어요. {{project}}을(를) 열었어요. 첫 작업을 에이전트 중 하나에 보내세요.",
+        folder: "완료했어요. 작업할 폴더를 고르세요.",
+        skip: "좋아요. 언제든 시작할 수 있어요.",
       },
     },
     title: "Luna에 오신 것을 환영합니다",
@@ -1914,6 +1903,10 @@ export const ko: TranslationResources = {
     allModels: "모든 모델 ({{count}})",
     olderTag: "이전",
     allModelsTag: "모든 모델",
+    recommended: "추천",
+    speed: "속도",
+    reasoning: "추론",
+    meterValue: "{{label}}: {{value}} / 4",
   },
   providerCatalog: {
     title: "프로바이더 추가",
@@ -2748,11 +2741,6 @@ export const ko: TranslationResources = {
     general: {
       title: "일반",
       sending: "전송",
-      setup: {
-        label: "설정",
-        description: "시작 가이드를 다시 엽니다",
-        action: "보기",
-      },
       pluginExecutionBypass: {
         label: "확인 없이 플러그인 실행",
         description:
