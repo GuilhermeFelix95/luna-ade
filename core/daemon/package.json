@@ -1,6 +1,6 @@
 {
   "name": "@getluna/server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Luna backend server",
   "license": "Apache-2.0",
   "repository": {
@@ -113,10 +113,10 @@
     "@agentclientprotocol/sdk": "^0.17.1",
     "@anthropic-ai/claude-agent-sdk": "0.3.326",
     "@anthropic-ai/sdk": "^0.104.2",
-    "@getluna/client": "1.0.1",
-    "@getluna/highlight": "1.0.1",
-    "@getluna/plugin": "1.0.1",
-    "@getluna/protocol": "1.0.1",
+    "@getluna/client": "1.0.2",
+    "@getluna/highlight": "1.0.2",
+    "@getluna/plugin": "1.0.2",
+    "@getluna/protocol": "1.0.2",
     "@isaacs/ttlcache": "^2.1.4",
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/sdk": "1.29.0",
