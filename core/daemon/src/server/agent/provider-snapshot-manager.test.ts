@@ -112,20 +112,6 @@ function createExtraClient(
   } satisfies AgentClient;
 }
 
-async function withEnv(key: string, value: string, run: () => Promise<void>): Promise<void> {
-  const previous = process.env[key];
-  process.env[key] = value;
-  try {
-    await run();
-  } finally {
-    if (previous === undefined) {
-      delete process.env[key];
-    } else {
-      process.env[key] = previous;
-    }
-  }
-}
-
 function waitUntilAborted(signal?: AbortSignal): Promise<boolean> {
   return new Promise((_resolve, reject) => {
     signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
@@ -1284,15 +1270,15 @@ describe("ProviderSnapshotManager public surface", () => {
     }
   });
 
-  test("getProviderDiagnostic materializes the client and proceeds for an unmaterialized configured provider", async () => {
+  test("getProviderDiagnostic materializes an injected client and appends snapshot details", async () => {
     const manager = new ProviderSnapshotManager({
       logger: createTestLogger(),
       isDev: true,
-      extraClients: {},
+      extraClients: { codex: createExtraClient("codex") },
     });
     try {
-      const result = await manager.getProviderDiagnostic("mock");
-      expect(result.provider).toBe("mock");
+      const result = await manager.getProviderDiagnostic("codex");
+      expect(result.provider).toBe("codex");
       expect(result.diagnostic).toContain("Models:");
       expect(result.diagnostic).toContain("Status:");
     } finally {
@@ -1447,29 +1433,36 @@ describe("ProviderSnapshotManager public surface", () => {
   });
 
   test("getProviderDiagnostic reports a stuck catalog refresh inside the diagnostic", async () => {
-    await withEnv("LUNA_ENABLE_MOCK_SLOW", "true", async () => {
-      vi.useFakeTimers();
-      const manager = new ProviderSnapshotManager({
-        logger: createTestLogger(),
-        isDev: true,
-        refreshTimeoutMs: TEST_REFRESH_TIMEOUT_MS,
-      });
-      try {
-        const diagnosticRequest = manager.getProviderDiagnostic("mock-slow");
-        await vi.advanceTimersByTimeAsync(TEST_REFRESH_TIMEOUT_MS);
-
-        const result = await diagnosticRequest;
-        expect(result.provider).toBe("mock-slow");
-        expect(result.diagnostic).toContain("Mock slow provider");
-        expect(result.diagnostic).toContain("Models: —");
-        expect(result.diagnostic).toContain(
-          `Status: Error: Timed out refreshing Mock Slow Provider after ${TEST_REFRESH_TIMEOUT_MS}ms`,
-        );
-      } finally {
-        manager.destroy();
-        vi.useRealTimers();
-      }
+    vi.useFakeTimers();
+    const manager = new ProviderSnapshotManager({
+      logger: createTestLogger(),
+      refreshTimeoutMs: TEST_REFRESH_TIMEOUT_MS,
+      extraClients: {
+        codex: createExtraClient("codex", {
+          isAvailable: async () => true,
+          fetchCatalog: async (_options, context) => {
+            await context?.runActivity("model/list", () => waitUntilAborted(context.signal));
+            return { models: [], modes: [] };
+          },
+          getDiagnostic: async () => ({ diagnostic: "codex diagnostics available" }),
+        }),
+      },
     });
+    try {
+      const diagnosticRequest = manager.getProviderDiagnostic("codex");
+      await vi.advanceTimersByTimeAsync(TEST_REFRESH_TIMEOUT_MS);
+
+      const result = await diagnosticRequest;
+      expect(result.provider).toBe("codex");
+      expect(result.diagnostic).toContain("codex diagnostics available");
+      expect(result.diagnostic).toContain("Models: —");
+      expect(result.diagnostic).toContain(
+        `Status: Error: Timed out refreshing Codex after ${TEST_REFRESH_TIMEOUT_MS}ms`,
+      );
+    } finally {
+      manager.destroy();
+      vi.useRealTimers();
+    }
   });
 
   test("getProviderDiagnostic returns an error diagnostic for an unknown provider", async () => {

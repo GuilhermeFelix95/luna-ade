@@ -913,11 +913,11 @@ describe("relative typed-entry configuration", () => {
 
     expect(basenameResults).toEqual([
       { path: "src/file.ts", kind: "file" },
-      { path: "apps/ui/src/file.ts", kind: "file" },
+      { path: "packages/app/src/file.ts", kind: "file" },
     ]);
     expect(suffixResults).toEqual([
       { path: "src/file.ts", kind: "file" },
-      { path: "apps/ui/src/file.ts", kind: "file" },
+      { path: "packages/app/src/file.ts", kind: "file" },
     ]);
   });
 
