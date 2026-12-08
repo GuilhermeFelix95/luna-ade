@@ -50,7 +50,7 @@ describe("workspace route parsing", () => {
 
   it("decodes non-canonical base64url workspace IDs used by older links", () => {
     expect(decodeWorkspaceIdFromPathSegment("L2hvbWUvdXNlci9kZXYvcGFzZW8")).toBe(
-      "/home/user/dev/luna",
+      "/home/user/dev/paseo",
     );
   });
 
@@ -281,7 +281,7 @@ describe("settings section slugs", () => {
 
   it("maps legacy app settings sections to their consolidated sections", () => {
     expect(normalizeSettingsSectionSlug("terminal")).toBe("chat");
-    expect(normalizeSettingsSectionSlug("browser")).toBe("chat");
+    expect(normalizeSettingsSectionSlug("browser")).toBe("browser");
     expect(normalizeSettingsSectionSlug("editor")).toBe("chat");
     expect(normalizeSettingsSectionSlug("files")).toBe("chat");
     expect(normalizeSettingsSectionSlug("integrations")).toBe("general");

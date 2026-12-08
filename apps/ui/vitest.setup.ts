@@ -109,3 +109,8 @@ vi.mock("expo-router", () => ({
     setParams: vi.fn(),
   })),
 }));
+
+import { i18n } from "./src/i18n/i18next";
+
+// Unit tests assert English strings while the app defaults to pt-BR.
+await i18n.changeLanguage("en");

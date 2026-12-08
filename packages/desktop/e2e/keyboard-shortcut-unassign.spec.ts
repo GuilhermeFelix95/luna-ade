@@ -1,9 +1,9 @@
-import { clickNewChat, gotoWorkspace } from "../../app/e2e/support/helpers/launcher";
-import { clickSettingsBackToWorkspace } from "../../app/e2e/support/helpers/settings";
+import { clickNewChat, gotoWorkspace } from "../../apps/ui/e2e/support/helpers/launcher";
+import { clickSettingsBackToWorkspace } from "../../apps/ui/e2e/support/helpers/settings";
 import type { Page } from "@playwright/test";
-import { test, expect } from "../../app/e2e/support/fixtures";
-import { gotoAppShell, openSettings } from "../../app/e2e/support/helpers/app";
-import { openSettingsSection } from "../../app/e2e/support/helpers/settings";
+import { test, expect } from "../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell, openSettings } from "../../apps/ui/e2e/support/helpers/app";
+import { openSettingsSection } from "../../apps/ui/e2e/support/helpers/settings";
 
 // Settings > Keyboard Shortcuts is desktop-only (`desktopOnly` in
 // settings-screen.tsx), and the gate reads `getIsElectronRuntime()`, which only

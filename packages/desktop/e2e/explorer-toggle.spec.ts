@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "../../app/e2e/support/fixtures";
-import { gotoWorkspace } from "../../app/e2e/support/helpers/launcher";
+import { expect, test } from "../../apps/ui/e2e/support/fixtures";
+import { gotoWorkspace } from "../../apps/ui/e2e/support/helpers/launcher";
 
 function explorerSidebar(page: Page) {
   return page.getByTestId("workspace-explorer-sidebar").filter({ visible: true });

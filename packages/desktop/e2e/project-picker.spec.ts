@@ -1,14 +1,14 @@
-import { test, expect } from "../../app/e2e/support/fixtures";
-import { gotoAppShell } from "../../app/e2e/support/helpers/app";
+import { test, expect } from "../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell } from "../../apps/ui/e2e/support/helpers/app";
 import {
   expectNewWorkspaceForAddedProject,
   openAddProjectFlow,
-} from "../../app/e2e/support/helpers/add-project-flow";
-import { getE2EDaemonPort } from "../../app/e2e/support/helpers/daemon-port";
-import { waitForConnectedHost } from "../../app/e2e/support/helpers/hosts";
-import { expectOpenedProject } from "../../app/e2e/support/helpers/project-picker-ui";
-import { getServerId } from "../../app/e2e/support/helpers/server-id";
-import { connectSeedClient } from "../../app/e2e/support/helpers/seed-client";
+} from "../../apps/ui/e2e/support/helpers/add-project-flow";
+import { getE2EDaemonPort } from "../../apps/ui/e2e/support/helpers/daemon-port";
+import { waitForConnectedHost } from "../../apps/ui/e2e/support/helpers/hosts";
+import { expectOpenedProject } from "../../apps/ui/e2e/support/helpers/project-picker-ui";
+import { getServerId } from "../../apps/ui/e2e/support/helpers/server-id";
+import { connectSeedClient } from "../../apps/ui/e2e/support/helpers/seed-client";
 import { installDesktopRuntime, waitForDirectoryDialog } from "./support/runtime";
 
 test("Browse opens the folder selected by the desktop dialog", async ({

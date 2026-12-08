@@ -109,16 +109,14 @@ function createInstallation(name: string, version: string): Installation {
   mkdirSync(cliDir, { recursive: true });
   cpSync(join(repoRoot, "core/cli/package.json"), join(cliDir, "package.json"));
   cpSync(join(repoRoot, "core/cli/dist"), join(cliDir, "dist"), { recursive: true });
-  cpSync(join(repoRoot, "core/daemon/node_modules/node-pty"), join(modules, "node-pty"), {
+  const daemonNodePty = join(repoRoot, "core/daemon/node_modules/node-pty");
+  const rootNodePty = join(repoRoot, "node_modules/node-pty");
+  cpSync(existsSync(daemonNodePty) ? daemonNodePty : rootNodePty, join(modules, "node-pty"), {
     recursive: true,
   });
 
   const taken = new Set(["@getluna/server", "@getluna/cli", "node-pty"]);
-  for (const source of [
-    "core/daemon/node_modules",
-    "core/cli/node_modules",
-    "node_modules",
-  ]) {
+  for (const source of ["core/daemon/node_modules", "core/cli/node_modules", "node_modules"]) {
     linkEntries(join(repoRoot, source), modules, taken);
   }
 

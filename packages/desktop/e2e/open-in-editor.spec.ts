@@ -1,21 +1,21 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
-import { expect, test, type Page } from "../../app/e2e/support/fixtures";
-import { gotoAppShell, openSettings } from "../../app/e2e/support/helpers/app";
-import { expandFolder, openFileExplorer } from "../../app/e2e/support/helpers/file-explorer";
+import { expect, test, type Page } from "../../apps/ui/e2e/support/fixtures";
+import { gotoAppShell, openSettings } from "../../apps/ui/e2e/support/helpers/app";
+import { expandFolder, openFileExplorer } from "../../apps/ui/e2e/support/helpers/file-explorer";
 import {
   connectNewWorkspaceDaemonClient,
   createWorktreeViaDaemon,
   archiveWorkspaceFromDaemon,
-} from "../../app/e2e/support/helpers/new-workspace";
-import type { WithWorkspace } from "../../app/e2e/support/helpers/with-workspace";
+} from "../../apps/ui/e2e/support/helpers/new-workspace";
+import type { WithWorkspace } from "../../apps/ui/e2e/support/helpers/with-workspace";
 import { installDesktopRuntime } from "./support/runtime";
-import { clickSettingsBackToWorkspace } from "../../app/e2e/support/helpers/settings";
+import { clickSettingsBackToWorkspace } from "../../apps/ui/e2e/support/helpers/settings";
 import {
   closeWorkspaceContextMenu,
   openWorkspaceContextMenu,
   selectWorkspaceInSidebar,
-} from "../../app/e2e/support/helpers/sidebar";
+} from "../../apps/ui/e2e/support/helpers/sidebar";
 
 interface EditorOpenRecord {
   editorId: string;

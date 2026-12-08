@@ -32,7 +32,10 @@ export async function startOutdatedDaemon(options?: {
   }
 
   const child = fork(
-    path.resolve(__dirname, "../../../../server/src/server/test-utils/outdated-daemon-process.ts"),
+    path.resolve(
+      __dirname,
+      "../../../../core/daemon/src/server/test-utils/outdated-daemon-process.ts",
+    ),
     {
       env: {
         ...process.env,

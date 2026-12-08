@@ -39,7 +39,7 @@ describe("buildWorkingDirectorySuggestions", () => {
         "/Users/me/projects/luna-desktop",
       ],
       serverPaths: [],
-      query: "projects/pso",
+      query: "projects/luna",
     });
 
     expect(results).toEqual([

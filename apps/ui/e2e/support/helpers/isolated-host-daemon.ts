@@ -179,7 +179,7 @@ export async function startIsolatedHostDaemon(
   }
   const serverDir = publishedPackageRoot
     ? path.join(publishedPackageRoot, "node_modules", "@getluna", "server")
-    : path.resolve(__dirname, "../../../../server");
+    : path.resolve(__dirname, "../../../../core/daemon");
   let child: ChildProcess | null = null;
   const stopDaemon = async (): Promise<void> => {
     // The CLI owns graceful shutdown, forced cleanup and detached terminal
@@ -187,7 +187,7 @@ export async function startIsolatedHostDaemon(
     await execFileAsync(
       process.execPath,
       [
-        path.resolve(__dirname, "../../../../cli/dist/index.js"),
+        path.resolve(__dirname, "../../../../core/cli/dist/index.js"),
         "daemon",
         "stop",
         "--home",

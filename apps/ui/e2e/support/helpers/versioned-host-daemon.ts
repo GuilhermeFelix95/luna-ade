@@ -7,7 +7,7 @@ import { killProcessTree, spawnTsx } from "./spawn-node";
 
 const VERSIONED_DAEMON_ENTRYPOINT = path.resolve(
   __dirname,
-  "../../../../server/src/server/test-utils/versioned-daemon.ts",
+  "../../../../core/daemon/src/server/test-utils/versioned-daemon.ts",
 );
 
 const READY_TIMEOUT_MS = 30_000;

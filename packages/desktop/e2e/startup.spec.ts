@@ -1,7 +1,7 @@
-import { test } from "../../app/e2e/support/fixtures";
-import { getE2EDaemonPort } from "../../app/e2e/support/helpers/daemon-port";
-import { getServerId } from "../../app/e2e/support/helpers/server-id";
-import { startupScenario } from "../../app/e2e/support/helpers/startup-dsl";
+import { test } from "../../apps/ui/e2e/support/fixtures";
+import { getE2EDaemonPort } from "../../apps/ui/e2e/support/helpers/daemon-port";
+import { getServerId } from "../../apps/ui/e2e/support/helpers/server-id";
+import { startupScenario } from "../../apps/ui/e2e/support/helpers/startup-dsl";
 
 test.describe("Desktop startup", () => {
   test("daemon bootstrap keeps the local server startup copy desktop-only", async ({ page }) => {

@@ -34,7 +34,7 @@ export const test = base.extend<{
     }`,
     );
     const daemon = spawnTsx(
-      path.resolve(__dirname, "../../../../server/src/server/test-utils/versioned-daemon.ts"),
+      path.resolve(__dirname, "../../../../core/daemon/src/server/test-utils/versioned-daemon.ts"),
       ["99.0.0"],
       { stdio: ["ignore", "pipe", "pipe", "ipc"] },
     );

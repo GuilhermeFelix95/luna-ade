@@ -1,5 +1,5 @@
 import { openSync, closeSync } from "node:fs";
-import { warmMetro } from "../../app/e2e/support/metro-warmup.mjs";
+import { warmMetro } from "../../apps/ui/e2e/support/metro-warmup.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { writeFile } from "node:fs/promises";

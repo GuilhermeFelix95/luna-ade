@@ -12,7 +12,7 @@ export async function startTailscaleTestDaemon(
 ) {
   const entrypoint = path.resolve(
     __dirname,
-    "../../../../server/src/server/test-utils/tailscale-daemon.ts",
+    "../../../../core/daemon/src/server/test-utils/tailscale-daemon.ts",
   );
   const initialMode = options?.initialAvailable === false ? "unavailable" : "available";
   const child = spawnTsx(entrypoint, [origin, initialMode], {

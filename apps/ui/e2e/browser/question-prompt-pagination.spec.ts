@@ -382,7 +382,7 @@ const retryTest = test.extend<{
   questionClient: QuestionRetryControl;
 }>({
   questionClient: async ({ page }, provide, testInfo) => {
-    const serverDir = path.resolve(__dirname, "../../../server");
+    const serverDir = path.resolve(__dirname, "../../../core/daemon");
     const child = fork(path.join(serverDir, "src/server/test-utils/question-response-daemon.ts"), {
       cwd: serverDir,
       execArgv: ["--import", "tsx"],
