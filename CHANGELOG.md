@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 - 2026-12-08
+
+### Fixed
+
+- Fixed the desktop app ignoring `LUNA_LISTEN`, so the daemon port can be changed when 6767 is in use
+
 ## 1.0.1 - 2026-12-08
 
 - **Workspace scripts and tunnels:** Run and stop `luna.json` workspace scripts per worktree with isolated ports, health checks, and service tunnels.
