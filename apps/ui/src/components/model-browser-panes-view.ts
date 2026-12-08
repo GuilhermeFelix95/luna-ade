@@ -34,8 +34,6 @@ const TWO_PANE_HEIGHT = 440;
 const SINGLE_PANE_MIN_HEIGHT = 220;
 const SINGLE_PANE_CHROME_HEIGHT = 96;
 const LIST_ROW_HEIGHT = 36;
-/** A grid row of two model cards. Matches the card row in `model-browser.tsx`. */
-const MODEL_CARD_ROW_HEIGHT = 80;
 
 export type ModelPickerLayout = "twoPane" | "singlePane";
 export type ModelPickerFocus = "rail" | "list";
@@ -47,6 +45,10 @@ export interface ModelPickerInput<TProfile extends NavigableProfileRow = Navigab
   canCreateProfile: boolean;
   selectedProvider: string;
   selectedModel: string;
+  /** One list of every provider's models under the profiles, instead of a rail and a pane. */
+  unified?: boolean;
+  /** Pinned/favorite model keys (`provider:modelId`) shown in the compact initial view. */
+  favoriteKeys?: readonly string[];
 }
 
 export interface ModelPickerState {
@@ -58,13 +60,19 @@ export interface ModelPickerState {
   activeKey: string | null;
   /** Folds the user opened or closed, by provider. Others follow the partition's default. */
   foldOverrides: Readonly<Record<string, boolean>>;
+  /** Unified picker: whether the user expanded from Favorites to the full catalog. */
+  showAll?: boolean;
+  /** Unified picker: optional provider id filter. */
+  providerFilter?: string | null;
 }
 
 export type ModelPickerAction =
   | { kind: "query"; query: string }
   | { kind: "selectRail"; railKey: string }
   | { kind: "activate"; key: string }
-  | { kind: "toggleFold"; providerId: string; expanded: boolean };
+  | { kind: "toggleFold"; providerId: string; expanded: boolean }
+  | { kind: "toggleShowAll" }
+  | { kind: "providerFilter"; providerId: string | null };
 
 export type ModelPickerRailItem =
   | { kind: "profiles"; key: typeof MODEL_PICKER_PROFILES_RAIL_KEY }
@@ -97,6 +105,15 @@ export type ModelPickerListItem<TProfile extends NavigableProfileRow = Navigable
   | { kind: "profile"; key: string; profile: TProfile }
   | { kind: "createProfile"; key: typeof MODEL_BROWSER_CREATE_PROFILE_KEY };
 
+export interface ModelPickerGroup<TProfile extends NavigableProfileRow = NavigableProfileRow> {
+  providerId: string;
+  label: string;
+  status: "ready" | "loading" | "error";
+  /** The failure text of an errored provider. */
+  message: string | null;
+  models: ModelPickerListItem<TProfile>[];
+}
+
 export type ModelPickerPane<TProfile extends NavigableProfileRow = NavigableProfileRow> =
   | {
       kind: "provider";
@@ -128,6 +145,20 @@ export type ModelPickerPane<TProfile extends NavigableProfileRow = NavigableProf
       items: ModelPickerListItem<TProfile>[];
     }
   | { kind: "profiles"; items: ModelPickerListItem<TProfile>[] }
+  | {
+      /** Compact initial view in unified mode: pinned favorite models and profiles. */
+      kind: "favorites";
+      favorites: ModelPickerListItem<TProfile>[];
+      profiles: ModelPickerListItem<TProfile>[];
+      items: ModelPickerListItem<TProfile>[];
+    }
+  | {
+      /** Every provider's models in one list, under Profiles, grouped by provider. */
+      kind: "all";
+      profiles: ModelPickerListItem<TProfile>[];
+      groups: ModelPickerGroup<TProfile>[];
+      items: ModelPickerListItem<TProfile>[];
+    }
   | {
       kind: "search";
       profiles: ModelPickerListItem<TProfile>[];
@@ -218,9 +249,7 @@ export function resolveModelPickerHeight(input: ModelPickerInput): number {
       profileRows = 1;
     }
   }
-  const listHeight =
-    Math.ceil(counts.models / 2) * MODEL_CARD_ROW_HEIGHT +
-    (counts.folds + profileRows) * LIST_ROW_HEIGHT;
+  const listHeight = (counts.models + counts.folds + profileRows) * LIST_ROW_HEIGHT;
   return clamp(SINGLE_PANE_CHROME_HEIGHT + listHeight, SINGLE_PANE_MIN_HEIGHT, TWO_PANE_HEIGHT);
 }
 
@@ -231,6 +260,8 @@ export function createModelPickerState(input: ModelPickerInput): ModelPickerStat
     focus: "list",
     activeKey: null,
     foldOverrides: {},
+    showAll: false,
+    providerFilter: null,
   };
 }
 
@@ -250,6 +281,22 @@ export function reduceModelPicker(
         ...state,
         foldOverrides: { ...state.foldOverrides, [action.providerId]: action.expanded },
       };
+    case "toggleShowAll": {
+      const nextShowAll = !(state.showAll === true);
+      return {
+        ...state,
+        showAll: nextShowAll,
+        query: nextShowAll ? state.query : "",
+        providerFilter: nextShowAll ? (state.providerFilter ?? null) : null,
+        activeKey: null,
+      };
+    }
+    case "providerFilter":
+      return {
+        ...state,
+        providerFilter: action.providerId,
+        activeKey: null,
+      };
   }
 }
 
@@ -258,14 +305,28 @@ export function projectModelPicker<TProfile extends NavigableProfileRow>(
   state: ModelPickerState,
 ): ModelPickerProjection<TProfile> {
   const layout = resolveModelPickerLayout(input);
-  const rail = layout === "twoPane" ? buildRail(input) : [];
-  const railKey = resolveRailKey(input, state, layout, rail);
+  // A unified picker lists every provider in one list: there is no rail, and the list has focus.
+  const unified = input.unified === true;
+  const rail = !unified && layout === "twoPane" ? buildRail(input) : [];
+  const railKey = unified
+    ? MODEL_PICKER_PROFILES_RAIL_KEY
+    : resolveRailKey(input, state, layout, rail);
   const normalizedQuery = normalizeQuery(state.query);
-  const pane = normalizedQuery
-    ? buildSearchPane(input, normalizedQuery, state.query.trim())
-    : buildBrowsePane(input, state, layout, railKey);
+  const providerFilter = unified ? (state.providerFilter ?? null) : null;
+  let pane: ModelPickerPane<TProfile>;
+  if (normalizedQuery) {
+    pane = buildSearchPane(input, normalizedQuery, state.query.trim(), providerFilter);
+  } else if (unified && (state.showAll === true || providerFilter !== null)) {
+    pane = buildAllPane(input, state, providerFilter);
+  } else if (unified) {
+    pane = buildFavoritesPane(input);
+  } else {
+    pane = buildBrowsePane(input, state, layout, railKey);
+  }
   const focus: ModelPickerFocus =
-    layout === "twoPane" && !normalizedQuery && state.focus === "rail" ? "rail" : "list";
+    !unified && layout === "twoPane" && !normalizedQuery && state.focus === "rail"
+      ? "rail"
+      : "list";
   return {
     layout,
     rail,
@@ -294,11 +355,7 @@ export function resolveModelPickerKey<TProfile extends NavigableProfileRow>(
   }
   if (event.shiftKey) return null;
 
-  if (event.key === "Escape") {
-    return state.query.length > 0
-      ? { kind: "state", state: reduceModelPicker(state, { kind: "query", query: "" }) }
-      : null;
-  }
+  if (event.key === "Escape") return resolveEscapeKey(input, state);
 
   if (event.key === "Enter") {
     if (options.focusedControlOwnsEnter) return null;
@@ -306,13 +363,27 @@ export function resolveModelPickerKey<TProfile extends NavigableProfileRow>(
     return activateItem(projection, state);
   }
 
-  const browsingTwoPanes = projection.layout === "twoPane" && state.query.trim().length === 0;
+  const browsingTwoPanes =
+    input.unified !== true && projection.layout === "twoPane" && state.query.trim().length === 0;
   if (!browsingTwoPanes) return null;
   if (event.key === "ArrowRight" && projection.focus === "rail") {
     return enterList(projection, state);
   }
   if (event.key === "ArrowLeft" && projection.focus === "list") {
     return { kind: "state", state: { ...state, focus: "rail", activeKey: null } };
+  }
+  return null;
+}
+
+function resolveEscapeKey(input: ModelPickerInput, state: ModelPickerState): ModelPickerKeyResult {
+  if (state.query.length > 0) {
+    return { kind: "state", state: reduceModelPicker(state, { kind: "query", query: "" }) };
+  }
+  if (input.unified === true && state.providerFilter) {
+    return {
+      kind: "state",
+      state: reduceModelPicker(state, { kind: "providerFilter", providerId: null }),
+    };
   }
   return null;
 }
@@ -394,7 +465,7 @@ function resolveActiveKey(
   if (state.activeKey && items.some((item) => item.key === state.activeKey)) {
     return state.activeKey;
   }
-  if (pane.kind === "provider") {
+  if (pane.kind === "provider" || pane.kind === "all") {
     const selectedKey = modelBrowserModelKey(`${input.selectedProvider}:${input.selectedModel}`);
     if (items.some((item) => item.key === selectedKey)) return selectedKey;
   }
@@ -459,6 +530,70 @@ function buildProviderRailItem(
   if (selection.kind === "loading") return { ...base, status: "loading" };
   if (selection.kind === "error") return { ...base, status: "error" };
   return { ...base, status: "ready" };
+}
+
+function groupStatus(kind: ProviderSelectorProvider["modelSelection"]["kind"]) {
+  if (kind === "models") return "ready";
+  return kind === "error" ? "error" : "loading";
+}
+
+function buildFavoritesPane<TProfile extends NavigableProfileRow>(
+  input: ModelPickerInput<TProfile>,
+): ModelPickerPane<TProfile> {
+  const favoriteSet = new Set(input.favoriteKeys ?? []);
+  const favorites: ModelPickerListItem<TProfile>[] = [];
+  if (favoriteSet.size > 0) {
+    const { ordered } = orderProvidersForPicker(input.providers);
+    for (const provider of ordered) {
+      if (provider.modelSelection.kind !== "models") continue;
+      for (const row of provider.modelSelection.rows) {
+        if (favoriteSet.has(`${row.provider}:${row.modelId}`)) {
+          favorites.push(toModelItem<TProfile>(row, null));
+        }
+      }
+    }
+  }
+  const profiles =
+    input.profiles && input.profiles.length > 0
+      ? input.profiles.map((profile) => toProfileItem(profile))
+      : [];
+  return {
+    kind: "favorites",
+    favorites,
+    profiles,
+    items: [...favorites, ...profiles],
+  };
+}
+
+function buildAllPane<TProfile extends NavigableProfileRow>(
+  input: ModelPickerInput<TProfile>,
+  state: ModelPickerState,
+  providerFilter: string | null = null,
+): ModelPickerPane<TProfile> {
+  const profiles = providerFilter ? [] : buildProfileItems(input);
+  const { ordered } = orderProvidersForPicker(input.providers);
+  const filteredProviders = providerFilter
+    ? ordered.filter((provider) => provider.id === providerFilter)
+    : ordered;
+  const groups = filteredProviders.map((provider): ModelPickerGroup<TProfile> => {
+    const selection = provider.modelSelection;
+    const ready = selection.kind === "models";
+    return {
+      providerId: provider.id,
+      label: provider.label,
+      status: groupStatus(selection.kind),
+      message: selection.kind === "error" ? selection.message : null,
+      models: ready
+        ? buildProviderItems<TProfile>(provider.id, sectionsFor(input, provider), state)
+        : [],
+    };
+  });
+  return {
+    kind: "all",
+    profiles,
+    groups,
+    items: [...profiles, ...groups.flatMap((group) => group.models)],
+  };
 }
 
 function buildBrowsePane<TProfile extends NavigableProfileRow>(
@@ -574,12 +709,16 @@ function buildSearchPane<TProfile extends NavigableProfileRow>(
   input: ModelPickerInput<TProfile>,
   normalizedQuery: string,
   displayQuery: string,
+  providerFilter: string | null = null,
 ): ModelPickerPane<TProfile> {
-  const profiles = filterAndRankProfileRows(input.profiles ?? [], normalizedQuery).map((profile) =>
-    toProfileItem(profile),
-  );
+  const profiles = providerFilter
+    ? []
+    : filterAndRankProfileRows(input.profiles ?? [], normalizedQuery).map((profile) =>
+        toProfileItem(profile),
+      );
   const candidates: SearchCandidate[] = [];
   for (const provider of input.providers) {
+    if (providerFilter && provider.id !== providerFilter) continue;
     if (provider.modelSelection.kind !== "models") continue;
     const partition = partitionFor(input, provider);
     for (const row of partition.primary) candidates.push({ row, tag: null });
