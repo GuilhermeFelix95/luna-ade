@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.3 - 2026-12-08
+
+### Added
+
+- **Conversational onboarding and two-pane model selector:** Guided onboarding chat with Luna and a two-pane desktop model picker (CLIs on the left rail, models on the right).
+- **Composer branch switcher:** Switch branches, view remotes, create new branches, and see active-agent warnings directly from the composer.
+
+### Fixed
+
+- Fixed the right sidebar Terminal button opening the launcher instead of the terminal.
+
 ## 1.0.1 - 2026-12-08
 
 - **Workspace scripts and tunnels:** Run and stop `luna.json` workspace scripts per worktree with isolated ports, health checks, and service tunnels.
