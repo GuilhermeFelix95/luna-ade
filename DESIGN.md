@@ -79,3 +79,7 @@ Words: minimalist, technical, discreet.
 - 2026-12-06 — Planejar animações suaves nas barras laterais esquerda e direita e respeitar movimento reduzido.
 - As mudanças acima estão planejadas, não implementadas; detalhes em `specs/luna-next-improvements.md`.
 - 2026-12-06 — Implementar a proposta A para Novo workspace e os grupos de Configurações; manter o host local implícito quando não houver alternativas e animar abas laterais com movimento reduzido respeitado.
+
+- 2026-12-08 — 3 direções visuais para o workspace em `specs/mockups/luna-visual-novo/index.html` (A Foco: abas + paleta, sem sidebar; B Trilho: trilho + lista + painel direito fixo; C Livro-razão: linha do tempo de passos + diff). Aguardando escolha do mantenedor; nenhuma implementada.
+
+- 2026-12-08 — Visual B (Trilho) aprovado pelo mantenedor para todo o app. Implementação em branch local `feat/visual-trilho`, sem push até o mantenedor testar; voltar ao visual atual = trocar para `main`.

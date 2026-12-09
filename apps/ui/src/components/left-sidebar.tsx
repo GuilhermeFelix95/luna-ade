@@ -425,7 +425,7 @@ function FooterIconButton({
   );
 }
 
-function LunaBrandMark({ color }: { color: string }) {
+export function LunaBrandMark({ color }: { color: string }) {
   return (
     <Svg width={16} height={16} viewBox="-23.718 -23.718 747.436 747.436" fill="none">
       <Path
@@ -995,12 +995,6 @@ function DesktopSidebar({
                 </Text>
                 <Text style={styles.brandSubtitle}>Local Agent Workspace</Text>
               </View>
-              <FooterIconButton
-                onPress={handleMiniSchedules}
-                testID="sidebar-brand-schedules"
-                label="Agendamentos"
-                icon={CalendarClock}
-              />
               {settings.showMuseInSidebar !== false ? (
                 <FooterIconButton
                   onPress={handleOpenMuseAccount}

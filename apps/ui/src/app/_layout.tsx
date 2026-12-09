@@ -51,6 +51,7 @@ import { useEarliestOnlineHostServerId } from "@/runtime/use-earliest-online-hos
 import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
+import { AppRail } from "@/components/app-rail";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
@@ -509,6 +510,9 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
   const workspaceChrome = (
     <WindowLayoutSurface compact={isCompactLayout} style={rowStyle}>
       <WorkspaceLayoutModePublisher />
+      {shouldShowAppRail({ isCompactLayout, chromeEnabled, isWorkspaceFocusModeEnabled }) ? (
+        <AppRail />
+      ) : null}
       {!isCompactLayout ? (
         <WindowChromeRegion corners={appChromeLayout.sidebarCorners}>
           {themedSidebarChrome}
@@ -636,6 +640,14 @@ function AppContainerLifetime({
       </CommandCenterProvider>
     </ComposerEditingSessionsProvider>
   );
+}
+
+function shouldShowAppRail(input: {
+  isCompactLayout: boolean;
+  chromeEnabled: boolean;
+  isWorkspaceFocusModeEnabled: boolean;
+}): boolean {
+  return !input.isCompactLayout && input.chromeEnabled && !input.isWorkspaceFocusModeEnabled;
 }
 
 function SidebarChrome({
