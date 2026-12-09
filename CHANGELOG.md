@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4 - 2026-12-08
+
+### Added
+
+- **Inline screenshots in chat:** Pasted screenshots are marked in your message at the cursor as `[Image #N]`, and sent messages show a clickable "Image N" link that opens the image.
+- **Live task list in chat:** The agent's tasks appear as a single card per turn that updates in place, stays open while work runs, and folds into a summary when all tasks finish.
+
+### Fixed
+
+- Fixed right sidebar tab buttons not lining up with the header on desktop and web.
+- Fixed managed daemon launches honoring a stray `LUNA_LISTEN` environment variable instead of the saved settings.
+
 ## 1.0.3 - 2026-12-08
 
 ### Added
