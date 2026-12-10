@@ -1,192 +1,847 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8" />
-<title>Luna · 3 direções visuais</title>
-<style>
-:root{--bg:#000;--side:#050505;--card:#0a0a0a;--sel:#111;--line:#1a1a1a;--line2:#262626;--text:#f4f4f5;--mut:#8a8a8f;--quiet:#5c5c61;--inv:#fff;--invt:#000;--ok:#22c55e;--err:#ef4444;--warn:#d4a24c;--add:#16351f;--addt:#6fd08c;--del:#3a1717;--delt:#e58a8a}
-[data-theme=light]{--bg:#fafafa;--side:#f2f2f3;--card:#fff;--sel:#fff;--line:#e6e6e8;--line2:#d9d9dc;--text:#111;--mut:#6b6b72;--quiet:#9a9aa1;--inv:#000;--invt:#fff;--ok:#16a34a;--err:#dc2626;--warn:#a87a1e;--add:#e3f5e8;--addt:#17803a;--del:#fde8e8;--delt:#b42323}
-*{box-sizing:border-box}
-body{margin:0;background:#0d0d0d;color:var(--text);font:13px/1.5 "Segoe UI",system-ui,sans-serif}
-.bar{height:46px;display:flex;align-items:center;gap:6px;padding:0 18px;background:#050505;border-bottom:1px solid #222;position:sticky;top:0;z-index:5;color:#bbb}
-.bar b{margin-right:16px;color:#fff;font-weight:600}
-.bar button{font:inherit;color:#bbb;background:none;border:1px solid transparent;border-radius:6px;padding:5px 11px;cursor:pointer}
-.bar button.on{background:#1a1a1a;color:#fff;border-color:#2a2a2a}
-.bar .sp{margin-left:auto}
-.wrap{max-width:1380px;margin:20px auto;padding:0 18px}
-.cap{color:#8a8a8f;margin:0 0 10px;font-size:12px}
-.win{height:780px;border:1px solid #2a2a2a;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--text);display:none;position:relative}
-.win.show{display:flex}
-.mono{font-family:"Cascadia Mono",Consolas,monospace}
-.serif{font-family:"Iowan Old Style",Palatino,Georgia,serif}
-.mut{color:var(--mut)}.q{color:var(--quiet)}
-.dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
-.run{background:var(--text);animation:p 1.6s infinite}
-.okd{background:var(--ok)}.wait{background:none;border:1.5px solid var(--warn)}
-@keyframes p{50%{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.run{animation:none}}
-.btn{background:var(--inv);color:var(--invt);border-radius:7px;padding:5px 12px;font-weight:600;font-size:12px}
-.ghost{border:1px solid var(--line2);border-radius:7px;padding:5px 12px;font-size:12px;color:var(--mut)}
-kbd{font:11px "Cascadia Mono",Consolas,monospace;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--mut)}
-.comp{border:1px solid var(--line2);background:var(--card);border-radius:14px;padding:12px 14px}
-.comp .row{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--mut)}
-.chip{border:1px solid var(--line);border-radius:6px;padding:1px 8px}
-.diff div{padding:0 12px;white-space:pre}.diff .a{background:var(--add);color:var(--addt)}.diff .d{background:var(--del);color:var(--delt)}
-.perm{border:1px solid var(--warn);border-radius:10px;padding:12px 14px;margin:14px 0}
-.perm code{display:block;margin:8px 0;padding:8px 10px;background:var(--card);border-radius:6px}
-/* ---------- A Foco ---------- */
-#A{flex-direction:column}
-#A .top{height:42px;display:flex;align-items:center;gap:4px;padding:0 14px;border-bottom:1px solid var(--line)}
-#A .tab{padding:5px 12px;border-radius:7px;color:var(--mut);display:flex;gap:8px;align-items:center}
-#A .tab.on{background:var(--sel);color:var(--text);border:1px solid var(--line)}
-#A .main{flex:1;overflow:hidden;display:flex;justify-content:center}
-#A .col{width:680px;padding:34px 0 0;display:flex;flex-direction:column}
-#A .user{align-self:flex-end;background:var(--sel);border:1px solid var(--line);border-radius:14px;padding:9px 14px;max-width:480px}
-#A .ag{margin:22px 0;font-size:14px;line-height:23px}
-#A .tool{display:flex;gap:10px;padding:5px 0;color:var(--mut)}
-#A .status{height:28px;border-top:1px solid var(--line);display:flex;gap:16px;align-items:center;padding:0 14px;font-size:11px;color:var(--quiet)}
-#A .pal{position:absolute;left:50%;top:90px;transform:translateX(-50%);width:560px;background:var(--card);border:1px solid var(--line2);border-radius:14px;box-shadow:0 24px 70px #0008;display:none}
-#A .pal.on{display:block}
-#A .pal .in{padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px}
-#A .pal .it{display:flex;padding:8px 16px;gap:10px;color:var(--mut)}
-#A .pal .it.s{background:var(--sel);color:var(--text)}
-/* ---------- B Trilho ---------- */
-#B .rail{width:48px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;color:var(--quiet)}
-#B .rail i{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-style:normal}
-#B .rail i.on{background:var(--sel);color:var(--text);border:1px solid var(--line)}
-#B .list{width:232px;border-right:1px solid var(--line);padding:14px 8px}
-#B .lh{font-size:10px;letter-spacing:.1em;color:var(--quiet);padding:8px 8px 4px}
-#B .it{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;color:var(--mut)}
-#B .it.on{background:var(--sel);color:var(--text)}
-#B .it span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#B .chat{flex:1;min-width:0;display:flex;flex-direction:column}
-#B .hd{height:42px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}
-#B .body{flex:1;padding:22px 26px;overflow:hidden}
-#B .right{width:400px;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--side)}
-#B .ft{display:flex;border-bottom:1px solid var(--line);height:38px;align-items:end;padding:0 8px;gap:2px}
-#B .ft div{padding:7px 12px;color:var(--quiet);border-bottom:2px solid transparent}
-#B .ft div.on{color:var(--text);border-color:var(--text)}
-#B .term{height:190px;border-top:1px solid var(--line);padding:10px 14px;font-size:11.5px;color:var(--mut)}
-/* ---------- C Papel (livro-razão) ---------- */
-#C{flex-direction:row}
-#C .hd{height:56px;display:flex;align-items:baseline;gap:14px;padding:16px 36px 0;border-bottom:1px solid var(--line)}
-#C .hd h1{font-size:19px;margin:0;font-weight:600}
-#C .cols{flex:1;display:flex;min-height:0}
-#C .idx{width:200px;padding:22px 20px 0 36px;font-size:12.5px}
-#C .idx div{padding:5px 0;color:var(--mut)}#C .idx div.on{color:var(--text);font-weight:600}
-#C .led{position:relative;flex:1;padding:22px 40px;overflow:hidden}
-#C .st{display:grid;grid-template-columns:54px 18px 1fr;gap:0 10px;padding:0 0 18px}
-#C .st .t{color:var(--quiet);font-size:11px;padding-top:3px;text-align:right}
-#C .st .ln{position:relative}#C .st .ln:before{content:"";position:absolute;left:8px;top:0;bottom:-18px;width:1px;background:var(--line2)}
-#C .st .ln i{position:absolute;left:4px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--quiet)}
-#C .st.done .ln i{background:var(--ok);border-color:var(--ok)}#C .st.now .ln i{background:var(--text);border-color:var(--text)}
-#C .st h4{margin:0;font-size:14px;font-weight:600}
-#C .doc{width:420px;border-left:1px solid var(--line);background:var(--card);padding:16px 0}
-</style>
-</head>
-<body data-theme="dark">
-<div class="bar">
-  <b>Luna · novo visual</b>
-  <button class="on" data-w="A">A · Foco</button>
-  <button data-w="B">B · Trilho</button>
-  <button data-w="C">C · Livro-razão</button>
-  <span class="sp"></span>
-  <button id="pal">Paleta (A)</button>
-  <button id="th">Claro / Escuro</button>
-</div>
-<div class="wrap">
-
-<!-- ===================== A ===================== -->
-<p class="cap" data-for="A">A · Foco — sem sidebar. Sessões viram abas; tudo mais vem por <kbd>Ctrl K</kbd> ou painel sob demanda. Mais espaço para a conversa, zero chrome fixo.</p>
-<div class="win show" id="A" data-theme-root>
-  <div class="top">
-    <span class="serif" style="font-size:16px;font-weight:600;margin-right:12px">☾</span>
-    <div class="tab on"><span class="dot run"></span>Corrigir scroll do chat</div>
-    <div class="tab"><span class="dot wait"></span>Refatorar daemon</div>
-    <div class="tab"><span class="dot okd"></span>Testes do composer</div>
-    <div class="tab q">＋</div>
-    <span style="margin-left:auto" class="mut mono">luna-ade · feat/scroll <span style="color:var(--addt)">+42</span> <span style="color:var(--delt)">−8</span></span>
-  </div>
-  <div class="main"><div class="col">
-    <div class="user">O scroll do chat pula quando chega mensagem nova. Corrige.</div>
-    <div class="ag serif">Achei a causa: o anchor é recalculado a cada chunk. Vou fixar o offset enquanto o usuário rola.</div>
-    <div class="tool"><span class="okd dot" style="margin-top:7px"></span><span>Leu <span class="mono">use-chat-scroll.ts</span></span></div>
-    <div class="tool"><span class="okd dot" style="margin-top:7px"></span><span>Editou <span class="mono">use-chat-scroll.ts</span> <span class="mono" style="color:var(--addt)">+42</span> <span class="mono" style="color:var(--delt)">−8</span></span></div>
-    <div class="perm"><div class="mut" style="font-size:12px">Permissão necessária · Bash</div><code class="mono">npx vitest run use-chat-scroll.test.ts</code><div style="display:flex;gap:8px;justify-content:flex-end"><span class="ghost">Negar <kbd>Esc</kbd></span><span class="btn">Permitir <kbd style="border-color:#0004;color:inherit">↵</kbd></span></div></div>
-    <div style="margin-top:auto;padding-bottom:18px"><div class="comp"><span class="mut">Peça algo ao agente…</span><div class="row"><span class="chip">Opus</span><span class="chip">Alto</span><span class="chip">Editar</span><span style="margin-left:auto" class="btn">↑</span></div></div></div>
-  </div></div>
-  <div class="status"><span><span class="dot run"></span> 1 rodando</span><span>1 aguardando</span><span class="mono">Local</span><span style="margin-left:auto"><kbd>Ctrl K</kbd> comandos · <kbd>Ctrl D</kbd> diff · <kbd>Ctrl `</kbd> terminal</span></div>
-  <div class="pal" id="palbox"><div class="in">Buscar sessão, arquivo ou comando…</div>
-    <div class="it s"><span>↗</span>Corrigir scroll do chat<span style="margin-left:auto" class="q">sessão</span></div>
-    <div class="it"><span>＋</span>Nova sessão<span style="margin-left:auto"><kbd>Ctrl N</kbd></span></div>
-    <div class="it"><span>±</span>Abrir diff<span style="margin-left:auto"><kbd>Ctrl D</kbd></span></div>
-    <div class="it"><span>›_</span>Abrir terminal<span style="margin-left:auto"><kbd>Ctrl `</kbd></span></div>
-    <div class="it"><span>⚙</span>Configurações<span style="margin-left:auto"><kbd>Ctrl ,</kbd></span></div></div>
-</div>
-
-<!-- ===================== B ===================== -->
-<p class="cap" data-for="B" style="display:none">B · Trilho — ADE clássico e silencioso: trilho de ícones, lista de sessões, conversa, e painel direito fixo com diff/arquivos/terminal. Densidade de Zed, status por forma.</p>
-<div class="win" id="B">
-  <div class="rail"><i class="serif" style="color:var(--text)">☾</i><i class="on">▤</i><i>⌥</i><i>⏱</i><i style="margin-top:auto">⚙</i></div>
-  <div class="list">
-    <div class="lh">LUNA-ADE</div>
-    <div class="it on"><span class="dot run"></span><span>Corrigir scroll do chat</span><span class="q mono">2m</span></div>
-    <div class="it"><span class="dot wait"></span><span>Refatorar daemon</span><span class="q mono">9m</span></div>
-    <div class="it"><span class="dot okd"></span><span>Testes do composer</span><span class="q mono">1h</span></div>
-    <div class="lh" style="margin-top:14px">ORCA-API</div>
-    <div class="it"><span class="dot okd"></span><span>Migrar schema</span><span class="q mono">3h</span></div>
-    <div class="it"><span class="dot okd"></span><span>Revisar PR #41</span><span class="q mono">1d</span></div>
-  </div>
-  <div class="chat">
-    <div class="hd"><b style="font-weight:600">Corrigir scroll do chat</b><span class="q">luna-ade</span><span class="mono mut" style="margin-left:auto">feat/scroll</span></div>
-    <div class="body">
-      <div style="background:var(--sel);border:1px solid var(--line);border-radius:10px;padding:9px 13px;max-width:440px;margin-left:auto">O scroll do chat pula quando chega mensagem nova. Corrige.</div>
-      <p class="serif" style="font-size:14px;line-height:23px;max-width:560px">Achei a causa: o anchor é recalculado a cada chunk. Vou fixar o offset enquanto o usuário rola.</p>
-      <div class="mono mut" style="font-size:12px;line-height:24px">✓ read  use-chat-scroll.ts<br>✓ edit  use-chat-scroll.ts <span style="color:var(--addt)">+42</span> <span style="color:var(--delt)">−8</span><br><span class="dot run"></span> bash  npx vitest run …</div>
+  <head>
+    <meta charset="utf-8" />
+    <title>Luna · 3 direções visuais</title>
+    <style>
+      :root {
+        --bg: #000;
+        --side: #050505;
+        --card: #0a0a0a;
+        --sel: #111;
+        --line: #1a1a1a;
+        --line2: #262626;
+        --text: #f4f4f5;
+        --mut: #8a8a8f;
+        --quiet: #5c5c61;
+        --inv: #fff;
+        --invt: #000;
+        --ok: #22c55e;
+        --err: #ef4444;
+        --warn: #d4a24c;
+        --add: #16351f;
+        --addt: #6fd08c;
+        --del: #3a1717;
+        --delt: #e58a8a;
+      }
+      [data-theme="light"] {
+        --bg: #fafafa;
+        --side: #f2f2f3;
+        --card: #fff;
+        --sel: #fff;
+        --line: #e6e6e8;
+        --line2: #d9d9dc;
+        --text: #111;
+        --mut: #6b6b72;
+        --quiet: #9a9aa1;
+        --inv: #000;
+        --invt: #fff;
+        --ok: #16a34a;
+        --err: #dc2626;
+        --warn: #a87a1e;
+        --add: #e3f5e8;
+        --addt: #17803a;
+        --del: #fde8e8;
+        --delt: #b42323;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0d0d0d;
+        color: var(--text);
+        font:
+          13px/1.5 "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      .bar {
+        height: 46px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 18px;
+        background: #050505;
+        border-bottom: 1px solid #222;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: #bbb;
+      }
+      .bar b {
+        margin-right: 16px;
+        color: #fff;
+        font-weight: 600;
+      }
+      .bar button {
+        font: inherit;
+        color: #bbb;
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 5px 11px;
+        cursor: pointer;
+      }
+      .bar button.on {
+        background: #1a1a1a;
+        color: #fff;
+        border-color: #2a2a2a;
+      }
+      .bar .sp {
+        margin-left: auto;
+      }
+      .wrap {
+        max-width: 1380px;
+        margin: 20px auto;
+        padding: 0 18px;
+      }
+      .cap {
+        color: #8a8a8f;
+        margin: 0 0 10px;
+        font-size: 12px;
+      }
+      .win {
+        height: 780px;
+        border: 1px solid #2a2a2a;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        display: none;
+        position: relative;
+      }
+      .win.show {
+        display: flex;
+      }
+      .mono {
+        font-family: "Cascadia Mono", Consolas, monospace;
+      }
+      .serif {
+        font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      }
+      .mut {
+        color: var(--mut);
+      }
+      .q {
+        color: var(--quiet);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex: none;
+        display: inline-block;
+      }
+      .run {
+        background: var(--text);
+        animation: p 1.6s infinite;
+      }
+      .okd {
+        background: var(--ok);
+      }
+      .wait {
+        background: none;
+        border: 1.5px solid var(--warn);
+      }
+      @keyframes p {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .run {
+          animation: none;
+        }
+      }
+      .btn {
+        background: var(--inv);
+        color: var(--invt);
+        border-radius: 7px;
+        padding: 5px 12px;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .ghost {
+        border: 1px solid var(--line2);
+        border-radius: 7px;
+        padding: 5px 12px;
+        font-size: 12px;
+        color: var(--mut);
+      }
+      kbd {
+        font:
+          11px "Cascadia Mono",
+          Consolas,
+          monospace;
+        border: 1px solid var(--line2);
+        border-radius: 4px;
+        padding: 0 5px;
+        color: var(--mut);
+      }
+      .comp {
+        border: 1px solid var(--line2);
+        background: var(--card);
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+      .comp .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--mut);
+      }
+      .chip {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1px 8px;
+      }
+      .diff div {
+        padding: 0 12px;
+        white-space: pre;
+      }
+      .diff .a {
+        background: var(--add);
+        color: var(--addt);
+      }
+      .diff .d {
+        background: var(--del);
+        color: var(--delt);
+      }
+      .perm {
+        border: 1px solid var(--warn);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 14px 0;
+      }
+      .perm code {
+        display: block;
+        margin: 8px 0;
+        padding: 8px 10px;
+        background: var(--card);
+        border-radius: 6px;
+      }
+      /* ---------- A Foco ---------- */
+      #A {
+        flex-direction: column;
+      }
+      #A .top {
+        height: 42px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      #A .tab {
+        padding: 5px 12px;
+        border-radius: 7px;
+        color: var(--mut);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #A .tab.on {
+        background: var(--sel);
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      #A .main {
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+      }
+      #A .col {
+        width: 680px;
+        padding: 34px 0 0;
+        display: flex;
+        flex-direction: column;
+      }
+      #A .user {
+        align-self: flex-end;
+        background: var(--sel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 9px 14px;
+        max-width: 480px;
+      }
+      #A .ag {
+        margin: 22px 0;
+        font-size: 14px;
+        line-height: 23px;
+      }
+      #A .tool {
+        display: flex;
+        gap: 10px;
+        padding: 5px 0;
+        color: var(--mut);
+      }
+      #A .status {
+        height: 28px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding: 0 14px;
+        font-size: 11px;
+        color: var(--quiet);
+      }
+      #A .pal {
+        position: absolute;
+        left: 50%;
+        top: 90px;
+        transform: translateX(-50%);
+        width: 560px;
+        background: var(--card);
+        border: 1px solid var(--line2);
+        border-radius: 14px;
+        box-shadow: 0 24px 70px #0008;
+        display: none;
+      }
+      #A .pal.on {
+        display: block;
+      }
+      #A .pal .in {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      #A .pal .it {
+        display: flex;
+        padding: 8px 16px;
+        gap: 10px;
+        color: var(--mut);
+      }
+      #A .pal .it.s {
+        background: var(--sel);
+        color: var(--text);
+      }
+      /* ---------- B Trilho ---------- */
+      #B .rail {
+        width: 48px;
+        background: var(--side);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 0;
+        color: var(--quiet);
+      }
+      #B .rail i {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+      }
+      #B .rail i.on {
+        background: var(--sel);
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      #B .list {
+        width: 232px;
+        border-right: 1px solid var(--line);
+        padding: 14px 8px;
+      }
+      #B .lh {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: var(--quiet);
+        padding: 8px 8px 4px;
+      }
+      #B .it {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 8px;
+        border-radius: 6px;
+        color: var(--mut);
+      }
+      #B .it.on {
+        background: var(--sel);
+        color: var(--text);
+      }
+      #B .it span:nth-child(2) {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #B .chat {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      #B .hd {
+        height: 42px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+      }
+      #B .body {
+        flex: 1;
+        padding: 22px 26px;
+        overflow: hidden;
+      }
+      #B .right {
+        width: 400px;
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        background: var(--side);
+      }
+      #B .ft {
+        display: flex;
+        border-bottom: 1px solid var(--line);
+        height: 38px;
+        align-items: end;
+        padding: 0 8px;
+        gap: 2px;
+      }
+      #B .ft div {
+        padding: 7px 12px;
+        color: var(--quiet);
+        border-bottom: 2px solid transparent;
+      }
+      #B .ft div.on {
+        color: var(--text);
+        border-color: var(--text);
+      }
+      #B .term {
+        height: 190px;
+        border-top: 1px solid var(--line);
+        padding: 10px 14px;
+        font-size: 11.5px;
+        color: var(--mut);
+      }
+      /* ---------- C Papel (livro-razão) ---------- */
+      #C {
+        flex-direction: row;
+      }
+      #C .hd {
+        height: 56px;
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        padding: 16px 36px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      #C .hd h1 {
+        font-size: 19px;
+        margin: 0;
+        font-weight: 600;
+      }
+      #C .cols {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      #C .idx {
+        width: 200px;
+        padding: 22px 20px 0 36px;
+        font-size: 12.5px;
+      }
+      #C .idx div {
+        padding: 5px 0;
+        color: var(--mut);
+      }
+      #C .idx div.on {
+        color: var(--text);
+        font-weight: 600;
+      }
+      #C .led {
+        position: relative;
+        flex: 1;
+        padding: 22px 40px;
+        overflow: hidden;
+      }
+      #C .st {
+        display: grid;
+        grid-template-columns: 54px 18px 1fr;
+        gap: 0 10px;
+        padding: 0 0 18px;
+      }
+      #C .st .t {
+        color: var(--quiet);
+        font-size: 11px;
+        padding-top: 3px;
+        text-align: right;
+      }
+      #C .st .ln {
+        position: relative;
+      }
+      #C .st .ln:before {
+        content: "";
+        position: absolute;
+        left: 8px;
+        top: 0;
+        bottom: -18px;
+        width: 1px;
+        background: var(--line2);
+      }
+      #C .st .ln i {
+        position: absolute;
+        left: 4px;
+        top: 7px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--bg);
+        border: 1.5px solid var(--quiet);
+      }
+      #C .st.done .ln i {
+        background: var(--ok);
+        border-color: var(--ok);
+      }
+      #C .st.now .ln i {
+        background: var(--text);
+        border-color: var(--text);
+      }
+      #C .st h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #C .doc {
+        width: 420px;
+        border-left: 1px solid var(--line);
+        background: var(--card);
+        padding: 16px 0;
+      }
+    </style>
+  </head>
+  <body data-theme="dark">
+    <div class="bar">
+      <b>Luna · novo visual</b>
+      <button class="on" data-w="A">A · Foco</button>
+      <button data-w="B">B · Trilho</button>
+      <button data-w="C">C · Livro-razão</button>
+      <span class="sp"></span>
+      <button id="pal">Paleta (A)</button>
+      <button id="th">Claro / Escuro</button>
     </div>
-    <div style="padding:0 26px 18px"><div class="comp"><span class="mut">Peça algo ao agente…</span><div class="row"><span class="chip">Opus</span><span class="chip">Alto</span><span class="chip">Editar</span><span style="margin-left:auto" class="btn">↑</span></div></div></div>
-  </div>
-  <div class="right">
-    <div class="ft"><div class="on">Diff</div><div>Arquivos</div><div>Preview</div><span class="q" style="margin-left:auto;padding:7px">✕</span></div>
-    <div class="mono" style="padding:10px 14px;font-size:11.5px;color:var(--mut)">use-chat-scroll.ts</div>
-    <div class="diff mono" style="font-size:11.5px;line-height:20px;flex:1">
-      <div class="q">@@ 18,7 +18,9 @@</div><div> const anchor = useRef(0)</div><div class="d">-  anchor.current = list.scrollHeight</div><div class="a">+  if (!userScrolling.current) {</div><div class="a">+    anchor.current = list.scrollHeight</div><div class="a">+  }</div><div> return anchor</div></div>
-    <div class="term mono"><div class="q" style="margin-bottom:6px">TERMINAL</div>$ npx vitest run use-chat-scroll<br><span style="color:var(--ok)">✓</span> 6 passed · 1.2s<br>$ <span class="run dot" style="width:7px;height:12px;border-radius:1px"></span></div>
-  </div>
-</div>
+    <div class="wrap">
+      <!-- ===================== A ===================== -->
+      <p class="cap" data-for="A">
+        A · Foco — sem sidebar. Sessões viram abas; tudo mais vem por <kbd>Ctrl K</kbd> ou painel
+        sob demanda. Mais espaço para a conversa, zero chrome fixo.
+      </p>
+      <div class="win show" id="A" data-theme-root>
+        <div class="top">
+          <span class="serif" style="font-size: 16px; font-weight: 600; margin-right: 12px">☾</span>
+          <div class="tab on"><span class="dot run"></span>Corrigir scroll do chat</div>
+          <div class="tab"><span class="dot wait"></span>Refatorar daemon</div>
+          <div class="tab"><span class="dot okd"></span>Testes do composer</div>
+          <div class="tab q">＋</div>
+          <span style="margin-left: auto" class="mut mono"
+            >luna-ade · feat/scroll <span style="color: var(--addt)">+42</span>
+            <span style="color: var(--delt)">−8</span></span
+          >
+        </div>
+        <div class="main">
+          <div class="col">
+            <div class="user">O scroll do chat pula quando chega mensagem nova. Corrige.</div>
+            <div class="ag serif">
+              Achei a causa: o anchor é recalculado a cada chunk. Vou fixar o offset enquanto o
+              usuário rola.
+            </div>
+            <div class="tool">
+              <span class="okd dot" style="margin-top: 7px"></span
+              ><span>Leu <span class="mono">use-chat-scroll.ts</span></span>
+            </div>
+            <div class="tool">
+              <span class="okd dot" style="margin-top: 7px"></span
+              ><span
+                >Editou <span class="mono">use-chat-scroll.ts</span>
+                <span class="mono" style="color: var(--addt)">+42</span>
+                <span class="mono" style="color: var(--delt)">−8</span></span
+              >
+            </div>
+            <div class="perm">
+              <div class="mut" style="font-size: 12px">Permissão necessária · Bash</div>
+              <code class="mono">npx vitest run use-chat-scroll.test.ts</code>
+              <div style="display: flex; gap: 8px; justify-content: flex-end">
+                <span class="ghost">Negar <kbd>Esc</kbd></span
+                ><span class="btn"
+                  >Permitir <kbd style="border-color: #0004; color: inherit">↵</kbd></span
+                >
+              </div>
+            </div>
+            <div style="margin-top: auto; padding-bottom: 18px">
+              <div class="comp">
+                <span class="mut">Peça algo ao agente…</span>
+                <div class="row">
+                  <span class="chip">Opus</span><span class="chip">Alto</span
+                  ><span class="chip">Editar</span
+                  ><span style="margin-left: auto" class="btn">↑</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="status">
+          <span><span class="dot run"></span> 1 rodando</span><span>1 aguardando</span
+          ><span class="mono">Local</span
+          ><span style="margin-left: auto"
+            ><kbd>Ctrl K</kbd> comandos · <kbd>Ctrl D</kbd> diff · <kbd>Ctrl `</kbd> terminal</span
+          >
+        </div>
+        <div class="pal" id="palbox">
+          <div class="in">Buscar sessão, arquivo ou comando…</div>
+          <div class="it s">
+            <span>↗</span>Corrigir scroll do chat<span style="margin-left: auto" class="q"
+              >sessão</span
+            >
+          </div>
+          <div class="it">
+            <span>＋</span>Nova sessão<span style="margin-left: auto"><kbd>Ctrl N</kbd></span>
+          </div>
+          <div class="it">
+            <span>±</span>Abrir diff<span style="margin-left: auto"><kbd>Ctrl D</kbd></span>
+          </div>
+          <div class="it">
+            <span>›_</span>Abrir terminal<span style="margin-left: auto"><kbd>Ctrl `</kbd></span>
+          </div>
+          <div class="it">
+            <span>⚙</span>Configurações<span style="margin-left: auto"><kbd>Ctrl ,</kbd></span>
+          </div>
+        </div>
+      </div>
 
-<!-- ===================== C ===================== -->
-<p class="cap" data-for="C" style="display:none">C · Livro-razão — a sessão é uma linha do tempo de passos (hora · estado · o que foi feito), não um chat. Serifa nos títulos, diff como documento à direita. Foco em "o que o agente fez", não em conversa.</p>
-<div class="win" id="C">
-  <div style="display:flex;flex-direction:column;flex:1;min-width:0">
-  <div class="hd"><span class="serif" style="font-size:19px">☾</span><h1 class="serif">Corrigir scroll do chat</h1><span class="mut">luna-ade · feat/scroll</span><span style="margin-left:auto;padding-bottom:12px" class="mut">1 rodando · 1 aguardando</span></div>
-  <div class="cols">
-    <div class="idx"><div class="q" style="font-size:10px;letter-spacing:.1em;margin-bottom:6px">SESSÕES</div><div class="on">● Corrigir scroll</div><div>○ Refatorar daemon</div><div>✓ Testes composer</div><div style="margin-top:14px" class="q">＋ Nova sessão</div></div>
-    <div class="led">
-      <div class="st done"><span class="t mono">14:02</span><span class="ln"><i></i></span><div><h4>Pedido</h4><div class="mut">O scroll do chat pula quando chega mensagem nova.</div></div></div>
-      <div class="st done"><span class="t mono">14:03</span><span class="ln"><i></i></span><div><h4>Diagnóstico</h4><div class="serif" style="font-size:14px">O anchor é recalculado a cada chunk. Fixar o offset enquanto o usuário rola.</div></div></div>
-      <div class="st done"><span class="t mono">14:05</span><span class="ln"><i></i></span><div><h4>Edição <span class="mono" style="font-weight:400;font-size:12px"><span style="color:var(--addt)">+42</span> <span style="color:var(--delt)">−8</span></span></h4><div class="mono mut" style="font-size:12px">use-chat-scroll.ts</div></div></div>
-      <div class="st now"><span class="t mono">14:06</span><span class="ln"><i></i></span><div><h4>Aguardando você</h4><div class="perm" style="margin:8px 0 0"><code class="mono" style="margin-top:0">npx vitest run use-chat-scroll.test.ts</code><div style="display:flex;gap:8px;justify-content:flex-end"><span class="ghost">Negar</span><span class="btn">Permitir</span></div></div></div></div>
-      <div class="comp" style="position:absolute;bottom:18px;left:40px;right:40px;border-radius:10px"><span class="mut">Dar nova direção…</span><div class="row"><span class="chip">Opus</span><span class="chip">Alto</span><span style="margin-left:auto" class="btn">↑</span></div></div>
+      <!-- ===================== B ===================== -->
+      <p class="cap" data-for="B" style="display: none">
+        B · Trilho — ADE clássico e silencioso: trilho de ícones, lista de sessões, conversa, e
+        painel direito fixo com diff/arquivos/terminal. Densidade de Zed, status por forma.
+      </p>
+      <div class="win" id="B">
+        <div class="rail">
+          <i class="serif" style="color: var(--text)">☾</i><i class="on">▤</i><i>⌥</i><i>⏱</i
+          ><i style="margin-top: auto">⚙</i>
+        </div>
+        <div class="list">
+          <div class="lh">LUNA-ADE</div>
+          <div class="it on">
+            <span class="dot run"></span><span>Corrigir scroll do chat</span
+            ><span class="q mono">2m</span>
+          </div>
+          <div class="it">
+            <span class="dot wait"></span><span>Refatorar daemon</span
+            ><span class="q mono">9m</span>
+          </div>
+          <div class="it">
+            <span class="dot okd"></span><span>Testes do composer</span
+            ><span class="q mono">1h</span>
+          </div>
+          <div class="lh" style="margin-top: 14px">ORCA-API</div>
+          <div class="it">
+            <span class="dot okd"></span><span>Migrar schema</span><span class="q mono">3h</span>
+          </div>
+          <div class="it">
+            <span class="dot okd"></span><span>Revisar PR #41</span><span class="q mono">1d</span>
+          </div>
+        </div>
+        <div class="chat">
+          <div class="hd">
+            <b style="font-weight: 600">Corrigir scroll do chat</b><span class="q">luna-ade</span
+            ><span class="mono mut" style="margin-left: auto">feat/scroll</span>
+          </div>
+          <div class="body">
+            <div
+              style="
+                background: var(--sel);
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                padding: 9px 13px;
+                max-width: 440px;
+                margin-left: auto;
+              "
+            >
+              O scroll do chat pula quando chega mensagem nova. Corrige.
+            </div>
+            <p class="serif" style="font-size: 14px; line-height: 23px; max-width: 560px">
+              Achei a causa: o anchor é recalculado a cada chunk. Vou fixar o offset enquanto o
+              usuário rola.
+            </p>
+            <div class="mono mut" style="font-size: 12px; line-height: 24px">
+              ✓ read use-chat-scroll.ts<br />✓ edit use-chat-scroll.ts
+              <span style="color: var(--addt)">+42</span> <span style="color: var(--delt)">−8</span
+              ><br /><span class="dot run"></span> bash npx vitest run …
+            </div>
+          </div>
+          <div style="padding: 0 26px 18px">
+            <div class="comp">
+              <span class="mut">Peça algo ao agente…</span>
+              <div class="row">
+                <span class="chip">Opus</span><span class="chip">Alto</span
+                ><span class="chip">Editar</span
+                ><span style="margin-left: auto" class="btn">↑</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="right">
+          <div class="ft">
+            <div class="on">Diff</div>
+            <div>Arquivos</div>
+            <div>Preview</div>
+            <span class="q" style="margin-left: auto; padding: 7px">✕</span>
+          </div>
+          <div class="mono" style="padding: 10px 14px; font-size: 11.5px; color: var(--mut)">
+            use-chat-scroll.ts
+          </div>
+          <div class="diff mono" style="font-size: 11.5px; line-height: 20px; flex: 1">
+            <div class="q">@@ 18,7 +18,9 @@</div>
+            <div>const anchor = useRef(0)</div>
+            <div class="d">- anchor.current = list.scrollHeight</div>
+            <div class="a">+ if (!userScrolling.current) {</div>
+            <div class="a">+ anchor.current = list.scrollHeight</div>
+            <div class="a">+ }</div>
+            <div>return anchor</div>
+          </div>
+          <div class="term mono">
+            <div class="q" style="margin-bottom: 6px">TERMINAL</div>
+            $ npx vitest run use-chat-scroll<br /><span style="color: var(--ok)">✓</span> 6 passed ·
+            1.2s<br />$
+            <span class="run dot" style="width: 7px; height: 12px; border-radius: 1px"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== C ===================== -->
+      <p class="cap" data-for="C" style="display: none">
+        C · Livro-razão — a sessão é uma linha do tempo de passos (hora · estado · o que foi feito),
+        não um chat. Serifa nos títulos, diff como documento à direita. Foco em "o que o agente
+        fez", não em conversa.
+      </p>
+      <div class="win" id="C">
+        <div style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+          <div class="hd">
+            <span class="serif" style="font-size: 19px">☾</span>
+            <h1 class="serif">Corrigir scroll do chat</h1>
+            <span class="mut">luna-ade · feat/scroll</span
+            ><span style="margin-left: auto; padding-bottom: 12px" class="mut"
+              >1 rodando · 1 aguardando</span
+            >
+          </div>
+          <div class="cols">
+            <div class="idx">
+              <div class="q" style="font-size: 10px; letter-spacing: 0.1em; margin-bottom: 6px">
+                SESSÕES
+              </div>
+              <div class="on">● Corrigir scroll</div>
+              <div>○ Refatorar daemon</div>
+              <div>✓ Testes composer</div>
+              <div style="margin-top: 14px" class="q">＋ Nova sessão</div>
+            </div>
+            <div class="led">
+              <div class="st done">
+                <span class="t mono">14:02</span><span class="ln"><i></i></span>
+                <div>
+                  <h4>Pedido</h4>
+                  <div class="mut">O scroll do chat pula quando chega mensagem nova.</div>
+                </div>
+              </div>
+              <div class="st done">
+                <span class="t mono">14:03</span><span class="ln"><i></i></span>
+                <div>
+                  <h4>Diagnóstico</h4>
+                  <div class="serif" style="font-size: 14px">
+                    O anchor é recalculado a cada chunk. Fixar o offset enquanto o usuário rola.
+                  </div>
+                </div>
+              </div>
+              <div class="st done">
+                <span class="t mono">14:05</span><span class="ln"><i></i></span>
+                <div>
+                  <h4>
+                    Edição
+                    <span class="mono" style="font-weight: 400; font-size: 12px"
+                      ><span style="color: var(--addt)">+42</span>
+                      <span style="color: var(--delt)">−8</span></span
+                    >
+                  </h4>
+                  <div class="mono mut" style="font-size: 12px">use-chat-scroll.ts</div>
+                </div>
+              </div>
+              <div class="st now">
+                <span class="t mono">14:06</span><span class="ln"><i></i></span>
+                <div>
+                  <h4>Aguardando você</h4>
+                  <div class="perm" style="margin: 8px 0 0">
+                    <code class="mono" style="margin-top: 0"
+                      >npx vitest run use-chat-scroll.test.ts</code
+                    >
+                    <div style="display: flex; gap: 8px; justify-content: flex-end">
+                      <span class="ghost">Negar</span><span class="btn">Permitir</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="comp"
+                style="
+                  position: absolute;
+                  bottom: 18px;
+                  left: 40px;
+                  right: 40px;
+                  border-radius: 10px;
+                "
+              >
+                <span class="mut">Dar nova direção…</span>
+                <div class="row">
+                  <span class="chip">Opus</span><span class="chip">Alto</span
+                  ><span style="margin-left: auto" class="btn">↑</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="doc">
+          <div
+            class="mono mut"
+            style="padding: 0 18px 10px; font-size: 11.5px; border-bottom: 1px solid var(--line)"
+          >
+            use-chat-scroll.ts · 1 de 1
+          </div>
+          <div class="diff mono" style="font-size: 11.5px; line-height: 21px; padding-top: 10px">
+            <div class="q">@@ 18,7 +18,9 @@</div>
+            <div>const anchor = useRef(0)</div>
+            <div class="d">- anchor.current = list.scrollHeight</div>
+            <div class="a">+ if (!userScrolling.current) {</div>
+            <div class="a">+ anchor.current = list.scrollHeight</div>
+            <div class="a">+ }</div>
+            <div>return anchor</div>
+          </div>
+        </div>
+      </div>
     </div>
-  </div></div>
-  <div class="doc">
-    <div class="mono mut" style="padding:0 18px 10px;font-size:11.5px;border-bottom:1px solid var(--line)">use-chat-scroll.ts · 1 de 1</div>
-    <div class="diff mono" style="font-size:11.5px;line-height:21px;padding-top:10px"><div class="q">@@ 18,7 +18,9 @@</div><div> const anchor = useRef(0)</div><div class="d">-  anchor.current = list.scrollHeight</div><div class="a">+  if (!userScrolling.current) {</div><div class="a">+    anchor.current = list.scrollHeight</div><div class="a">+  }</div><div> return anchor</div></div>
-  </div>
-</div>
-
-</div>
-<script>
-const wins=[...document.querySelectorAll('.win')],caps=[...document.querySelectorAll('.cap')],pal=document.getElementById('pal');
-document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b));
-  wins.forEach(w=>w.classList.toggle('show',w.id===b.dataset.w));
-  caps.forEach(c=>c.style.display=c.dataset.for===b.dataset.w?'':'none');
-  pal.style.display=b.dataset.w==='A'?'':'none';
-});
-document.getElementById('th').onclick=()=>{const d=document.body;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'};
-pal.onclick=()=>document.getElementById('palbox').classList.toggle('on');
-</script>
-</body>
+    <script>
+      const wins = [...document.querySelectorAll(".win")],
+        caps = [...document.querySelectorAll(".cap")],
+        pal = document.getElementById("pal");
+      document.querySelectorAll("[data-w]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            document.querySelectorAll("[data-w]").forEach((x) => x.classList.toggle("on", x === b));
+            wins.forEach((w) => w.classList.toggle("show", w.id === b.dataset.w));
+            caps.forEach((c) => (c.style.display = c.dataset.for === b.dataset.w ? "" : "none"));
+            pal.style.display = b.dataset.w === "A" ? "" : "none";
+          }),
+      );
+      document.getElementById("th").onclick = () => {
+        const d = document.body;
+        d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark";
+      };
+      pal.onclick = () => document.getElementById("palbox").classList.toggle("on");
+    </script>
+  </body>
 </html>

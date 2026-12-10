@@ -434,9 +434,11 @@ test("bundled Hoplite requires a config entry and removal survives restart", asy
     client = await connect();
     const restarted = await client.getProvidersSnapshot();
     expect(restarted.entries.some((entry) => entry.provider === "hoplite")).toBe(false);
-    expect(restarted.entries.map((entry) => entry.provider)).toEqual(
-      before.entries.map((entry) => entry.provider),
-    );
+    // The first start wrote the default providers to config.json; the restart reads them back.
+    const defaultProviders = new Set(["hermes", "devin", "grok"]);
+    const withoutDefaults = (entries: { provider: string }[]) =>
+      entries.map((entry) => entry.provider).filter((id) => !defaultProviders.has(id));
+    expect(withoutDefaults(restarted.entries)).toEqual(withoutDefaults(before.entries));
     expect(await readFile(record, "utf8")).toBe(launchesAfterRemoval);
     await client.patchDaemonConfig({ providers: { hoplite: { enabled: false } } });
     expect(

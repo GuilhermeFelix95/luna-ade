@@ -10,10 +10,10 @@ const page = pages.find((entry) => entry.type === "page");
 const socket = new WebSocket(page.webSocketDebuggerUrl);
 let nextId = 0;
 const pending = new Map();
-socket.onmessage = (message) => {
+socket.addEventListener("message", (message) => {
   const data = JSON.parse(message.data);
   pending.get(data.id)?.(data);
-};
+});
 const evaluate = (expression) =>
   new Promise((resolve) => {
     const id = ++nextId;
@@ -28,7 +28,7 @@ const evaluate = (expression) =>
   });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-socket.onopen = async () => {
+socket.addEventListener("open", async () => {
   await evaluate(`window.__tasks = []; new PerformanceObserver((list) =>
     list.getEntries().forEach((e) => window.__tasks.push([Math.round(e.startTime - window.__base), Math.round(e.duration)]))
   ).observe({ entryTypes: ["longtask"] }); 1`);
@@ -43,4 +43,4 @@ socket.onopen = async () => {
   }
   console.log(worst > 0 ? `worst long task: ${worst}ms` : "no long tasks");
   process.exit(worst > 0 ? 1 : 0);
-};
+});
