@@ -13,6 +13,8 @@ import {
   AttachmentFrame,
   AttachmentLabel,
   AttachmentThumbnail,
+  AttachmentThumbnailPlaceholder,
+  ImageAttachmentCardBody,
 } from "@/components/attachment-pill";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import {
@@ -97,6 +99,7 @@ import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { capAssistantMessageForRender, getUtf8ByteLength } from "./assistant-message-render-limit";
 import { getTurnDurationLabel } from "./assistant-turn-footer-label";
 import { getCompactionMarkerLabel } from "./message-compaction-label";
+import { resolveBadgeOuterSpacing } from "./message-spacing";
 import { PlanCard } from "./plan-card";
 import { ToolCallDetailsContent } from "./tool-call-details";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
@@ -139,9 +142,9 @@ export function MessageOuterSpacingProvider({
   );
 }
 
-function useDisableOuterSpacing(disableOuterSpacing: boolean | undefined) {
+function useDisableOuterSpacing(disableOuterSpacing: boolean | undefined, embedded = false) {
   const contextValue = useContext(MessageOuterSpacingContext);
-  return disableOuterSpacing ?? contextValue;
+  return resolveBadgeOuterSpacing(embedded, disableOuterSpacing, contextValue);
 }
 
 const ThemedMicVocal = withUnistyles(MicVocal);
@@ -311,13 +314,13 @@ const userMessageStylesheet = StyleSheet.create((theme) => ({
         }
       : {}),
   },
-  inlineImageChip: {
-    color: theme.colors.accent,
-    fontWeight: "500",
-    textDecorationLine: "underline",
-  },
-  inlineImageChipMuted: {
-    color: theme.colors.foregroundMuted,
+  inlineImageCard: {
+    alignSelf: "flex-start",
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.md,
+    overflow: "hidden",
+    backgroundColor: theme.colors.surface1,
   },
   imagePreviewContainer: {
     flexDirection: "row",
@@ -379,7 +382,11 @@ function LocalUserMessageImagePill({
     onOpen(image);
   }, [onOpen, image]);
   return (
-    <AttachmentFrame onPress={handlePress} accessibilityLabel={accessibilityLabel}>
+    <AttachmentFrame
+      onPress={handlePress}
+      accessibilityLabel={accessibilityLabel}
+      testID="orphan-image"
+    >
       <AttachmentThumbnail metadata={image} />
     </AttachmentFrame>
   );
@@ -400,7 +407,7 @@ function DaemonUserMessageImagePill({
   onOpen,
   accessibilityLabel,
 }: DaemonUserMessageImagePillProps) {
-  const resolved = useDaemonUploadedImage({ image, client, serverId });
+  const { metadata: resolved, status } = useDaemonUploadedImage({ image, client, serverId });
   const handlePress = useCallback(() => {
     if (resolved) {
       onOpen(resolved);
@@ -409,7 +416,7 @@ function DaemonUserMessageImagePill({
   if (!resolved) {
     return (
       <AttachmentFrame accessibilityLabel={accessibilityLabel}>
-        <View style={userMessageStylesheet.daemonImagePlaceholder} />
+        <AttachmentThumbnailPlaceholder failed={status === "failed"} />
       </AttachmentFrame>
     );
   }
@@ -457,7 +464,6 @@ function UserMessageImagePill({
 
 interface InlineImageMarkerProps {
   image: UserMessageImageAttachment;
-  index: number;
   client?: DaemonClient | null;
   serverId?: string;
   onOpen: (image: AttachmentMetadata) => void;
@@ -466,27 +472,30 @@ interface InlineImageMarkerProps {
 function InlineImageMarkerChip({
   label,
   metadata,
+  fileName,
+  failed = false,
   onOpen,
 }: {
   label: string;
   metadata: AttachmentMetadata | null;
+  fileName?: string | null;
+  failed?: boolean;
   onOpen: (image: AttachmentMetadata) => void;
 }) {
   const handlePress = useCallback(() => {
     if (metadata) onOpen(metadata);
   }, [metadata, onOpen]);
   return (
-    <Text
-      style={
-        metadata
-          ? userMessageStylesheet.inlineImageChip
-          : userMessageStylesheet.inlineImageChipMuted
-      }
+    <Pressable
+      style={userMessageStylesheet.inlineImageCard}
       onPress={metadata ? handlePress : undefined}
-      accessibilityRole={metadata ? "button" : undefined}
+      accessibilityRole="button"
+      accessibilityLabel={fileName ? `${label}: ${fileName}` : label}
+      disabled={!metadata}
+      testID="inline-image-card"
     >
-      {label}
-    </Text>
+      <ImageAttachmentCardBody metadata={metadata} fileName={fileName} size={56} failed={failed} />
+    </Pressable>
   );
 }
 
@@ -503,13 +512,21 @@ function DaemonInlineImageMarker({
   serverId?: string;
   onOpen: (image: AttachmentMetadata) => void;
 }) {
-  const resolved = useDaemonUploadedImage({ image, client, serverId });
-  return <InlineImageMarkerChip label={label} metadata={resolved ?? null} onOpen={onOpen} />;
+  const { metadata: resolved, status } = useDaemonUploadedImage({ image, client, serverId });
+  return (
+    <InlineImageMarkerChip
+      label={label}
+      metadata={resolved ?? null}
+      failed={status === "failed"}
+      fileName={image.fileName}
+      onOpen={onOpen}
+    />
+  );
 }
 
-function InlineImageMarker({ image, index, client, serverId, onOpen }: InlineImageMarkerProps) {
+function InlineImageMarker({ image, client, serverId, onOpen }: InlineImageMarkerProps) {
   const { t } = useTranslation();
-  const label = t("composer.attachments.inlineImage", { index });
+  const label = t("composer.attachments.openImage");
   if (image.storageType === "daemon-upload") {
     return (
       <DaemonInlineImageMarker
@@ -521,7 +538,14 @@ function InlineImageMarker({ image, index, client, serverId, onOpen }: InlineIma
       />
     );
   }
-  return <InlineImageMarkerChip label={label} metadata={image} onOpen={onOpen} />;
+  return (
+    <InlineImageMarkerChip
+      label={label}
+      metadata={image}
+      fileName={image.fileName}
+      onOpen={onOpen}
+    />
+  );
 }
 
 const MESSAGE_TEXT_DATASET = { messageText: "true" };
@@ -563,8 +587,10 @@ export const UserMessage = memo(function UserMessage({
       return { key, segment };
     });
   }, [message, images.length]);
-  const hasInlineImages = textSegments.some((item) => item.segment.type === "image");
-  const hasImages = images.length > 0;
+  const referencedImages = new Set(
+    textSegments.flatMap(({ segment }) => (segment.type === "image" ? [segment.index - 1] : [])),
+  );
+  const orphanImages = images.filter((_, index) => !referencedImages.has(index));
   const hasAttachments = attachments.length > 0;
   const showTrailingRow = !isPending && hasText && (isCompact || isNative || isHovered);
   const formattedTimestamp = useMemo(
@@ -628,9 +654,9 @@ export const UserMessage = memo(function UserMessage({
         {sender ? <MessageSender sender={sender} serverId={serverId} /> : null}
         <View style={userMessageStylesheet.bubble}>
           <MessagePreview itemId={itemId}>
-            {hasImages ? (
+            {orphanImages.length > 0 ? (
               <View style={imagePreviewContainerStyle}>
-                {images.map((image) => (
+                {orphanImages.map((image) => (
                   <UserMessageImagePill
                     key={image.id}
                     image={image}
@@ -661,28 +687,28 @@ export const UserMessage = memo(function UserMessage({
               </View>
             ) : null}
             {hasText ? (
-              <AppearanceText
-                selectable
-                style={userMessageStylesheet.text}
-                dataSet={MESSAGE_TEXT_DATASET}
-              >
-                {hasInlineImages
-                  ? textSegments.map(({ key, segment }) =>
-                      segment.type === "text" ? (
-                        segment.text
-                      ) : (
-                        <InlineImageMarker
-                          key={key}
-                          image={images[segment.index - 1]}
-                          index={segment.index}
-                          client={client}
-                          serverId={serverId}
-                          onOpen={setLightboxMetadata}
-                        />
-                      ),
-                    )
-                  : message}
-              </AppearanceText>
+              <View>
+                {textSegments.map(({ key, segment }) =>
+                  segment.type === "text" ? (
+                    <AppearanceText
+                      key={key}
+                      selectable
+                      style={userMessageStylesheet.text}
+                      dataSet={MESSAGE_TEXT_DATASET}
+                    >
+                      {segment.text}
+                    </AppearanceText>
+                  ) : (
+                    <InlineImageMarker
+                      key={key}
+                      image={images[segment.index - 1]}
+                      client={client}
+                      serverId={serverId}
+                      onOpen={setLightboxMetadata}
+                    />
+                  ),
+                )}
+              </View>
             ) : null}
           </MessagePreview>
         </View>
@@ -1125,11 +1151,20 @@ const expandableBadgeStylesheet = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing[4],
   },
   pressable: {
-    borderRadius: theme.borderRadius.lg,
+    borderRadius: theme.borderRadius.xl,
     borderWidth: theme.borderWidth[1],
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surfaceCard,
     overflow: "hidden",
+  },
+  // A badge rendered as a plain row inside a tool-call group card: no card chrome of its own.
+  pressableEmbedded: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: "transparent",
+  },
+  disclosureButtonEmbedded: {
+    paddingHorizontal: 0,
   },
   pressablePressed: {
     opacity: 0.9,
@@ -1175,6 +1210,10 @@ const expandableBadgeStylesheet = StyleSheet.create((theme) => ({
     color: theme.colors.foreground,
     opacity: 0.72,
   },
+  labelMuted: {
+    color: theme.colors.foregroundMuted,
+    fontStyle: "italic",
+  },
   secondaryLabel: {
     flexShrink: 1,
     minWidth: 0,
@@ -1199,12 +1238,12 @@ const expandableBadgeStylesheet = StyleSheet.create((theme) => ({
     flexShrink: 0,
   },
   detailWrapper: {
-    borderBottomLeftRadius: theme.borderRadius.lg,
-    borderBottomRightRadius: theme.borderRadius.lg,
+    borderBottomLeftRadius: theme.borderRadius.xl,
+    borderBottomRightRadius: theme.borderRadius.xl,
     borderWidth: theme.borderWidth[1],
     borderTopWidth: 0,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface0,
+    backgroundColor: theme.colors.surfaceCard,
     padding: 0,
     gap: 0,
     flexShrink: 1,
@@ -1226,6 +1265,13 @@ const expandableBadgeStylesheet = StyleSheet.create((theme) => ({
   },
   detailWrapperBorderless: {
     borderWidth: 0,
+  },
+  detailWrapperEmbedded: {
+    borderWidth: 0,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    backgroundColor: "transparent",
   },
 }));
 
@@ -1800,6 +1846,10 @@ interface ExpandableBadgeProps {
   isLastInSequence?: boolean;
   disableOuterSpacing?: boolean;
   borderlessWhenExpanded?: boolean;
+  /** Render as a borderless row inside a group card (no own border/background/radius or outer spacing). */
+  embedded?: boolean;
+  /** Mute and italicize the label (the Thinking row inside a group). */
+  mutedLabel?: boolean;
   testID?: string;
 }
 
@@ -1939,6 +1989,62 @@ function useDetailWheelPropagationBlocker(input: {
   }, [detailWrapperRef, enabled]);
 }
 
+function buildExpandableBadgeStyles(input: {
+  borderlessWhenExpanded: boolean;
+  embedded: boolean | undefined;
+  mutedLabel: boolean | undefined;
+  isExpanded: boolean;
+  isInteractive: boolean;
+  isPressed: boolean;
+  isActive: boolean;
+  isLoading: boolean;
+  resolvedDisableOuterSpacing: boolean;
+  isLastInSequence: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const sheet = expandableBadgeStylesheet;
+  return {
+    containerStyle: [
+      sheet.container,
+      !input.resolvedDisableOuterSpacing &&
+        (input.isLastInSequence ? sheet.containerLastInSequence : sheet.containerSpacing),
+      input.style,
+    ],
+    disclosureButtonStyle: [
+      sheet.disclosureButton,
+      input.embedded && sheet.disclosureButtonEmbedded,
+    ],
+    pressableStyle: [
+      sheet.pressable,
+      input.isPressed && input.isInteractive ? sheet.pressablePressed : null,
+      input.isExpanded && sheet.pressableExpanded,
+      input.isExpanded &&
+        !input.embedded &&
+        (input.borderlessWhenExpanded
+          ? sheet.pressableExpandedDetached
+          : sheet.pressableExpandedAttached),
+      input.embedded && sheet.pressableEmbedded,
+    ],
+    detailWrapperStyle: [
+      sheet.detailWrapper,
+      input.borderlessWhenExpanded && sheet.detailWrapperBorderless,
+      input.embedded && sheet.detailWrapperEmbedded,
+    ],
+    labelStyle: [
+      sheet.label,
+      input.isActive && sheet.labelActive,
+      input.isLoading && sheet.labelLoading,
+      input.mutedLabel && sheet.labelMuted,
+    ],
+    secondaryLabelStyle: [sheet.secondaryLabel, input.isActive && sheet.secondaryLabelActive],
+    // Stitch: the disclosure chevron sits at the trailing edge and flips when open.
+    chevronStyle: [
+      sheet.chevron,
+      inlineUnistylesStyle({ transform: input.isExpanded ? [{ rotate: "180deg" }] : [] }),
+    ],
+  };
+}
+
 export const ExpandableBadge = memo(function ExpandableBadge({
   label,
   style,
@@ -1954,16 +2060,18 @@ export const ExpandableBadge = memo(function ExpandableBadge({
   isLastInSequence = false,
   disableOuterSpacing,
   borderlessWhenExpanded = false,
+  embedded,
+  mutedLabel,
   testID,
 }: ExpandableBadgeProps) {
   const { t } = useTranslation();
-  const resolvedDisableOuterSpacing = useDisableOuterSpacing(disableOuterSpacing);
+  const resolvedDisableOuterSpacing = useDisableOuterSpacing(disableOuterSpacing, embedded);
   const [isHovered, setIsHovered] = useState(false);
   const [isOpenFileHovered, setIsOpenFileHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const isInteractive = Boolean(onToggle);
   const hasDetailContent = Boolean(renderDetails);
-  const detailContent = hasDetailContent && isExpanded ? renderDetails?.() : null;
+  const detailContent = isExpanded ? renderDetails?.() : null;
   const detailWrapperRef = useRef<View | null>(null);
 
   const handleHoverIn = useCallback(() => setIsHovered(true), []);
@@ -1988,39 +2096,6 @@ export const ExpandableBadge = memo(function ExpandableBadge({
     enabled: !isNative && isExpanded && hasDetailContent,
   });
 
-  const containerStyle = useMemo(
-    () => [
-      expandableBadgeStylesheet.container,
-      !resolvedDisableOuterSpacing &&
-        (isLastInSequence
-          ? expandableBadgeStylesheet.containerLastInSequence
-          : expandableBadgeStylesheet.containerSpacing),
-      style,
-    ],
-    [isLastInSequence, resolvedDisableOuterSpacing, style],
-  );
-
-  const pressableStyle = useMemo(
-    () => [
-      expandableBadgeStylesheet.pressable,
-      isPressed && isInteractive ? expandableBadgeStylesheet.pressablePressed : null,
-      isExpanded && expandableBadgeStylesheet.pressableExpanded,
-      isExpanded &&
-        (borderlessWhenExpanded
-          ? expandableBadgeStylesheet.pressableExpandedDetached
-          : expandableBadgeStylesheet.pressableExpandedAttached),
-    ],
-    [borderlessWhenExpanded, isExpanded, isInteractive, isPressed],
-  );
-
-  const detailWrapperStyle = useMemo(
-    () => [
-      expandableBadgeStylesheet.detailWrapper,
-      borderlessWhenExpanded && expandableBadgeStylesheet.detailWrapperBorderless,
-    ],
-    [borderlessWhenExpanded],
-  );
-
   const accessibilityState = useMemo(
     () => (isInteractive ? { expanded: isExpanded } : undefined),
     [isExpanded, isInteractive],
@@ -2028,30 +2103,42 @@ export const ExpandableBadge = memo(function ExpandableBadge({
 
   const isActive = isHovered || isExpanded;
 
-  const labelStyle = useMemo(
-    () => [
-      expandableBadgeStylesheet.label,
-      isActive && expandableBadgeStylesheet.labelActive,
-      isLoading && expandableBadgeStylesheet.labelLoading,
+  const {
+    containerStyle,
+    disclosureButtonStyle,
+    pressableStyle,
+    detailWrapperStyle,
+    labelStyle,
+    secondaryLabelStyle,
+    chevronStyle,
+  } = useMemo(
+    () =>
+      buildExpandableBadgeStyles({
+        borderlessWhenExpanded,
+        embedded,
+        mutedLabel,
+        isExpanded,
+        isInteractive,
+        isPressed,
+        isActive,
+        isLoading,
+        resolvedDisableOuterSpacing,
+        isLastInSequence,
+        style,
+      }),
+    [
+      borderlessWhenExpanded,
+      embedded,
+      mutedLabel,
+      isExpanded,
+      isInteractive,
+      isPressed,
+      isActive,
+      isLoading,
+      resolvedDisableOuterSpacing,
+      isLastInSequence,
+      style,
     ],
-    [isActive, isLoading],
-  );
-
-  const secondaryLabelStyle = useMemo(
-    () => [
-      expandableBadgeStylesheet.secondaryLabel,
-      isActive && expandableBadgeStylesheet.secondaryLabelActive,
-    ],
-    [isActive],
-  );
-
-  // Stitch: the disclosure chevron sits at the trailing edge and flips when open.
-  const chevronStyle = useMemo(
-    () => [
-      expandableBadgeStylesheet.chevron,
-      inlineUnistylesStyle({ transform: isExpanded ? [{ rotate: "180deg" }] : [] }),
-    ],
-    [isExpanded],
   );
 
   const ThemedIcon = useMemo(() => (icon ? withUnistyles(icon) : null), [icon]);
@@ -2078,7 +2165,7 @@ export const ExpandableBadge = memo(function ExpandableBadge({
           {...pressHandlers}
           disabled={!isInteractive}
           accessibilityState={accessibilityState}
-          style={expandableBadgeStylesheet.disclosureButton}
+          style={disclosureButtonStyle}
           dataSet={CODE_SURFACE_DATASET}
         >
           <View style={expandableBadgeStylesheet.iconBadge}>{iconSlotNode}</View>
@@ -2134,6 +2221,8 @@ function areExpandableBadgePropsEqual(previous: ExpandableBadgeProps, next: Expa
   if (previous.isLastInSequence !== next.isLastInSequence) return false;
   if (previous.disableOuterSpacing !== next.disableOuterSpacing) return false;
   if (previous.borderlessWhenExpanded !== next.borderlessWhenExpanded) return false;
+  if (previous.embedded !== next.embedded) return false;
+  if (previous.mutedLabel !== next.mutedLabel) return false;
   if (previous.testID !== next.testID) return false;
   if (previous.onToggle !== next.onToggle) return false;
   if (previous.onOpenFile !== next.onOpenFile) return false;
@@ -2161,6 +2250,9 @@ interface ToolCallProps {
   itemId: string;
   /** Shown as its own row rather than inside a tool call group. */
   standalone?: boolean;
+  /** Render as a borderless row inside a tool call group card. */
+  embedded?: boolean;
+  mutedLabel?: boolean;
 }
 
 export const ToolCall = memo(function ToolCall({
@@ -2182,6 +2274,8 @@ export const ToolCall = memo(function ToolCall({
   maxDetailHeight = 400,
   itemId,
   standalone = true,
+  embedded = false,
+  mutedLabel = false,
 }: ToolCallProps) {
   const { openToolCall } = useToolCallSheet();
   const { expanded: isExpanded, toggle: toggleExpanded } = useToolCallExpanded({
@@ -2326,11 +2420,14 @@ export const ToolCall = memo(function ToolCall({
       isComplete={status === "completed"}
       isLastInSequence={isLastInSequence}
       disableOuterSpacing={disableOuterSpacing}
+      embedded={embedded}
+      mutedLabel={mutedLabel}
     />
   );
 }, areToolCallPropsEqual);
 
 function areToolCallPropsEqual(previous: ToolCallProps, next: ToolCallProps) {
+  if (previous.mutedLabel !== next.mutedLabel) return false;
   if (previous.toolName !== next.toolName) return false;
   if (previous.serverId !== next.serverId) return false;
   if (previous.args !== next.args) return false;
@@ -2348,5 +2445,6 @@ function areToolCallPropsEqual(previous: ToolCallProps, next: ToolCallProps) {
   if (previous.maxDetailHeight !== next.maxDetailHeight) return false;
   if (previous.itemId !== next.itemId) return false;
   if (previous.standalone !== next.standalone) return false;
+  if (previous.embedded !== next.embedded) return false;
   return true;
 }

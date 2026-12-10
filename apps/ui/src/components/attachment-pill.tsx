@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { X } from "lucide-react-native";
+import { ImageOff, X } from "lucide-react-native";
 import { isNative } from "@/constants/platform";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import type { AttachmentMetadata } from "@/attachments/types";
@@ -20,6 +20,7 @@ interface AttachmentPillProps {
   disabled?: boolean;
   testID?: string;
   children: ReactNode;
+  imageCard?: boolean;
 }
 
 export function AttachmentPill({
@@ -30,6 +31,7 @@ export function AttachmentPill({
   disabled = false,
   testID,
   children,
+  imageCard = false,
 }: AttachmentPillProps) {
   const isCompact = useIsCompactFormFactor();
   const [isBodyHovered, setIsBodyHovered] = useState(false);
@@ -45,7 +47,7 @@ export function AttachmentPill({
   const handleCloseHoverIn = useCallback(() => setIsCloseHovered(true), []);
   const handleCloseHoverOut = useCallback(() => setIsCloseHovered(false), []);
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, imageCard && styles.imageCardWrapper]}>
       <Pressable
         testID={testID}
         onPress={onOpen}
@@ -54,7 +56,7 @@ export function AttachmentPill({
         onHoverOut={handleBodyHoverOut}
         accessibilityRole="button"
         accessibilityLabel={openAccessibilityLabel}
-        style={styles.frame}
+        style={[styles.frame, imageCard && styles.imageCardFrame]}
       >
         {children}
       </Pressable>
@@ -66,7 +68,7 @@ export function AttachmentPill({
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={removeAccessibilityLabel}
-        style={closeButtonStyle}
+        style={imageCard ? styles.imageCardClose : closeButtonStyle}
       >
         <ThemedX size={12} uniProps={iconForegroundMutedMapping} />
       </Pressable>
@@ -132,27 +134,94 @@ export function AttachmentLabel({ icon, title, subtitle }: AttachmentLabelProps)
 }
 
 /** Holds a thumbnail's space while its image loads. */
-export function AttachmentThumbnailPlaceholder() {
-  return <View style={styles.thumbnailPlaceholder} />;
+export function AttachmentThumbnailPlaceholder({
+  size = 48,
+  failed = false,
+}: {
+  size?: number;
+  failed?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        styles.thumbnailPlaceholder,
+        { width: size, height: size },
+        failed && styles.failedPlaceholder,
+      ]}
+    >
+      {failed ? <ThemedImageOff size={18} uniProps={iconForegroundMutedMapping} /> : null}
+    </View>
+  );
 }
 
 /** Square image preview pill body. */
-export function AttachmentThumbnail({ metadata }: { metadata: AttachmentMetadata }) {
+export function AttachmentThumbnail({
+  metadata,
+  size = 48,
+}: {
+  metadata: AttachmentMetadata;
+  size?: number;
+}) {
   const preview = useAttachmentPreviewUrl(metadata);
   const uri = preview.status === "ready" ? preview.url : null;
   const source = useMemo(() => (uri ? { uri } : null), [uri]);
   if (!source) {
-    return <AttachmentThumbnailPlaceholder />;
+    return <AttachmentThumbnailPlaceholder size={size} failed={preview.status === "failed"} />;
   }
-  return <Image source={source} style={styles.thumbnail} />;
+  return <Image source={source} style={[styles.thumbnail, { width: size, height: size }]} />;
+}
+
+export function ImageAttachmentCardBody({
+  metadata,
+  fileName,
+  size = 48,
+  failed = false,
+}: {
+  metadata: AttachmentMetadata | null;
+  fileName?: string | null;
+  size?: number;
+  failed?: boolean;
+}) {
+  return (
+    <View style={styles.imageBody}>
+      {metadata ? (
+        <AttachmentThumbnail metadata={metadata} size={size} />
+      ) : (
+        <AttachmentThumbnailPlaceholder size={size} failed={failed} />
+      )}
+      {fileName ? (
+        <Text numberOfLines={1} style={styles.imageName}>
+          {fileName}
+        </Text>
+      ) : null}
+    </View>
+  );
 }
 
 const ThemedX = withUnistyles(X);
+const ThemedImageOff = withUnistyles(ImageOff);
 const iconForegroundMutedMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 
 const styles = StyleSheet.create((theme) => ({
   wrapper: {
     position: "relative",
+  },
+  imageCardWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.borderAccent,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.surface1,
+  },
+  imageCardFrame: { borderWidth: 0 },
+  imageCardClose: { padding: theme.spacing[2] },
+  imageBody: { flexDirection: "row", alignItems: "center", gap: theme.spacing[2], maxWidth: 260 },
+  imageName: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
+    flexShrink: 1,
+    paddingRight: theme.spacing[2],
   },
   frame: {
     borderRadius: theme.borderRadius.md,
@@ -189,12 +258,15 @@ const styles = StyleSheet.create((theme) => ({
   thumbnail: {
     width: ATTACHMENT_CONTENT_HEIGHT,
     height: ATTACHMENT_CONTENT_HEIGHT,
+    borderRadius: theme.borderRadius.md,
   },
   thumbnailPlaceholder: {
     width: ATTACHMENT_CONTENT_HEIGHT,
     height: ATTACHMENT_CONTENT_HEIGHT,
     backgroundColor: theme.colors.surface1,
+    borderRadius: theme.borderRadius.md,
   },
+  failedPlaceholder: { alignItems: "center", justifyContent: "center" },
   closeButton: {
     position: "absolute",
     top: -8,

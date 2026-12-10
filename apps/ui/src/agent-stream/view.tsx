@@ -3,7 +3,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { LunaLogo } from "@/components/icons/luna-logo";
 import { SERIF_SURFACE_DATASET } from "@/styles/code-surface";
 import { SERIF_FONT_STACK } from "@/styles/theme";
-import React, {
+import {
   forwardRef,
   memo,
   useCallback,
@@ -830,7 +830,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       (
         item: Extract<StreamItem, { kind: "tool_call" }>,
         isLastInSequence: boolean,
-        options: { maxDetailHeight?: number; standalone?: boolean } = {},
+        options: { maxDetailHeight?: number; standalone?: boolean; embedded?: boolean } = {},
       ) => {
         const { payload } = item;
 
@@ -862,6 +862,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               isLastInSequence={isLastInSequence}
               onOpenFilePath={handleToolCallOpenFile}
               standalone={options.standalone}
+              embedded={options.embedded}
               maxDetailHeight={options.maxDetailHeight}
             />
           );
@@ -879,6 +880,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
             isLastInSequence={isLastInSequence}
             onOpenFilePath={handleToolCallOpenFile}
             standalone={options.standalone}
+            embedded={options.embedded}
             maxDetailHeight={options.maxDetailHeight}
           />
         );
@@ -912,7 +914,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
           >
             {expanded
               ? group.run.calls.map((call, index) => (
-                  <React.Fragment key={call.id}>
+                  <View key={call.id} style={index > 0 ? stylesheet.groupedCallDivider : undefined}>
                     {call.kind === "thought" ? (
                       // Reasoning is grouped only while Expand thinking is off, so an opened
                       // group shows each thought as a closed row like any other call.
@@ -924,15 +926,17 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
                         defaultExpanded={false}
                         maxDetailHeight={GROUPED_TOOL_CALL_DETAIL_MAX_HEIGHT}
                         standalone={false}
+                        embedded
                         onInlineDetailsExpandedChangeByItemId={setInlineDetailsExpanded}
                       />
                     ) : (
                       renderSingleToolCallItem(call, index === group.run.calls.length - 1, {
                         maxDetailHeight: GROUPED_TOOL_CALL_DETAIL_MAX_HEIGHT,
                         standalone: false,
+                        embedded: true,
                       })
                     )}
-                  </React.Fragment>
+                  </View>
                 ))
               : null}
           </OverviewToolCallGroupView>
@@ -1441,6 +1445,7 @@ interface ThoughtSlotProps {
   isLastInSequence: boolean;
   defaultExpanded: boolean;
   standalone?: boolean;
+  embedded?: boolean;
   maxDetailHeight?: number;
 }
 
@@ -1453,6 +1458,7 @@ function ThoughtSlot({
   isLastInSequence,
   defaultExpanded,
   standalone,
+  embedded,
   maxDetailHeight,
 }: ThoughtSlotProps) {
   const revealedText = useRevealedText(text, status === "ready" ? "complete" : "streaming");
@@ -1466,6 +1472,8 @@ function ThoughtSlot({
       isLastInSequence={isLastInSequence}
       defaultExpanded={defaultExpanded}
       standalone={standalone}
+      embedded={embedded}
+      mutedLabel={embedded}
       maxDetailHeight={maxDetailHeight}
       forceInline={defaultExpanded}
     />
@@ -1820,6 +1828,10 @@ const stylesheet = StyleSheet.create((theme) => ({
     maxWidth: theme.contentMaxWidth,
     alignSelf: "center",
     paddingHorizontal: theme.spacing[2],
+  },
+  groupedCallDivider: {
+    borderTopWidth: theme.borderWidth[1],
+    borderColor: theme.colors.border,
   },
   emptyState: {
     flex: 1,

@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chat timeline redesign — mockup</title>
+<style>
+  /* ============ Tokens / themes ============ */
+  :root{
+    --bg:#000000;
+    --text:#e8e8e8;
+    --muted:#9a9a9a;
+    --faint:#7d7d7d;
+    --surface:#0a0a0a;
+    --surface-2:#141414;
+    --surface-3:#1c1c1c;
+    --border:rgba(255,255,255,.09);
+    --border-strong:rgba(255,255,255,.16);
+    --code-bg:rgba(255,255,255,.07);
+    --user-bg:#17202b;
+    --user-border:rgba(147,197,253,.18);
+    --green:#4ade80;
+    --green-bg:rgba(74,222,128,.12);
+    --red:#f87171;
+    --red-strong:#ef4444;
+    --red-bg:rgba(248,113,113,.12);
+    --amber:#fbbf24;
+    --accent:#7dd3fc;
+    --focus:#7dd3fc;
+    --shadow:0 10px 34px rgba(0,0,0,.45);
+    --ann-bg:#101623;
+    --ann-text:#a9c6e8;
+    --ann-border:rgba(125,211,252,.28);
+    --thumb-bg:#111827;
+    --skeleton:rgba(255,255,255,.10);
+  }
+  body.light{
+    --bg:#f1f5f9;
+    --text:#0f172a;
+    --muted:#64748b;
+    --faint:#5f7189;
+    --surface:#ffffff;
+    --surface-2:#f8fafc;
+    --surface-3:#eef2f7;
+    --border:rgba(15,23,42,.09);
+    --border-strong:rgba(15,23,42,.16);
+    --code-bg:rgba(15,23,42,.06);
+    --user-bg:#e8f0f8;
+    --user-border:rgba(37,99,235,.14);
+    --green:#16a34a;
+    --green-bg:rgba(22,163,74,.10);
+    --red:#dc2626;
+    --red-strong:#b91c1c;
+    --red-bg:rgba(220,38,38,.08);
+    --amber:#b45309;
+    --accent:#0284c7;
+    --focus:#0284c7;
+    --shadow:0 10px 34px rgba(15,23,42,.10);
+    --ann-bg:#eff6ff;
+    --ann-text:#1e40af;
+    --ann-border:rgba(37,99,235,.25);
+    --skeleton:rgba(15,23,42,.08);
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;
+    line-height:1.55;
+    padding:20px 16px 56px;
+    transition:background-color .18s ease,color .18s ease;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+
+  /* ============ Top bar (fora da coluna) ============ */
+  .topbar{
+    max-width:940px;margin:0 auto 22px;display:flex;flex-wrap:wrap;gap:10px 16px;
+    align-items:center;justify-content:space-between;
+  }
+  .mock-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  .mock-title strong{color:var(--text);text-transform:none;letter-spacing:0;font-size:13px}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px}
+  .toggle-btn{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;
+    border:1px solid var(--border-strong);background:var(--surface);font-size:13px;color:var(--text);
+  }
+  .toggle-btn:hover{background:var(--surface-2)}
+  .toggle-btn .track{width:32px;height:18px;border-radius:999px;background:var(--surface-3);border:1px solid var(--border);position:relative;flex:none}
+  .toggle-btn .track::after{
+    content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
+    background:var(--faint);transition:left .15s ease,background-color .15s ease;
+  }
+  .toggle-btn[aria-pressed="true"] .track::after{left:16px;background:var(--accent)}
+
+  /* ============ Coluna do chat ============ */
+  .chat{max-width:620px;margin:0 auto;display:flex;flex-direction:column}
+  .assistant-text{margin:16px 0 0;font-size:15px}
+  .assistant-text code{
+    background:var(--code-bg);border-radius:5px;padding:1px 5px;font-size:.86em;white-space:nowrap;
+  }
+  .user-msg{margin:16px 0 0 0;align-self:flex-end;width:92%;max-width:560px}
+  .user-bubble{
+    background:var(--user-bg);border:1px solid var(--user-border);border-radius:16px;padding:12px 14px;
+  }
+  .user-bubble p{margin:0}
+  .role-label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 2px 6px;font-weight:650}
+
+  /* ============ Anotações (pt-BR) ============ */
+  .ann{
+    display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:8px 10px;
+    background:var(--ann-bg);border:1px solid var(--ann-border);border-left-width:3px;border-radius:8px;
+    color:var(--ann-text);font-size:12.5px;line-height:1.45;
+  }
+  body.no-ann .ann{display:none}
+  .ann .num{
+    flex:none;width:20px;height:20px;border-radius:50%;background:var(--ann-text);color:var(--ann-bg);
+    display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-top:1px;
+  }
+  body.light .ann .num{color:#fff}
+
+  /* ============ Bloco de ferramentas ============ */
+  .tool-block{
+    margin-top:12px;background:var(--surface);border:1px solid var(--border);
+    border-radius:12px;padding:12px;box-shadow:none;
+  }
+  .tool-block.after-text{margin-top:16px}
+  .tool-block-head{
+    display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:2px 2px 10px;border-radius:8px;
+  }
+  .tool-block-head .summary{flex:1;min-width:0;font-weight:600;font-size:14.5px;line-height:1.45}
+  .tool-block-head .sub{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .agg-icon{flex:none;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+  .agg-icon.error{background:var(--red-bg);color:var(--red)}
+  .agg-icon.running{background:var(--code-bg);color:var(--amber)}
+  .agg-icon.done{background:var(--green-bg);color:var(--green)}
+  .chev{flex:none;width:18px;height:18px;color:var(--faint);transition:transform .16s ease;margin-top:3px}
+  .tool-block-head[aria-expanded="false"] .chev,.tool-row .chev{transform:rotate(-90deg)}
+  .tool-block-head[aria-expanded="true"] .chev,.tool-row[aria-expanded="true"] .chev{transform:none}
+  .tool-body{border-top:1px solid var(--border);padding-top:4px}
+  .tool-block.collapsed .tool-body{display:none}
+  .tool-block.collapsed .tool-block-head{padding-bottom:2px}
+
+  .tool-line + .tool-line{border-top:1px solid var(--border)}
+  .tool-row{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 6px;border-radius:8px;min-width:0;
+  }
+  .tool-row:hover{background:var(--surface-2)}
+  .tool-row .name{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tool-row .desc{flex:1;min-width:0;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tool-row .chev{width:16px;height:16px;margin-top:0}
+  .st-icon{flex:none;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
+  .st-icon.ok{color:var(--green)}
+  .st-icon.err{color:var(--red)}
+  .st-icon.pending{color:var(--faint)}
+  .st-icon.thinking{color:var(--faint)}
+  svg.ic{width:17px;height:17px;display:block}
+  .spinner{
+    width:16px;height:16px;border-radius:50%;flex:none;
+    border:2px solid var(--border-strong);border-top-color:var(--amber);
+    animation:spin .8s linear infinite;
+  }
+  .tool-row.thinking-row .name,.tool-row.thinking-row .desc{color:var(--muted);font-style:italic;font-family:inherit}
+  .tool-row.thinking-row .name{font-family:inherit}
+  .tool-row.pending-row{cursor:default;color:var(--muted)}
+  .tool-row.pending-row:hover{background:none}
+  .tool-detail{
+    margin:0 6px 10px 36px;padding:8px 10px;border-radius:8px;background:var(--surface-2);
+    border:1px solid var(--border);color:var(--muted);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;overflow-wrap:anywhere;
+  }
+  .tool-detail .err-text{color:var(--red)}
+  .shimmer-label{
+    background:linear-gradient(100deg,var(--muted) 40%,var(--text) 50%,var(--muted) 60%);
+    background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shimmer 1.6s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes shimmer{from{background-position:180% 0}to{background-position:-40% 0}}
+
+  /* ============ Cards de imagem (mensagem do usuário) ============ */
+  .img-card{
+    display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:10px;
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;
+  }
+  button.img-card{cursor:zoom-in}
+  button.img-card:hover{background:var(--surface-2)}
+  .img-thumb{flex:none;width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--thumb-bg)}
+  .img-thumb svg{display:block;width:100%;height:100%}
+  .img-meta{min-width:0;flex:1}
+  .img-meta .file{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .img-meta .dims{font-size:12px;color:var(--muted);margin-top:2px}
+  .img-card.failed .img-thumb{display:flex;align-items:center;justify-content:center;background:var(--surface-3);color:var(--faint)}
+  .img-card.failed .file .fail-state{color:var(--red);font-weight:500}
+
+  /* ============ Lightbox ============ */
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:24px;z-index:50}
+  .lightbox.open{display:flex}
+  .lightbox figure{margin:0;max-width:880px;width:100%;max-height:90vh;overflow:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+  .lightbox svg.shot{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
+  .lightbox figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px 2px;font-size:13px;color:var(--muted)}
+  .lightbox .close-btn{
+    flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--border-strong);
+    background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;color:var(--text);
+  }
+  .lightbox .close-btn:hover{background:var(--surface-3)}
+
+  /* ============ Composer ============ */
+  .composer-wrap{margin-top:26px}
+  .composer{
+    background:var(--surface);border:1px solid var(--border-strong);border-radius:16px;padding:10px 12px 10px;
+  }
+  .tray{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .tray:empty{display:none}
+  .attach-card{
+    display:flex;align-items:center;gap:9px;max-width:100%;padding:6px 6px 6px 6px;
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+  }
+  .attach-thumb{flex:none;width:48px;height:48px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--thumb-bg)}
+  .attach-thumb svg{display:block;width:100%;height:100%}
+  .attach-meta{min-width:0}
+  .attach-meta .file{font-size:12.5px;font-weight:600;white-space:nowrap}
+  .attach-meta .dims{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .attach-remove{
+    flex:none;width:26px;height:26px;border-radius:50%;margin-left:2px;color:var(--muted);
+    display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--surface);
+  }
+  .attach-remove:hover{color:var(--red);border-color:var(--red-bg)}
+  .tray-empty{
+    width:100%;border:1px dashed var(--border-strong);border-radius:10px;color:var(--faint);
+    font-size:12.5px;padding:10px;text-align:center;
+  }
+  .composer textarea{
+    width:100%;border:0;resize:vertical;min-height:64px;background:transparent;color:var(--text);
+    font:inherit;font-size:14.5px;line-height:1.5;padding:2px 2px 8px;outline:none;
+  }
+  .composer textarea:focus-visible{outline:2px solid var(--focus);outline-offset:0}
+  .composer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding-top:10px}
+  .composer-hint{font-size:12px;color:var(--faint)}
+  .send-btn{
+    flex:none;width:36px;height:36px;border-radius:50%;background:var(--text);color:var(--bg);
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .send-btn:disabled{background:var(--surface-3);color:var(--faint);cursor:not-allowed}
+  .foot-note{max-width:620px;margin:14px auto 0;color:var(--faint);font-size:12px;text-align:center}
+
+  @media (max-width:520px){
+    .tool-row .name{max-width:52%}
+    .user-msg{width:100%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+    .shimmer-label{color:var(--text);background:none;-webkit-background-clip:initial;background-clip:initial}
+  }
+</style>
+</head>
+<body>
+  <!-- Topo (fora da coluna) -->
+  <header class="topbar">
+    <div class="mock-title"><strong>Chat timeline redesign</strong> &nbsp;·&nbsp; mockup interativo</div>
+    <div class="toggles">
+      <button type="button" class="toggle-btn" id="themeToggle" aria-pressed="false">
+        <span class="track" aria-hidden="true"></span><span id="themeLabel">Theme: Dark AMOLED</span>
+      </button>
+      <button type="button" class="toggle-btn" id="annToggle" aria-pressed="true">
+        <span class="track" aria-hidden="true"></span><span id="annLabel">Annotations: On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="chat" id="chatCol">
+
+    <!-- ===== Bloco 1: concluído com erro, recolhido por padrão ===== -->
+    <section class="tool-block collapsed" aria-label="Completed tool block with one error">
+      <button type="button" class="tool-block-head" id="block1Head" aria-expanded="false" aria-controls="block1Body">
+        <span class="agg-icon error" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </span>
+        <span class="summary">Inspected provider ×2, checked agent ×2, created agent, and archived agent
+          <span class="sub">1 error · 5 completed</span>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="tool-body" id="block1Body">
+        <div class="tool-line">
+          <button type="button" class="tool-row thinking-row" aria-expanded="false" aria-controls="d-thinking">
+            <span class="st-icon thinking" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 3a9 9 0 1 0 9 9"/><path d="M12 8a4.5 4.5 0 1 0 4.5 4.5c0-2-1.5-3-4.5-4.5z"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/><path d="M3.5 9h17M3.5 15h17"/></svg>
+            </span>
+            <span class="name">Thinking</span>
+            <span class="desc">Comparing the current agent with its replacement before swapping</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-thinking" hidden>Check the current provider and agent first; create the replacement agent and only archive the old one after the new check passes.</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-insp-claude">
+            <span class="st-icon err" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </span>
+            <span class="name">Inspect provider</span>
+            <span class="desc">claude</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-insp-claude" hidden>luna_inspect_provider · provider: "claude"<br><span class="err-text">error: model is required — use provider/model (e.g. claude/claude-sonnet-5-5)</span></div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-check-old">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Check agent</span>
+            <span class="desc">47cf4183-…</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-check-old" hidden>luna_get_agent_status · agentId: 47cf4183-…<br>→ idle · opencode/muse-ember-1.1-free</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-insp-model">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Inspect provider</span>
+            <span class="desc">claude/claude-sonnet-5-5</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-insp-model" hidden>luna_inspect_provider · claude/claude-sonnet-5-5<br>→ mode: plan · thinking: low · valid</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-create">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Create agent</span>
+            <span class="desc">Revisor de Código</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-create" hidden>luna_create_agent · provider: claude/claude-sonnet-5-5 · mode: plan<br>→ created · Revisor de Código</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-archive">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Archive agent</span>
+            <span class="desc">47cf4183-…</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-archive" hidden>luna_archive_agent · agentId: 47cf4183-…<br>→ archived</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-check-new">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Check agent</span>
+            <span class="desc">Revisor de Código</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-check-new" hidden>luna_get_agent_status · Revisor de Código<br>→ idle · claude/claude-sonnet-5-5</div>
+        </div>
+      </div>
+    </section>
+    <div class="ann"><span class="num">1</span><span>Card único por bloco consecutivo de ferramentas: fundo <i>surfaceCard</i>, borda hairline e raio 12px agrupam tudo; as linhas internas são separadas só por divisores hairline (sem borda/raio por linha).</span></div>
+    <div class="ann"><span class="num">2</span><span>Cabeçalho clicável (o chevron gira) com ícone de status agregado — pior status do bloco: erro &gt; rodando &gt; concluído — e o texto-resumo atual. Bloco concluído começa <b>recolhido</b>; bloco rodando começa expandido.</span></div>
+
+    <!-- ===== Parágrafo assistant entre blocos ===== -->
+    <p class="assistant-text"><code>inspect_provider</code> confirma <code>claude/claude-sonnet-5-5</code> com modo plan e thinking low válidos. Como <code>update_agent</code> não troca o provider (hoje opencode), vou criar o novo Revisor no Claude e só depois arquivar o antigo.</p>
+
+    <!-- ===== Bloco 2: rodando, expandido por padrão ===== -->
+    <section class="tool-block after-text" aria-label="Running tool block">
+      <button type="button" class="tool-block-head" id="block2Head" aria-expanded="true" aria-controls="block2Body">
+        <span class="agg-icon running" aria-hidden="true"><span class="spinner"></span></span>
+        <span class="summary">Running 1 of 4 tools
+          <span class="sub">2 completed · 1 running · 1 waiting</span>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="tool-body" id="block2Body">
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-edit">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Edit spacing.ts</span>
+            <span class="desc">agent-stream/spacing.ts</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-edit" hidden>edit · spacing.ts<br>→ tool-block gap updated</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-tests">
+            <span class="st-icon ok" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+            </span>
+            <span class="name">Run tests</span>
+            <span class="desc">spacing</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-tests" hidden>test runner · spacing<br>→ passed</div>
+        </div>
+
+        <div class="tool-line">
+          <button type="button" class="tool-row" aria-expanded="false" aria-controls="d-build">
+            <span class="st-icon" aria-hidden="true"><span class="spinner"></span></span>
+            <span class="name shimmer-label">Build ui</span>
+            <span class="desc">building…</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="tool-detail" id="d-build" hidden>build · ui package<br>→ running…</div>
+        </div>
+
+        <div class="tool-line">
+          <div class="tool-row pending-row" aria-disabled="true">
+            <span class="st-icon pending" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span class="name">Check agent</span>
+            <span class="desc">Revisor de Código · waiting</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="ann"><span class="num">3</span><span>Linhas internas: ícone de status da linha (check verde, triângulo de erro, spinner), nome em mono, resumo secundário muted e chevron à direita. Clicar numa linha expande o detalhe mono inline abaixo dela. A linha <i>Thinking</i> é interna e discreta (muted/itálico, ícone distinto), sem destaque.</span></div>
+    <div class="ann"><span class="num">4</span><span>Ritmo: 16px entre parágrafo de texto e bloco de ferramentas; 12px entre blocos consecutivos; divisores internos hairline mantêm o agrupamento sem “colar” os cards.</span></div>
+
+    <p class="assistant-text">O build está rodando — confirmo o novo agente assim que terminar.</p>
+
+    <!-- ===== Mensagem do usuário com imagem inline ===== -->
+    <section class="user-msg" aria-label="User message with inline image">
+      <p class="role-label">You</p>
+      <div class="user-bubble">
+        <p>olha esse print</p>
+
+        <button type="button" class="img-card" id="imgCard1" aria-haspopup="dialog" aria-controls="lightbox">
+          <span class="img-thumb" aria-hidden="true">
+            <svg viewBox="0 0 56 56" preserveAspectRatio="none" role="img" aria-label="Example screenshot thumbnail">
+              <rect width="56" height="56" fill="#0b0f16"/>
+              <rect x="6" y="6" width="44" height="9" rx="2" fill="#1f2937"/>
+              <rect x="6" y="18" width="30" height="4" rx="2" fill="#374151"/>
+              <rect x="6" y="25" width="38" height="4" rx="2" fill="#2b3648"/>
+              <rect x="6" y="34" width="44" height="12" rx="2" fill="#111827" stroke="#374151"/>
+              <rect x="9" y="38" width="20" height="3" rx="1.5" fill="#4b5563"/>
+              <rect x="9" y="43" width="28" height="3" rx="1.5" fill="#374151"/>
+            </svg>
+          </span>
+          <span class="img-meta">
+            <span class="file">image-1.png</span>
+            <span class="dims" style="display:block">1280×720 · 84 KB</span>
+          </span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:none"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+
+        <div class="img-card failed" role="img" aria-label="image-2.png failed to load">
+          <span class="img-thumb" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.4-4.4a1 1 0 0 0-1.4 0L6 20"/><path d="m5 5 14 14"/></svg>
+          </span>
+          <span class="img-meta">
+            <span class="file">image-2.png <span class="fail-state">— failed to load</span></span>
+            <span class="dims" style="display:block">1280×720 · 84 KB</span>
+          </span>
+        </div>
+
+        <p style="margin-top:10px">os cards estão todos colados</p>
+      </div>
+      <div class="ann"><span class="num">5</span><span>Imagem inline no meio do parágrafo do usuário como card horizontal em bloco (miniatura 56×56 + nome + metadados) — não é chip de texto sublinhado e não há fileira de miniaturas acima do texto. Clique no card abre o lightbox (Esc ou clique fora fecha).</span></div>
+      <div class="ann"><span class="num">6</span><span>Falha ao carregar: segundo card empilhado abaixo, com placeholder cinza, ícone de imagem quebrada e “failed to load” — sem duplicar a imagem.</span></div>
+    </section>
+
+    <!-- ===== Composer (rascunho) ===== -->
+    <section class="composer-wrap" aria-label="Composer draft">
+      <div class="composer">
+        <div class="tray" id="tray" aria-label="Attachments"></div>
+        <label class="mono" for="draftBox" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Message draft</label>
+        <textarea id="draftBox" rows="3">logo abaixo o print [Image #1] e o segundo [Image #2] que colei</textarea>
+        <div class="composer-bar">
+          <span class="composer-hint">Paste an image to attach</span>
+          <button type="button" class="send-btn" id="sendBtn" aria-label="Send (mockup only — no real action)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+    <div class="ann"><span class="num">7</span><span>Tray acima do campo com cards de anexo (miniatura + nome + dimensões + botão X). Remover um card remove o token correspondente do textarea e renumera os restantes; remover os dois mostra o estado vazio como placeholder tracejado (“No attachments — paste an image to add one.”).</span></div>
+    <div class="ann"><span class="num">8</span><span>O token literal <code>[Image #N]</code> visível no meio do rascunho é intencional: este mockup usa um textarea simples, sem menções/chips renderizadas.</span></div>
+    <div class="ann"><span class="num">9</span><span>Temas via variáveis CSS: Dark AMOLED (#000) padrão e Claro (cards brancos). Shimmer e spinner são desligados em <code>prefers-reduced-motion</code>.</span></div>
+  </main>
+
+  <p class="foot-note">Mockup estático e autocontido — nenhuma funcionalidade real de envio.</p>
+
+  <!-- ===== Lightbox ===== -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="image-1.png preview" aria-hidden="true">
+    <figure>
+      <svg class="shot" viewBox="0 0 880 500" role="img" aria-label="Enlarged example screenshot of a dark chat">
+        <rect width="880" height="500" fill="#05070b"/>
+        <rect x="0" y="0" width="880" height="46" fill="#0b0f16"/>
+        <rect x="24" y="16" width="150" height="14" rx="4" fill="#1f2937"/>
+        <rect x="730" y="12" width="126" height="22" rx="11" fill="#111827" stroke="#2b3648"/>
+        <rect x="754" y="21" width="78" height="4" rx="2" fill="#4b5563"/>
+        <!-- bloco de ferramentas colado (o problema) -->
+        <rect x="150" y="76" width="580" height="30" rx="6" fill="#111827"/>
+        <rect x="166" y="88" width="180" height="6" rx="3" fill="#374151"/>
+        <rect x="166" y="97" width="110" height="4" rx="2" fill="#1f2937"/>
+        <rect x="150" y="108" width="580" height="30" rx="6" fill="#0d1117"/>
+        <rect x="166" y="120" width="220" height="6" rx="3" fill="#374151"/>
+        <rect x="150" y="140" width="580" height="30" rx="6" fill="#111827"/>
+        <rect x="166" y="152" width="150" height="6" rx="3" fill="#374151"/>
+        <rect x="150" y="172" width="580" height="30" rx="6" fill="#0d1117"/>
+        <rect x="166" y="184" width="240" height="6" rx="3" fill="#374151"/>
+        <!-- parágrafo -->
+        <rect x="150" y="228" width="520" height="9" rx="4" fill="#4b5563"/>
+        <rect x="150" y="246" width="470" height="9" rx="4" fill="#374151"/>
+        <rect x="150" y="264" width="380" height="9" rx="4" fill="#374151"/>
+        <!-- balão do usuário -->
+        <rect x="470" y="300" width="260" height="110" rx="14" fill="#17202b"/>
+        <rect x="486" y="316" width="170" height="8" rx="4" fill="#64748b"/>
+        <rect x="486" y="332" width="228" height="34" rx="8" fill="#0d1117" stroke="#2b3648"/>
+        <rect x="494" y="340" width="120" height="18" rx="3" fill="#1f2937"/>
+        <rect x="486" y="374" width="140" height="8" rx="4" fill="#475569"/>
+        <!-- composer -->
+        <rect x="150" y="436" width="580" height="44" rx="12" fill="#0b0f16" stroke="#2b3648"/>
+        <rect x="168" y="453" width="220" height="10" rx="5" fill="#374151"/>
+        <circle cx="700" cy="458" r="13" fill="#111827" stroke="#374151"/>
+      </svg>
+      <figcaption>
+        <span>image-1.png · 1280×720 · 84 KB</span>
+        <button type="button" class="close-btn" id="lightboxClose" aria-label="Close preview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </figcaption>
+    </figure>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Tema ---------- */
+  var themeToggle = document.getElementById("themeToggle");
+  var themeLabel = document.getElementById("themeLabel");
+  themeToggle.addEventListener("click", function(){
+    var light = document.body.classList.toggle("light");
+    themeToggle.setAttribute("aria-pressed", String(light));
+    themeLabel.textContent = light ? "Theme: Light" : "Theme: Dark AMOLED";
+  });
+
+  /* ---------- Anotações ---------- */
+  var annToggle = document.getElementById("annToggle");
+  var annLabel = document.getElementById("annLabel");
+  annToggle.addEventListener("click", function(){
+    var off = document.body.classList.toggle("no-ann");
+    annToggle.setAttribute("aria-pressed", String(!off));
+    annLabel.textContent = off ? "Annotations: Off" : "Annotations: On";
+  });
+
+  /* ---------- Blocos de ferramentas (colapsar/expandir) ---------- */
+  document.querySelectorAll(".tool-block-head").forEach(function(head){
+    head.addEventListener("click", function(){
+      var block = head.closest(".tool-block");
+      var expanded = head.getAttribute("aria-expanded") === "true";
+      head.setAttribute("aria-expanded", String(!expanded));
+      block.classList.toggle("collapsed", expanded);
+    });
+  });
+
+  /* ---------- Linhas de ferramenta (detalhe inline) ---------- */
+  document.querySelectorAll(".tool-row[aria-controls]").forEach(function(row){
+    row.addEventListener("click", function(){
+      var detail = document.getElementById(row.getAttribute("aria-controls"));
+      if(!detail) return;
+      var expanded = row.getAttribute("aria-expanded") === "true";
+      row.setAttribute("aria-expanded", String(!expanded));
+      detail.hidden = expanded;
+    });
+  });
+
+  /* ---------- Lightbox ---------- */
+  var lightbox = document.getElementById("lightbox");
+  var imgCard1 = document.getElementById("imgCard1");
+  var lightboxClose = document.getElementById("lightboxClose");
+  function openLightbox(){
+    lightbox.classList.add("open");
+    lightbox.setAttribute("aria-hidden", "false");
+    lightboxClose.focus();
+  }
+  function closeLightbox(){
+    lightbox.classList.remove("open");
+    lightbox.setAttribute("aria-hidden", "true");
+    imgCard1.focus();
+  }
+  imgCard1.addEventListener("click", openLightbox);
+  lightboxClose.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", function(e){ if(e.target === lightbox) closeLightbox(); });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+  });
+
+  /* ---------- Composer: tray de anexos + renumeração de tokens ---------- */
+  var tray = document.getElementById("tray");
+  var draftBox = document.getElementById("draftBox");
+  var sendBtn = document.getElementById("sendBtn");
+
+  var thumbSVG =
+    '<svg viewBox="0 0 48 48" preserveAspectRatio="none" aria-hidden="true">' +
+    '<rect width="48" height="48" fill="#0b0f16"/>' +
+    '<rect x="5" y="5" width="38" height="8" rx="2" fill="#1f2937"/>' +
+    '<rect x="5" y="16" width="26" height="4" rx="2" fill="#374151"/>' +
+    '<rect x="5" y="23" width="33" height="4" rx="2" fill="#2b3648"/>' +
+    '<rect x="5" y="31" width="38" height="11" rx="2" fill="#111827" stroke="#374151"/>' +
+    '<rect x="8" y="35" width="17" height="3" rx="1.5" fill="#4b5563"/></svg>';
+  var xSVG =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+  // uid estável por anexo; o número do token é a posição atual na lista.
+  var attachments = [
+    { uid: "a1", file: "image-1.png", dims: "1280×720" },
+    { uid: "a2", file: "image-2.png", dims: "1280×720" }
+  ];
+
+  function renderTray(){
+    tray.innerHTML = "";
+    if(attachments.length === 0){
+      var empty = document.createElement("div");
+      empty.className = "tray-empty";
+      empty.textContent = "No attachments — paste an image to add one.";
+      tray.appendChild(empty);
+      return;
+    }
+    attachments.forEach(function(att){
+      var card = document.createElement("div");
+      card.className = "attach-card";
+      card.dataset.uid = att.uid;
+      card.innerHTML =
+        '<span class="attach-thumb">' + thumbSVG + '</span>' +
+        '<span class="attach-meta"><span class="file"></span><span class="dims" style="display:block"></span></span>' +
+        '<button type="button" class="attach-remove" aria-label="Remove ' + att.file + '">' + xSVG + '</button>';
+      card.querySelector(".file").textContent = att.file;
+      card.querySelector(".dims").textContent = att.dims;
+      card.querySelector(".attach-remove").addEventListener("click", function(){ removeAttachment(att.uid); });
+      tray.appendChild(card);
+    });
+  }
+
+  function tokenRegex(n){
+    return new RegExp("\\[Image\\s+#" + n + "\\]", "g");
+  }
+
+  // Remove o token do anexo removido e renumera os sobreviventes no textarea.
+  // Ordem: mascara os tokens sobreviventes com placeholders, apaga o removido,
+  // depois restaura já renumerados — evita colisão ([Image #2] -> #1 pisando no antigo #1).
+  function renumberTokens(removedUid, oldList, newList){
+    var text = draftBox.value;
+    var removedOldNumber = null;
+    oldList.forEach(function(att, i){ if(att.uid === removedUid) removedOldNumber = i + 1; });
+    if(removedOldNumber === null) return;
+    newList.forEach(function(att){
+      var oldNum = oldList.findIndex(function(a){ return a.uid === att.uid; }) + 1;
+      text = text.replace(tokenRegex(oldNum), "[[KEEP_" + att.uid + "]]");
+    });
+    text = text.replace(tokenRegex(removedOldNumber), "");
+    newList.forEach(function(att, i){
+      text = text.split("[[KEEP_" + att.uid + "]]").join("[Image #" + (i + 1) + "]");
+    });
+    // Limpeza dos espaços deixados pela remoção do token.
+    text = text.replace(/[ \t]{2,}/g, " ").replace(/ ([.,;:!?])/g, "$1").trim();
+    draftBox.value = text;
+  }
+
+  function removeAttachment(uid){
+    var oldList = attachments.slice();
+    attachments = attachments.filter(function(a){ return a.uid !== uid; });
+    renumberTokens(uid, oldList, attachments);
+    renderTray();
+    updateSendState();
+    draftBox.focus();
+  }
+
+  function updateSendState(){
+    sendBtn.disabled = draftBox.value.trim().length === 0;
+  }
+  draftBox.addEventListener("input", updateSendState);
+
+  renderTray();
+  updateSendState();
+})();
+</script>
+</body>
+</html>
