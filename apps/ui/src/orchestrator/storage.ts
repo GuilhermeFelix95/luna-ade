@@ -22,6 +22,7 @@ const RoleConfigSchema = z.object({
   modelId: z.string().nullable(),
   effort: EffortSchema,
   customPrompt: z.string().optional(),
+  skills: z.array(z.object({ name: z.string().min(1), instructions: z.string() })).optional(),
 });
 
 const OrchestratorConfigSchema = z.object({

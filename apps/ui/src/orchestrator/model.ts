@@ -24,6 +24,12 @@ export interface OrchestratorModelTarget {
   modelId: string | null;
 }
 
+/** A skill only this role's worker receives, as instructions placed in its system prompt. */
+export interface OrchestratorRoleSkill {
+  name: string;
+  instructions: string;
+}
+
 export interface OrchestratorRoleConfig {
   id: string;
   enabled: boolean;
@@ -31,6 +37,7 @@ export interface OrchestratorRoleConfig {
   modelId: string | null;
   effort: OrchestratorEffort;
   customPrompt?: string;
+  skills?: OrchestratorRoleSkill[];
 }
 
 export type OrchestratorReviewCycles = 1 | 2 | 3;
