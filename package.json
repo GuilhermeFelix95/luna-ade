@@ -1,6 +1,6 @@
 {
   "name": "luna",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Luna: voice-controlled development environment for local AI coding agents",
   "keywords": [
