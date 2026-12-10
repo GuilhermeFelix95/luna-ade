@@ -1,34 +1,31 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Text, View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import Svg, { Path } from "react-native-svg";
 import { useIndicatorMotion } from "@/components/indicator-motion";
 import { SignalMotion } from "@/components/signal-motion";
 import type { SignalPose } from "@/components/signal-motion/types";
 import { PressHighlight as Pressable } from "@/components/ui/press-highlight";
+import { EDGE_COLOR, LIVE_COLOR, LIVE_GLOW } from "./palette";
+import { formatDuration } from "./format-duration";
 import { curvePathD, curvePoint } from "./edge-curve";
 import { layoutOrchestratorGraph, type GraphBox, type GraphEdge } from "./graph-layout";
 import type { OrchestratorRoleRuntimeState } from "./runtime-store";
 
 type RoleStatus = OrchestratorRoleRuntimeState["status"];
 
-// The cards are dark in every theme, like the mockup; the graph has no background of its own.
 const COLORS = {
-  node: "#0c1730",
-  idleBorder: "#26365a",
-  edge: "#26365a",
-  name: "#9fb3d9",
-  nameOn: "#eaffff",
-  sub: "#6d82ad",
-  cyan: "#3df2ff",
-  violet: "#8b6bff",
-  green: "#35f0a0",
-  red: "#ff5d6c",
+  cyan: LIVE_COLOR,
+  violet: "#8b5cf6",
+  green: "#22c55e",
+  red: "#ef4444",
+  edge: EDGE_COLOR,
 } as const;
 
 const GLOW = {
-  cyan: "0 0 6px rgba(61, 242, 255, 0.55)",
-  violet: "0 0 8px rgba(139, 107, 255, 0.6)",
-  green: "0 0 5px rgba(53, 240, 160, 0.4)",
+  cyan: LIVE_GLOW,
+  violet: "0 0 8px rgba(139, 92, 246, 0.5)",
+  green: "0 0 5px rgba(34, 197, 94, 0.4)",
 } as const;
 
 const PACKET_SIZE = 12;
@@ -55,12 +52,6 @@ export interface OrchestratorGraphProps {
   onFocusAgent: (agentId?: string) => void;
 }
 
-function formatElapsed(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(seconds / 60);
-  return minutes > 0 ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s` : `${seconds}s`;
-}
-
 function useNow(running: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -83,10 +74,10 @@ function captionFor(runtime: OrchestratorRoleRuntimeState | undefined, now: numb
   const started = runtime.startedAt;
   if (status === "done") {
     return runtime.finishedAt && started
-      ? `✓ ${formatElapsed(runtime.finishedAt - started)}`
+      ? `✓ ${formatDuration(runtime.finishedAt - started)}`
       : "✓ concluído";
   }
-  return started ? `ATIVO · ${formatElapsed(now - started)}` : "ATIVO";
+  return started ? `ATIVO · ${formatDuration(now - started)}` : "ATIVO";
 }
 
 function glowFor(status: RoleStatus): string | undefined {
@@ -181,6 +172,7 @@ interface NodeProps {
   box: GraphBox;
   name: string;
   caption: string;
+  cli: string;
   status: RoleStatus;
   agentId?: string;
   onFocusAgent: (agentId?: string) => void;
@@ -190,6 +182,7 @@ const GraphNode = memo(function GraphNode({
   box,
   name,
   caption,
+  cli,
   status,
   agentId,
   onFocusAgent,
@@ -205,7 +198,7 @@ const GraphNode = memo(function GraphNode({
     () => [
       styles.card,
       {
-        borderColor: status === "failed" ? "transparent" : (accent ?? COLORS.idleBorder),
+        borderColor: status === "failed" ? "transparent" : (accent ?? undefined),
         boxShadow: glowFor(status),
       },
     ],
@@ -224,6 +217,9 @@ const GraphNode = memo(function GraphNode({
         </Text>
         <Text style={captionStyle} numberOfLines={1}>
           {caption}
+        </Text>
+        <Text style={styles.cli} numberOfLines={1}>
+          {cli.split(" · ")[0]}
         </Text>
       </Pressable>
       {status === "failed" ? <Flicker /> : null}
@@ -300,7 +296,10 @@ export const OrchestratorGraph = memo(function OrchestratorGraph({
               Orquestrador
             </Text>
             <Text style={styles.sub} numberOfLines={1}>
-              {coordinatorPhase} · {coordinatorLabel}
+              {coordinatorPhase}
+            </Text>
+            <Text style={styles.cli} numberOfLines={1}>
+              {coordinatorLabel}
             </Text>
           </Pressable>
         </View>
@@ -314,6 +313,7 @@ export const OrchestratorGraph = memo(function OrchestratorGraph({
               box={box}
               name={worker.name}
               caption={captionFor(worker.runtime, now)}
+              cli={worker.runtime?.cli ?? worker.modelLabel}
               status={status}
               agentId={worker.runtime?.agentId}
               onFocusAgent={onFocusAgent}
@@ -325,7 +325,7 @@ export const OrchestratorGraph = memo(function OrchestratorGraph({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
   surface: {
     paddingVertical: SURFACE_PADDING_Y,
     paddingHorizontal: SURFACE_PADDING_X,
@@ -335,8 +335,8 @@ const styles = StyleSheet.create({
   slot: { position: "absolute" },
   card: {
     flex: 1,
-    backgroundColor: COLORS.node,
     borderWidth: 1.2,
+    borderColor: theme.colors.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     justifyContent: "center",
@@ -375,9 +375,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   packetCore: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#ffffff" },
-  name: { color: COLORS.name, fontSize: 11, fontWeight: "600" },
-  nameOn: { color: COLORS.nameOn },
-  sub: { color: COLORS.sub, fontSize: 10 },
-  captionIdle: { color: COLORS.sub, fontSize: 10 },
+  name: { color: theme.colors.foregroundMuted, fontSize: 12, fontWeight: "600" },
+  nameOn: { color: theme.colors.foreground },
+  sub: { color: theme.colors.foregroundMuted, fontSize: 10 },
+  cli: { color: theme.colors.foregroundMuted, fontSize: 10, fontFamily: theme.fontFamily.mono },
+  captionIdle: { color: theme.colors.foregroundMuted, fontSize: 10 },
   captionOn: { fontSize: 9, fontWeight: "700", letterSpacing: 0.7 },
-});
+}));

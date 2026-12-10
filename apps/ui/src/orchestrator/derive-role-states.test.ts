@@ -25,6 +25,31 @@ function agent(overrides: Partial<ObservedAgent> & { id: string }): ObservedAgen
 }
 
 describe("deriveOrchestratorRoleStates", () => {
+  it("reports the CLI and model the worker really runs on", () => {
+    const states = deriveOrchestratorRoleStates({
+      orchestratorAgentId: "boss",
+      roles: ROLES,
+      agents: [
+        agent({
+          id: "w",
+          title: "Executor: x",
+          provider: "opencode",
+          model: "muse-ember-1.1-free",
+        }),
+      ],
+    });
+    expect(states.executor?.cli).toBe("opencode · muse-ember-1.1-free");
+  });
+
+  it("reports only the provider when the model is unknown", () => {
+    const states = deriveOrchestratorRoleStates({
+      orchestratorAgentId: "boss",
+      roles: ROLES,
+      agents: [agent({ id: "w", title: "Executor: x", provider: "claude", model: null })],
+    });
+    expect(states.executor?.cli).toBe("claude");
+  });
+
   it("starts every role idle when the orchestrator has no workers", () => {
     const states = deriveOrchestratorRoleStates({
       orchestratorAgentId: "boss",
@@ -104,6 +129,29 @@ describe("deriveOrchestratorRoleStates", () => {
 });
 
 describe("describeRecentActivity", () => {
+  it("carries the status, the role name and the CLI that ran it", () => {
+    const lines = describeRecentActivity({
+      roles: [{ id: "executor", name: "Executor", cli: "claude · opus-5-5" }],
+      limit: 5,
+      states: {
+        executor: {
+          status: "done",
+          taskText: "x",
+          startedAt: 1000,
+          finishedAt: 46000,
+          cli: "opencode · mimo",
+        },
+      },
+    });
+    expect(lines[0]).toMatchObject({
+      status: "done",
+      roleName: "Executor",
+      cli: "opencode · mimo",
+      verb: "concluiu",
+      durationMs: 45000,
+    });
+  });
+
   it("lists real events newest first and skips idle roles", () => {
     const lines = describeRecentActivity({
       roles: ROLES,
