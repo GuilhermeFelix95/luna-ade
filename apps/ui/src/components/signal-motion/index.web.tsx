@@ -3,13 +3,15 @@ import { View } from "react-native";
 import { useIndicatorMotion } from "@/components/indicator-motion";
 import { useIndicatorLoop, type IndicatorLoop } from "@/components/indicator-motion/loop.web";
 import { getIndicatorSteps } from "@/components/indicator-motion/steps";
+import { buildSignalStops } from "@/components/signal-motion/stops";
 import type { SignalMotionProps, SignalPose } from "@/components/signal-motion/types";
 
-function toKeyframe(pose: SignalPose, easing?: string): Keyframe {
+function toKeyframe(pose: SignalPose, offset: number, easing: string): Keyframe {
   return {
-    transform: `translate(${pose.x}px, ${pose.y}px) scale(${pose.scale})`,
+    offset,
+    transform: `translate(${pose.x}px, ${pose.y}px) scale(${pose.scale}, ${pose.scaleY ?? pose.scale})`,
     opacity: pose.opacity,
-    ...(easing ? { easing } : {}),
+    easing,
   };
 }
 
@@ -18,18 +20,22 @@ export const SignalMotion = memo(function SignalMotion({
   from,
   to,
   periodMs,
+  shift = 0,
+  steps,
   style,
   children,
 }: SignalMotionProps) {
   const moving = useIndicatorMotion() === "moving";
-  const loop = useMemo<IndicatorLoop>(
-    () => ({
-      keyframes: [toKeyframe(from, `steps(${getIndicatorSteps(periodMs)})`), toKeyframe(to)],
+  const loop = useMemo<IndicatorLoop>(() => {
+    const easing = `steps(${steps ?? getIndicatorSteps(periodMs)})`;
+    return {
+      keyframes: buildSignalStops({ from, to, shift }).map((stop) =>
+        toKeyframe(stop.pose, stop.offset, easing),
+      ),
       durationMs: periodMs,
       phase: "shared",
-    }),
-    [from, to, periodMs],
-  );
+    };
+  }, [from, to, periodMs, shift, steps]);
   const ref = useIndicatorLoop(moving ? loop : null);
   return (
     <View ref={ref} style={style}>

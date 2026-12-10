@@ -20,12 +20,12 @@ export interface OrchestratorGraphLayout {
 }
 
 const COLUMNS = 3;
-const HUB_WIDTH = 168;
-const HUB_HEIGHT = 56;
-const NODE_HEIGHT = 60;
+const HUB_WIDTH = 144;
+const HUB_HEIGHT = 52;
+const NODE_HEIGHT = 52;
 const GAP_X = 10;
-const LINK_HEIGHT = 56;
-const GAP_Y = 22;
+const LINK_HEIGHT = 86;
+const GAP_Y = 55;
 
 function nearestInRow(nodes: readonly GraphBox[], row: number, centerX: number): GraphBox | null {
   const previous = nodes.slice((row - 1) * COLUMNS, row * COLUMNS);
