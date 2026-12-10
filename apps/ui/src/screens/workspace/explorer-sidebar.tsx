@@ -1,11 +1,14 @@
-import { memo, useCallback, useMemo, type ComponentType, type ReactNode } from "react";
+import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FolderTree, GitBranch, SquareTerminal, Workflow } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { PressHighlight as Pressable } from "@/components/ui/press-highlight";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import type { Theme } from "@/styles/theme";
+import { getIsElectron } from "@/constants/platform";
+import { createWorkspaceBrowser } from "@/desktop/browser/store";
+import { Plus } from "lucide-react-native";
+import { DensityIcon } from "@/components/ui/density-icon";
+import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
+import { PanelSurface } from "@/components/ui/panel-surface";
+import { StyleSheet } from "react-native-unistyles";
 import { RetainedPanel } from "@/components/retained-panel";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { WorkspacePanelHost } from "@/screens/workspace/workspace-panel-host";
@@ -16,9 +19,12 @@ import type { WorkspaceTabDescriptor } from "@/screens/workspace/workspace-tabs-
 import { useWorkspaceLayoutStore, type SplitPane } from "@/stores/workspace-layout-store";
 import { buildWorkspaceTabPersistenceKey, type WorkspaceTab } from "@/workspace-tabs/model";
 import { HEADER_INNER_HEIGHT, HEADER_INNER_HEIGHT_MOBILE } from "@/constants/layout";
-import { WindowChromeRegion, WindowChromeSafeArea } from "@/utils/desktop-window";
+import {
+  useCustomDesktopWindowControls,
+  WindowChromeRegion,
+  WindowChromeSafeArea,
+} from "@/utils/desktop-window";
 import { OrchestratorSidebarPane } from "@/orchestrator/orchestrator-sidebar-pane";
-import { resolveSidebarTerminalAction } from "@/screens/workspace/explorer-sidebar-terminal";
 import { useOrchestratorRuntimeStore } from "@/orchestrator/runtime-store";
 
 interface ExplorerSidebarDockProps extends Pick<
@@ -53,28 +59,13 @@ interface ExplorerSidebarDockProps extends Pick<
   headerAction?: ReactNode;
 }
 
-const ThemedGitBranch = withUnistyles(GitBranch);
-const ThemedFolderTree = withUnistyles(FolderTree);
-const ThemedSquareTerminal = withUnistyles(SquareTerminal);
-const ThemedWorkflow = withUnistyles(Workflow);
-
-const activeIconColorMapping = (theme: Theme) => ({ color: theme.colors.foreground });
-const mutedIconColorMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
-
-type SegmentIconComponent = ComponentType<{
-  size?: number;
-  uniProps?: typeof activeIconColorMapping;
-}>;
-
-const InspectorSegmentButton = memo(function InspectorSegmentButton({
+const InspectorTab = memo(function InspectorTab({
   label,
-  Icon,
   selected,
   hasIndicator = false,
   onPress,
 }: {
   label: string;
-  Icon: SegmentIconComponent;
   selected: boolean;
   hasIndicator?: boolean;
   onPress: () => void;
@@ -82,30 +73,23 @@ const InspectorSegmentButton = memo(function InspectorSegmentButton({
   const accessibilityState = useMemo(() => ({ selected }), [selected]);
   const resolveStyle = useCallback(
     ({ hovered }: { hovered?: boolean }) => [
-      styles.segmentButton,
-      selected && styles.segmentButtonActive,
-      !selected && hovered && styles.segmentButtonHovered,
+      styles.tab,
+      selected && styles.tabActive,
+      !selected && hovered && styles.tabHovered,
     ],
     [selected],
   );
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityLabel={label}
-          accessibilityState={accessibilityState}
-          onPress={onPress}
-          style={resolveStyle}
-        >
-          <Icon size={15} uniProps={selected ? activeIconColorMapping : mutedIconColorMapping} />
-          {hasIndicator ? <View style={styles.segmentIndicatorDot} /> : null}
-        </Pressable>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" align="center" offset={6}>
-        <Text style={styles.tooltipText}>{label}</Text>
-      </TooltipContent>
-    </Tooltip>
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={accessibilityState}
+      onPress={onPress}
+      style={resolveStyle}
+    >
+      <Text style={selected ? styles.tabLabelActive : styles.tabLabel}>{label}</Text>
+      {hasIndicator ? <View style={styles.segmentIndicatorDot} /> : null}
+    </Pressable>
   );
 });
 
@@ -125,6 +109,8 @@ export function ExplorerSidebarDock({
   const { t } = useTranslation();
   const paneState = useMemo(() => deriveWorkspacePaneState({ pane, tabs: uiTabs }), [pane, uiTabs]);
   const tabs = useMemo(() => paneState.tabs.map((tab) => tab.descriptor), [paneState.tabs]);
+  // A terminal is one more tab of this pane, opened from the "+" next to the tabs.
+  const terminalTab = useMemo(() => tabs.find((tab) => tab.kind === "terminal") ?? null, [tabs]);
   const activeTabId = paneState.activeTabId;
   const activeTabKind = useMemo(
     () => tabs.find((tab) => tab.tabId === activeTabId)?.kind ?? null,
@@ -179,15 +165,33 @@ export function ExplorerSidebarDock({
     openOrSelectKind(["files", "file"], { kind: "files" });
   }, [openOrSelectKind, selectOrchestratorInSidebar, workspaceKey]);
 
-  const handleSelectTerminal = useCallback(() => {
+  // Preview is a browser tab docked in the Explorer; only the desktop app has browser tabs.
+  const handleSelectPreview = useCallback(() => {
     if (workspaceKey) selectOrchestratorInSidebar(workspaceKey, false);
-    const action = resolveSidebarTerminalAction(tabs);
-    if (action.kind === "select") {
-      onSelectTab(pane.id, action.tabId);
+    const existing = tabs.find((tab) => tab.kind === "browser");
+    if (existing) {
+      onSelectTab(pane.id, existing.tabId);
       return;
     }
+    if (!workspaceKey) return;
+    const { browserId } = createWorkspaceBrowser();
+    useWorkspaceLayoutStore.getState().openTab({
+      workspaceKey,
+      target: { kind: "browser", browserId },
+      intent: "reveal",
+      placement: { mode: "pane", paneId: pane.id },
+    });
+  }, [onSelectTab, pane.id, selectOrchestratorInSidebar, tabs, workspaceKey]);
+
+  const handleSelectTerminal = useCallback(() => {
+    if (workspaceKey) selectOrchestratorInSidebar(workspaceKey, false);
+    if (terminalTab) onSelectTab(pane.id, terminalTab.tabId);
+  }, [onSelectTab, pane.id, selectOrchestratorInSidebar, terminalTab, workspaceKey]);
+
+  const handleOpenTerminal = useCallback(() => {
+    if (workspaceKey) selectOrchestratorInSidebar(workspaceKey, false);
     onCreateTerminal({ paneId: pane.id });
-  }, [onCreateTerminal, onSelectTab, pane.id, selectOrchestratorInSidebar, tabs, workspaceKey]);
+  }, [onCreateTerminal, pane.id, selectOrchestratorInSidebar, workspaceKey]);
 
   const handleSelectOrchestrator = useCallback(() => {
     if (workspaceKey) selectOrchestratorInSidebar(workspaceKey, true);
@@ -208,66 +212,93 @@ export function ExplorerSidebarDock({
       activeTabKind === "commit_diff");
   const isFilesActive =
     !isOrchestratorSelected && (activeTabKind === "files" || activeTabKind === "file");
-  const isTerminalActive =
-    !isOrchestratorSelected && (activeTabKind === "terminal" || activeTabKind === "new_tab");
+  // The custom window buttons float over the top-right corner; keep the header action clear of them.
+  const windowControls = useCustomDesktopWindowControls();
+  const tabRailStyle = useMemo(
+    () => [styles.tabRail, windowControls.visible && styles.tabRailClearControls],
+    [windowControls.visible],
+  );
+
+  const tabStrip = (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabs}
+      contentContainerStyle={styles.tabsContent}
+    >
+      <InspectorTab
+        label={t("workspace.tabs.explorerSidebar.changes")}
+        selected={isChangesActive}
+        onPress={handleSelectChanges}
+      />
+      <InspectorTab
+        label={t("workspace.tabs.explorerSidebar.files")}
+        selected={isFilesActive}
+        onPress={handleSelectFiles}
+      />
+      {getIsElectron() ? (
+        <InspectorTab
+          label="Preview"
+          selected={!isOrchestratorSelected && activeTabKind === "browser"}
+          onPress={handleSelectPreview}
+        />
+      ) : null}
+      {terminalTab ? (
+        <InspectorTab
+          label="Terminal"
+          selected={!isOrchestratorSelected && activeTabKind === "terminal"}
+          onPress={handleSelectTerminal}
+        />
+      ) : null}
+      <InspectorTab
+        label="Orquestrador"
+        selected={isOrchestratorSelected}
+        hasIndicator={isOrchestratorRunning}
+        onPress={handleSelectOrchestrator}
+      />
+    </ScrollView>
+  );
 
   return (
     <RetainedPanel active>
       <WindowChromeRegion corners="top-right">
         <View style={styles.dock} testID="workspace-explorer-sidebar">
-          <WindowChromeSafeArea placement="inline" style={styles.tabRail}>
-            <TitlebarDragRegion />
-            <View style={styles.segmentedTrack}>
-              <InspectorSegmentButton
-                label={t("workspace.tabs.explorerSidebar.changes")}
-                Icon={ThemedGitBranch}
-                selected={isChangesActive}
-                onPress={handleSelectChanges}
-              />
-              <InspectorSegmentButton
-                label={t("workspace.tabs.explorerSidebar.files")}
-                Icon={ThemedFolderTree}
-                selected={isFilesActive}
-                onPress={handleSelectFiles}
-              />
-              <InspectorSegmentButton
-                label={t("workspace.terminal.title", { defaultValue: "Terminal" })}
-                Icon={ThemedSquareTerminal}
-                selected={isTerminalActive}
-                onPress={handleSelectTerminal}
-              />
-              <InspectorSegmentButton
-                label="Orquestrador"
-                Icon={ThemedWorkflow}
-                selected={isOrchestratorSelected}
-                hasIndicator={isOrchestratorRunning}
-                onPress={handleSelectOrchestrator}
-              />
+          <PanelSurface tone="sidebar" style={styles.inspectorCard}>
+            <WindowChromeSafeArea placement="inline" style={tabRailStyle}>
+              <TitlebarDragRegion />
+              {tabStrip}
+              <ToolbarButton
+                label="Novo terminal"
+                testID="explorer-new-terminal"
+                onPress={handleOpenTerminal}
+              >
+                <DensityIcon icon={Plus} size="md" color="foregroundMuted" />
+              </ToolbarButton>
+              {headerAction ? <View style={styles.headerAction}>{headerAction}</View> : null}
+              <View pointerEvents="none" style={styles.tabRailDivider} />
+            </WindowChromeSafeArea>
+            <View style={styles.content}>
+              {isOrchestratorSelected && workspaceKey ? (
+                <OrchestratorSidebarPane
+                  serverId={normalizedServerId}
+                  workspaceKey={workspaceKey}
+                  onOpenCreate={handleOpenOrchestratorCreate}
+                  onOpenEdit={handleOpenOrchestratorEdit}
+                />
+              ) : (
+                <WorkspacePanelHost
+                  paneId={pane.id}
+                  tabs={tabs}
+                  activeTabId={activeTabId}
+                  normalizedServerId={normalizedServerId}
+                  normalizedWorkspaceId={normalizedWorkspaceId}
+                  isWorkspaceFocused={isWorkspaceFocused}
+                  isPaneFocused={!paneFocusSuspended}
+                  buildPaneContentModel={buildPaneContentModel}
+                />
+              )}
             </View>
-            {headerAction ? <View style={styles.headerAction}>{headerAction}</View> : null}
-            <View pointerEvents="none" style={styles.tabRailDivider} />
-          </WindowChromeSafeArea>
-          <View style={styles.content}>
-            {isOrchestratorSelected && workspaceKey ? (
-              <OrchestratorSidebarPane
-                serverId={normalizedServerId}
-                workspaceKey={workspaceKey}
-                onOpenCreate={handleOpenOrchestratorCreate}
-                onOpenEdit={handleOpenOrchestratorEdit}
-              />
-            ) : (
-              <WorkspacePanelHost
-                paneId={pane.id}
-                tabs={tabs}
-                activeTabId={activeTabId}
-                normalizedServerId={normalizedServerId}
-                normalizedWorkspaceId={normalizedWorkspaceId}
-                isWorkspaceFocused={isWorkspaceFocused}
-                isPaneFocused={!paneFocusSuspended}
-                buildPaneContentModel={buildPaneContentModel}
-              />
-            )}
-          </View>
+          </PanelSurface>
         </View>
       </WindowChromeRegion>
     </RetainedPanel>
@@ -279,8 +310,9 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     minHeight: 0,
-    backgroundColor: theme.colors.surfaceSidebar,
+    gap: theme.spacing[2],
   },
+  inspectorCard: { flex: 1, minHeight: 0 },
   tabRail: {
     position: "relative",
     flexDirection: "row",
@@ -291,29 +323,26 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[2],
     backgroundColor: theme.colors.surfaceSidebar,
   },
-  segmentedTrack: {
-    flex: 1,
-    minWidth: 0,
+  tabRailClearControls: { paddingRight: 150 },
+  tabs: { flex: 1, minWidth: 0, alignSelf: "stretch" },
+  tabsContent: {
+    flexGrow: 1,
     flexDirection: "row",
-    backgroundColor: theme.colors.surface2,
-    padding: 4,
-    borderRadius: theme.borderRadius.lg,
+    alignItems: "stretch",
+    gap: theme.spacing[4],
+    paddingRight: theme.spacing[2],
   },
-  segmentButton: {
-    flex: 1,
-    paddingVertical: 4,
-    paddingHorizontal: theme.spacing[2],
-    borderRadius: theme.borderRadius.md,
-    alignItems: "center",
+  tab: {
     justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
   },
-  segmentButtonActive: {
-    backgroundColor: theme.colors.surfaceCard,
-    ...theme.shadow.sm,
+  tabActive: {
+    borderBottomColor: theme.colors.palette.moon[400],
   },
-  segmentButtonHovered: {
-    backgroundColor: theme.colors.surfaceSidebarHover,
-  },
+  tabHovered: {},
+  tabLabel: { fontSize: theme.fontSize.sm, color: theme.colors.foregroundMuted },
+  tabLabelActive: { fontSize: theme.fontSize.sm, color: theme.colors.foreground },
   segmentIndicatorDot: {
     position: "absolute",
     top: 4,
@@ -321,11 +350,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 6,
     height: 6,
     borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.palette.blue[400],
-  },
-  tooltipText: {
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.foreground,
+    backgroundColor: theme.colors.palette.moon[400],
   },
   headerAction: {
     marginRight: theme.spacing[1],

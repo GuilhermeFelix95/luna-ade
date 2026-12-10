@@ -144,7 +144,11 @@ import {
   resolveExecutablePath,
   type LatestReleaseLookup,
 } from "./release-check.js";
-import { runUpdateCommand, updatedForNewAgents } from "./update-command.js";
+import {
+  runUpdateCommand,
+  updatedForNewAgents,
+  withWindowsSystemPathFirst,
+} from "./update-command.js";
 import { appendOrReplaceGrowingAssistantMessage, runProviderTurn } from "./provider-runner.js";
 import {
   MODE_APPLIES_NEXT_TURN_NOTICE,
@@ -8342,7 +8346,10 @@ export class CodexAppServerAgentClient implements AgentClient {
         {
           command: command.command,
           args: [...command.args, "update"],
-          env: createProviderEnvSpec({ runtimeSettings: this.runtimeSettings }),
+          env: withWindowsSystemPathFirst(
+            createProviderEnvSpec({ runtimeSettings: this.runtimeSettings }),
+            { platform: process.platform, env: process.env },
+          ),
           successMessage: updatedForNewAgents("Codex"),
         },
         context,

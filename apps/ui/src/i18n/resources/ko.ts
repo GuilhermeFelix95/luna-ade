@@ -468,6 +468,7 @@ export const ko: TranslationResources = {
     },
     turnFooter: {
       workedFor: "작업 시간 {{duration}}",
+      viewDiff: "diff 보기",
     },
     providerSwitch: {
       switched: "{{from}}에서 {{to}}(으)로 전환됨",

@@ -17,6 +17,7 @@ import {
   type AssistantForkTarget,
 } from "@/components/message";
 import type { TurnFooterHost } from "./layout";
+import { collectTurnToolCalls, TurnToolsSummary } from "./turn-tools-summary";
 import { AssistantForkMenu } from "@/components/assistant-fork-menu";
 import { SyncedLoader } from "@/components/synced-loader";
 import { useRetainedPanelActive } from "@/components/retained-panel";
@@ -205,8 +206,13 @@ function CompletedTurnFooter({
     },
     [boundary, onForkAssistantTurn],
   );
+  const toolCalls = useMemo(
+    () => collectTurnToolCalls({ strategy, items, startIndex }),
+    [strategy, items, startIndex],
+  );
   return (
     <View style={stylesheet.turnFooterSlot}>
+      <TurnToolsSummary calls={toolCalls} />
       <AssistantTurnFooter
         getContent={getAssistantReply(items[startIndex]) ? getContent : undefined}
         completedAt={timing?.completedAt}

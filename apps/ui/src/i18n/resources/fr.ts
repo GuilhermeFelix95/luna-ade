@@ -472,6 +472,7 @@ export const fr: TranslationResources = {
     },
     turnFooter: {
       workedFor: "A travaillé pendant {{duration}}",
+      viewDiff: "Voir le diff",
     },
     providerSwitch: {
       switched: "Passé de {{from}} à {{to}}",

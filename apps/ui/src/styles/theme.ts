@@ -43,6 +43,14 @@ export const baseColors = {
     200: "#e2e8f0",
   },
 
+  // Luna accent (visual Trilho): moonlight blue for active tab, Commit and Send.
+  moon: {
+    300: "#9dbcff",
+    400: "#7aa7ff",
+    500: "#5b8ff0",
+    950: "#050810",
+  },
+
   // Blue scale
   blue: {
     50: "#eff6ff",
@@ -675,7 +683,7 @@ export const DEFAULT_MONO_FONT_STACK: string = Platform.select({
 });
 
 // Chat and markdown content column; the appearance updater patches the user's width in.
-export const DEFAULT_CONTENT_MAX_WIDTH = 720;
+export const DEFAULT_CONTENT_MAX_WIDTH = 620;
 
 // On web Unistyles puts string tokens in CSS variables, so mounted content
 // receives width changes without regenerating its classes. The px string is

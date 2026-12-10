@@ -467,6 +467,7 @@ export const zhCN: TranslationResources = {
     },
     turnFooter: {
       workedFor: "工作了 {{duration}}",
+      viewDiff: "查看差异",
     },
     providerSwitch: {
       switched: "已从 {{from}} 切换到 {{to}}",

@@ -466,6 +466,7 @@ export const en = {
     },
     turnFooter: {
       workedFor: "Done in {{duration}}",
+      viewDiff: "View diff",
     },
     providerSwitch: {
       switched: "Switched from {{from}} to {{to}}",

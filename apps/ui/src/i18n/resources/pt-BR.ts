@@ -471,6 +471,7 @@ export const ptBR: TranslationResources = {
     },
     turnFooter: {
       workedFor: "Concluído em {{duration}}",
+      viewDiff: "Ver diff",
     },
     providerSwitch: {
       switched: "Trocado de {{from}} para {{to}}",

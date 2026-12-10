@@ -467,6 +467,7 @@ export const ar: TranslationResources = {
     },
     turnFooter: {
       workedFor: "عمل لمدة {{duration}}",
+      viewDiff: "عرض الفروقات",
     },
     providerSwitch: {
       switched: "تم التبديل من {{from}} إلى {{to}}",

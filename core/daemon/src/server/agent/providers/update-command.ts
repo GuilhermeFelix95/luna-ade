@@ -50,3 +50,19 @@ export function runUpdateCommand(
     });
   });
 }
+
+/**
+ * Windows updaters such as Codex's install script extract with `tar`. When Git's `usr\bin` comes
+ * before System32 on PATH, they get GNU tar, which reads `C:\...` as a remote host and fails.
+ * Putting System32 first makes them use the Windows tar.
+ */
+export function withWindowsSystemPathFirst(
+  spec: ProviderEnvSpec,
+  input: { platform: NodeJS.Platform; env: NodeJS.ProcessEnv },
+): ProviderEnvSpec {
+  if (input.platform !== "win32") return spec;
+  const key = Object.keys(input.env).find((name) => name.toLowerCase() === "path") ?? "Path";
+  const system32 = `${input.env.SystemRoot ?? "C:\\Windows"}\\System32`;
+  const current = input.env[key] ?? "";
+  return { ...spec, envOverlay: { ...spec.envOverlay, [key]: `${system32};${current}` } };
+}

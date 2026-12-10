@@ -471,6 +471,7 @@ export const ru: TranslationResources = {
     },
     turnFooter: {
       workedFor: "Время работы: {{duration}}",
+      viewDiff: "Показать diff",
     },
     providerSwitch: {
       switched: "Переключено с {{from}} на {{to}}",

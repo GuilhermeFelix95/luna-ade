@@ -14,6 +14,9 @@ import { useFileExplorerActions } from "@/hooks/use-file-explorer-actions";
 import { useWorkspaceFileActions } from "@/workspace/file-actions";
 import { useWindowLayout, resolveWorkspaceActionPlacement } from "@/window-layout";
 import { revealWorkspaceTab } from "@/workspace-tabs/navigation";
+import { WorkspaceHeaderIdentity } from "@/screens/workspace/workspace-header-identity";
+import { PanelSurface } from "@/components/ui/panel-surface";
+import { ExplorerCollapsedRail } from "@/screens/workspace/explorer-collapsed-rail";
 import { ExplorerSidebarDock } from "@/screens/workspace/explorer-sidebar";
 import { ForgeShorthandProvider } from "@/git/forge-shorthand";
 import { ExplorerFrame } from "./explorer-sidebar/frame";
@@ -48,7 +51,6 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
 import invariant from "tiny-invariant";
-import { SidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
 import { ScreenHeader } from "@/components/headers/screen-header";
 import { MenuHeader } from "@/components/headers/menu-header";
 import { FloatingHeaderLayout } from "@/components/floating-header";
@@ -57,7 +59,6 @@ import {
   CompactWorkspaceHeader,
   MobileWorkspaceTabSwitcher,
 } from "@/screens/workspace/compact-workspace-header";
-import { WorkspaceHeaderAgentStatus } from "@/screens/workspace/workspace-header-agent-status";
 import {
   FloatingPanelPortalHost,
   FloatingPanelPortalHostNameProvider,
@@ -931,7 +932,7 @@ function DesktopCenterColumnChrome({
 }) {
   return (
     <WindowChromeRegion corners={explorerOpen && !focusModeEnabled ? "top-left" : "both"}>
-      <View style={styles.centerColumn}>{children}</View>
+      <PanelSurface style={styles.centerColumn}>{children}</PanelSurface>
     </WindowChromeRegion>
   );
 }
@@ -2986,7 +2987,6 @@ function WorkspaceScreenContent({
   const headerRight = useMemo(
     () => (
       <View style={styles.headerRight} dataSet={WINDOW_NO_DRAG_DATASET}>
-        <WorkspaceHeaderAgentStatus serverId={normalizedServerId} tab={activeTabDescriptor} />
         <PluginHeaderButtons serverId={normalizedServerId} workspaceId={normalizedWorkspaceId} />
         {workspaceDirectory ? (
           <WorkspaceOpenInEditorButton
@@ -3010,7 +3010,6 @@ function WorkspaceScreenContent({
       </View>
     ),
     [
-      activeTabDescriptor,
       workspaceDescriptor,
       normalizedServerId,
       normalizedWorkspaceId,
@@ -3058,7 +3057,16 @@ function WorkspaceScreenContent({
       `${WORKSPACE_FLOATING_PANEL_PORTAL_HOST_PREFIX}:${normalizedServerId}:${normalizedWorkspaceId}`,
     [normalizedServerId, normalizedWorkspaceId],
   );
-  const sidebarMenuToggle = useMemo(() => <SidebarMenuToggle />, []);
+  const sidebarMenuToggle = useMemo(
+    () => (
+      <WorkspaceHeaderIdentity
+        tab={activeTabDescriptor}
+        serverId={normalizedServerId}
+        workspaceId={normalizedWorkspaceId}
+      />
+    ),
+    [activeTabDescriptor, normalizedServerId, normalizedWorkspaceId],
+  );
   const renderWorkspaceScreenHeader = useCallback(
     () => (showScreenHeader ? <ScreenHeader left={sidebarMenuToggle} right={headerRight} /> : null),
     [headerRight, showScreenHeader, sidebarMenuToggle],
@@ -3435,6 +3443,8 @@ function WorkspaceScreenContent({
     desktopFocusModeEnabled,
   ]);
 
+  const explorerRail = <ExplorerCollapsedRail workspaceKey={persistenceKey} />;
+
   const { revealDirectory } = useFileExplorerActions({
     serverId: normalizedServerId,
     workspaceId: normalizedWorkspaceId,
@@ -3508,6 +3518,7 @@ function WorkspaceScreenContent({
               {explorerControls.titlebarAction}
               {workspaceCenterColumn}
               {sharedExplorer}
+              {explorerRail}
             </WorkspaceTabDragScope>
           </FloatingPanelPortalHostNameProvider>
           <FloatingPanelPortalHost name={workspaceFloatingPanelPortalHostName} />
@@ -3657,6 +3668,7 @@ const styles = StyleSheet.create((theme) => ({
   centerColumn: {
     flex: 1,
     minHeight: 0,
+    marginRight: 8,
   },
   headerTitleContainer: {
     flex: 1,

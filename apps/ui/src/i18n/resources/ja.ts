@@ -472,6 +472,7 @@ export const ja: TranslationResources = {
     },
     turnFooter: {
       workedFor: "作業時間 {{duration}}",
+      viewDiff: "差分を見る",
     },
     providerSwitch: {
       switched: "{{from}} から {{to}} に切り替えました",

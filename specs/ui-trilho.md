@@ -69,3 +69,36 @@ Legenda: OK = feito e checado por typecheck/lint/teste; VER = feito, falta confe
 | Aba Preview                                                | sem equivalente no Explorer                              | FALTA  |
 | Terminal fixo embaixo (190px)                              | —                                                        | FALTA  |
 | Mini-rail antigo de 56px ao recolher                       | `left-sidebar.tsx`                                       | FALTA  |
+
+## Direção B · Painéis (escolhida em 2026-12-09)
+
+Substitui o visual "trilho com bordas" atual. Mockup: canvas "Luna – 3 direções visuais da tela de sessão" (B · Painéis e B · Painel recolhido). Preto AMOLED, três cartões arredondados (raio 14) com 8px de vão, sem divisórias entre faixas.
+
+- Acento azul-lua `#7aa7ff` só em: aba ativa, ponto "rodando", Commit, Enviar. Usar `theme.colors.palette.blue[400]` (já usado no app); não criar token novo.
+- Painel direito recolhível: botão no cabeçalho das abas recolhe; recolhido vira alça de 44px com Expandir, Diff, Arquivos, Terminal (clicar em um ícone expande já na aba). Cmd+E continua alternando. Estado persiste por workspace (já existe em `workspace-layout-store`).
+- Painel esquerdo (sessões) também recolhível: botão no cabeçalho do painel; recolhido vira alça de 52px com Expandir, Nova sessão, Agendamentos, Hosts e Configurações. Preferência global (`toggleDesktopAgentList` em `panel-store`, já existe). Os dois painéis recolhem de forma independente e usam o mesmo `CollapsedRail`.
+
+## Auditoria de componentização (2026-12-09)
+
+| Peça                                                 | Hoje                                                                                                                      | Lacuna                                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Recolher/expandir painel direito                     | Lógica pronta: `showExplorerSidebar`/`hideExplorerSidebar`/`toggleExplorerSidebar` (`workspace-tabs/explorer-sidebar.ts`) | Falta botão visível; só há Cmd+E                                                                           |
+| Cartão de painel (fundo, borda, raio, vão)           | Não existe; cada área pinta o seu                                                                                         | Criar `PanelSurface` em `components/ui/` e usar nas 3 faixas                                               |
+| Alça recolhida (esquerda e direita)                  | Não existe; a esquerda tem só `toggleDesktopAgentList` sem botão                                                          | Criar `CollapsedRail` reutilizável (ícones + expandir), usada no painel direito e no mini-rail da esquerda |
+| Trilho de ícones                                     | `components/app-rail.tsx`, itens inline e rótulos fixos em pt-BR                                                          | Extrair `RailItem` e ler rótulos do i18n                                                                   |
+| Linha de sessão, cabeçalho de grupo, ponto de status | Já são componentes (`sidebar-status-list`, `sidebar-section-header`, `sidebar-workspace-row-content`)                     | Só reestilizar                                                                                             |
+| Botão de ícone                                       | `ToolbarButton`                                                                                                           | Reusar                                                                                                     |
+| Abas Diff/Arquivos                                   | `SegmentedControl` / abas do Explorer                                                                                     | Reusar                                                                                                     |
+
+Regra: nenhuma cor, raio ou vão novo fora de `theme.ts`; as 3 faixas usam `PanelSurface`.
+
+## Estado final · Painéis (B)
+
+- Trilho de 48px removido. Três cartões (`PanelSurface`) com vão de 8px: sessões, conversa e Explorer. Recolhidos viram `CollapsedRail` de 44px.
+- Azul de destaque: `palette.moon[400]` (`#7aa7ff`) no Commit, no sublinhado das abas e no botão de enviar.
+- Conversa: título, chip de branch em mono e Commit. A faixa de abas do workspace fica abaixo. O status do agente saiu do cabeçalho. Largura do conteúdo: 620px.
+- Explorer: abas de texto Diff, Arquivos, Preview (só desktop) e Orquestrador, mais um cartão fixo de Terminal com 200px.
+- Sessões: sem o rótulo "SESSÕES". As preferências de exibição ficam na linha da marca. O rodapé é uma linha: host, cotas e configurações.
+- Resumo do turno: cartão "leu/editou N arquivos" com "Ver diff", sob turnos com ferramentas.
+- Compositor: controles do agente dentro do cartão. Projeto e branch ficam abaixo dele.
+- Diferenças aceitas: botão de voz no lugar do enviar com o campo vazio; ícone de projeto e chevron nos grupos de sessões; setas nos controles do compositor.

@@ -105,10 +105,10 @@ export function GitActionsSplitButton({
     ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => [
       styles.splitButtonPrimary,
       (Boolean(hovered) || pressed) &&
-        inlineUnistylesStyle({ backgroundColor: theme.colors.surface2 }),
+        inlineUnistylesStyle({ backgroundColor: theme.colors.palette.moon[300] }),
       primaryDisabled && styles.splitButtonPrimaryDisabled,
     ],
-    [primaryDisabled, theme.colors.surface2],
+    [primaryDisabled, theme.colors.palette.moon],
   );
 
   const caretTriggerStyle = useCallback(
@@ -213,7 +213,7 @@ export function GitActionsSplitButton({
                 accessibilityRole="button"
                 accessibilityLabel={t("workspace.git.actions.moreOptions")}
               >
-                <ChevronDown size={16} color={theme.colors.foregroundExtraMuted} />
+                <ChevronDown size={16} color={theme.colors.palette.moon[950]} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" testID="changes-primary-cta-menu">
                 {gitActions.secondary.map((action, index) => (
@@ -277,7 +277,8 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "stretch",
     borderRadius: theme.borderRadius.md,
     borderWidth: theme.borderWidth[1],
-    borderColor: theme.colors.borderAccent,
+    borderColor: theme.colors.palette.moon[400],
+    backgroundColor: theme.colors.palette.moon[400],
     overflow: "hidden",
   },
   splitButtonPrimary: {
@@ -308,8 +309,8 @@ const styles = StyleSheet.create((theme) => ({
   splitButtonText: {
     fontSize: theme.fontSize.base,
     lineHeight: theme.fontSize.base * 1.5,
-    color: theme.colors.foreground,
-    fontWeight: theme.fontWeight.normal,
+    color: theme.colors.palette.moon[950],
+    fontWeight: theme.fontWeight.medium,
   },
   splitButtonContent: {
     flexDirection: "row",
@@ -328,7 +329,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     justifyContent: "center",
     borderLeftWidth: theme.borderWidth[1],
-    borderLeftColor: theme.colors.borderAccent,
+    borderLeftColor: theme.colors.palette.moon[500],
   },
   iconButton: {
     width: HEADER_CONTROL_HEIGHT,

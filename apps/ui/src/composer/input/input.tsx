@@ -186,6 +186,8 @@ export interface MessageInputProps {
   disabled?: boolean;
   /** Content to render on the left side of the composer toolbar (e.g., AgentControls) */
   leftContent?: React.ReactNode;
+  /** Content to render under the composer card (e.g., the folder and branch controls) */
+  belowContent?: React.ReactNode;
   /** Content to render on the right side before the voice button (e.g., context window meter) */
   beforeVoiceContent?: React.ReactNode;
   /** The realtime voice mode button, which takes the trailing disc while there is nothing to send. */
@@ -1222,6 +1224,7 @@ interface ResolvedMessageInputProps {
   autoFocusKey: string | undefined;
   disabled: boolean;
   leftContent: React.ReactNode;
+  belowContent: React.ReactNode;
   beforeVoiceContent: React.ReactNode;
   voiceModeContent: React.ReactNode;
   activeActionContent: React.ReactNode;
@@ -1271,6 +1274,7 @@ function resolveMessageInputProps(props: MessageInputProps): ResolvedMessageInpu
     autoFocusKey: props.autoFocusKey,
     disabled: props.disabled ?? false,
     leftContent: props.leftContent,
+    belowContent: props.belowContent,
     beforeVoiceContent: props.beforeVoiceContent,
     voiceModeContent: props.voiceModeContent,
     activeActionContent: props.activeActionContent,
@@ -1354,6 +1358,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       autoFocusKey,
       disabled,
       leftContent,
+      belowContent,
       beforeVoiceContent,
       voiceModeContent,
       activeActionContent,
@@ -2307,7 +2312,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
                   addAttachmentLabel={t("composer.input.addAttachment")}
                 />
               )}
-              {isFullscreen ? leftContent : null}
+              {leftContent}
             </View>
 
             {/* Right: dictation, then the trailing action (voice mode, send or stop) */}
@@ -2361,10 +2366,10 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     );
     const belowCard = useMemo(
       () =>
-        !isFullscreen && leftContent ? (
-          <View style={styles.belowControlsRow}>{leftContent}</View>
+        !isFullscreen && belowContent ? (
+          <View style={styles.belowControlsRow}>{belowContent}</View>
         ) : null,
-      [isFullscreen, leftContent],
+      [isFullscreen, belowContent],
     );
     const voiceOverlay = useMemo(
       () => (
@@ -2641,7 +2646,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
     width: TOOLBAR_DISC_SIZE,
     height: TOOLBAR_DISC_SIZE,
     borderRadius: theme.borderRadius.lg,
-    backgroundColor: theme.colors.accent,
+    backgroundColor: theme.colors.palette.moon[400],
     alignItems: "center",
     justifyContent: "center",
   },

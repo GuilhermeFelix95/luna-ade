@@ -2,8 +2,14 @@ import { Svg, Path } from "react-native-svg";
 import { SERIF_FONT_STACK } from "@/styles/theme";
 import { SidebarViewSlot } from "@/plugins/sidebar-view";
 import { useAddHost } from "@/hosts/add-host";
-import { CalendarClock, Plus, Settings, type LucideIcon } from "lucide-react-native";
-import { useAppSettings } from "@/hooks/use-settings";
+import {
+  CalendarClock,
+  PanelLeft,
+  Plus,
+  Server,
+  Settings,
+  type LucideIcon,
+} from "lucide-react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -62,11 +68,11 @@ import {
   SIDEBAR_RESIZE_FAIL_OFFSET,
 } from "@/components/sidebar-resize-handle-layout";
 import { HostPicker } from "@/components/hosts/host-picker";
-import { SidebarDisplayPreferencesMenu } from "@/components/sidebar/display-preferences/menu";
 import { SidebarSeparator } from "@/components/sidebar/sidebar-separator";
 import { SidebarToastRegion } from "@/components/sidebar/sidebar-toast-region";
 import { SidebarSelectionHost } from "@/sidebar-selection";
 import { SidebarNavRows, useVisibleSidebarNavItems } from "@/components/sidebar/sidebar-nav-rows";
+import { SidebarBrandRow } from "@/components/sidebar/sidebar-brand-row";
 import { SidebarFooterIconHighlight } from "@/components/sidebar/sidebar-footer-icon-highlight";
 import {
   resolveSidebarFooterLayout,
@@ -80,7 +86,6 @@ import {
 } from "@/components/ui/control-geometry";
 import { SidebarResizeHandle } from "@/components/sidebar-resize-handle";
 import { DensityIcon } from "@/components/ui/density-icon";
-import { SidebarSectionHeader } from "@/components/sidebar/sidebar-section-header";
 import { Shortcut } from "@/components/ui/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HEADER_INNER_HEIGHT, useIsCompactFormFactor } from "@/constants/layout";
@@ -112,14 +117,10 @@ import { useCloseAgentListGesture } from "@/mobile-panels/gestures";
 import { useLeftPanelWidth } from "@/mobile-panels/provider";
 import { MobilePanelOverlay } from "@/mobile-panels/presentation";
 import {
-  buildHostWorkspaceRoute,
   buildNewWorkspaceRoute,
   buildSchedulesRoute,
   buildSettingsHostSectionRoute,
 } from "@/utils/host-routes";
-import { ProjectIconView } from "@/components/project-icon-view";
-import { useProjectIcons } from "@/projects/icons";
-import { projectIconPlaceholderLabelFromDisplayName } from "@/utils/project-display-name";
 import { useActiveWorkspaceSelection } from "@/stores/navigation-active-workspace-store";
 import { openSettingsFromSidebar } from "@/navigation/settings-navigation";
 import { UsageSidebarItem, UsageSidebarRoot, useUsageSummary } from "@/usage";
@@ -355,17 +356,6 @@ function sidebarHostOptionTestID(serverId: string): string {
   return `sidebar-host-row-${serverId}`;
 }
 
-function MuseBrandIcon({ size = 16, color = "currentColor" }: { size?: number; color?: string }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
-      <Path
-        transform="scale(0.24)"
-        d="M24.6257 16.1214C28.2365 16.1214 30.8187 18.9408 30.8187 23.3643C30.8185 27.7868 30.1055 31.7765 28.9225 40.2466C28.0743 46.1813 26.62 55.2418 26.0132 59.0088C27.1782 56.7815 29.9074 51.5757 30.3914 50.5982C36.1081 39.061 42.0657 28.7544 43.7826 26.0254C46.0594 22.382 48.062 20.9229 51.1597 20.9229C52.7685 20.923 54.6826 21.7357 55.6315 22.819C56.9178 24.2895 57.1859 26.6602 57.1411 29.244C57.0738 33.2073 56.5599 39.5264 55.8553 46.5698C55.5416 49.7057 54.9365 56.1066 54.5288 60.4004C58.1883 53.8532 64.9609 41.8109 67.6921 37.6058C70.0727 33.9402 72.466 31.5797 75.6836 31.5796C78.4595 31.5796 81.8809 33.5416 81.6772 38.7573C81.3774 46.4556 80.2673 63.2232 79.7607 70.7479C83.1662 65.7913 87.6377 58.4543 89.3148 55.6966C91.0104 52.908 92.75 50.6542 95.3898 50.5778C98.0987 50.4995 99.913 52.341 99.9959 55.1839C100.078 58.0277 98.3835 61.2256 96.1344 64.856C93.6937 68.7957 90.9621 73.0123 87.6383 76.9491C84.3148 80.8856 81.2604 83.8782 76.5991 83.8786C72.4243 83.8786 69.4869 81.1043 69.283 76.0254C69.1768 73.364 69.6804 67.6405 70.0602 63.1673C70.5 57.9875 71.0315 52.9861 71.403 49.6786C67.7337 56.3979 60.0101 70.4676 56.5348 75.9603C53.1343 81.3339 51.4774 83.2269 47.8882 83.2275C44.2977 83.2275 42.7226 80.6416 42.6717 76.7497C42.6142 72.5285 45.7852 47.1821 46.8587 38.737C45.1183 42.4616 40.839 51.6056 38.1551 57.0435C35.5587 62.3055 31.204 71.3978 28.0436 76.6357C25.7668 80.4094 23.2092 83.2273 19.4173 83.2275C15.6252 83.2275 13.4847 80.6784 13.4847 76.5788C13.4847 72.4794 14.6716 65.6492 15.9465 57.1777C16.5839 53.0781 17.3108 48.6133 18.1315 43.8761C18.7324 40.448 19.7764 34.4169 20.4183 30.7129C17.502 35.2539 12.2536 43.4278 10.6567 45.8903C8.88113 48.6291 7.28747 50.626 4.64681 50.6266C1.7329 50.6266 0.000532901 48.3522 0 45.7113C0 43.0703 1.34323 41.0344 3.52376 37.4512C6.32403 32.8465 11.3578 26.57 14.1154 23.2747C17.3656 19.3912 20.6139 16.1219 24.6257 16.1214Z"
-      />
-    </Svg>
-  );
-}
-
 function FooterIconButton({
   buttonRef,
   onPress,
@@ -554,7 +544,6 @@ function SidebarFooter({
     <UsageSidebarRoot>
       <View style={styles.footerContainer} testID="sidebar-footer">
         <GtaViSidebarWallpaper />
-        <SidebarFooterRows onBeforeNavigate={onBeforeNavigate} />
         <View
           style={styles.sidebarFooter}
           onLayout={handleRowLayout}
@@ -566,6 +555,7 @@ function SidebarFooter({
             onOpenHostSettings={handleOpenHostSettings}
           />
           <View style={styles.footerSpacer} />
+          <SidebarFooterRows onBeforeNavigate={onBeforeNavigate} />
           {isInline("settings") ? (
             <FooterIconButton
               onPress={handleSettings}
@@ -800,13 +790,12 @@ function DesktopSidebar({
   labels,
   handleAddHost,
   handleOpenHostSettings,
-  handleOpenMuseAccount,
+  handleOpenMuseAccount: _handleOpenMuseAccount,
   insetsTop,
   active,
   overlay,
   collapsed,
 }: DesktopSidebarProps) {
-  const { settings } = useAppSettings();
   const ownsTopLeft = useOwnsWindowChromeCorner("top-left");
   const hasActiveHostFilter = useSidebarViewStore((state) => state.hostFilters.length > 0);
   const setSidebarWidth = usePanelStore((state) => state.setSidebarWidth);
@@ -909,21 +898,8 @@ function DesktopSidebar({
   const railAnimatedStyle = useAnimatedStyle(() => ({
     opacity: 1 - expandProgress.value,
   }));
-  const projectIconByProjectViewKey = useProjectIcons({ projects: projectIconTargets });
   const handleMiniNewWorkspace = useCallback(() => router.push(buildNewWorkspaceRoute()), []);
   const handleMiniSchedules = useCallback(() => router.push(buildSchedulesRoute()), []);
-  const railProjectItems = useMemo(
-    () =>
-      projects.map((project) => ({
-        project,
-        firstWorkspace: project.workspaces[0] ?? null,
-        iconDataUri: projectIconByProjectViewKey.get(project.viewKey) ?? null,
-        initial: projectIconPlaceholderLabelFromDisplayName(project.projectName)
-          .charAt(0)
-          .toUpperCase(),
-      })),
-    [projectIconByProjectViewKey, projects],
-  );
   // The panel host gets no width of its own: the dock sizes to this view and the overlay fills the
   // window. A Reanimated width on the host reached Android after React had switched presentation,
   // and a lost update left the workspace at the dock width after the dock collapsed.
@@ -978,17 +954,11 @@ function DesktopSidebar({
                 </View>
               ) : null}
             </View>
-            {settings.showMuseInSidebar !== false ? (
-              <View style={styles.brandRow} testID="sidebar-brand">
-                <View style={styles.brandTitleGroup} />
-                <FooterIconButton
-                  onPress={handleOpenMuseAccount}
-                  testID="sidebar-brand-muse"
-                  label="Conta Muse"
-                  icon={MuseBrandIcon as unknown as LucideIcon}
-                />
-              </View>
-            ) : null}
+            <SidebarBrandRow
+              onCollapse={toggleDesktopAgentList}
+              onSchedules={handleMiniSchedules}
+              onHosts={handleSettings}
+            />
             {/* The drag overlay stays above this viewport: Electron does not clip
                 app-region rects to scroll viewports, so a scrolled-out row would
                 still claim its no-drag rect. */}
@@ -1062,15 +1032,12 @@ function DesktopSidebar({
             testID="left-sidebar-mini-rail"
           >
             <View style={styles.railTop}>
-              <Pressable
+              <FooterIconButton
                 onPress={toggleDesktopAgentList}
                 testID="mini-rail-expand"
-                accessibilityRole="button"
-                accessibilityLabel="Expand sidebar"
-                style={styles.brandTile}
-              >
-                <LunaBrandMark color={_theme.colors.accentForeground} />
-              </Pressable>
+                label="Expandir sessões"
+                icon={PanelLeft}
+              />
               <FooterIconButton
                 onPress={handleMiniNewWorkspace}
                 testID="mini-rail-new-workspace"
@@ -1084,32 +1051,12 @@ function DesktopSidebar({
                 icon={CalendarClock}
               />
               <FooterIconButton
-                onPress={handleOpenMuseAccount}
-                testID="mini-rail-muse"
-                label="Conta Muse"
-                icon={MuseBrandIcon as unknown as LucideIcon}
+                onPress={handleSettings}
+                testID="mini-rail-hosts"
+                label="Hosts"
+                icon={Server}
               />
             </View>
-
-            <View style={styles.railDivider} />
-
-            <ScrollView
-              style={styles.railProjectsScroll}
-              contentContainerStyle={styles.railProjectsContent}
-              showsVerticalScrollIndicator={false}
-              dataSet={WINDOW_CONTENT_DATASET}
-            >
-              {railProjectItems.map((item) => (
-                <MiniRailProjectItem
-                  key={item.project.viewKey}
-                  project={item.project}
-                  firstWorkspace={item.firstWorkspace}
-                  iconDataUri={item.iconDataUri}
-                  initial={item.initial}
-                  onExpandSidebar={toggleDesktopAgentList}
-                />
-              ))}
-            </ScrollView>
 
             <View style={styles.railFooter}>
               <FooterIconButton
@@ -1135,79 +1082,9 @@ function DesktopSidebar({
   );
 }
 
-function MiniRailProjectItem({
-  project,
-  firstWorkspace,
-  iconDataUri,
-  initial,
-  onExpandSidebar,
-}: {
-  project: { viewKey: string; projectName: string };
-  firstWorkspace: { serverId: string; workspaceId: string } | null;
-  iconDataUri: string | null;
-  initial: string;
-  onExpandSidebar: () => void;
-}) {
-  const handlePress = useCallback(() => {
-    if (firstWorkspace) {
-      router.push(buildHostWorkspaceRoute(firstWorkspace.serverId, firstWorkspace.workspaceId));
-    } else {
-      onExpandSidebar();
-    }
-  }, [firstWorkspace, onExpandSidebar]);
-
-  const buttonStyle = useCallback(
-    ({ pressed }: { pressed: boolean }) => [
-      styles.railProjectButton,
-      pressed && styles.railProjectButtonPressed,
-    ],
-    [],
-  );
-
-  return (
-    <Tooltip delayDuration={300}>
-      <TooltipTrigger asChild>
-        <Pressable
-          onPress={handlePress}
-          style={buttonStyle}
-          accessibilityLabel={project.projectName}
-        >
-          <ProjectIconView
-            iconDataUri={iconDataUri}
-            initial={initial}
-            projectViewKey={project.viewKey}
-            size={26}
-            textStyle={styles.railProjectInitial}
-          />
-        </Pressable>
-      </TooltipTrigger>
-      <TooltipContent side="right" align="center" offset={8}>
-        <IconTooltipContent label={project.projectName} />
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-function WorkspacesSectionHeader() {
-  return (
-    <SidebarSectionHeader title="Sessões">
-      <Tooltip delayDuration={300}>
-        <TooltipTrigger asChild>
-          <View>
-            <SidebarDisplayPreferencesMenu />
-          </View>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" align="center" offset={8}>
-          <IconTooltipContent label="Display preferences" />
-        </TooltipContent>
-      </Tooltip>
-    </SidebarSectionHeader>
-  );
-}
-
 // Stable element so the sidebar list's listHeaderComponent prop keeps identity across
-// renders (WorkspacesSectionHeader takes no props).
-const workspacesSectionHeaderElement = <WorkspacesSectionHeader />;
+// renders. The sessions label is gone; display preferences live in the brand row.
+const workspacesSectionHeaderElement = null;
 
 // Static styles for Animated.Views — must NOT use Unistyles dynamic theme to
 // avoid the "Unable to find node on an unmounted component" crash when Unistyles
@@ -1331,11 +1208,14 @@ const styles = StyleSheet.create((theme) => ({
   footerSpacer: {
     flex: 1,
   },
-  // Usage and plugin rows sit above the footer's icon line, spaced like the header nav rows.
+  // Usage and plugin rows share the footer's single line, between the host and Settings.
   footerRows: {
-    paddingHorizontal: theme.spacing[2],
-    paddingVertical: theme.spacing[1.5],
-    gap: 2,
+    flexShrink: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
   },
   footerIconButton: {
     width: density.iconButton,

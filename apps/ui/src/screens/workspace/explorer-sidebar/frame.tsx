@@ -60,7 +60,10 @@ function ExplorerFrameBase({
           dockVisible={isOpen}
           dockWidth={explorerWidth}
           frameStyle={geometry.frameStyle}
-          panelStyle={[{ backgroundColor: surfaceColor }, geometry.panelStyle]}
+          panelStyle={[
+            { backgroundColor: overlay ? surfaceColor : "transparent" },
+            geometry.panelStyle,
+          ]}
         >
           <View style={styles.content}>
             {resizeEnabled ? geometry.resizeHandle : null}

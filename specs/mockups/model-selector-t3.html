@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Luna — Seletor de Modelos (Estilo T3 + Toque Luna)</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --s1: #0b0b0c;
+        --s2: #141416;
+        --s3: #1e1e22;
+        --hover: rgba(255, 255, 255, 0.055);
+        --active: rgba(255, 255, 255, 0.085);
+        --line: #232327;
+        --line-soft: #1a1a1d;
+        --ink: #f4f4f5;
+        --mut: #a1a1aa;
+        --xm: #71717a;
+        --star: #fbbf24;
+        --ok: #22c55e;
+        --warn: #c09664;
+        --err: #d8847b;
+        --shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--line);
+      }
+
+      body.light {
+        --bg: #f6f4ef;
+        --s1: #fcfbf8;
+        --s2: #f3f0ea;
+        --s3: #e8e4dc;
+        --hover: rgba(0, 0, 0, 0.045);
+        --active: rgba(0, 0, 0, 0.075);
+        --line: #e2ddd3;
+        --line-soft: #ebe7df;
+        --ink: #18181b;
+        --mut: #52525b;
+        --xm: #71717a;
+        --star: #d97706;
+        --ok: #16a34a;
+        --warn: #7b5d39;
+        --err: #9d433b;
+        --shadow: 0 16px 40px rgba(24, 24, 27, 0.12), 0 0 0 1px var(--line);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 32px 64px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          13px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Inter,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        max-width: 1120px;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .topbar h1 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .topbar p {
+        margin: 0;
+        color: var(--mut);
+        font-size: 12.5px;
+      }
+
+      .theme-btn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--s2);
+        color: var(--ink);
+        padding: 7px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .theme-btn:hover {
+        background: var(--s3);
+      }
+
+      .section-title {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--xm);
+        margin: 28px 0 12px;
+      }
+
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        align-items: flex-start;
+        max-width: 1120px;
+      }
+
+      .card-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .card-label {
+        font-size: 12px;
+        color: var(--mut);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .card-label .tag {
+        font-size: 10.5px;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: var(--s2);
+        border: 1px solid var(--line);
+        color: var(--ink);
+      }
+
+      /* ===== POPOVER T3 + LUNA ===== */
+      .popover {
+        width: 420px;
+        background: var(--s1);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+
+      /* Search + Filter Header */
+      .search-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .search-input-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .search-icon {
+        width: 15px;
+        height: 15px;
+        color: var(--xm);
+        flex-shrink: 0;
+      }
+
+      .search-input {
+        width: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+      }
+
+      .search-input::placeholder {
+        color: var(--xm);
+      }
+
+      .clear-btn {
+        border: 0;
+        background: var(--s3);
+        color: var(--mut);
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        font-size: 11px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .filter-btn {
+        position: relative;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--mut);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          background 0.12s ease,
+          color 0.12s ease,
+          border-color 0.12s ease;
+      }
+
+      .filter-btn:hover,
+      .filter-btn.open {
+        background: var(--s2);
+        color: var(--ink);
+        border-color: var(--line);
+      }
+
+      .filter-btn.active {
+        background: var(--s3);
+        color: var(--ink);
+        border-color: var(--line);
+      }
+
+      .filter-dot {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+
+      /* Provider Filter Dropdown */
+      .filter-menu {
+        position: absolute;
+        top: 46px;
+        right: 10px;
+        width: 196px;
+        background: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 5px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        z-index: 10;
+      }
+
+      .filter-menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        padding: 6px 8px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 12.5px;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .filter-menu-item:hover {
+        background: var(--hover);
+      }
+
+      .filter-menu-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* List Body */
+      .list-body {
+        padding: 6px;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+
+      .group-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 8px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--xm);
+        letter-spacing: 0.02em;
+      }
+
+      .group-header-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .group-gear {
+        opacity: 0;
+        border: 0;
+        background: transparent;
+        color: var(--xm);
+        padding: 2px;
+        border-radius: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        transition: opacity 0.12s ease;
+      }
+
+      .group-header:hover .group-gear {
+        opacity: 1;
+      }
+
+      .group-gear:hover {
+        color: var(--ink);
+        background: var(--hover);
+      }
+
+      .model-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.1s ease;
+        user-select: none;
+      }
+
+      .model-row:hover,
+      .model-row.focused {
+        background: var(--hover);
+      }
+
+      .model-row.selected {
+        background: var(--active);
+      }
+
+      .model-left {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .prov-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: var(--mut);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .model-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .profile-pill {
+        font-size: 10.5px;
+        color: var(--mut);
+        background: var(--s2);
+        border: 1px solid var(--line);
+        padding: 1px 6px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .model-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      /* Micro capability icons (Luna touch) */
+      .cap-icons {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--xm);
+      }
+
+      .cap-icon {
+        width: 14px;
+        height: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .cap-icon.strong {
+        color: var(--mut);
+      }
+
+      .star-btn {
+        width: 22px;
+        height: 22px;
+        border: 0;
+        background: transparent;
+        color: var(--xm);
+        border-radius: 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        transition:
+          opacity 0.12s ease,
+          color 0.12s ease,
+          background 0.12s ease;
+      }
+
+      .model-row:hover .star-btn,
+      .star-btn.pinned {
+        opacity: 1;
+      }
+
+      .star-btn:hover {
+        background: var(--s3);
+        color: var(--ink);
+      }
+
+      .star-btn.pinned {
+        color: var(--star);
+      }
+
+      .check-slot {
+        width: 16px;
+        height: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--ink);
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--line-soft);
+        margin: 5px 8px;
+      }
+
+      /* Status Notes (Loading / Error / Empty) */
+      .status-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        font-size: 12px;
+        color: var(--mut);
+        border-radius: 7px;
+      }
+
+      .status-note.error {
+        color: var(--err);
+      }
+
+      .empty-box {
+        padding: 24px 16px;
+        text-align: center;
+        color: var(--mut);
+      }
+
+      .empty-box strong {
+        display: block;
+        color: var(--ink);
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+
+      .empty-box span {
+        font-size: 12px;
+        color: var(--xm);
+      }
+
+      .empty-action {
+        margin-top: 12px;
+        border: 1px solid var(--line);
+        background: var(--s2);
+        color: var(--ink);
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      /* Footer */
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-top: 1px solid var(--line-soft);
+        background: var(--s1);
+      }
+
+      .toggle-all-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 0;
+        background: transparent;
+        color: var(--mut);
+        padding: 4px 7px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .toggle-all-btn:hover {
+        background: var(--hover);
+        color: var(--ink);
+      }
+
+      .count-badge {
+        font-size: 11px;
+        color: var(--xm);
+        background: var(--s2);
+        padding: 1px 6px;
+        border-radius: 999px;
+      }
+
+      .footer-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--xm);
+        font-size: 11px;
+      }
+
+      .kbd {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 10.5px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--s2);
+        border: 1px solid var(--line);
+        color: var(--mut);
+      }
+
+      .settings-btn {
+        width: 24px;
+        height: 24px;
+        border: 0;
+        background: transparent;
+        color: var(--xm);
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .settings-btn:hover {
+        background: var(--hover);
+        color: var(--ink);
+      }
+
+      .spinner {
+        width: 12px;
+        height: 12px;
+        border: 1.5px solid var(--line);
+        border-top-color: var(--mut);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div>
+        <h1>Seletor de Modelos — Estilo T3 Chat + Toque Luna</h1>
+        <p>
+          420px fixos · Abre em Favoritos/Perfis · Busca pesquisa em todos · Estrela fixa qualquer
+          modelo · Rodapé "Mostrar todos"
+        </p>
+      </div>
+      <button class="theme-btn" onclick="document.body.classList.toggle('light')">
+        Alternar Claro / Escuro
+      </button>
+    </div>
+
+    <div class="section-title">
+      Protótipo interativo (clique nos itens, estrela, filtro e "Mostrar todos")
+    </div>
+    <div class="grid">
+      <div class="card-wrap">
+        <div class="card-label">
+          <span class="tag">Interativo</span> Teste o fluxo completo aqui
+        </div>
+        <div class="popover" id="interactive-popover"></div>
+      </div>
+
+      <div class="card-wrap">
+        <div class="card-label">
+          <span class="tag">Referência</span> Expandido com filtro de provedor aberto
+        </div>
+        <div class="popover">
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input class="search-input" value="claude" readonly />
+              <button class="clear-btn" title="Limpar">×</button>
+            </div>
+            <button class="filter-btn open active" title="Filtrar por provedor">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              <span class="filter-dot"></span>
+            </button>
+          </div>
+          <div class="filter-menu">
+            <button class="filter-menu-item">
+              <span class="filter-menu-left">Todos os provedores</span>
+            </button>
+            <button class="filter-menu-item">
+              <span class="filter-menu-left"> <span class="prov-icon">✦</span> Claude </span>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </button>
+            <button class="filter-menu-item">
+              <span class="filter-menu-left"><span class="prov-icon">◎</span> Codex</span>
+            </button>
+            <button class="filter-menu-item">
+              <span class="filter-menu-left"><span class="prov-icon">◈</span> Gemini</span>
+            </button>
+          </div>
+          <div class="list-body">
+            <div class="group-header">
+              <span class="group-header-left">Claude</span>
+            </div>
+            <div class="model-row selected">
+              <div class="model-left">
+                <span class="prov-icon">✦</span>
+                <span class="model-name">Claude Sonnet 4.5</span>
+              </div>
+              <div class="model-right">
+                <span class="cap-icons">
+                  <span class="cap-icon strong" title="Raciocínio"
+                    ><svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"
+                      />
+                      <path
+                        d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"
+                      />
+                      <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" /></svg
+                  ></span>
+                  <span class="cap-icon strong" title="Rápido"
+                    ><svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg
+                  ></span>
+                </span>
+                <button class="star-btn pinned" title="Desafixar">★</button>
+                <span class="check-slot">✓</span>
+              </div>
+            </div>
+            <div class="model-row">
+              <div class="model-left">
+                <span class="prov-icon">✦</span>
+                <span class="model-name">Claude Opus 4.5</span>
+              </div>
+              <div class="model-right">
+                <span class="cap-icons">
+                  <span class="cap-icon strong" title="Raciocínio avançado"
+                    ><svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"
+                      />
+                      <path
+                        d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"
+                      />
+                      <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" /></svg
+                  ></span>
+                </span>
+                <button class="star-btn" title="Fixar">☆</button>
+                <span class="check-slot"></span>
+              </div>
+            </div>
+            <div class="model-row">
+              <div class="model-left">
+                <span class="prov-icon">✦</span>
+                <span class="model-name">Claude Haiku 4.5</span>
+              </div>
+              <div class="model-right">
+                <span class="cap-icons">
+                  <span class="cap-icon strong" title="Ultra rápido"
+                    ><svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg
+                  ></span>
+                </span>
+                <button class="star-btn" title="Fixar">☆</button>
+                <span class="check-slot"></span>
+              </div>
+            </div>
+          </div>
+          <div class="footer">
+            <button class="toggle-all-btn">‹ Só favoritos</button>
+            <div class="footer-right">
+              <span><span class="kbd">Esc</span> limpar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Estados de borda</div>
+    <div class="grid">
+      <!-- Empty Favorites -->
+      <div class="card-wrap">
+        <div class="card-label"><span class="tag">Estado</span> Sem favoritos fixados</div>
+        <div class="popover">
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input class="search-input" placeholder="Buscar modelos..." readonly />
+            </div>
+          </div>
+          <div class="empty-box">
+            <strong>Nenhum favorito ainda</strong>
+            <span>Clique na estrela de qualquer modelo para fixá-lo aqui.</span>
+            <div><button class="empty-action">Ver todos os modelos</button></div>
+          </div>
+          <div class="footer">
+            <button class="toggle-all-btn">
+              Mostrar todos <span class="count-badge">14</span>
+            </button>
+            <div class="footer-right">
+              <button class="settings-btn" title="Configurações">⚙</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Provider Loading / Error -->
+      <div class="card-wrap">
+        <div class="card-label"><span class="tag">Estado</span> Provedor carregando e com erro</div>
+        <div class="popover">
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input class="search-input" placeholder="Buscar modelos..." readonly />
+            </div>
+          </div>
+          <div class="list-body">
+            <div class="group-header"><span class="group-header-left">Codex</span></div>
+            <div class="status-note">
+              <span class="spinner"></span>
+              Carregando modelos de Codex...
+            </div>
+            <div class="divider"></div>
+            <div class="group-header"><span class="group-header-left">Gemini</span></div>
+            <div class="status-note error">
+              Falha ao conectar: chave de API ausente ou expirada.
+            </div>
+          </div>
+          <div class="footer">
+            <button class="toggle-all-btn">‹ Só favoritos</button>
+            <div class="footer-right">
+              <button class="settings-btn" title="Configurações">⚙</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- No Search Results -->
+      <div class="card-wrap">
+        <div class="card-label"><span class="tag">Estado</span> Busca sem resultados</div>
+        <div class="popover">
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input class="search-input" value="xyz-99" readonly />
+              <button class="clear-btn">×</button>
+            </div>
+          </div>
+          <div class="empty-box">
+            <strong>Nenhum modelo encontrado</strong>
+            <span>Tente outro nome ou limpe o filtro de provedor.</span>
+          </div>
+          <div class="footer">
+            <button class="toggle-all-btn">‹ Só favoritos</button>
+            <div class="footer-right">
+              <span><span class="kbd">Esc</span> limpar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const PROVIDERS = [
+        { id: "claude", name: "Claude", icon: "✦" },
+        { id: "codex", name: "Codex", icon: "◎" },
+        { id: "gemini", name: "Gemini", icon: "◈" },
+      ];
+
+      const MODELS = [
+        {
+          id: "claude-sonnet-4-5",
+          name: "Claude Sonnet 4.5",
+          provider: "claude",
+          reasoning: true,
+          fast: true,
+        },
+        {
+          id: "claude-opus-4-5",
+          name: "Claude Opus 4.5",
+          provider: "claude",
+          reasoning: true,
+          fast: false,
+        },
+        {
+          id: "claude-haiku-4-5",
+          name: "Claude Haiku 4.5",
+          provider: "claude",
+          reasoning: false,
+          fast: true,
+        },
+        { id: "gpt-5-codex", name: "GPT-5 Codex", provider: "codex", reasoning: true, fast: false },
+        { id: "gpt-5-mini", name: "GPT-5 Mini", provider: "codex", reasoning: false, fast: true },
+        {
+          id: "gemini-2-5-pro",
+          name: "Gemini 2.5 Pro",
+          provider: "gemini",
+          reasoning: true,
+          fast: false,
+        },
+        {
+          id: "gemini-2-5-flash",
+          name: "Gemini 2.5 Flash",
+          provider: "gemini",
+          reasoning: false,
+          fast: true,
+        },
+      ];
+
+      const PROFILES = [
+        { id: "p-fast", name: "Rápido (Haiku)", model: "Claude Haiku 4.5" },
+        { id: "p-deep", name: "Revisão Profunda", model: "Claude Opus 4.5" },
+      ];
+
+      const state = {
+        expanded: false,
+        query: "",
+        providerFilter: null,
+        filterOpen: false,
+        selectedId: "claude-sonnet-4-5",
+        pinned: new Set(["claude-sonnet-4-5", "gpt-5-codex", "gemini-2-5-pro"]),
+      };
+
+      const root = document.getElementById("interactive-popover");
+
+      function renderRow(m) {
+        const prov = PROVIDERS.find((p) => p.id === m.provider);
+        const isPinned = state.pinned.has(m.id);
+        const isSelected = state.selectedId === m.id;
+        return `
+          <div class="model-row ${isSelected ? "selected" : ""}" data-select="${m.id}">
+            <div class="model-left">
+              <span class="prov-icon">${prov.icon}</span>
+              <span class="model-name">${m.name}</span>
+            </div>
+            <div class="model-right">
+              <span class="cap-icons">
+                ${m.reasoning ? '<span class="cap-icon strong" title="Raciocínio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg></span>' : ""}
+                ${m.fast ? '<span class="cap-icon strong" title="Rápido"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>' : ""}
+              </span>
+              <button class="star-btn ${isPinned ? "pinned" : ""}" data-pin="${m.id}" title="${isPinned ? "Desafixar" : "Fixar"}">
+                ${isPinned ? "★" : "☆"}
+              </button>
+              <span class="check-slot">${isSelected ? "✓" : ""}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        const q = state.query.trim().toLowerCase();
+        const isSearching = q.length > 0 || state.providerFilter !== null;
+        const showAll = state.expanded || isSearching;
+
+        let bodyHtml = "";
+
+        if (!showAll) {
+          const favModels = MODELS.filter((m) => state.pinned.has(m.id));
+          if (favModels.length > 0) {
+            bodyHtml += `<div class="group-header"><span class="group-header-left">Favoritos</span></div>`;
+            bodyHtml += favModels.map(renderRow).join("");
+          }
+          if (PROFILES.length > 0) {
+            if (favModels.length > 0) bodyHtml += `<div class="divider"></div>`;
+            bodyHtml += `<div class="group-header"><span class="group-header-left">Perfis</span></div>`;
+            bodyHtml += PROFILES.map(
+              (p) => `
+              <div class="model-row" data-select-profile="${p.id}">
+                <div class="model-left">
+                  <span class="prov-icon">◐</span>
+                  <span class="model-name">${p.name}</span>
+                  <span class="profile-pill">${p.model}</span>
+                </div>
+                <div class="model-right"><span class="check-slot"></span></div>
+              </div>
+            `,
+            ).join("");
+          }
+        } else {
+          const filtered = MODELS.filter((m) => {
+            if (state.providerFilter && m.provider !== state.providerFilter) return false;
+            if (q && !m.name.toLowerCase().includes(q) && !m.provider.toLowerCase().includes(q))
+              return false;
+            return true;
+          });
+
+          if (filtered.length === 0) {
+            bodyHtml = `
+              <div class="empty-box">
+                <strong>Nenhum modelo encontrado</strong>
+                <span>Tente outro termo ou limpe os filtros.</span>
+              </div>
+            `;
+          } else {
+            PROVIDERS.forEach((prov) => {
+              const items = filtered.filter((m) => m.provider === prov.id);
+              if (items.length === 0) return;
+              bodyHtml += `
+                <div class="group-header">
+                  <span class="group-header-left">${prov.name}</span>
+                  <button class="group-gear" title="Configurar ${prov.name}">⚙</button>
+                </div>
+              `;
+              bodyHtml += items.map(renderRow).join("");
+            });
+          }
+        }
+
+        const filterMenuHtml = state.filterOpen
+          ? `
+          <div class="filter-menu">
+            <button class="filter-menu-item" data-filter="">
+              <span class="filter-menu-left">Todos os provedores</span>
+              ${state.providerFilter === null ? "✓" : ""}
+            </button>
+            ${PROVIDERS.map(
+              (p) => `
+              <button class="filter-menu-item" data-filter="${p.id}">
+                <span class="filter-menu-left"><span class="prov-icon">${p.icon}</span> ${p.name}</span>
+                ${state.providerFilter === p.id ? "✓" : ""}
+              </button>
+            `,
+            ).join("")}
+          </div>
+        `
+          : "";
+
+        root.innerHTML = `
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+              </svg>
+              <input class="search-input" id="search-field" placeholder="Buscar modelos..." value="${state.query}" />
+              ${state.query ? '<button class="clear-btn" id="clear-search">×</button>' : ""}
+            </div>
+            <button class="filter-btn ${state.filterOpen ? "open" : ""} ${state.providerFilter ? "active" : ""}" id="filter-toggle" title="Filtrar provedor">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              ${state.providerFilter ? '<span class="filter-dot"></span>' : ""}
+            </button>
+          </div>
+          ${filterMenuHtml}
+          <div class="list-body">${bodyHtml}</div>
+          <div class="footer">
+            <button class="toggle-all-btn" id="toggle-all">
+              ${showAll ? "‹ Só favoritos" : `Mostrar todos <span class="count-badge">${MODELS.length}</span>`}
+            </button>
+            <div class="footer-right">
+              <span><span class="kbd">↑↓</span> <span class="kbd">↵</span></span>
+              <button class="settings-btn" title="Configurações">⚙</button>
+            </div>
+          </div>
+        `;
+
+        const input = document.getElementById("search-field");
+        input.addEventListener("input", (e) => {
+          const pos = e.target.selectionStart;
+          state.query = e.target.value;
+          render();
+          const next = document.getElementById("search-field");
+          next.focus();
+          next.setSelectionRange(pos, pos);
+        });
+
+        const clearBtn = document.getElementById("clear-search");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            state.query = "";
+            render();
+          });
+        }
+
+        document.getElementById("filter-toggle").addEventListener("click", () => {
+          state.filterOpen = !state.filterOpen;
+          render();
+        });
+
+        document.getElementById("toggle-all").addEventListener("click", () => {
+          if (isSearching) {
+            state.query = "";
+            state.providerFilter = null;
+            state.expanded = false;
+          } else {
+            state.expanded = !state.expanded;
+          }
+          state.filterOpen = false;
+          render();
+        });
+
+        root.querySelectorAll("[data-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.providerFilter = btn.dataset.filter || null;
+            state.filterOpen = false;
+            render();
+          });
+        });
+
+        root.querySelectorAll("[data-pin]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.pin;
+            if (state.pinned.has(id)) state.pinned.delete(id);
+            else state.pinned.add(id);
+            render();
+          });
+        });
+
+        root.querySelectorAll("[data-select]").forEach((row) => {
+          row.addEventListener("click", () => {
+            state.selectedId = row.dataset.select;
+            render();
+          });
+        });
+      }
+
+      render();
+    </script>
+  </body>
+</html>
