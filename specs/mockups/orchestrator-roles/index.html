@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orquestrador: papéis, skills e indicador</title>
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --card: #fff;
+        --line: #e2e5ea;
+        --ink: #1c2230;
+        --mut: #69728a;
+        --acc: #4b6bfb;
+        --ok: #1e9e5a;
+        --warn: #c47a00;
+        --bad: #c93a3a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+      p.sub {
+        color: var(--mut);
+        margin: 0 0 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 20px;
+        align-items: start;
+      }
+      .col h2 {
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--mut);
+        margin: 0 0 8px;
+      }
+      .box {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .msg {
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #eef0f4;
+        margin-bottom: 8px;
+      }
+      .me {
+        background: #e6ecff;
+      }
+      .ind {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        color: var(--mut);
+      }
+      .spark {
+        width: 16px;
+        height: 16px;
+        position: relative;
+      }
+      .spark i {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--acc);
+        animation: spin 1.6s linear infinite;
+      }
+      .spark i:nth-child(2) {
+        transform: rotate(60deg);
+        opacity: 0.7;
+      }
+      .spark i:nth-child(3) {
+        transform: rotate(120deg);
+        opacity: 0.45;
+      }
+      @keyframes spin {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.25;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+      .verb {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .chip {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        font-size: 12px;
+        margin: 2px 4px 2px 0;
+        background: #fafbfc;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px;
+        margin-top: 10px;
+        position: relative;
+      }
+      .card .t {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+      }
+      .st {
+        font-size: 11px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--mut);
+      }
+      .st.work {
+        color: var(--acc);
+        border-color: var(--acc);
+      }
+      .st.ok {
+        color: var(--ok);
+        border-color: var(--ok);
+      }
+      .st.bad {
+        color: var(--bad);
+        border-color: var(--bad);
+      }
+      .card small {
+        color: var(--mut);
+        display: block;
+      }
+      .wire {
+        height: 26px;
+        width: 2px;
+        margin: 0 auto;
+        background: var(--line);
+        position: relative;
+        overflow: hidden;
+      }
+      .wire.on::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 2px;
+        height: 10px;
+        background: var(--acc);
+        animation: flow 1s ease-in-out infinite;
+      }
+      @keyframes flow {
+        from {
+          transform: translateY(-10px);
+        }
+        to {
+          transform: translateY(26px);
+        }
+      }
+      .field {
+        margin-top: 10px;
+      }
+      .field label {
+        display: block;
+        font-size: 12px;
+        color: var(--mut);
+        margin-bottom: 3px;
+      }
+      .in {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 9px;
+        background: #fafbfc;
+      }
+      .btn {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        margin-right: 6px;
+        background: #fff;
+      }
+      .btn.p {
+        background: var(--acc);
+        color: #fff;
+        border-color: var(--acc);
+      }
+      .note {
+        font-size: 12px;
+        color: var(--mut);
+        margin-top: 8px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spark i,
+        .wire.on::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Orquestrador: papéis, skills e indicador</h1>
+    <p class="sub">Mockup para aprovação. Spec: specs/orchestrator-roles.md</p>
+    <div class="grid">
+      <div class="col">
+        <h2>1. Chat do orquestrador</h2>
+        <div class="box">
+          <div class="msg me">Migrar a tela de provedores para o novo componente de lista.</div>
+          <div class="msg">
+            Plano pronto em 3 etapas. Delegando a etapa 1 ao Executor e a 2 ao Testador.
+          </div>
+          <div class="ind">
+            <span class="spark"><i></i><i></i><i></i></span><span class="verb">Delegando…</span
+            ><span>1m 12s · 2 workers ativos</span>
+          </div>
+          <div class="note">
+            O verbo muda com a fase: Planejando, Delegando, Aguardando workers, Verificando,
+            Resumindo. Ao terminar, vira "Concluído em 3m 40s".
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h2>2. Painel Orques (estado real)</h2>
+        <div class="box">
+          <div class="card">
+            <div class="t">Orquestrador <span class="st work">delegando</span></div>
+            <small>opencode · muse-ember-1.1-free · high</small>
+          </div>
+          <div class="wire on"></div>
+          <div class="card">
+            <div class="t">Executor <span class="st work">trabalhando · 48s</span></div>
+            <small>Etapa 1: trocar a lista em provider-list.tsx</small>
+          </div>
+          <div class="wire"></div>
+          <div class="card">
+            <div class="t">Testador <span class="st ok">concluído · 1m 05s</span></div>
+            <small>2 testes novos passam; 0 falhas</small>
+          </div>
+          <div class="card">
+            <div class="t">Revisor <span class="st">aguardando</span></div>
+            <small>Espera o diff do Executor</small>
+          </div>
+          <div class="note">
+            O fio só anima no worker com troca em andamento. Tempo vem do relógio da Luna.
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h2>3. Editor de papel (com skills)</h2>
+        <div class="box">
+          <div class="field">
+            <label>Nome</label>
+            <div class="in">Revisor de acessibilidade</div>
+          </div>
+          <div class="field">
+            <label>Função</label>
+            <div class="in">Revisa telas React Native contra WCAG e leitores de tela</div>
+          </div>
+          <div class="field">
+            <label>Prompt</label>
+            <div class="in">
+              Você revisa apenas o diff. Para cada achado, cite arquivo, linha e critério violado.
+              Devolva: feito, arquivos, pendente.
+            </div>
+          </div>
+          <div class="field">
+            <label>Skills deste papel (só ele as recebe)</label
+            ><span class="chip">craft-critique ✕</span><span class="chip">using-craft ✕</span
+            ><span class="chip">+ adicionar skill</span>
+          </div>
+          <div class="field">
+            <label>Modelo e esforço</label>
+            <div class="in">claude · sonnet · médio</div>
+          </div>
+          <div style="margin-top: 12px">
+            <span class="btn p">Salvar papel</span><span class="btn">Salvar também como preset</span
+            ><span class="btn">Cancelar</span>
+          </div>
+          <div class="note">
+            Criado por <b>/luna-orquestrador revisor de acessibilidade…</b>: o agente escreve o
+            rascunho, nada é salvo sem confirmação.
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
