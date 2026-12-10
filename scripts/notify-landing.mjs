@@ -12,9 +12,7 @@ export function shouldDeployLanding(event, latest) {
 }
 
 async function main() {
-  const event = JSON.parse(
-    await readFile(process.env.GITHUB_EVENT_PATH, "utf8"),
-  );
+  const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, "utf8"));
   const headers = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
@@ -23,8 +21,7 @@ async function main() {
     `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/latest`,
     { headers },
   );
-  if (!response.ok)
-    throw new Error(`Latest release lookup failed: ${response.status}`);
+  if (!response.ok) throw new Error(`Latest release lookup failed: ${response.status}`);
   const latest = await response.json();
   if (
     process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" &&
@@ -33,8 +30,7 @@ async function main() {
     console.log("No new stable release to deploy.");
     return;
   }
-  if (!process.env.LANDING_DEPLOY_TOKEN)
-    throw new Error("Missing LANDING_DEPLOY_TOKEN secret");
+  if (!process.env.LANDING_DEPLOY_TOKEN) throw new Error("Missing LANDING_DEPLOY_TOKEN secret");
   const dispatch = await fetch(
     "https://api.github.com/repos/GuilhermeFelix95/luna-landingpage/actions/workflows/deploy.yml/dispatches",
     {
@@ -47,10 +43,8 @@ async function main() {
       body: JSON.stringify({ ref: "main" }),
     },
   );
-  if (!dispatch.ok)
-    throw new Error(`Landing dispatch failed: ${dispatch.status}`);
+  if (!dispatch.ok) throw new Error(`Landing dispatch failed: ${dispatch.status}`);
   console.log(`Landing deploy requested for ${latest.tag_name}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -18,17 +18,11 @@ test("notify when a successful desktop workflow published a stable release", () 
 });
 test("skip failure, draft, prerelease and no new stable publication", () => {
   assert.equal(
-    shouldDeployLanding(
-      { workflow_run: { ...run.workflow_run, conclusion: "failure" } },
-      latest,
-    ),
+    shouldDeployLanding({ workflow_run: { ...run.workflow_run, conclusion: "failure" } }, latest),
     false,
   );
   assert.equal(shouldDeployLanding(run, { ...latest, draft: true }), false);
-  assert.equal(
-    shouldDeployLanding(run, { ...latest, prerelease: true }),
-    false,
-  );
+  assert.equal(shouldDeployLanding(run, { ...latest, prerelease: true }), false);
   assert.equal(
     shouldDeployLanding(run, {
       ...latest,
