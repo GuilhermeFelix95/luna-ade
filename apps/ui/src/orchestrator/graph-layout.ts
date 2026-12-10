@@ -27,7 +27,18 @@ const GAP_X = 10;
 const LINK_HEIGHT = 56;
 const GAP_Y = 22;
 
-/** Hub on top, workers below in rows of three, one edge from the hub to each worker. */
+function nearestInRow(nodes: readonly GraphBox[], row: number, centerX: number): GraphBox | null {
+  const previous = nodes.slice((row - 1) * COLUMNS, row * COLUMNS);
+  return previous.reduce<GraphBox | null>((best, node) => {
+    const distance = Math.abs(node.x + node.width / 2 - centerX);
+    return !best || distance < Math.abs(best.x + best.width / 2 - centerX) ? node : best;
+  }, null);
+}
+
+/**
+ * Hub on top, workers below in rows of three. The first row hangs from the hub; each later row
+ * hangs from the nearest worker above it, so no edge ever crosses a card.
+ */
 export function layoutOrchestratorGraph(input: {
   width: number;
   workerCount: number;
@@ -58,12 +69,13 @@ export function layoutOrchestratorGraph(input: {
       height: NODE_HEIGHT,
     };
     nodes.push(box);
-    edges.push({
-      x1: width / 2,
-      y1: hub.y + hub.height,
-      x2: box.x + box.width / 2,
-      y2: box.y,
-    });
+    const centerX = box.x + box.width / 2;
+    const above = row === 0 ? null : nearestInRow(nodes, row, centerX);
+    edges.push(
+      above
+        ? { x1: above.x + above.width / 2, y1: above.y + above.height, x2: centerX, y2: box.y }
+        : { x1: width / 2, y1: hub.y + hub.height, x2: centerX, y2: box.y },
+    );
   }
   const last = nodes[nodes.length - 1];
   return { hub, nodes, edges, height: last ? last.y + last.height : hub.height };
