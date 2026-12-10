@@ -6,6 +6,7 @@ import {
   buildSubagentRowPresentationData,
   countFinishedSubagents,
   resolveRowLabel,
+  selectInUseSubagents,
 } from "./track-presentation";
 
 function row(overrides: Partial<LunaSubagentRow> & Pick<LunaSubagentRow, "id">): LunaSubagentRow {
@@ -28,6 +29,22 @@ function row(overrides: Partial<LunaSubagentRow> & Pick<LunaSubagentRow, "id">):
     createdAt: overrides.createdAt ?? new Date("2026-04-20T00:00:00.000Z"),
   };
 }
+
+describe("selectInUseSubagents", () => {
+  it("drops the children that finished and keeps the ones working", () => {
+    const rows = [row({ id: "done" }), row({ id: "busy", status: "running" })];
+    expect(selectInUseSubagents(rows).map((r) => r.id)).toEqual(["busy"]);
+  });
+
+  it("keeps a failed child, which still needs a look", () => {
+    const rows = [row({ id: "bad", status: "error" }), row({ id: "done" })];
+    expect(selectInUseSubagents(rows).map((r) => r.id)).toEqual(["bad"]);
+  });
+
+  it("is empty once every child is done", () => {
+    expect(selectInUseSubagents([row({ id: "a" }), row({ id: "b" })])).toEqual([]);
+  });
+});
 
 describe("buildSubagentPillPresentation", () => {
   // The real instance, so a label that names a key nobody added renders as that key and fails.

@@ -141,6 +141,17 @@ function summarizeSubagentStatus(rows: readonly SubagentRow[]): SubagentStatusCo
   });
 }
 
+/**
+ * The track lists what is in use. A child that finished leaves it; a failed one stays, because
+ * nobody has looked at it yet.
+ */
+export function selectInUseSubagents(rows: readonly SubagentRow[]): SubagentRow[] {
+  return rows.filter(
+    (row) =>
+      !isFinishedSubagent(row) || buildSubagentRowPresentationData(row).statusBucket === "failed",
+  );
+}
+
 export function countFinishedSubagents(rows: readonly SubagentRow[]): number {
   return rows.filter(isFinishedSubagent).length;
 }
