@@ -55,20 +55,19 @@ Removidos da lista fixa: Refatorador, Performance, DevOps, Migração, Acessibil
 
 Regras: o agente nunca salva sem confirmação; nome duplicado pede outro; o prompt gerado vai com o formato de retorno do `orchestrator.md`.
 
-## Indicador de trabalho
+## Indicador no chat
 
-- Rodapé do turno do orquestrador: ícone animado, verbo rotativo, tempo decorrido e "N workers ativos".
-- Verbos conforme a fase: Planejando, Delegando, Aguardando workers, Verificando, Resumindo.
-- Estados: `moving`, `held`, `resting`, via `useIndicatorMotion()`, como os demais indicadores.
-- Só `transform` e `opacity`, entregue ao motor da plataforma uma vez.
-- Para de animar quando a orquestração termina, falha ou é pausada; o texto muda para o estado final.
+Uma linha, sem verbos rotativos: ponto pulsante, "Orquestrando", "N de M workers", tempo e o atalho "Ver painel". Ao terminar vira "Concluído em 3m 40s"; ao falhar ou pausar, mostra o estado. Estados `moving`, `held` e `resting` via `useIndicatorMotion()`; só `transform` e `opacity`.
 
 ## Painel Orques
 
-- Cada cartão de worker reflete o agente real: aguardando, trabalhando, concluído, falhou.
-- O fio entre orquestrador e worker anima só enquanto há troca em andamento naquele worker.
-- Cartão concluído mostra duração (medida pela Luna) e resultado.
-- "Últimas trocas" lista eventos reais, não texto fixo.
+Grafo ao vivo, em tema escuro, com o orquestrador no topo e um nó por worker.
+
+- Aresta ativa: tracejado que corre e pacotes de luz que percorrem o caminho, só enquanto há troca naquele worker.
+- Nó ativo: halo que pulsa. Concluído: verde estável, com duração. Falhou: pisca em vermelho. Aguardando: apagado.
+- Fundo com grade e uma varredura lenta. Tudo em `transform`, `opacity` e tracejado, entregue ao motor da plataforma, sem JS por quadro; `resting` desenha o quadro parado.
+- Rodapé com o registro das últimas trocas reais, com hora.
+- Cada nó reflete o agente real (aguardando, ativo, concluído, falhou). Duração vem do relógio da Luna.
 
 ## Testes
 
