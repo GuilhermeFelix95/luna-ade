@@ -98,6 +98,11 @@ describe("orchestrator model", () => {
     expect(prompt).toContain("SEO Auditor");
   });
 
+  it("requires workers to be titled with their role so the panel can follow them", () => {
+    const prompt = buildOrchestratorSystemPrompt(buildDefaultOrchestratorConfig(SNAPSHOT_FIXTURE));
+    expect(prompt).toContain("`<Nome do papel>: <etapa>`");
+  });
+
   it("builds 6 built-in presets with expected active roles", () => {
     const presets = buildBuiltInOrchestratorPresets(SNAPSHOT_FIXTURE);
     expect(presets).toHaveLength(6);

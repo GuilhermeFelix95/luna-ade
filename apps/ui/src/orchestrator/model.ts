@@ -650,8 +650,9 @@ export function buildOrchestratorSystemPrompt(
     "## Fluxo de execução",
     planningInstruction,
     approvalInstruction,
-    "3. **Handoff entre etapas:** Ao concluir uma etapa, extraia apenas decisões, arquivos alterados e pendências objetivas para alimentar a próxima etapa.",
-    "4. **Consolidação final:** Apresente apenas o resumo técnico verificado (arquivos modificados, validações executadas e eventuais pendências).",
+    "3. **Título dos workers:** Ao criar cada worker, use exatamente o título `<Nome do papel>: <etapa>` (por exemplo `Executor: trocar a lista de provedores`), com o nome do papel como listado acima. O painel liga cada worker ao seu papel por esse título.",
+    "4. **Handoff entre etapas:** Ao concluir uma etapa, extraia apenas decisões, arquivos alterados e pendências objetivas para alimentar a próxima etapa.",
+    "5. **Consolidação final:** Apresente apenas o resumo técnico verificado (arquivos modificados, validações executadas e eventuais pendências).",
   ].join("\n");
 }
 
