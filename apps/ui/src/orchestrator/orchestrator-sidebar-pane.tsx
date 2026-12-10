@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
-import { describeRecentActivity, deriveOrchestratorRoleStates } from "./derive-role-states";
-import { getActiveOrchestratorRoles, getRoleMetaById } from "./model";
+import { describeRecentActivity } from "./derive-role-states";
 import { OrchestratorGraph, type GraphWorker } from "./orchestrator-graph";
 import { useOrchestratorRuntimeStore, type OrchestratorSessionState } from "./runtime-store";
+import { useOrchestratorLive } from "./use-orchestrator-live";
 
 export interface OrchestratorSidebarPaneProps {
   serverId: string;
@@ -34,33 +34,12 @@ export function OrchestratorSidebarPane({
   const client = useHostRuntimeClient(serverId);
   const session = useOrchestratorRuntimeStore((s) => s.sessionsByWorkspace[workspaceKey] ?? null);
   const setPaused = useOrchestratorRuntimeStore((s) => s.setPaused);
-  const agents = useSessionStore((s) => s.sessions[serverId]?.agents);
-  const coordinatorAgent = session ? agents?.get(session.agentId) : undefined;
+  const coordinatorAgent = useSessionStore((s) =>
+    session ? s.sessions[serverId]?.agents.get(session.agentId) : undefined,
+  );
   const openTab = useWorkspaceLayoutStore((s) => s.openTab);
 
-  const activeRoles = useMemo(
-    () => (session ? getActiveOrchestratorRoles(session.config, session.customRoles) : []),
-    [session],
-  );
-  const roleNames = useMemo(
-    () =>
-      activeRoles.map((role) => ({
-        id: role.id,
-        name: (session && getRoleMetaById(role.id, session.customRoles)?.name) ?? role.id,
-      })),
-    [activeRoles, session],
-  );
-  const roleStates = useMemo(
-    () =>
-      session && agents
-        ? deriveOrchestratorRoleStates({
-            orchestratorAgentId: session.agentId,
-            roles: roleNames,
-            agents: [...agents.values()],
-          })
-        : {},
-    [agents, roleNames, session],
-  );
+  const { activeRoles, roleNames, roleStates } = useOrchestratorLive(serverId, session);
   const workers = useMemo<GraphWorker[]>(
     () =>
       activeRoles.map((role, index) => ({
