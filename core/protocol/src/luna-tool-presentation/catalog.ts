@@ -163,6 +163,12 @@ export const LUNA_TOOL_CATALOG = {
     context: targetAgent(),
     detail: { inputOrder: ["agentId"] },
   },
+  get_orchestration_metrics: {
+    label: "Read orchestration metrics",
+    completedLabel: "Read orchestration metrics",
+    context: fieldOrTargetAgent("parentAgentId"),
+    detail: { inputOrder: ["parentAgentId"] },
+  },
   get_agent_activity: {
     label: "Read agent activity",
     completedLabel: "Read agent activity",

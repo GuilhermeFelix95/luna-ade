@@ -10,9 +10,13 @@ import { saveOrchestratorSessionConfig } from "./storage";
 export type OrchestratorHandoffDirection = "send" | "return";
 
 export interface OrchestratorRoleRuntimeState {
-  status: "idle" | "working" | "returning" | "done";
+  status: "idle" | "working" | "returning" | "done" | "failed";
   taskText: string;
   agentId?: string;
+  startedAt?: number;
+  finishedAt?: number;
+  /** The CLI and model the worker really runs on, e.g. "opencode · mimo-v2.6-flash-free". */
+  cli?: string;
 }
 
 export interface OrchestratorHandoffLog {

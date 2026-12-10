@@ -1,0 +1,26 @@
+name: Update Luna landing
+on:
+  workflow_run:
+    workflows: [Desktop Release]
+    types: [completed]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: notify-landing
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Dispatch landing deploy
+        env:
+          LANDING_DEPLOY_TOKEN: ${{ secrets.LANDING_DEPLOY_TOKEN }}
+        run: node scripts/notify-landing.mjs

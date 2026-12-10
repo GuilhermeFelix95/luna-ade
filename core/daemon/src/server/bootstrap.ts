@@ -116,6 +116,7 @@ import type { RequestedSpeechProviders } from "./speech/speech-types.js";
 import { createSpeechService, type SpeechService } from "./speech/speech-runtime.js";
 import { createSpeechSettingsOwner } from "./speech/speech-settings.js";
 import { AgentManager } from "./agent/agent-manager.js";
+import { WorkerMetricsRecorder } from "./agent/worker-metrics/worker-metrics-recorder.js";
 import {
   createStoredAgentTimeline,
   timelineSchema,
@@ -1061,6 +1062,7 @@ async function assembleLunaDaemon({
   const hasActiveVoiceTools = (agentId: string): boolean =>
     wsServer?.resolveVoiceCallerContext(agentId)?.enableVoiceTools === true;
   const initialAgentManagerState = providerSnapshotManager.getAgentManagerProviderState();
+  const workerMetrics = new WorkerMetricsRecorder();
   const agentManager = new AgentManager({
     pluginLifecycle: pluginRuntime,
     pluginSessions: pluginRuntime,
@@ -1747,6 +1749,7 @@ async function assembleLunaDaemon({
     toolsConfig: getCurrentToolsConfig(),
     browserToolsEnabled: browserToolsPolicy.isEnabled(),
     browserToolsBroker,
+    workerMetrics,
     lunaToolPolicy:
       runtime.lunaToolPolicy ??
       (runtime.callerAgentId ? agentManager.getLunaToolPolicy(runtime.callerAgentId) : undefined),
@@ -1769,6 +1772,7 @@ async function assembleLunaDaemon({
     );
   };
   agentManager.setLunaToolCatalogFactory(createAgentToolCatalog);
+  agentManager.subscribe((event) => workerMetrics.observe(event));
   const initialTools = getCurrentToolsConfig();
   const initialInject = mcpEnabled && initialTools.enabled;
   agentManager.setLunaToolsEnabled(initialInject);

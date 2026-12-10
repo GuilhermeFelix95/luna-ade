@@ -124,6 +124,7 @@ Accepting new work after an ambiguous interruption would create a split-brain se
 Agents can launch other agents via the agent-scoped `create_agent` MCP tool. Agent-scoped creation is always asynchronous and always stamps `luna.parent-agent-id`, pointing back at the caller. Omit `workspaceId` to use the caller's workspace, or pass an existing workspace ID returned by `create_workspace`. Placement never changes parentage.
 
 - **Subagents** — exist as part of the creating agent's work, appear in that agent's subagent track, and are archived with it.
+  The track lists only subagents in use: one that finished leaves the list (it is still archived with the parent), and one that failed stays until archived.
 - **Detached agents** — stand on their own after an explicit detach transition, do not appear in the former parent's subagent track, and are not archived with it.
 
 Parent archive detaches a subagent instead of archiving it when either condition holds:

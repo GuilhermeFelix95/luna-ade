@@ -68,6 +68,11 @@ export const BUILTIN_TOOL_METADATA = {
   send_agent_prompt: { group: "orchestration", scope: "both", permission: "workspace.write" },
   get_agent_status: { group: "orchestration", scope: "both", permission: "workspace.read" },
   get_agent_activity: { group: "orchestration", scope: "both", permission: "workspace.read" },
+  get_orchestration_metrics: {
+    group: "orchestration",
+    scope: "both",
+    permission: "workspace.read",
+  },
   list_agents: { group: "orchestration", scope: "both", permission: "workspace.read" },
   cancel_agent: { group: "orchestration", scope: "both", permission: "workspace.write" },
   archive_agent: { group: "orchestration", scope: "both", permission: "workspace.write" },

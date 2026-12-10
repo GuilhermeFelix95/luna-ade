@@ -15,6 +15,7 @@ import {
   type SelectFieldOption,
 } from "@/components/ui/select-field";
 import { Switch } from "@/components/ui/switch";
+import { RoleSkillsEditor } from "./role-skills-editor";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import {
   buildBuiltInOrchestratorPresets,
@@ -30,6 +31,7 @@ import {
   type OrchestratorReviewCycles,
   type OrchestratorRoleConfig,
   type OrchestratorRoleMeta,
+  type OrchestratorRoleSkill,
 } from "./model";
 import {
   loadCustomOrchestratorPresets,
@@ -124,6 +126,7 @@ interface OrchestratorRoleRowProps {
   onChangeModel: (roleId: string, modelId: string) => void;
   onChangeEffort: (roleId: string, effort: OrchestratorEffort) => void;
   onChangePrompt: (roleId: string, prompt: string) => void;
+  onChangeSkills: (roleId: string, skills: OrchestratorRoleSkill[]) => void;
 }
 
 const OrchestratorRoleRow = memo(function OrchestratorRoleRow({
@@ -137,6 +140,7 @@ const OrchestratorRoleRow = memo(function OrchestratorRoleRow({
   onChangeModel,
   onChangeEffort,
   onChangePrompt,
+  onChangeSkills,
 }: OrchestratorRoleRowProps) {
   const [promptOpen, setPromptOpen] = useState(() => Boolean(role.customPrompt?.trim()));
   const providerGroup = useMemo(
@@ -171,6 +175,10 @@ const OrchestratorRoleRow = memo(function OrchestratorRoleRow({
     [meta.id, onChangePrompt],
   );
   const handleTogglePrompt = useCallback(() => setPromptOpen((prev) => !prev), []);
+  const handleSkillsChange = useCallback(
+    (skills: OrchestratorRoleSkill[]) => onChangeSkills(meta.id, skills),
+    [meta.id, onChangeSkills],
+  );
 
   const rowStyle = useMemo(
     () => [
@@ -255,6 +263,11 @@ const OrchestratorRoleRow = memo(function OrchestratorRoleRow({
               style={styles.rolePromptInput}
             />
           ) : null}
+          <RoleSkillsEditor
+            roleName={meta.name}
+            skills={role.skills ?? []}
+            onChange={handleSkillsChange}
+          />
         </View>
       ) : null}
     </View>
@@ -553,6 +566,17 @@ export function OrchestratorModal({
       return {
         ...prev,
         roles: { ...prev.roles, [roleId]: { ...current, customPrompt } },
+      };
+    });
+  }, []);
+
+  const updateRoleSkills = useCallback((roleId: string, skills: OrchestratorRoleSkill[]) => {
+    setConfig((prev) => {
+      const current = prev.roles[roleId];
+      if (!current) return prev;
+      return {
+        ...prev,
+        roles: { ...prev.roles, [roleId]: { ...current, skills } },
       };
     });
   }, []);
@@ -861,6 +885,7 @@ export function OrchestratorModal({
                   onChangeModel={updateRoleModel}
                   onChangeEffort={updateRoleEffort}
                   onChangePrompt={updateRolePrompt}
+                  onChangeSkills={updateRoleSkills}
                 />
               );
             })}

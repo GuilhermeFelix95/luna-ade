@@ -69,7 +69,9 @@ import { WorkspaceActions } from "@/git/workspace-actions";
 import { WorkspaceOpenInEditorButton } from "@/workspace/open-in-editor/button";
 import { ImportSessionSheet } from "@/components/import-session-sheet";
 import { buildOrchestratorSystemPrompt, type OrchestratorConfig } from "@/orchestrator/model";
+import { buildRoleSkillsMetadata } from "@/orchestrator/role-skills-metadata";
 import { loadOrchestratorSessionConfig } from "@/orchestrator/storage";
+import { ORCHESTRATION_ROLE_SKILLS_METADATA_KEY } from "@getluna/protocol/agent-labels";
 import {
   OrchestratorModal,
   type OrchestratorLaunchPayload,
@@ -970,6 +972,12 @@ async function launchOrchestratorAgent(input: {
     },
     ...(payload.initialPrompt ? { initialPrompt: payload.initialPrompt } : {}),
     ...(clientMessageId ? { clientMessageId } : {}),
+    metadata: {
+      [ORCHESTRATION_ROLE_SKILLS_METADATA_KEY]: buildRoleSkillsMetadata(
+        payload.config,
+        payload.customRoles,
+      ),
+    },
   });
   createWorkspaceTab(
     persistenceKey,
@@ -1074,6 +1082,14 @@ function WorkspaceOrchestratorSlot({
           }
           await client
             .setAgentThinkingOption(targetAgentId, payload.config.coordinator.effort)
+            .catch(() => undefined);
+          await client
+            .setAgentMetadata(targetAgentId, {
+              [ORCHESTRATION_ROLE_SKILLS_METADATA_KEY]: buildRoleSkillsMetadata(
+                payload.config,
+                payload.customRoles,
+              ),
+            })
             .catch(() => undefined);
         }
         return;

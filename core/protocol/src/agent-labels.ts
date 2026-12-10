@@ -1,6 +1,8 @@
 import type { AgentAddress } from "./addresses.js";
 export const PARENT_SERVER_ID_LABEL = "luna.parent-server-id";
 export const PARENT_AGENT_ID_LABEL = "luna.parent-agent-id";
+/** Agent metadata key holding the skills each orchestration role may use. */
+export const ORCHESTRATION_ROLE_SKILLS_METADATA_KEY = "luna.orchestration.roleSkills";
 const OPEN_AGENT_TAB_LABEL_PREFIX = "luna.open-agent-tab.";
 
 export function getOpenAgentTabLabel(clientId: string): string {

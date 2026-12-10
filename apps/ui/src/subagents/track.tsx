@@ -26,6 +26,7 @@ import {
   buildSubagentPillPresentation,
   buildSubagentRowPresentationData,
   countFinishedSubagents,
+  selectInUseSubagents,
 } from "./track-presentation";
 
 const ThemedArchive = withUnistyles(Archive);
@@ -70,7 +71,7 @@ function useRowPresentation(row: SubagentRow, serverId: string): WorkspaceTabPre
 
 export function SubagentsTrack({
   serverId,
-  rows,
+  rows: allRows,
   onOpenSubagent,
   onOpenProviderSubagent,
   sheetTabFor,
@@ -82,6 +83,7 @@ export function SubagentsTrack({
   const { t } = useTranslation();
   const sheetPanePage = useSheetPanePage();
 
+  const rows = useMemo(() => selectInUseSubagents(allRows), [allRows]);
   const isArchivingFinished = archiveFinishedStatus.kind === "archiving";
   const isArchiveFinishedFailed = archiveFinishedStatus.kind === "failed";
   if (rows.length === 0 && !isArchivingFinished && !isArchiveFinishedFailed) {
