@@ -124,6 +124,7 @@ import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useStreamHistoryWindow } from "./use-stream-history-window";
 import { PluginTimelineItemView, useInstalledTimelineTransform } from "@/plugins/timeline";
 import { OrchestratorRunLine } from "@/orchestrator/orchestrator-run-line";
+import { RoleDraftCard } from "@/orchestrator/role-draft-card";
 
 function renderLiveAuxiliaryNode(input: {
   pendingPermissions: ReactNode;
@@ -794,6 +795,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
                 />
               )}
             </ChatFindExpansion>
+            <RoleDraftCard text={item.text} />
           </AssistantFileLinkResolverProvider>
         );
       },

@@ -10,6 +10,8 @@ export interface ObservedAgent {
   createdAt: Date;
   updatedAt: Date;
   lastError?: string | null;
+  provider?: string;
+  model?: string | null;
 }
 
 export interface DeriveRoleStatesInput {
@@ -33,11 +35,17 @@ function matchRole(title: string | null, roleName: string): string | null {
   return title.slice(separator + 1).trim();
 }
 
+function describeCli(agent: ObservedAgent): string | undefined {
+  if (!agent.provider) return undefined;
+  return agent.model ? `${agent.provider} · ${agent.model}` : agent.provider;
+}
+
 function toState(match: Match): OrchestratorRoleRuntimeState {
   const { agent, task } = match;
   const startedAt = agent.createdAt.getTime();
+  const cli = describeCli(agent);
   if (agent.status === "running" || agent.status === "initializing") {
-    return { status: "working", taskText: task, agentId: agent.id, startedAt };
+    return { status: "working", taskText: task, agentId: agent.id, startedAt, cli };
   }
   if (agent.status === "error") {
     return {
@@ -46,6 +54,7 @@ function toState(match: Match): OrchestratorRoleRuntimeState {
       agentId: agent.id,
       startedAt,
       finishedAt: agent.updatedAt.getTime(),
+      cli,
     };
   }
   return {
@@ -54,6 +63,7 @@ function toState(match: Match): OrchestratorRoleRuntimeState {
     agentId: agent.id,
     startedAt,
     finishedAt: agent.updatedAt.getTime(),
+    cli,
   };
 }
 
@@ -97,6 +107,12 @@ export interface ActivityLine {
   id: string;
   text: string;
   at: number;
+  status: OrchestratorRoleRuntimeState["status"];
+  roleName: string;
+  verb: string;
+  /** The CLI and model that ran the worker, e.g. "claude · opus-5-5". */
+  cli?: string;
+  durationMs?: number;
 }
 
 const ACTIVITY_VERB: Record<OrchestratorRoleRuntimeState["status"], string | null> = {
@@ -109,7 +125,7 @@ const ACTIVITY_VERB: Record<OrchestratorRoleRuntimeState["status"], string | nul
 
 /** The latest real events per role, newest first. */
 export function describeRecentActivity(input: {
-  roles: readonly { id: string; name: string }[];
+  roles: readonly { id: string; name: string; cli?: string }[];
   states: Record<string, OrchestratorRoleRuntimeState>;
   limit: number;
 }): ActivityLine[] {
@@ -119,7 +135,18 @@ export function describeRecentActivity(input: {
     const verb = state ? ACTIVITY_VERB[state.status] : null;
     if (!state || !verb) continue;
     const at = state.finishedAt ?? state.startedAt ?? 0;
-    lines.push({ id: `${role.id}:${state.status}`, text: `${role.name} ${verb}`, at });
+    const durationMs =
+      state.finishedAt && state.startedAt ? state.finishedAt - state.startedAt : undefined;
+    lines.push({
+      id: `${role.id}:${state.status}`,
+      text: `${role.name} ${verb}`,
+      at,
+      status: state.status,
+      roleName: role.name,
+      verb,
+      cli: state.cli ?? role.cli,
+      durationMs,
+    });
   }
   return lines.toSorted((a, b) => b.at - a.at).slice(0, input.limit);
 }

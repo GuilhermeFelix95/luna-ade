@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
-import { describeRecentActivity } from "./derive-role-states";
+import { describeRecentActivity, type ActivityLine } from "./derive-role-states";
+import { formatDuration } from "./format-duration";
 import { OrchestratorGraph, type GraphWorker } from "./orchestrator-graph";
+import { LIVE_COLOR } from "./palette";
 import { useOrchestratorRuntimeStore, type OrchestratorSessionState } from "./runtime-store";
 import { useOrchestratorLive } from "./use-orchestrator-live";
 
@@ -51,8 +53,13 @@ export function OrchestratorSidebarPane({
     [activeRoles, roleNames, roleStates],
   );
   const activity = useMemo(
-    () => describeRecentActivity({ roles: roleNames, states: roleStates, limit: ACTIVITY_LIMIT }),
-    [roleNames, roleStates],
+    () =>
+      describeRecentActivity({
+        roles: roleNames.map((role, index) => ({ ...role, cli: workers[index]?.modelLabel })),
+        states: roleStates,
+        limit: ACTIVITY_LIMIT,
+      }),
+    [roleNames, roleStates, workers],
   );
   const workingCount = workers.filter((worker) => worker.runtime?.status === "working").length;
   const isCoordinatorRunning =
@@ -138,13 +145,31 @@ export function OrchestratorSidebarPane({
           <View style={styles.logCard}>
             <Text style={styles.logTitle}>ÚLTIMAS TROCAS</Text>
             {activity.map((item) => (
-              <Text key={item.id} style={styles.logItem}>
-                {item.text}
-              </Text>
+              <ActivityRow key={item.id} line={item} />
             ))}
           </View>
         ) : null}
       </ScrollView>
+    </View>
+  );
+}
+
+function ActivityRow({ line }: { line: ActivityLine }) {
+  const dot = [styles.logDot, LOG_DOT_STYLE[line.status]];
+  return (
+    <View style={styles.logRow}>
+      <View style={dot} />
+      <View style={styles.logTexts}>
+        <Text style={styles.logItem} numberOfLines={1}>
+          <Text style={styles.logRole}>{line.roleName}</Text> {line.verb}
+          {line.durationMs ? ` · ${formatDuration(line.durationMs)}` : ""}
+        </Text>
+        {line.cli ? (
+          <Text style={styles.logCli} numberOfLines={1}>
+            {line.cli}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -237,8 +262,26 @@ const styles = StyleSheet.create((theme) => ({
     letterSpacing: 0.5,
     color: theme.colors.foregroundExtraMuted,
   },
-  logItem: {
+  logRow: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing[2] },
+  logDot: { width: 8, height: 8, marginTop: 5, borderRadius: theme.borderRadius.full },
+  logDotLive: { backgroundColor: LIVE_COLOR },
+  logDotDone: { backgroundColor: theme.colors.statusSuccess },
+  logDotFailed: { backgroundColor: theme.colors.statusDanger },
+  logDotIdle: { backgroundColor: theme.colors.foregroundExtraMuted },
+  logTexts: { flex: 1, minWidth: 0, gap: 1 },
+  logItem: { fontSize: theme.fontSize.sm, color: theme.colors.foreground },
+  logRole: { fontWeight: theme.fontWeight.semibold },
+  logCli: {
+    fontFamily: theme.fontFamily.mono,
     fontSize: 11,
     color: theme.colors.foregroundMuted,
   },
 }));
+
+const LOG_DOT_STYLE = {
+  working: styles.logDotLive,
+  returning: styles.logDotLive,
+  done: styles.logDotDone,
+  failed: styles.logDotFailed,
+  idle: styles.logDotIdle,
+} as const;

@@ -21,8 +21,8 @@ export interface OrchestratorGraphLayout {
 
 const COLUMNS = 3;
 const HUB_WIDTH = 144;
-const HUB_HEIGHT = 52;
-const NODE_HEIGHT = 52;
+const HUB_HEIGHT = 62;
+const NODE_HEIGHT = 62;
 const GAP_X = 10;
 const LINK_HEIGHT = 86;
 const GAP_Y = 55;
