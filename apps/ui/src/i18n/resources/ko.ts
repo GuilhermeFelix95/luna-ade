@@ -468,6 +468,7 @@ export const ko: TranslationResources = {
     },
     turnFooter: {
       workedFor: "작업 시간 {{duration}}",
+      viewDiff: "diff 보기",
     },
     providerSwitch: {
       switched: "{{from}}에서 {{to}}(으)로 전환됨",
@@ -3555,6 +3556,20 @@ export const ko: TranslationResources = {
         custom: "사용자 지정 모델",
         updated: "{{time}} 업데이트됨",
       },
+      apiKey: {
+        title: "API 키",
+        rowTitle: "API 키로 인증",
+        hint: "`muse login`의 대안입니다. 키는 데몬의 config.json에 META_API_KEY로 저장됩니다.",
+        placeholder: "키 붙여넣기",
+        save: "저장",
+        replace: "바꾸기",
+        remove: "삭제",
+        cancel: "취소",
+        configured: "API 키 설정됨",
+        configuredHint: "META_API_KEY가 설정되어 있습니다. 값은 표시되지 않습니다.",
+        empty: "먼저 키를 붙여넣으세요.",
+        saveFailed: "키를 저장할 수 없습니다.",
+      },
       installation: {
         title: "설치",
         version: "버전",
@@ -3574,6 +3589,11 @@ export const ko: TranslationResources = {
         outputTruncated: "이전 출력이 삭제되었습니다.",
         updatesFailed: "업데이트를 확인할 수 없습니다",
         installInstructions: "설치 안내",
+        installing: "설치 중",
+        installFailed: "설치 실패",
+        installConfirmTitle: "CLI를 설치할까요?",
+        installConfirmMessage:
+          "Luna가 이 컴퓨터에서 다음 명령을 실행합니다:\n\n{{command}}\n\n출처: {{host}}\n\n시스템 PATH는 변경되지 않습니다. Luna는 자체 도구 폴더에 설치합니다.",
       },
       diagnostic: {
         title: "진단",

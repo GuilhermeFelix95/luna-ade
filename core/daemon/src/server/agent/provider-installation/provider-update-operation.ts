@@ -1,5 +1,6 @@
 import type {
   ProviderInstallationUpdate,
+  ProviderInstallationOperationKind,
   ProviderInstallationUpdateOperation,
   ProviderInstallationUpdateOutput,
   ProviderInstallationUpdateProgress,
@@ -8,6 +9,7 @@ import type { ProviderUpdateResult } from "@getluna/plugin/server/provider";
 
 interface ProviderUpdateOperationOptions {
   id: string;
+  kind: ProviderInstallationOperationKind;
   provider: string;
   startedAt: string;
   /** Characters of output text retained; the oldest output is dropped beyond it. */
@@ -26,7 +28,12 @@ export class ProviderUpdateOperation {
   private truncated = false;
 
   constructor(private readonly options: ProviderUpdateOperationOptions) {
-    this.state = { status: "running", id: options.id, startedAt: options.startedAt };
+    this.state = {
+      status: "running",
+      id: options.id,
+      kind: options.kind,
+      startedAt: options.startedAt,
+    };
     this.publish([]);
   }
 
@@ -52,17 +59,18 @@ export class ProviderUpdateOperation {
 
   settle(result: ProviderUpdateResult, finishedAt: string): void {
     if (!this.running) return;
-    const { id, startedAt } = this.state;
+    const { id, kind, startedAt } = this.state;
     this.state =
       result.status === "succeeded"
         ? {
             status: "succeeded",
             id,
+            kind,
             startedAt,
             finishedAt,
             ...(result.message === undefined ? {} : { message: result.message }),
           }
-        : { status: "failed", id, startedAt, finishedAt, message: result.message };
+        : { status: "failed", id, kind, startedAt, finishedAt, message: result.message };
     this.publish([]);
   }
 

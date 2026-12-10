@@ -471,6 +471,7 @@ export const ru: TranslationResources = {
     },
     turnFooter: {
       workedFor: "Время работы: {{duration}}",
+      viewDiff: "Показать diff",
     },
     providerSwitch: {
       switched: "Переключено с {{from}} на {{to}}",
@@ -3600,6 +3601,20 @@ export const ru: TranslationResources = {
         custom: "Пользовательские модели",
         updated: "Обновлено {{time}}",
       },
+      apiKey: {
+        title: "Ключ API",
+        rowTitle: "Аутентификация по ключу API",
+        hint: "Альтернатива `muse login`. Ключ хранится в config.json демона как META_API_KEY.",
+        placeholder: "Вставьте ключ",
+        save: "Сохранить",
+        replace: "Заменить",
+        remove: "Удалить",
+        cancel: "Отмена",
+        configured: "Ключ настроен",
+        configuredHint: "META_API_KEY задан. Значение не показывается.",
+        empty: "Сначала вставьте ключ.",
+        saveFailed: "Не удалось сохранить ключ.",
+      },
       installation: {
         title: "Установка",
         version: "Версия",
@@ -3619,6 +3634,11 @@ export const ru: TranslationResources = {
         outputTruncated: "Более ранний вывод был отброшен.",
         updatesFailed: "Не удалось проверить обновления",
         installInstructions: "Инструкции по установке",
+        installing: "Установка",
+        installFailed: "Не удалось установить",
+        installConfirmTitle: "Установить CLI?",
+        installConfirmMessage:
+          "Luna выполнит эту команду на вашем компьютере:\n\n{{command}}\n\nИсточник: {{host}}\n\nСистемная переменная PATH не изменяется. Luna устанавливает в собственную папку инструментов.",
       },
       diagnostic: {
         title: "Диагностика",

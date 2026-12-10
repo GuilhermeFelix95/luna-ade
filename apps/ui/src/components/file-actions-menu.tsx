@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type ReactElement } from "react";
+import { Fragment, memo, useMemo, type ReactElement } from "react";
 import { withUnistyles } from "react-native-unistyles";
 import {
   ArrowRightToLine,
@@ -78,7 +78,9 @@ interface FileActionsContextMenuContentProps {
  * Shared context-menu content for per-file actions. The file explorer tree and git diff pane
  * own their row triggers while sharing action availability, ordering, and chrome here.
  */
-export function FileActionsContextMenuContent({
+// Memoized: every tree row owns one, and a panel-wide re-render (such as the Explorer opening)
+// would otherwise rebuild all of them with unchanged props.
+export const FileActionsContextMenuContent = memo(function FileActionsContextMenuContent({
   fileKind,
   fileExists = true,
   onOpenFile,
@@ -299,7 +301,7 @@ export function FileActionsContextMenuContent({
       ))}
     </ContextMenuContent>
   );
-}
+});
 
 function FileActionMenuItem({ action }: { action: FileAction }): ReactElement {
   const leading = useMemo(() => {

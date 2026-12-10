@@ -2473,33 +2473,35 @@ function ComposerContentImpl({
       showAgentControls: mode.showAgentControls,
       showToolbar: !isFullscreen,
     });
-    const showFolderControl = !isFullscreen && !isCompactLayout && cwd.trim().length > 0;
-    if (!controls && !showFolderControl) return null;
+    if (!controls) return null;
     return (
       <ComposerInputProvider value={composerInput}>
-        <View style={styles.leftToolbarRow}>
-          <View style={styles.leftControlsSlot}>{controls}</View>
-          {showFolderControl ? (
-            <>
-              <WorkspaceFolderControl serverId={serverId} cwd={cwd} onDropdownClose={focusInput} />
-              <ComposerBranchControl serverId={serverId} workspaceId={workspaceId} cwd={cwd} />
-            </>
-          ) : null}
-        </View>
+        <View style={styles.leftControlsSlot}>{controls}</View>
       </ComposerInputProvider>
     );
   }, [
     agentControls,
     agentId,
     composerInput,
-    cwd,
     focusInput,
     isCompactLayout,
     isFullscreen,
     mode.showAgentControls,
-    workspaceId,
     serverId,
   ]);
+
+  // Folder and branch sit under the card, so the card's own toolbar keeps to the agent controls.
+  const belowContent = useMemo(() => {
+    if (isFullscreen || isCompactLayout || cwd.trim().length === 0) return null;
+    return (
+      <ComposerInputProvider value={composerInput}>
+        <View style={styles.belowToolbarRow}>
+          <WorkspaceFolderControl serverId={serverId} cwd={cwd} onDropdownClose={focusInput} />
+          <ComposerBranchControl serverId={serverId} workspaceId={workspaceId} cwd={cwd} />
+        </View>
+      </ComposerInputProvider>
+    );
+  }, [composerInput, cwd, focusInput, isCompactLayout, isFullscreen, serverId, workspaceId]);
 
   const handleAttachButtonRef = useCallback((node: View | null) => {
     attachButtonRef.current = node;
@@ -2759,6 +2761,7 @@ function ComposerContentImpl({
         autoFocusKey={`${serverId}:${agentId}:${autoFocusKey ?? ""}`}
         disabled={isSubmitLoading}
         leftContent={leftContent}
+        belowContent={belowContent}
         beforeVoiceContent={beforeVoiceContent}
         voiceModeContent={voiceModeContent}
         activeActionContent={activeActionContent}
@@ -3014,12 +3017,10 @@ const styles = StyleSheet.create((theme: Theme) => ({
     fontSize: theme.fontSize.sm,
     color: theme.colors.foregroundMuted,
   },
-  leftToolbarRow: {
-    flex: 1,
-    width: "100%",
+  belowToolbarRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     gap: TOOLBAR_CONTROL_GAP,
     minWidth: 0,
   },

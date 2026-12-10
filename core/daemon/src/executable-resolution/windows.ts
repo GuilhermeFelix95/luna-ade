@@ -6,6 +6,8 @@ interface WindowsFindExecutableOptions {
   probeExecutable: (executablePath: string, timeoutMs: number) => Promise<boolean>;
   exists: (path: string) => boolean;
   localAppData?: string;
+  /** The user profile folder. Defaults to `USERPROFILE`. */
+  userProfile?: string;
   probeTimeoutMs: number;
 }
 
@@ -46,6 +48,15 @@ function enumerateWingetPackageCandidates(
   return packageDirs.map((packageDir) => join(wingetPackages, packageDir, exeName));
 }
 
+/**
+ * Claude Code's installer puts `claude.exe` in `%USERPROFILE%\.local\bin` and leaves PATH to the
+ * user. That folder is where the vendor installs it, so it is searched after PATH.
+ */
+function enumerateUserBinCandidates(name: string, userProfile: string | undefined): string[] {
+  if (!userProfile) return [];
+  return [join(userProfile, ".local", "bin", `${name}.exe`)];
+}
+
 async function find(input: string, options: WindowsFindExecutableOptions): Promise<string | null> {
   if (hasPathSeparator(input)) {
     return findFirstProbeable(enumerateLiteralPathCandidates(input), options);
@@ -57,7 +68,15 @@ async function find(input: string, options: WindowsFindExecutableOptions): Promi
     options.localAppData ?? process.env.LOCALAPPDATA,
   ).filter(options.exists);
 
-  return findFirstProbeable([...pathCandidates, ...wingetCandidates], options);
+  const userBinCandidates = enumerateUserBinCandidates(
+    input,
+    options.userProfile ?? process.env.USERPROFILE,
+  ).filter(options.exists);
+
+  return findFirstProbeable(
+    [...pathCandidates, ...wingetCandidates, ...userBinCandidates],
+    options,
+  );
 }
 
 async function findFirstProbeable(

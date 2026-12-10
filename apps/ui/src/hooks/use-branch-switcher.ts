@@ -71,7 +71,8 @@ export function useBranchSwitcher({
       }
       return { branches: payload.branches ?? [], details: payload.branchDetails };
     },
-    enabled: isOpen && isGitCheckout && Boolean(operations) && isConnected,
+    // Loaded as soon as the switcher mounts, so the list is already there when it opens.
+    enabled: isGitCheckout && Boolean(operations) && isConnected,
     retry: false,
     staleTime: 15_000,
   });

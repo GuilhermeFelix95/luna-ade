@@ -35,7 +35,7 @@ export function SidebarPrimaryRow({
           accessibilityLabel={label}
           style={styles.button}
         >
-          <DensityIcon icon={Plus} size="sm" color="accentForeground" />
+          <DensityIcon icon={Plus} size="sm" color="foreground" />
           <Text style={styles.label}>{label}</Text>
           {isHovered && shortcutKeys ? (
             <Shortcut
@@ -62,11 +62,13 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     justifyContent: "center",
     gap: theme.spacing[2],
-    borderRadius: theme.borderRadius.lg,
-    backgroundColor: theme.colors.accent,
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: theme.borderWidth[1],
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface2,
   },
   label: {
-    color: theme.colors.accentForeground,
+    color: theme.colors.foreground,
     fontSize: theme.fontSize.sm,
     fontWeight: theme.fontWeight.medium,
   },
@@ -75,6 +77,6 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
   },
   shortcutText: {
-    color: theme.colors.accentForeground,
+    color: theme.colors.foregroundMuted,
   },
 }));

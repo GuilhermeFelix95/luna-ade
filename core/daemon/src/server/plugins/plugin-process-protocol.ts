@@ -14,12 +14,14 @@ import type {
   ProviderEvent,
   ProviderInput,
   ProviderInstallationLaunch,
+  ProviderInstallSpec,
   ProviderStatusRequest,
   ProviderUpdateReport,
 } from "@getluna/plugin/server/provider";
 import {
   ProviderCatalogRefreshModeSchema,
   ProviderClientInfoSchema,
+  ProviderInstallSpecSchema,
   ProviderUpdateReportSchema,
   ProviderEventSchema,
   ProviderInputSchema,
@@ -48,6 +50,7 @@ export interface PluginProviderInstallationMetadata {
   hasInspect: boolean;
   hasCheckForUpdates: boolean;
   hasUpdate?: boolean;
+  install?: ProviderInstallSpec;
 }
 
 export interface PluginUsageSourceMetadata {
@@ -298,6 +301,7 @@ const providerMetadataSchema = z
         hasInspect: z.boolean(),
         hasCheckForUpdates: z.boolean(),
         hasUpdate: z.boolean().optional(),
+        install: ProviderInstallSpecSchema.optional(),
       })
       .strict()
       .optional(),

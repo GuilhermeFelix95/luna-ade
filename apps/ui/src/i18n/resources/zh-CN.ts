@@ -467,6 +467,7 @@ export const zhCN: TranslationResources = {
     },
     turnFooter: {
       workedFor: "工作了 {{duration}}",
+      viewDiff: "查看差异",
     },
     providerSwitch: {
       switched: "已从 {{from}} 切换到 {{to}}",
@@ -3496,6 +3497,20 @@ export const zhCN: TranslationResources = {
         custom: "自定义 Models",
         updated: "已更新 {{time}}",
       },
+      apiKey: {
+        title: "API 密钥",
+        rowTitle: "使用 API 密钥认证",
+        hint: "可替代 `muse login`。密钥以 META_API_KEY 保存在守护进程的 config.json 中。",
+        placeholder: "粘贴密钥",
+        save: "保存",
+        replace: "替换",
+        remove: "移除",
+        cancel: "取消",
+        configured: "已配置密钥",
+        configuredHint: "已设置 META_API_KEY。不显示其值。",
+        empty: "请先粘贴密钥。",
+        saveFailed: "无法保存密钥。",
+      },
       installation: {
         title: "安装",
         version: "版本",
@@ -3515,6 +3530,11 @@ export const zhCN: TranslationResources = {
         outputTruncated: "较早的输出已被丢弃。",
         updatesFailed: "无法检查更新",
         installInstructions: "安装说明",
+        installing: "正在安装",
+        installFailed: "安装失败",
+        installConfirmTitle: "安装 CLI？",
+        installConfirmMessage:
+          "Luna 将在你的电脑上运行此命令：\n\n{{command}}\n\n来源：{{host}}\n\n系统 PATH 不会被修改。Luna 会安装到自己的工具文件夹。",
       },
       diagnostic: {
         title: "诊断",

@@ -419,11 +419,29 @@ const DEFAULT_PERSISTED_CONFIG = PersistedConfigSchema.parse({
   daemon: {
     listen: "127.0.0.1:6767",
     cors: {
-      allowedOrigins: ["https://app.luna.sh"],
+      allowedOrigins: [],
     },
   },
-  app: {
-    baseUrl: "https://app.luna.sh",
+  // A new home lists the most used providers. An existing config is never changed. The Devin and
+  // Grok commands repeat the ones in `apps/ui/src/data/acp-provider-catalog.ts`; change both.
+  agents: {
+    providers: {
+      hermes: { enabled: true },
+      devin: {
+        extends: "acp",
+        label: "Devin CLI",
+        description: "Cognition's Devin for Terminal via Agent Client Protocol",
+        command: ["devin", "acp"],
+        env: {},
+      },
+      grok: {
+        extends: "acp",
+        label: "Grok",
+        description: "xAI's Grok Build agentic coding CLI with plan mode and parallel subagents.",
+        command: ["grok", "agent", "stdio"],
+        env: {},
+      },
+    },
   },
 }) as PersistedConfig;
 

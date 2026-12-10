@@ -358,11 +358,23 @@ describe("registry plugin sources", () => {
   it("explains how to choose a revision when --ref is used with a registry id", async () => {
     const home = await mkdtemp(path.join(tmpdir(), "luna-registry-ref-home-"));
     roots.push(home);
-    const sources = new ManagedPluginSources(home);
+    const sources = new ManagedPluginSources(home, { defaultUrl: "https://registry.example" });
     await expect(
       sources.prepareInstall({ source: "fixture/example", ref: "main" }),
     ).rejects.toThrow(
       "Registry installs pin the reviewed revision. Drop --ref, or install from an explicit github:owner/repository source to choose a revision.",
+    );
+  });
+
+  it("asks for a registry instead of guessing one when owner/slug has no default", async () => {
+    const home = await mkdtemp(path.join(tmpdir(), "luna-registry-none-home-"));
+    roots.push(home);
+    const sources = new ManagedPluginSources(home);
+    await expect(sources.prepareInstall({ source: "fixture/example" })).rejects.toThrow(
+      "No default plugin registry is configured",
+    );
+    await expect(sources.listRegistry()).rejects.toThrow(
+      "No default plugin registry is configured",
     );
   });
 

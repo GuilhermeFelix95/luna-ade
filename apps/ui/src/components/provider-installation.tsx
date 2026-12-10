@@ -10,6 +10,7 @@ import type {
   ProviderUpdateAction,
   ProviderUpdatesState,
 } from "./provider-installation-section";
+import { useStartProviderOperations } from "./provider-operations";
 import { applyProviderUpdateProgress } from "./provider-update-progress";
 
 export interface ProviderInstallationRead {
@@ -35,6 +36,7 @@ export function useProviderInstallation(input: {
 }): ProviderInstallationRead {
   const { serverId, provider, visible } = input;
   const supported = useHostFeature(serverId, "providerInstallation");
+  const installSupported = useHostFeature(serverId, "providerInstall");
   const client = useHostRuntimeClient(serverId);
   const queryClient = useQueryClient();
   const { t } = useTranslation();
@@ -143,29 +145,22 @@ export function useProviderInstallation(input: {
         .catch((failure) => console.warn("Failed to release provider update observation", failure));
     };
   }, [client, enabled, provider, queryClient, serverId]);
-  const startUpdate = useMutation({
-    mutationFn: async () => {
-      if (!client) throw new Error(t("workspace.terminal.hostDisconnected"));
-      const result = await client.updateProvider(provider);
-      if (result.error) throw new Error(result.error);
-      return result.update;
-    },
-    onSuccess: (update) => {
-      if (!update) return;
-      // Progress for this operation may already have arrived; keep the further-along copy.
-      setCurrentUpdate((current) =>
-        current?.operation.id === update.operation.id ? current : update,
-      );
-    },
-  });
-  const { mutate: mutateStartUpdate } = startUpdate;
-  const start = useCallback(() => mutateStartUpdate(), [mutateStartUpdate]);
+  // Progress for this operation may already have arrived; keep the further-along copy.
+  const keepFurtherAlong = useCallback((update: ProviderInstallationUpdate | null) => {
+    if (!update) return;
+    setCurrentUpdate((current) =>
+      current?.operation.id === update.operation.id ? current : update,
+    );
+  }, []);
+  const operations = useStartProviderOperations({ client, provider, onStarted: keepFurtherAlong });
   const action: ProviderUpdateAction | undefined = supported
     ? {
         current: currentUpdate,
-        starting: startUpdate.isPending,
-        startError: startUpdate.error?.message ?? null,
-        start,
+        starting: operations.updateStarting,
+        startError: operations.error,
+        start: operations.update,
+        install: installSupported ? operations.install : undefined,
+        installStarting: operations.installStarting,
       }
     : undefined;
 

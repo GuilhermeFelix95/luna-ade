@@ -51,6 +51,7 @@ import { useEarliestOnlineHostServerId } from "@/runtime/use-earliest-online-hos
 import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
+import { PanelSurface } from "@/components/ui/panel-surface";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
@@ -134,11 +135,13 @@ import { getDaemonStartService } from "@/runtime/daemon-start-service";
 import { usePanelStore, type LeftSidebarPresentation } from "@/stores/panel-store";
 import { flushDraftPersistStorage } from "@/stores/draft-store";
 import { getNextThemePreference, ICON_STROKE_WIDTH } from "@/styles/theme";
+import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { useSessionStore } from "@/stores/session-store";
 import { WorkspaceLayoutModePublisher } from "@/workspace-tabs/layout-mode-publisher";
 import { installWebScrollbarStyles } from "@/styles/install-web-scrollbar-styles";
 import type { HostProfile } from "@/types/host-connection";
 import {
+  useCustomDesktopWindowControls,
   useHasWindowChromeObstruction,
   WindowChromeProvider,
   WindowChromeRegion,
@@ -328,6 +331,42 @@ export function useHostRuntimeBootstrapState(): HostRuntimeBootstrapState {
 }
 
 const rowStyle = { flex: 1, flexDirection: "row" } as const;
+// Visual Trilho: desktop bands are cards on the window background, 8px apart.
+const cardRowStyle = { ...rowStyle, padding: 8, gap: 8 } as const;
+// Window layout overrides the surface padding with safe-area insets, so the 8px card gutter lives
+// on this inner row.
+// A maximized frameless Windows window overhangs the screen by 8px per side, which would hide the gutter.
+const maximizedCardRowStyle = { ...cardRowStyle, padding: 16 } as const;
+
+// The 8px gutter above the cards is the one place a card layout leaves to grab the window by.
+const gutterDragStyle = { position: "absolute", top: 0, left: 0, right: 0, height: 8 } as const;
+
+function ChromeSurface({ compact, children }: { compact: boolean; children: ReactNode }) {
+  const { isMaximized } = useCustomDesktopWindowControls();
+  const cardStyle: object = isMaximized ? maximizedCardRowStyle : cardRowStyle;
+  const rowStyleForSurface = compact ? flexStyle : cardStyle;
+  return (
+    <WindowLayoutSurface compact={compact} style={rowStyle}>
+      <View style={rowStyleForSurface}>
+        {compact ? null : (
+          <View style={gutterDragStyle}>
+            <TitlebarDragRegion />
+          </View>
+        )}
+        {children}
+      </View>
+    </WindowLayoutSurface>
+  );
+}
+
+function ContentBand({ compact, children }: { compact: boolean; children: ReactNode }) {
+  // Workspace routes draw their own cards (conversation and Explorer).
+  const isWorkspaceRoute = parseHostWorkspaceRouteFromPathname(usePathname()) !== null;
+  if (compact || isWorkspaceRoute) return <View style={flexStyle}>{children}</View>;
+  return <PanelSurface style={cardContentStyle}>{children}</PanelSurface>;
+}
+const sidebarCardStyle = { flexDirection: "row" } as const;
+const cardContentStyle = { flex: 1, minWidth: 0 } as const;
 const flexStyle = { flex: 1 } as const;
 const MOBILE_WEB_GESTURE_TOUCH_ACTION = isWeb ? "auto" : "pan-y";
 
@@ -507,11 +546,13 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
     themedSidebarChrome = <AppearanceStyleBoundary>{sidebarChrome}</AppearanceStyleBoundary>;
   }
   const workspaceChrome = (
-    <WindowLayoutSurface compact={isCompactLayout} style={rowStyle}>
+    <ChromeSurface compact={isCompactLayout}>
       <WorkspaceLayoutModePublisher />
       {!isCompactLayout ? (
         <WindowChromeRegion corners={appChromeLayout.sidebarCorners}>
-          {themedSidebarChrome}
+          <PanelSurface tone="sidebar" style={sidebarCardStyle}>
+            {themedSidebarChrome}
+          </PanelSurface>
         </WindowChromeRegion>
       ) : null}
       <WindowLayoutDivisionGap
@@ -523,10 +564,10 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <WindowChromeRegion
           corners={isCompactLayout && chromeEnabled ? "both" : appChromeLayout.contentCorners}
         >
-          <View style={flexStyle}>{children}</View>
+          <ContentBand compact={isCompactLayout}>{children}</ContentBand>
         </WindowChromeRegion>
       </WorkspaceExplorerOpenGesture>
-    </WindowLayoutSurface>
+    </ChromeSurface>
   );
 
   // Native panel gesture hosts outlive appearance keys, like native navigators.

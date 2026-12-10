@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACP_PROVIDER_CATALOG } from "@/data/acp-provider-catalog";
 import { buildAcpProviderConfigPatch, getAcpProviderCatalog } from "./use-acp-provider-catalog";
@@ -11,6 +13,19 @@ function findProvider(id: string) {
 }
 
 describe("ACP provider catalog", () => {
+  // The daemon seeds Devin CLI and Grok into a new config.json (specs/default-providers.md). Its
+  // copy of their commands must match the catalog this screen adds them from.
+  it.each(["devin", "grok"])("%s command matches the daemon's default config", (provider) => {
+    const daemonConfig = readFileSync(
+      path.resolve(__dirname, "../../../../core/daemon/src/server/persisted-config.ts"),
+      "utf8",
+    );
+    const command = findProvider(provider)
+      .command.map((part) => JSON.stringify(part))
+      .join(", ");
+    expect(daemonConfig).toContain(`command: [${command}]`);
+  });
+
   it.each(["devin", "hermes", "kiro"])(
     "#7087: %s supplies its provider mark to the catalog picker",
     (provider) => {

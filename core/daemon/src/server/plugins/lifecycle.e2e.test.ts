@@ -553,7 +553,11 @@ test("agent creation hooks change the provider and environment before the sessio
   try {
     await client.connect();
     await client.fetchAgents({ subscribe: {} });
-    await client.patchDaemonConfig({ pluginsEnabled: true });
+    // Keeps the daemon's browser instruction out of the prompt this test compares.
+    await client.patchDaemonConfig({
+      pluginsEnabled: true,
+      tools: { groups: { browser: false } },
+    });
     await client.installDirectoryPlugin(pluginDirectory);
     await client.installDirectoryPlugin(extraPlugin);
     const workspace = await client.createWorkspace({

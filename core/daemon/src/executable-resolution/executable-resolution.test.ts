@@ -98,6 +98,32 @@ describe("findExecutable", () => {
   });
 
   describe.runIf(isPlatform("win32"))("Windows", () => {
+    test("finds an executable the vendor installed in the user's .local\\bin when PATH lacks it", async () => {
+      const userProfile = "C:\\Users\\someone";
+      const installed = path.join(userProfile, ".local", "bin", "claude.exe");
+      const found = await windowsExecutableResolution.find("claude", {
+        enumeratePathCandidates: async () => [],
+        probeExecutable: async () => true,
+        exists: (candidate) => candidate === installed,
+        userProfile,
+        probeTimeoutMs: 100,
+      });
+      expect(found).toBe(installed);
+    });
+
+    test("prefers a PATH match over .local\\bin", async () => {
+      const userProfile = "C:\\Users\\someone";
+      const onPath = "C:\\tools\\claude.exe";
+      const found = await windowsExecutableResolution.find("claude", {
+        enumeratePathCandidates: async () => [onPath],
+        probeExecutable: async () => true,
+        exists: () => true,
+        userProfile,
+        probeTimeoutMs: 100,
+      });
+      expect(found).toBe(onPath);
+    });
+
     test("returns a working .cmd when an invalid .exe candidate appears first", async () => {
       const dir = makeTempDir();
       process.env.PATHEXT = [".EXE", ".CMD"].join(path.delimiter);

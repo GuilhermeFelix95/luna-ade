@@ -466,6 +466,7 @@ export const en = {
     },
     turnFooter: {
       workedFor: "Done in {{duration}}",
+      viewDiff: "View diff",
     },
     providerSwitch: {
       switched: "Switched from {{from}} to {{to}}",
@@ -3691,6 +3692,20 @@ export const en = {
         custom: "Custom models",
         updated: "Updated {{time}}",
       },
+      apiKey: {
+        title: "API key",
+        rowTitle: "Authenticate with an API key",
+        hint: "Alternative to `muse login`. The key is stored in the daemon's config.json as META_API_KEY.",
+        placeholder: "Paste the key",
+        save: "Save",
+        replace: "Replace",
+        remove: "Remove",
+        cancel: "Cancel",
+        configured: "API key configured",
+        configuredHint: "META_API_KEY is set. The value isn't shown.",
+        empty: "Paste the key first.",
+        saveFailed: "Couldn't save the key.",
+      },
       installation: {
         title: "Installation",
         version: "Version",
@@ -3710,6 +3725,11 @@ export const en = {
         outputTruncated: "Earlier output was dropped.",
         updatesFailed: "Couldn't check for updates",
         installInstructions: "Install instructions",
+        installing: "Installing",
+        installFailed: "Installation failed",
+        installConfirmTitle: "Install the CLI?",
+        installConfirmMessage:
+          "Luna will run this command on your computer:\n\n{{command}}\n\nSource: {{host}}\n\nYour system PATH is not changed. Luna installs into its own tools folder.",
       },
       diagnostic: {
         title: "Diagnostic",

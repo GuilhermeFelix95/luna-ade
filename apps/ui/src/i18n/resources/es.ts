@@ -472,6 +472,7 @@ export const es: TranslationResources = {
     },
     turnFooter: {
       workedFor: "Trabajó durante {{duration}}",
+      viewDiff: "Ver diff",
     },
     providerSwitch: {
       switched: "Cambiado de {{from}} a {{to}}",
@@ -3609,6 +3610,20 @@ export const es: TranslationResources = {
         custom: "Modelos personalizados",
         updated: "{{time}}actualizado",
       },
+      apiKey: {
+        title: "Clave de API",
+        rowTitle: "Autenticar con clave de API",
+        hint: "Alternativa a `muse login`. La clave se guarda en el config.json del daemon como META_API_KEY.",
+        placeholder: "Pega la clave",
+        save: "Guardar",
+        replace: "Reemplazar",
+        remove: "Quitar",
+        cancel: "Cancelar",
+        configured: "Clave configurada",
+        configuredHint: "META_API_KEY está definida. El valor no se muestra.",
+        empty: "Pega la clave primero.",
+        saveFailed: "No se pudo guardar la clave.",
+      },
       installation: {
         title: "Instalación",
         version: "Versión",
@@ -3628,6 +3643,11 @@ export const es: TranslationResources = {
         outputTruncated: "Se descartó la salida anterior.",
         updatesFailed: "No se pudo comprobar si hay actualizaciones",
         installInstructions: "Instrucciones de instalación",
+        installing: "Instalando",
+        installFailed: "Error de instalación",
+        installConfirmTitle: "¿Instalar la CLI?",
+        installConfirmMessage:
+          "Luna ejecutará este comando en tu equipo:\n\n{{command}}\n\nOrigen: {{host}}\n\nEl PATH del sistema no se modifica. Luna instala en su propia carpeta de herramientas.",
       },
       diagnostic: {
         title: "Diagnóstico",

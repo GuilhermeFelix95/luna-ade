@@ -64,10 +64,8 @@ export function WindowLayoutDivisionGap({
   return !compact && layout ? <View style={[styles.divisionGap, style]} /> : null;
 }
 
-const styles = StyleSheet.create((theme) => ({
+const styles = StyleSheet.create({
   divisionGap: {
-    backgroundColor: theme.colors.surfaceSidebar,
-    borderRightWidth: 1,
-    borderRightColor: theme.colors.border,
+    backgroundColor: "transparent",
   },
-}));
+});

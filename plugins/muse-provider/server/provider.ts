@@ -51,9 +51,20 @@ export function createMuseProvider(
     command: ["muse"],
     // Each session starts its own `muse serve`, so it can run behind that session's wrap.
     launchWrap: true,
-    docsUrl: "https://luna.sh/docs/supported-providers/muse-code",
+    docsUrl: "https://dev.meta.ai/docs/quickstart",
     installation: {
-      installUrl: "https://luna.sh/docs/muse-code",
+      installUrl: "https://dev.meta.ai/docs/quickstart",
+      // Meta's installers, from the quickstart. `MUSE_NO_MODIFY_PATH` keeps them from editing the
+      // user's PATH; Luna adds the folder it installs into to the PATH it launches Muse with.
+      install: {
+        host: "dev.meta.ai",
+        commands: {
+          win32: "irm https://dev.meta.ai/install.ps1 | iex",
+          posix: "curl -fsSL https://dev.meta.ai/install.sh | bash",
+        },
+        env: { MUSE_NO_MODIFY_PATH: "1" },
+        installDirEnv: "MUSE_INSTALL_DIR",
+      },
       async inspect({ launch, signal }) {
         if (!launch?.resolved) return { status: "not_installed" };
         const version = await readVersion(launch, signal);

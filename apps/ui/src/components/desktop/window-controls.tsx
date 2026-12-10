@@ -1,3 +1,4 @@
+import { useIsCompactFormFactor } from "@/constants/layout";
 import { useCallback, useMemo } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Line, Rect } from "react-native-svg";
@@ -132,18 +133,26 @@ function WindowControl({
   );
 }
 
+// Keep in step with the card gutter in app/_layout.tsx.
+const CARD_INSET = 8;
+const CARD_INSET_MAXIMIZED = 16;
+
 export function DesktopWindowControls() {
   const { t } = useTranslation();
   const { visible, mode, isMaximized } = useCustomDesktopWindowControls();
+  const isCompact = useIsCompactFormFactor();
   const minimize = useCallback(() => void minimizeDesktopWindow(), []);
   const toggleMaximize = useCallback(() => void toggleDesktopMaximize(), []);
   const close = useCallback(() => void closeDesktopWindow(), []);
   if (!visible || !mode) return null;
   const presentation = getDesktopWindowControlsPresentation(mode);
+  // The layout inset the panel cards keep from the window edge; the headers sit that far in.
+  let inset = isMaximized ? CARD_INSET_MAXIMIZED : CARD_INSET;
+  if (isCompact) inset = 0;
 
   return (
     <View
-      style={[styles.controls, { height: presentation.controlHeight }]}
+      style={[styles.controls, { height: presentation.controlHeight, top: inset, right: inset }]}
       testID="desktop-window-controls"
     >
       <WindowControl

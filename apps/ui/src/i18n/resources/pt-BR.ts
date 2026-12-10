@@ -135,7 +135,7 @@ export const ptBR: TranslationResources = {
   },
   composer: {
     placeholders: {
-      desktop: "Envie uma mensagem ao agente, marque @files ou use /commands e /skills",
+      desktop: "Peça algo ao agente…",
       mobile: "Mensagem, @files, /commands",
       fallback: "Mensagem...",
       terminal: "Prompt",
@@ -471,6 +471,7 @@ export const ptBR: TranslationResources = {
     },
     turnFooter: {
       workedFor: "Concluído em {{duration}}",
+      viewDiff: "Ver diff",
     },
     providerSwitch: {
       switched: "Trocado de {{from}} para {{to}}",
@@ -822,7 +823,7 @@ export const ptBR: TranslationResources = {
         open: "Abrir painel lateral",
         close: "Fechar painel lateral",
         toggle: "Alternar painel lateral",
-        changes: "Alterações",
+        changes: "Diff",
         files: "Arquivos",
       },
       toasts: {
@@ -3652,6 +3653,20 @@ export const ptBR: TranslationResources = {
         custom: "Modelos personalizados",
         updated: "Atualizado {{time}}",
       },
+      apiKey: {
+        title: "Chave de API",
+        rowTitle: "Autenticar com chave de API",
+        hint: "Alternativa a `muse login`. A chave fica no config.json do daemon, em META_API_KEY.",
+        placeholder: "Cole a chave",
+        save: "Salvar",
+        replace: "Substituir",
+        remove: "Remover",
+        cancel: "Cancelar",
+        configured: "Chave configurada",
+        configuredHint: "META_API_KEY definida. O valor não é exibido.",
+        empty: "Cole a chave primeiro.",
+        saveFailed: "Não foi possível salvar a chave.",
+      },
       installation: {
         title: "Instalação",
         version: "Versão",
@@ -3671,6 +3686,11 @@ export const ptBR: TranslationResources = {
         outputTruncated: "A saída anterior foi descartada.",
         updatesFailed: "Não foi possível verificar atualizações",
         installInstructions: "Instruções de instalação",
+        installing: "Instalando",
+        installFailed: "Falha na instalação",
+        installConfirmTitle: "Instalar a CLI?",
+        installConfirmMessage:
+          "O Luna vai executar este comando no seu computador:\n\n{{command}}\n\nOrigem: {{host}}\n\nO PATH do sistema não é alterado. O Luna instala na própria pasta de ferramentas.",
       },
       diagnostic: {
         title: "Diagnóstico",

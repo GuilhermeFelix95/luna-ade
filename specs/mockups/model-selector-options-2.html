@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><title>Luna - Seletor de modelos: rodada 2</title>
+  <style>
+    :root {
+      --s1: #0e0c12;
+      --s2: #17141d;
+      --s3: #201c29;
+      --line: #2a2532;
+      --ink: #ece9f1;
+      --mut: #8d8699;
+      --xm: #5f596b;
+      --warn: #d4a24a;
+      --ok: #6fbf8e;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #050407;
+      color: var(--ink);
+      font:
+        13px/1.4 system-ui,
+        sans-serif;
+      padding: 28px;
+    }
+    h1 {
+      font-size: 15px;
+      margin: 26px 0 10px;
+    }
+    h2 {
+      font-size: 11px;
+      color: var(--mut);
+      font-weight: 600;
+      margin: 0 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .legend {
+      background: var(--s1);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 980px;
+      color: var(--mut);
+    }
+    .legend b {
+      color: var(--ink);
+    }
+    .legend li {
+      margin: 6px 0;
+    }
+    .row {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      margin-bottom: 26px;
+    }
+    .pop {
+      background: var(--s1);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 50px #000b;
+      display: flex;
+      flex-direction: column;
+    }
+    .d {
+      width: 560px;
+      height: 460px;
+    }
+    .m {
+      width: 340px;
+      height: 460px;
+    }
+    .s {
+      width: 340px;
+      height: 560px;
+      border-radius: 18px 18px 0 0;
+    }
+    .grab {
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--line);
+      margin: 8px auto 0;
+    }
+    .search {
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      color: var(--mut);
+    }
+    .search kbd,
+    .foot kbd {
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 0 6px;
+      color: var(--xm);
+      font: 11px system-ui;
+      background: var(--s2);
+    }
+    .search kbd {
+      margin-left: auto;
+    }
+    .scroll {
+      overflow: auto;
+      flex: 1;
+      padding: 4px 0;
+    }
+    .sec {
+      padding: 10px 14px 4px;
+      font-size: 11px;
+      color: var(--xm);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .sec .ln {
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+    .it {
+      margin: 0 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .it.hov {
+      background: var(--s3);
+    }
+    .it.sel {
+      background: var(--s2);
+    }
+    .lg {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--s3);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--mut);
+      flex: none;
+    }
+    .tx {
+      flex: 1;
+      min-width: 0;
+    }
+    .nm {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ds {
+      color: var(--mut);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .star {
+      color: var(--xm);
+    }
+    .star.on {
+      color: #e8c468;
+    }
+    .it:not(.hov):not(.fav) .star {
+      visibility: hidden;
+    }
+    .cap {
+      display: flex;
+      gap: 4px;
+    }
+    .cap span {
+      font-size: 11px;
+      color: var(--mut);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 0 5px;
+    }
+    .chk {
+      color: var(--ink);
+      width: 14px;
+      text-align: center;
+    }
+    .foot {
+      border-top: 1px solid var(--line);
+      padding: 8px 14px;
+      display: flex;
+      gap: 14px;
+      color: var(--xm);
+      font-size: 12px;
+      align-items: center;
+    }
+    .foot .r {
+      margin-left: auto;
+      color: var(--mut);
+    }
+    .tag {
+      font-size: 11px;
+      color: var(--mut);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 0 6px;
+    }
+    .warn {
+      color: var(--warn);
+    }
+    .err {
+      margin: 8px 12px;
+      border: 1px solid #4a3a1c;
+      background: #1d1709;
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--warn);
+    }
+    .err a {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+    .skel {
+      height: 34px;
+      margin: 6px 12px;
+      border-radius: 8px;
+      background: #1b1722;
+    }
+    /* Q: stepped */
+    .seg {
+      display: flex;
+      gap: 6px;
+      padding: 12px 14px;
+    }
+    .seg .opt {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--s2);
+    }
+    .seg .opt.sel {
+      border-color: #5a5368;
+      background: var(--s3);
+    }
+    .opt .nm {
+      font-weight: 600;
+    }
+    .opt .ds {
+      white-space: normal;
+    }
+    .more {
+      margin: 0 14px 12px;
+      padding: 9px 12px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      color: var(--mut);
+      display: flex;
+      justify-content: space-between;
+    }
+    /* R: detail */
+    .body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+    .left {
+      width: 230px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+    .right {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .right h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .right p {
+      margin: 0;
+      color: var(--mut);
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--mut);
+    }
+    .bar .t {
+      width: 80px;
+    }
+    .bar .b {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--s3);
+    }
+    .bar .b i {
+      display: block;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--mut);
+    }
+    .effort {
+      display: flex;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .effort span {
+      flex: 1;
+      text-align: center;
+      padding: 7px 0;
+      color: var(--mut);
+    }
+    .effort span.on {
+      background: var(--s3);
+      color: var(--ink);
+    }
+    .btn {
+      margin-top: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      background: var(--ink);
+      color: #0b0a0e;
+      font-weight: 600;
+    }
+    .note {
+      color: var(--mut);
+      font-size: 12px;
+      margin: 8px 0 0;
+      max-width: 360px;
+    }
+  </style>
+  <body>
+    <h1 style="margin-top: 0">Seletor de modelos — rodada 2: três direções novas</h1>
+    <div class="legend">
+      <b>Problema:</b> o seletor parece um formulário de configuração (chips de provedor e linhas
+      iguais). Precisa trocar de modelo em segundos, mostrar primeiro o que a pessoa mais usa e
+      deixar ajustar o esforço no mesmo lugar. Sem rosa.<br /><br />
+      <b>Recomendação: P — Paleta de comandos.</b> É o que Zed e shadcn AI Elements fazem, é a mais
+      rápida de usar e a mais simples de adaptar a qualquer largura.
+      <ul>
+        <li>
+          <b>P — Paleta de comandos (eixo: estrutura, sem chips):</b> uma lista só, agrupada por
+          provedor com logo, "Favoritos" e "Recentes" no topo, estrela ao passar o mouse, rodapé com
+          atalhos. Custo: com muitos provedores a lista é longa (a busca resolve).
+        </li>
+        <li>
+          <b>Q — Em etapas (eixo: o que fica escondido):</b> abre com 3 favoritos como botões
+          grandes e "Mais modelos…" expande a paleta. Mais calmo e leve. Custo: um clique a mais
+          para modelos fora dos favoritos.
+        </li>
+        <li>
+          <b>R — Modelo e esforço (eixo: modelo de interação, a mais ousada):</b> lista à esquerda e
+          painel à direita com descrição, medidores em barras, seletor de esforço e "Usar este
+          modelo". Boa para comparar e configurar. Custo: mais larga; no estreito vira duas telas. O
+          esforço depende de o provedor expor esse controle.
+        </li>
+      </ul>
+      <b>Dados do quadro:</b> favoritos GPT-6.2-Sol e Claude Sonnet; recentes; provedores Claude,
+      Codex, Copilot, Antigravity, OpenCode (erro) e Muse Web (erro); um nome longo ("GPT-6.1 Terra
+      Reasoning Preview com contexto estendido de um milhão de tokens").
+    </div>
+
+    <h1>Current (a versão A aplicada hoje)</h1>
+    <div class="row">
+      <div>
+        <h2>Current · grande</h2>
+        <div class="pop d">
+          <div class="search">🔍 Buscar modelos e perfis…</div>
+          <div style="display: flex; gap: 6px; padding: 10px 12px; overflow: hidden">
+            <span class="tag" style="background: var(--s3); color: var(--ink)">◎ Codex</span
+            ><span class="tag">✳ Claude</span><span class="tag">◍ Copilot</span
+            ><span class="tag">▲ Antigravity</span><span class="tag warn">OpenCode</span
+            ><span class="tag warn">Muse Web</span>
+          </div>
+          <div class="scroll">
+            <div class="it hov">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6.2-Sol</div></div>
+              <span class="ds">Fast, go-to model…</span><span class="chk"></span>
+            </div>
+            <div class="it">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6.2-Astra</div></div>
+              <span class="ds">Our most capable…</span>
+            </div>
+            <div class="it sel">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6-Luna</div></div>
+              <span class="chk">✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h1>P — Paleta de comandos</h1>
+    <div class="row">
+      <div>
+        <h2>P · grande</h2>
+        <div class="pop d">
+          <div class="search">🔍 Buscar modelo ou provedor… <kbd>Ctrl+Shift+M</kbd></div>
+          <div class="scroll">
+            <div class="sec">Favoritos <span class="ln"></span></div>
+            <div class="it hov">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">GPT-6.2-Sol</div>
+                <div class="ds">Rápido, para código e tarefas do dia a dia</div>
+              </div>
+              <span class="star on">★</span>
+            </div>
+            <div class="it fav">
+              <span class="lg">✳</span>
+              <div class="tx">
+                <div class="nm">Claude Sonnet</div>
+                <div class="ds">Equilíbrio entre velocidade e raciocínio</div>
+              </div>
+              <span class="star on">★</span>
+            </div>
+            <div class="sec">Recentes <span class="ln"></span></div>
+            <div class="it sel">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">GPT-6-Luna</div>
+                <div class="ds">Geração anterior, uso geral</div>
+              </div>
+              <span class="star">★</span><span class="chk">✓</span>
+            </div>
+            <div class="sec">Codex <span class="ln"></span></div>
+            <div class="it">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">GPT-6.2-Astra</div>
+                <div class="ds">O mais capaz, para código complexo</div>
+              </div>
+              <div class="cap"><span>raciocínio</span><span>visão</span></div>
+              <span class="star">★</span>
+            </div>
+            <div class="it">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">
+                  GPT-6.1 Terra Reasoning Preview com contexto estendido de um milhão de tokens
+                </div>
+                <div class="ds">Eficiente em compreensão visual</div>
+              </div>
+              <span class="tag">preview</span>
+            </div>
+            <div class="sec">Claude <span class="ln"></span></div>
+            <div class="it">
+              <span class="lg">✳</span>
+              <div class="tx">
+                <div class="nm">Claude Opus</div>
+                <div class="ds">O mais capaz da Anthropic</div>
+              </div>
+            </div>
+            <div class="sec warn">OpenCode · indisponível <span class="ln"></span></div>
+            <div class="it" style="opacity: 1">
+              <span class="lg warn">▣</span>
+              <div class="tx">
+                <div class="ds warn">CLI não encontrada. Abrir configurações do provedor</div>
+              </div>
+            </div>
+          </div>
+          <div class="foot">
+            <span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> usar</span
+            ><span><kbd>Ctrl+F</kbd> favoritar</span><span class="r">Perfis ✎</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>P · média (340)</h2>
+        <div class="pop m">
+          <div class="search">🔍 Buscar…</div>
+          <div class="scroll">
+            <div class="sec">Favoritos <span class="ln"></span></div>
+            <div class="it hov">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">GPT-6.2-Sol</div>
+                <div class="ds">Rápido, para código</div>
+              </div>
+              <span class="star on">★</span>
+            </div>
+            <div class="it sel">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">GPT-6-Luna</div>
+                <div class="ds">Uso geral</div>
+              </div>
+              <span class="chk">✓</span>
+            </div>
+            <div class="sec">Codex <span class="ln"></span></div>
+            <div class="it">
+              <span class="lg">◎</span>
+              <div class="tx">
+                <div class="nm">GPT-6.1 Terra Reasoning Preview com contexto…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>P · compacto (sheet)</h2>
+        <div class="pop s">
+          <div class="grab"></div>
+          <div class="search">🔍 Buscar…</div>
+          <div class="scroll">
+            <div class="sec">Favoritos <span class="ln"></span></div>
+            <div class="it" style="padding: 12px 10px">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6.2-Sol</div></div>
+              <span class="star on">★</span>
+            </div>
+            <div class="it sel" style="padding: 12px 10px">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6-Luna</div></div>
+              <span class="chk">✓</span>
+            </div>
+            <div class="sec">Codex <span class="ln"></span></div>
+            <div class="it" style="padding: 12px 10px">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6.1 Terra Reasoning Preview…</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <h2>P · estados: carregando · erro · sem resultado · desconectado</h2>
+        <div class="pop" style="width: 340px">
+          <div class="skel"></div>
+          <div class="skel"></div>
+          <div class="skel"></div>
+        </div>
+        <div class="pop" style="width: 340px; margin-top: 8px">
+          <div class="err">OpenCode não respondeu. <a>Abrir configurações do provedor</a></div>
+        </div>
+        <div class="pop" style="width: 340px; margin-top: 8px">
+          <div class="it">
+            <div class="ds">
+              Nenhum modelo para "gpt-9".
+              <a style="color: var(--ink); text-decoration: underline">Limpar busca</a>
+            </div>
+          </div>
+        </div>
+        <div class="pop" style="width: 340px; margin-top: 8px">
+          <div class="err">Daemon desconectado. A lista volta quando a conexão voltar.</div>
+        </div>
+      </div>
+    </div>
+
+    <h1>Q — Em etapas</h1>
+    <div class="row">
+      <div>
+        <h2>Q · grande</h2>
+        <div class="pop d" style="height: auto">
+          <div class="search">🔍 Buscar em todos os modelos… <kbd>Ctrl+Shift+M</kbd></div>
+          <div class="sec">Favoritos <span class="ln"></span></div>
+          <div class="seg">
+            <div class="opt">
+              <div class="nm">GPT-6.2-Sol</div>
+              <div class="ds">Rápido, para código</div>
+            </div>
+            <div class="opt sel">
+              <div class="nm">GPT-6-Luna ✓</div>
+              <div class="ds">Uso geral</div>
+            </div>
+            <div class="opt">
+              <div class="nm">Claude Sonnet</div>
+              <div class="ds">Equilíbrio</div>
+            </div>
+          </div>
+          <div class="more"><span>Mais modelos…</span><span>14 em 5 provedores ›</span></div>
+        </div>
+      </div>
+      <div>
+        <h2>Q · compacto (sheet)</h2>
+        <div class="pop s" style="height: 340px">
+          <div class="grab"></div>
+          <div class="search">🔍 Buscar…</div>
+          <div class="sec">Favoritos <span class="ln"></span></div>
+          <div style="padding: 6px 14px; display: flex; flex-direction: column; gap: 8px">
+            <div class="seg" style="padding: 0">
+              <div class="opt"><div class="nm">GPT-6.2-Sol</div></div>
+            </div>
+            <div class="seg" style="padding: 0">
+              <div class="opt sel"><div class="nm">GPT-6-Luna ✓</div></div>
+            </div>
+          </div>
+          <div class="more" style="margin-top: 10px"><span>Mais modelos…</span><span>›</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h1>R — Modelo e esforço</h1>
+    <div class="row">
+      <div>
+        <h2>R · grande</h2>
+        <div class="pop d">
+          <div class="search">🔍 Buscar… <kbd>Ctrl+Shift+M</kbd></div>
+          <div class="body">
+            <div class="left">
+              <div class="scroll">
+                <div class="sec">Favoritos <span class="ln"></span></div>
+                <div class="it hov">
+                  <span class="lg">◎</span>
+                  <div class="tx"><div class="nm">GPT-6.2-Sol</div></div>
+                  <span class="star on">★</span>
+                </div>
+                <div class="sec">Codex <span class="ln"></span></div>
+                <div class="it sel">
+                  <span class="lg">◎</span>
+                  <div class="tx"><div class="nm">GPT-6-Luna</div></div>
+                  <span class="chk">✓</span>
+                </div>
+                <div class="it">
+                  <span class="lg">◎</span>
+                  <div class="tx"><div class="nm">GPT-6.2-Astra</div></div>
+                </div>
+                <div class="it">
+                  <span class="lg">◎</span>
+                  <div class="tx">
+                    <div class="nm">GPT-6.1 Terra Reasoning Preview com contexto estendido</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="right">
+              <div>
+                <h3>GPT-6.2-Sol</h3>
+                <p>
+                  Rápido, para código e tarefas do dia a dia. Janela de contexto de 400 mil tokens.
+                </p>
+              </div>
+              <div class="bar">
+                <span class="t">Velocidade</span><span class="b"><i style="width: 80%"></i></span>
+              </div>
+              <div class="bar">
+                <span class="t">Raciocínio</span><span class="b"><i style="width: 55%"></i></span>
+              </div>
+              <div>
+                <div style="color: var(--mut); margin-bottom: 6px">Esforço</div>
+                <div class="effort">
+                  <span>Baixo</span><span class="on">Médio</span><span>Alto</span>
+                </div>
+              </div>
+              <div class="btn">Usar este modelo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>R · compacto (2 telas: lista, depois detalhe)</h2>
+        <div class="pop s">
+          <div class="grab"></div>
+          <div class="search">🔍 Buscar…</div>
+          <div class="scroll">
+            <div class="sec">Codex <span class="ln"></span></div>
+            <div class="it hov" style="padding: 12px 10px">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6.2-Sol</div></div>
+              <span class="ds">›</span>
+            </div>
+            <div class="it sel" style="padding: 12px 10px">
+              <span class="lg">◎</span>
+              <div class="tx"><div class="nm">GPT-6-Luna</div></div>
+              <span class="chk">✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -25,6 +25,7 @@ import {
 } from "./detail-sections";
 import { DiagnosticSheet } from "./diagnostic-sheet";
 import { MuseAccountCard } from "./muse-account-card";
+import { MuseApiKeySection } from "./muse-api-key-section";
 import { useProviderConfigActions, type ProviderEntry } from "./provider-config";
 import { ProviderModels } from "./provider-models";
 import { ProviderNotice } from "./provider-notice";
@@ -129,6 +130,7 @@ export function ProviderDetail({
         updates={installation.updates}
         action={installation.action}
       />
+      {provider === "muse" ? <MuseApiKeySection serverId={serverId} /> : null}
       {sections.models ? (
         <ProviderModels
           serverId={serverId}

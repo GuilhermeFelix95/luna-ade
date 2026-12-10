@@ -472,6 +472,7 @@ export const ja: TranslationResources = {
     },
     turnFooter: {
       workedFor: "作業時間 {{duration}}",
+      viewDiff: "差分を見る",
     },
     providerSwitch: {
       switched: "{{from}} から {{to}} に切り替えました",
@@ -3572,6 +3573,20 @@ export const ja: TranslationResources = {
         custom: "カスタムモデル",
         updated: "{{time}}に更新",
       },
+      apiKey: {
+        title: "API キー",
+        rowTitle: "API キーで認証",
+        hint: "`muse login` の代わりです。キーはデーモンの config.json に META_API_KEY として保存されます。",
+        placeholder: "キーを貼り付け",
+        save: "保存",
+        replace: "置き換え",
+        remove: "削除",
+        cancel: "キャンセル",
+        configured: "API キー設定済み",
+        configuredHint: "META_API_KEY が設定されています。値は表示されません。",
+        empty: "先にキーを貼り付けてください。",
+        saveFailed: "キーを保存できませんでした。",
+      },
       installation: {
         title: "インストール",
         version: "バージョン",
@@ -3591,6 +3606,11 @@ export const ja: TranslationResources = {
         outputTruncated: "以前の出力は破棄されました。",
         updatesFailed: "アップデートを確認できませんでした",
         installInstructions: "インストール手順",
+        installing: "インストール中",
+        installFailed: "インストールに失敗しました",
+        installConfirmTitle: "CLI をインストールしますか？",
+        installConfirmMessage:
+          "Luna はこのコマンドをお使いのコンピューターで実行します:\n\n{{command}}\n\n取得元: {{host}}\n\nシステムの PATH は変更されません。Luna は専用のツールフォルダーにインストールします。",
       },
       diagnostic: {
         title: "診断",

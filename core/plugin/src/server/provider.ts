@@ -97,7 +97,30 @@ export interface ProviderInstallation {
    * Runs only when a user asks. Luna sets no deadline; `signal` aborts when the daemon stops.
    */
   update?(context: ProviderUpdateContext): Promise<ProviderUpdateResult>;
+  /**
+   * How Luna installs the provider's CLI from its vendor's official installer. Luna runs the
+   * command, so declare data only. Without it, `installUrl` is all Luna offers.
+   */
+  install?: ProviderInstallSpec;
 }
+
+/** An installer line is fetched from `host` over https and run only after the user confirms it. */
+export const ProviderInstallSpecSchema = z
+  .object({
+    /** The vendor's host the installer comes from, such as `dev.meta.ai`. */
+    host: z.string().min(1),
+    /** The exact line Luna shows and runs. Windows runs it in PowerShell; other systems in `sh`. */
+    commands: z
+      .object({ win32: z.string().min(1).optional(), posix: z.string().min(1).optional() })
+      .strict(),
+    /** Environment variables the installer reads, such as one that turns off its PATH edit. */
+    env: z.record(z.string(), z.string()).optional(),
+    /** The installer variable that receives the directory Luna chooses, such as `MUSE_INSTALL_DIR`. */
+    installDirEnv: z.string().min(1).optional(),
+  })
+  .strict();
+
+export type ProviderInstallSpec = z.infer<typeof ProviderInstallSpecSchema>;
 
 export interface ProviderUpdateCheckContext extends ProviderInstallationContext {
   /**

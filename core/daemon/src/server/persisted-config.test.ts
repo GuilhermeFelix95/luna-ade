@@ -685,6 +685,30 @@ describe("PersistedConfigSchema voice mode config", () => {
 });
 
 describe("loadPersistedConfig", () => {
+  test("a new Luna home starts with the default providers and an existing one keeps its own", () => {
+    const fresh = createTempHome();
+    const existing = createTempHome();
+    try {
+      const created = loadPersistedConfig(fresh);
+      expect(created.agents?.providers?.hermes).toEqual({ enabled: true });
+      expect(created.agents?.providers?.devin).toMatchObject({
+        extends: "acp",
+        command: ["devin", "acp"],
+      });
+      expect(created.agents?.providers?.grok).toMatchObject({
+        extends: "acp",
+        command: ["grok", "agent", "stdio"],
+      });
+
+      writeFileSync(path.join(existing, "config.json"), JSON.stringify({ version: 1 }));
+      const kept = loadPersistedConfig(existing);
+      expect(kept.agents?.providers ?? {}).toEqual({});
+    } finally {
+      rmSync(fresh, { recursive: true, force: true });
+      rmSync(existing, { recursive: true, force: true });
+    }
+  });
+
   test("drops relay settings from an existing Luna home", () => {
     const home = createTempHome();
     try {
@@ -1104,5 +1128,19 @@ test.each([
   expect(parsed.agents?.providers?.[provider]).toEqual({
     ...overrides,
     ...(binary === provider ? {} : { command }),
+  });
+});
+
+describe("first-run persisted config", () => {
+  test("trusts no hosted web origin: no browser origin is allowed and no app URL is set", () => {
+    const home = createTempHome();
+    try {
+      const config = loadPersistedConfig(home);
+      expect(config.daemon?.cors?.allowedOrigins ?? []).toEqual([]);
+      expect(config.app?.baseUrl).toBeUndefined();
+      expect(JSON.stringify(config)).not.toContain("luna.sh");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });

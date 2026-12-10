@@ -434,9 +434,11 @@ test("bundled Hoplite requires a config entry and removal survives restart", asy
     client = await connect();
     const restarted = await client.getProvidersSnapshot();
     expect(restarted.entries.some((entry) => entry.provider === "hoplite")).toBe(false);
-    expect(restarted.entries.map((entry) => entry.provider)).toEqual(
-      before.entries.map((entry) => entry.provider),
-    );
+    // The first start wrote the default providers to config.json; the restart reads them back.
+    const defaultProviders = new Set(["hermes", "devin", "grok"]);
+    const withoutDefaults = (entries: { provider: string }[]) =>
+      entries.map((entry) => entry.provider).filter((id) => !defaultProviders.has(id));
+    expect(withoutDefaults(restarted.entries)).toEqual(withoutDefaults(before.entries));
     expect(await readFile(record, "utf8")).toBe(launchesAfterRemoval);
     await client.patchDaemonConfig({ providers: { hoplite: { enabled: false } } });
     expect(
@@ -483,7 +485,7 @@ test("provider installation reaches the client: version unchanged, Install link 
       provider: "muse",
       error: null,
       installation: {
-        installUrl: "https://luna.sh/docs/muse-code",
+        installUrl: "https://dev.meta.ai/docs/quickstart",
         inspection: { status: "not_installed" },
       },
     });
@@ -632,6 +634,105 @@ test("a provider update outlives the client that started it and a new client rea
     finish();
     await first.close().catch(() => undefined);
     await second.close();
+    await daemon.close();
+  }
+}, 60000);
+
+test("installing a provider from the client runs the platform installer and finds the CLI after", async () => {
+  const lunaHome = await mkdtemp(path.join(os.tmpdir(), "luna-install-e2e-"));
+  const previousHome = process.env.LUNA_HOME;
+  process.env.LUNA_HOME = lunaHome;
+  const markerFile = path.join(lunaHome, "tools", "codex", "installed.txt");
+  const codex = Object.assign(createTestAgentClient("codex"), {
+    installation: {
+      install: {
+        host: "installer.test",
+        installDirEnv: "FAKE_INSTALL_DIR",
+        commands: {
+          win32:
+            'New-Item -ItemType Directory -Force -Path $env:FAKE_INSTALL_DIR | Out-Null; Set-Content -Path "$env:FAKE_INSTALL_DIR\\installed.txt" -Value ok; Write-Output "installing from installer.test"',
+          posix:
+            'mkdir -p "$FAKE_INSTALL_DIR" && echo ok > "$FAKE_INSTALL_DIR/installed.txt" && echo "installing from installer.test"',
+        },
+      },
+      async inspect() {
+        return existsSync(markerFile)
+          ? { status: "installed" as const, version: "1.0.0" }
+          : { status: "not_installed" as const };
+      },
+    },
+  });
+  const daemon = await createTestLunaDaemon({
+    agentClients: { codex },
+    mcpEnabled: false,
+    builtinPlugins: new BuiltinPluginLoader(undefined, []),
+  });
+  const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });
+  try {
+    await client.connect();
+    const before = await client.inspectProviderInstallation("codex");
+    expect(before.installation).toMatchObject({
+      inspection: { status: "not_installed" },
+      install: { host: "installer.test" },
+    });
+    expect(before.installation?.install?.command).toContain("installer.test");
+
+    const observation = client.observeProviderUpdates("codex");
+    let latest: { status: string; kind?: string; message?: string } | null = null;
+    const output: string[] = [];
+    observation.subscribe({
+      snapshot: () => {},
+      update: (message) => {
+        if (message.type !== "provider.installation.update.progress") return;
+        latest = message.payload.operation;
+        output.push(...message.payload.output.map((entry) => entry.text));
+      },
+    });
+    await observation.ready;
+    const started = await client.installProvider("codex");
+    expect(started).toMatchObject({
+      error: null,
+      update: { operation: { status: "running", kind: "install" } },
+    });
+    await expect.poll(() => latest?.status, { timeout: 30000 }).toBe("succeeded");
+    expect(latest).toMatchObject({ kind: "install" });
+    expect(output.join("")).toContain("installing from installer.test");
+    expect(existsSync(markerFile)).toBe(true);
+    await expect(client.inspectProviderInstallation("codex")).resolves.toMatchObject({
+      installation: { inspection: { status: "installed", version: "1.0.0" } },
+    });
+    await observation.release();
+  } finally {
+    await client.close();
+    await daemon.close();
+    if (previousHome === undefined) delete process.env.LUNA_HOME;
+    else process.env.LUNA_HOME = previousHome;
+    await rm(lunaHome, { recursive: true, force: true });
+  }
+}, 90000);
+
+test("a provider that declares no installer refuses an install request", async () => {
+  const codex = Object.assign(createTestAgentClient("codex"), {
+    installation: {
+      async inspect() {
+        return { status: "not_installed" as const };
+      },
+    },
+  });
+  const daemon = await createTestLunaDaemon({
+    agentClients: { codex },
+    mcpEnabled: false,
+    builtinPlugins: new BuiltinPluginLoader(undefined, []),
+  });
+  const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });
+  try {
+    await client.connect();
+    await expect(client.installProvider("codex")).resolves.toMatchObject({
+      update: null,
+      error: expect.stringContaining("cannot be installed by Luna"),
+    });
+  } finally {
+    await client.close();
     await daemon.close();
   }
 }, 60000);

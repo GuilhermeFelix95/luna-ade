@@ -19,13 +19,13 @@ function layout(rowWidth: number, controlSize: number) {
 }
 
 describe("sidebar footer layout", () => {
-  it("keeps every action inline at the default width with either sizing", () => {
-    for (const controlSize of [TOUCH, POINTER]) {
-      expect(layout(DEFAULT_SIDEBAR_WIDTH, controlSize)).toEqual({
-        inline: ["add-project", "usage", "hosts", "help", "settings"],
-        overflow: [],
-      });
-    }
+  // The default width is 232px (visual Trilho, specs/ui-trilho.md). Touch sizing is
+  // mobile-only and the app is desktop-only, so the default is only guaranteed for pointer sizing.
+  it("keeps every action inline at the default width with pointer sizing", () => {
+    expect(layout(DEFAULT_SIDEBAR_WIDTH, POINTER)).toEqual({
+      inline: ["add-project", "usage", "hosts", "help", "settings"],
+      overflow: [],
+    });
   });
 
   it("keeps every action inline at the minimum width with pointer sizing", () => {

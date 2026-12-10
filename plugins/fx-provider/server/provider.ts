@@ -13,6 +13,6 @@ export function createFxProvider(): ProviderRegistration {
       command: ["fx", "acp"],
       transformers: [fileToolTransformer],
     }),
-    docsUrl: "https://luna.sh/docs/supported-providers/fx",
+    docsUrl: "https://github.com/vercel-labs/fx",
   };
 }

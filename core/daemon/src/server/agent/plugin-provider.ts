@@ -1,3 +1,4 @@
+import { pathOverlayWith, providerToolsDir } from "./provider-installation/install-plan.js";
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -214,6 +215,20 @@ class ProviderRuntime {
     private readonly runtimeSettings?: ProviderRuntimeSettings,
   ) {}
 
+  /**
+   * The CLI Luna installed for this provider lives in its own folder, which launches find first.
+   * The folder is added whether or not it exists yet; a missing folder on PATH is harmless.
+   */
+  private installedToolsPath(): Record<string, string> | undefined {
+    if (!this.registration.installation?.install) return undefined;
+    const base = { ...process.env, ...this.runtimeSettings?.env } as NodeJS.ProcessEnv;
+    return pathOverlayWith(
+      providerToolsDir(this.registration.id, process.env),
+      base,
+      process.platform,
+    );
+  }
+
   /** The launch after overrides, and where its executable resolves. */
   private async resolveConfiguredLaunch(options?: { probe?: boolean }) {
     const command = this.registration.command;
@@ -223,7 +238,10 @@ class ProviderRuntime {
       defaultBinary: command[0],
     });
     if (launch.source !== "override") launch.args.unshift(...command.slice(1));
-    const env = createProviderEnv({ runtimeSettings: this.runtimeSettings });
+    const env = createProviderEnv({
+      runtimeSettings: this.runtimeSettings,
+      overlays: [this.installedToolsPath()],
+    });
     launch.env = env;
     return {
       launch,
@@ -1202,6 +1220,7 @@ class PluginAgentClient implements AgentClient {
       this.installation = {
         installUrl: installation.installUrl,
         updateUrl: installation.updateUrl,
+        install: installation.install,
         inspect: installation.inspect
           ? ({ signal }) => this.runtime.inspectInstallation(signal)
           : undefined,

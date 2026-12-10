@@ -9,7 +9,7 @@ import type {
   ProviderInstallationUpdate,
   ProviderInstallationUpdateProgress,
 } from "@getluna/protocol/messages";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createTestLogger } from "../../../test-utils/test-logger.js";
 import type { AgentClient, AgentClientInstallation } from "../agent-sdk-types.js";
 import { ProviderSnapshotManager } from "../provider-snapshot-manager.js";
@@ -676,6 +676,7 @@ describe("provider updates", () => {
       operation: {
         status: "succeeded",
         id: started.operation.id,
+        kind: "update",
         startedAt: expect.any(String),
         finishedAt: expect.any(String),
         message: OPAQUE_MESSAGE,
@@ -934,5 +935,160 @@ describe("provider updates", () => {
     await expect(done).resolves.toMatchObject({
       operation: { status: "failed", message: "stopped: Error: The daemon is stopping" },
     });
+  });
+});
+
+describe("provider installs", () => {
+  const spec = {
+    host: "vendor.test",
+    commands: {
+      win32: "irm https://vendor.test/install.ps1 | iex",
+      posix: "curl -fsSL https://vendor.test/install.sh | bash",
+    },
+    env: { VENDOR_NO_MODIFY_PATH: "1" },
+    installDirEnv: "VENDOR_INSTALL_DIR",
+  };
+  const env = { LUNA_HOME: "/luna-home", SystemRoot: "C:\\Windows" };
+
+  function installing(options: {
+    install?: AgentClientInstallation["install"];
+    inspections?: Array<{ status: "installed" | "not_installed" }>;
+    runInstall?: NonNullable<ConstructorParameters<typeof ProviderInstallations>[0]["runInstall"]>;
+    platform?: NodeJS.Platform;
+    withoutInspect?: boolean;
+  }) {
+    const inspections = [...(options.inspections ?? [{ status: "installed" as const }])];
+    const client = builtinClient({
+      install: options.install,
+      inspect: options.withoutInspect
+        ? undefined
+        : async () => inspections.shift() ?? { status: "installed" },
+    });
+    const installations = new ProviderInstallations({
+      logger: createTestLogger(),
+      resolveClient: (provider) => (provider === "codex" ? client : null),
+      platform: options.platform ?? "win32",
+      installConfirmDelayMs: 0,
+      env,
+      runInstall: options.runInstall,
+    });
+    return installations;
+  }
+
+  function finished(installations: ProviderInstallations): Promise<ProviderInstallationUpdate> {
+    return new Promise((resolve) => {
+      const stop = installations.observeUpdates("codex", (event) => {
+        if (event.type !== "provider.installation.update.progress") return;
+        if (event.payload.operation.status === "running") return;
+        stop();
+        resolve(installations.getUpdate("codex")!);
+      });
+    });
+  }
+
+  test("shows the exact line for this system, and nothing when the provider has none for it", async () => {
+    const win = installing({ install: spec, platform: "win32" });
+    await expect(win.inspect("codex")).resolves.toMatchObject({
+      install: { command: spec.commands.win32, host: "vendor.test" },
+    });
+    const mac = installing({
+      install: { ...spec, commands: { win32: spec.commands.win32 } },
+      platform: "darwin",
+    });
+    expect((await mac.inspect("codex"))?.install).toBeUndefined();
+    expect((await installing({ install: undefined }).inspect("codex"))?.install).toBeUndefined();
+  });
+
+  test("runs the plan with Luna's folder and reports an install that finds the CLI", async () => {
+    const seen: Array<{ line: string; env: Record<string, string> }> = [];
+    const installations = installing({
+      install: spec,
+      inspections: [{ status: "not_installed" }, { status: "installed" }],
+      runInstall: async (plan, context) => {
+        seen.push({ line: plan.line, env: plan.env });
+        context.report({ type: "stdout", text: "Downloading\n" });
+        return { status: "succeeded", message: "Installed" };
+      },
+    });
+    const done = finished(installations);
+    expect(installations.install("codex").operation).toMatchObject({
+      status: "running",
+      kind: "install",
+    });
+    const result = await done;
+    expect(result.operation).toMatchObject({ status: "succeeded", kind: "install" });
+    expect(result.output).toEqual([{ type: "stdout", text: "Downloading\n" }]);
+    expect(seen).toEqual([
+      {
+        line: spec.commands.win32,
+        env: { VENDOR_NO_MODIFY_PATH: "1", VENDOR_INSTALL_DIR: expect.stringContaining("codex") },
+      },
+    ]);
+  });
+
+  test("an installer that exits 0 without leaving the CLI findable is a failure", async () => {
+    const installations = installing({
+      install: spec,
+      inspections: Array.from({ length: 4 }, () => ({ status: "not_installed" as const })),
+      runInstall: async () => ({ status: "succeeded", message: "Installed" }),
+    });
+    const done = finished(installations);
+    installations.install("codex");
+    expect((await done).operation).toMatchObject({
+      status: "failed",
+      kind: "install",
+      message: expect.stringContaining("could not confirm the CLI"),
+    });
+  });
+
+  test("a check that misses its deadline right after install does not fail the install", async () => {
+    const installations = installing({
+      install: spec,
+      inspections: [{ status: "error", message: "Timed out" } as never, { status: "installed" }],
+      runInstall: async () => ({ status: "succeeded", message: "Installed" }),
+    });
+    const done = finished(installations);
+    installations.install("codex");
+    expect((await done).operation).toMatchObject({ status: "succeeded", kind: "install" });
+  });
+
+  test("a failing installer keeps its own message", async () => {
+    const installations = installing({
+      install: spec,
+      inspections: [{ status: "not_installed" }],
+      runInstall: async () => ({ status: "failed", message: "installer exited with code 1" }),
+    });
+    const done = finished(installations);
+    installations.install("codex");
+    expect((await done).operation).toMatchObject({
+      status: "failed",
+      message: "installer exited with code 1",
+    });
+  });
+
+  test("refuses a provider that cannot report whether the CLI is installed", () => {
+    const installations = installing({ install: spec, withoutInspect: true });
+    expect(() => installations.install("codex")).toThrow("cannot be installed by Luna");
+  });
+
+  test("does not run the installer when the CLI is already installed", async () => {
+    const runInstall = vi.fn(async () => ({ status: "succeeded" as const, message: "Installed" }));
+    const installations = installing({
+      install: spec,
+      inspections: [{ status: "installed" }],
+      runInstall,
+    });
+    const done = finished(installations);
+    installations.install("codex");
+    expect((await done).operation).toMatchObject({
+      status: "succeeded",
+      message: expect.stringContaining("already installed"),
+    });
+    expect(runInstall).not.toHaveBeenCalled();
+  });
+
+  test("refuses a provider that declares no installer for this system", () => {
+    const installations = installing({ install: undefined });
+    expect(() => installations.install("codex")).toThrow("cannot be installed by Luna");
   });
 });

@@ -564,6 +564,28 @@ export class ProviderCatalogSession {
     }
   }
 
+  async handleInstallProviderRequest(
+    msg: Extract<SessionInboundMessage, { type: "provider.installation.install.request" }>,
+  ): Promise<void> {
+    const response = { provider: msg.provider, requestId: msg.requestId };
+    try {
+      const update = this.providerSnapshotManager.installations.install(msg.provider);
+      this.host.emit({
+        type: "provider.installation.install.response",
+        payload: { ...response, update, error: null },
+      });
+    } catch (error) {
+      this.host.emit({
+        type: "provider.installation.install.response",
+        payload: {
+          ...response,
+          update: null,
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+    }
+  }
+
   async handleCheckProviderUpdatesRequest(
     msg: Extract<SessionInboundMessage, { type: "provider.installation.check_updates.request" }>,
   ): Promise<void> {

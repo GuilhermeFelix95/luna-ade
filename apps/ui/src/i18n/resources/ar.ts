@@ -467,6 +467,7 @@ export const ar: TranslationResources = {
     },
     turnFooter: {
       workedFor: "عمل لمدة {{duration}}",
+      viewDiff: "عرض الفروقات",
     },
     providerSwitch: {
       switched: "تم التبديل من {{from}} إلى {{to}}",
@@ -3571,6 +3572,20 @@ export const ar: TranslationResources = {
         custom: "نماذج مخصصة",
         updated: "تم تحديث{{time}}",
       },
+      apiKey: {
+        title: "مفتاح API",
+        rowTitle: "المصادقة بمفتاح API",
+        hint: "بديل لـ `muse login`. يُخزَّن المفتاح في config.json الخاص بالـ daemon باسم META_API_KEY.",
+        placeholder: "الصق المفتاح",
+        save: "حفظ",
+        replace: "استبدال",
+        remove: "إزالة",
+        cancel: "إلغاء",
+        configured: "تم ضبط المفتاح",
+        configuredHint: "تم تعيين META_API_KEY. لا تُعرض القيمة.",
+        empty: "الصق المفتاح أولاً.",
+        saveFailed: "تعذّر حفظ المفتاح.",
+      },
       installation: {
         title: "التثبيت",
         version: "الإصدار",
@@ -3590,6 +3605,11 @@ export const ar: TranslationResources = {
         outputTruncated: "تم حذف المخرجات السابقة.",
         updatesFailed: "تعذّر التحقق من التحديثات",
         installInstructions: "تعليمات التثبيت",
+        installing: "جارٍ التثبيت",
+        installFailed: "فشل التثبيت",
+        installConfirmTitle: "تثبيت CLI؟",
+        installConfirmMessage:
+          "سيشغّل Luna هذا الأمر على جهازك:\n\n{{command}}\n\nالمصدر: {{host}}\n\nلا يتم تغيير PATH للنظام. يثبّت Luna في مجلد الأدوات الخاص به.",
       },
       diagnostic: {
         title: "التشخيص",

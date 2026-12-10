@@ -206,7 +206,9 @@ export type PublishedPlugin = z.infer<typeof PublishedPluginSchema>;
 export type PublishedPluginDetail = z.infer<typeof PublishedPluginDetailSchema>;
 export type PluginRegistryIndex = z.infer<typeof PluginRegistryIndexSchema>;
 
-export const DEFAULT_PLUGIN_REGISTRY_URL = "https://plugins.luna.sh";
+/** Raised when an `owner/slug` source needs a default registry and none is configured. */
+export const NO_DEFAULT_PLUGIN_REGISTRY_MESSAGE =
+  "No default plugin registry is configured. Set LUNA_PLUGIN_REGISTRY, or use host/owner/slug for a specific registry.";
 
 export type PluginMeterTone = "success" | "warning" | "danger";
 
@@ -444,13 +446,22 @@ export function pluginRevisions(
   ];
 }
 
+/** True for the `owner/slug` form, which names a plugin in the default registry. */
+export function isPluginRegistryShorthand(source: string): boolean {
+  return source.split("/").length === 2 && PluginRegistryIdSchema.safeParse(source).success;
+}
+
+/**
+ * Resolves a registry reference. The `owner/slug` form needs `defaultUrl`; without one it returns
+ * null, and `isPluginRegistryShorthand` tells the caller why.
+ */
 export function parsePluginRegistryReference(
   source: string,
-  defaultUrl = DEFAULT_PLUGIN_REGISTRY_URL,
+  defaultUrl?: string,
 ): PluginRegistryIdentity | null {
   const segments = source.split("/");
-  if (segments.length === 2 && PluginRegistryIdSchema.safeParse(source).success)
-    return { url: defaultUrl.replace(/\/+$/, ""), id: source };
+  if (isPluginRegistryShorthand(source))
+    return defaultUrl ? { url: defaultUrl.replace(/\/+$/, ""), id: source } : null;
   const [host, ...rest] = segments;
   if (segments.length !== 3 || !host || !/[.:]/.test(host) || /[@?#\\]/.test(host)) return null;
   const id = rest.join("/");

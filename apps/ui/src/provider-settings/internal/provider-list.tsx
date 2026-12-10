@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { useProviderInstallation } from "@/components/provider-installation";
-import { SettingsAddRow, SettingsCard, SettingsSection } from "@/components/settings";
+import { SettingsCard, SettingsSection } from "@/components/settings";
 import { Button } from "@/components/ui/button";
 import { SkeletonPulse, useSkeletonPulse } from "@/components/ui/skeleton";
 import { useIsCompactFormFactor } from "@/constants/layout";
@@ -89,15 +89,6 @@ export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderL
             </View>
           );
         })}
-        <View style={isCompact ? styles.gridCellCompact : styles.gridCell}>
-          <SettingsCard>
-            <SettingsAddRow
-              label={t("settings.providers.addProvider")}
-              onPress={openAdd}
-              testID="provider-list-add-row"
-            />
-          </SettingsCard>
-        </View>
       </View>
     );
   }

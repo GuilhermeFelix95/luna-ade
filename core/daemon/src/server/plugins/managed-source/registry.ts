@@ -1,5 +1,5 @@
 import {
-  DEFAULT_PLUGIN_REGISTRY_URL,
+  NO_DEFAULT_PLUGIN_REGISTRY_MESSAGE,
   PluginRegistryArtifactSchema,
   PluginRegistryIdSchema,
   PluginRegistryIndexSchema,
@@ -38,7 +38,8 @@ function registryHeaders(url: string, options: RegistryOptions): Record<string, 
 }
 
 function defaultRegistryUrl(options: RegistryOptions): string {
-  return (options.defaultUrl ?? DEFAULT_PLUGIN_REGISTRY_URL).replace(/\/+$/, "");
+  if (!options.defaultUrl) throw new Error(NO_DEFAULT_PLUGIN_REGISTRY_MESSAGE);
+  return options.defaultUrl.replace(/\/+$/, "");
 }
 
 /** Reads a display document from the default registry; never used to choose what installs. */

@@ -6850,6 +6850,21 @@ export class DaemonClientCore {
   }
 
   /**
+   * Starts installing the provider's CLI from its vendor's installer, or joins the running
+   * operation. Follow it with `observeProviderUpdates`. Requires `features.providerInstall`.
+   */
+  async installProvider(
+    provider: AgentProvider,
+    options?: { requestId?: string },
+  ): Promise<ProviderInstallationUpdatePayload> {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.installation.install.response">({
+      requestId: options?.requestId,
+      message: { type: "provider.installation.install.request", provider },
+      timeout: 60_000,
+    });
+  }
+
+  /**
    * The provider's latest update, then `provider.installation.update.progress` as updates start,
    * report output and settle, and `provider.installation.update.cleared` when a refresh drops a
    * failed update. Survives reconnects: each new snapshot replaces the previous one.

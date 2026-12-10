@@ -140,8 +140,10 @@ the bundled integration; an entry with `extends` shadows it with a custom provid
 
 ## Install from a registry
 
-`luna plugin add owner/slug` installs the registry's reviewed artifact by default.
-Browse published plugins at [luna.sh/plugins](https://luna.sh/plugins).
+`luna plugin add owner/slug` installs the registry's reviewed artifact from the default registry.
+Luna has no built-in default registry, because no registry host belongs to the project. Without
+`LUNA_PLUGIN_REGISTRY`, `owner/slug` and the gallery fail with a message asking for one; use
+`host/owner/slug` to name a registry explicitly.
 Use `git:owner/repository` or a full Git URL for a Git source. Registry installs
 keep the registry URL and ID, so update checks use its approved pin. Explicit version/ref
 selection is unavailable for registry installs; install an explicit source to select your own.

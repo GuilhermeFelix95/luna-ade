@@ -43,7 +43,7 @@ describe("Hub commands", () => {
       },
     });
     connect?.outputHelp();
-    assert.match(help, /active stored login.*https:\/\/hub\.luna\.sh/u);
+    assert.match(help, /active stored login\. No default Hub is built in/u);
   });
 
   it("login stores the durable credential and marks its normalized origin active", async () => {
@@ -68,32 +68,32 @@ describe("Hub commands", () => {
     assert.equal(JSON.stringify(result).includes("durable-secret"), false);
   });
 
-  it("login without an origin uses the hosted default and reports it before authorization", async () => {
-    const credentials = new MemoryCredentials();
+  it("login without an origin asks for one instead of assuming a hosted Hub", async () => {
     const events: string[] = [];
 
-    const result = await runHubLogin(
-      undefined,
-      {},
-      {
-        env: {},
-        credentials,
-        flow: {
-          authorize: async (origin) => {
-            events.push(`authorize:${origin}`);
-            return "luna_cli_prefix_durable-secret";
+    await assert.rejects(
+      runHubLogin(
+        undefined,
+        {},
+        {
+          env: {},
+          credentials: new MemoryCredentials(),
+          flow: {
+            authorize: async (origin) => {
+              events.push(`authorize:${origin}`);
+              return "luna_cli_prefix_durable-secret";
+            },
           },
+          reporter: { progress: (message) => events.push(`progress:${message}`) },
         },
-        reporter: { progress: (message) => events.push(`progress:${message}`) },
+      ),
+      {
+        code: "HUB_ORIGIN_REQUIRED",
+        message:
+          "No Hub is configured. Pass --hub <url>, set LUNA_HUB_URL, or run `luna hub login <url>`.",
       },
     );
-
-    assert.deepEqual(events, [
-      "progress:Logging in to https://hub.luna.sh",
-      "authorize:https://hub.luna.sh",
-      "progress:Logged in",
-    ]);
-    assert.equal(result.data.origin, "https://hub.luna.sh");
+    assert.deepEqual(events, []);
   });
 
   it("interactive login continues through the injected daemon and Hub guidance coordinator", async () => {
@@ -137,7 +137,7 @@ describe("Hub commands", () => {
     ] as const) {
       const credentials = new MemoryCredentials();
       let continuationCount = 0;
-      await runHubLogin(undefined, options, {
+      await runHubLogin("https://hub.test", options, {
         env: {},
         credentials,
         flow: { authorize: async () => "luna_cli_prefix_durable-secret" },
@@ -313,10 +313,9 @@ describe("Hub commands", () => {
     assert.deepEqual(requests, ["https://active.test:active-secret"]);
   });
 
-  it("connect without authority reports the hosted destination and contacts nothing", async () => {
+  it("connect without a Hub reports that none is configured and contacts nothing", async () => {
     const progress: string[] = [];
-    const credentials = new MemoryCredentials();
-    const daemon = new FakeDaemonConnection(new FakeDaemon("https://hub.luna.sh"));
+    const daemon = new FakeDaemonConnection(new FakeDaemon("https://hub.test"));
     let hubRequests = 0;
 
     await assert.rejects(
@@ -325,7 +324,7 @@ describe("Hub commands", () => {
         {},
         {
           env: {},
-          credentials,
+          credentials: new MemoryCredentials(),
           hub: {
             issueEnrollmentToken: async () => {
               hubRequests += 1;
@@ -336,14 +335,10 @@ describe("Hub commands", () => {
           reporter: { progress: (message) => progress.push(message) },
         },
       ),
-      {
-        code: "HUB_API_KEY_REQUIRED",
-        message:
-          "No stored Hub login matches https://hub.luna.sh. Run `luna hub login https://hub.luna.sh`, pass --api-key <secret>, or set LUNA_HUB_API_KEY.",
-      },
+      { code: "HUB_ORIGIN_REQUIRED" },
     );
 
-    assert.deepEqual(progress, ["Connecting this daemon to https://hub.luna.sh"]);
+    assert.deepEqual(progress, []);
     assert.equal(hubRequests, 0);
     assert.equal(daemon.connectionCount, 0);
   });

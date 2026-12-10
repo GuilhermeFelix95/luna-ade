@@ -15,7 +15,7 @@ export function createHopliteProvider(): ProviderRegistration {
       acpOptions: { workspaceOnlyCatalog: true },
       transformers: [runPhaseTransformer],
     }),
-    docsUrl: "https://luna.sh/docs/supported-providers/hoplite",
+    docsUrl: "https://hoplite.sh/docs/cli#install",
     installation: createHopliteInstallation(),
   };
 }

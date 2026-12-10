@@ -1346,7 +1346,13 @@ describe("DaemonConfigStore reload", () => {
         `${JSON.stringify(options.initialPersisted, null, 2)}\n`,
       );
     }
-    const persisted = loadPersistedConfig(lunaHome);
+    let persisted = loadPersistedConfig(lunaHome);
+    if (!options.initialPersisted) {
+      // A new home starts with the default providers; these tests measure reloads from a neutral base.
+      const { agents: _defaultAgents, ...neutral } = persisted;
+      persisted = neutral;
+      writeFileSync(path.join(lunaHome, "config.json"), `${JSON.stringify(persisted, null, 2)}\n`);
+    }
     const store = new DaemonConfigStore(lunaHome, reloadableConfig(persisted), undefined, {
       reloadSource: {
         resolve: (nextPersisted) => {

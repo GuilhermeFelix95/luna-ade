@@ -1,4 +1,4 @@
-import { parsePluginRegistryReference } from "./plugin-registry.js";
+import { isPluginRegistryShorthand, parsePluginRegistryReference } from "./plugin-registry.js";
 import { describe, expect, it } from "vitest";
 import { parsePluginSourceReference } from "./plugin-source-reference.js";
 
@@ -75,9 +75,14 @@ describe("plugin source references", () => {
 });
 
 it("addresses default and private registries without treating explicit sources as registry IDs", () => {
-  expect(parsePluginRegistryReference("omercnet/dracula")).toEqual({
-    url: "https://plugins.luna.sh",
-    id: "omercnet/dracula",
+  // No default registry is built in: the shorthand resolves only when one is configured.
+  expect(parsePluginRegistryReference("omercnet/dracula")).toBeNull();
+  expect(isPluginRegistryShorthand("omercnet/dracula")).toBe(true);
+  expect(isPluginRegistryShorthand("internal.example/acme/plugin")).toBe(false);
+  expect(parsePluginSourceReference("omercnet/dracula")).toEqual({
+    kind: "managed",
+    source: "omercnet/dracula",
+    pluginPath: undefined,
   });
   expect(parsePluginRegistryReference("acme/plugin", "https://internal.example/registry/")).toEqual(
     { url: "https://internal.example/registry", id: "acme/plugin" },
