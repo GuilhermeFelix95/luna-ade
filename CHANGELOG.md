@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.5 - 2026-12-10
+
+### Added
+
+- **Orchestrator panel:** The Orchestrator panel shows a live graph of the real workers, with curved edges, light packets on active links, a pulsing halo on the working role, and a green check with the duration when a worker finishes. Each card shows the CLI and model the worker really runs on, and the "Latest exchanges" log is easier to read.
+- **10 defined Orchestrator roles:** Researcher, Architect, Planner, Executor, Reviewer, Tester, Security, Debugger, Interface, and Data, each with what it receives, what it returns, and when it is done. Roles you used before stay available as custom roles.
+- **Custom roles with `/luna-orquestrador`:** Describe a role in chat and the agent drafts it. You review the draft card and save it, and nothing is saved before you confirm.
+- **Skills per role:** Add skills to a role. Only the worker of that role receives them.
+- **One-line run status in the Orchestrator chat:** Shows planning, delegating, and verifying with the worker count and a link to the panel.
+- **Install provider CLIs from Luna:** The Install button shows the exact command and host, then runs the official installer for Muse Code and Claude Code. Hermes, Devin CLI, and Grok appear in the default provider list.
+- **Muse API key:** Set the Muse `META_API_KEY` on the provider page.
+- **Luna browser instruction:** When the Luna browser is on, the agent is told to use it.
+- **New visual design:** Rail layout with icon rail and session sidebar, card-based panels, a refreshed palette, the Preview tab, turn summaries, and a redesigned composer.
+- **Worker metrics:** The `get_orchestration_metrics` tool reports time and usage per worker.
+
+### Changed
+
+- The subagents list shows only subagents in use. Finished ones leave the list and are still archived with their parent; failed ones stay.
+- Opening and closing the Explorer and the right sidebar is smoother.
+- Provider documentation and install links point to each CLI's official site. Luna no longer ships default addresses for luna.sh (Hub, app, plugin registry); use `--hub`, `LUNA_HUB_URL`, or `LUNA_PLUGIN_REGISTRY`.
+
+### Fixed
+
+- Fixed the install action running without a confirmed CLI or reinstalling a CLI that is already installed.
+- Fixed the Codex update on Windows and the branch selector.
+- Fixed the Orchestrator panel staying stuck on "sending" because workers were never linked to their roles.
+
 ## 1.0.4 - 2026-12-08
 
 ### Added
