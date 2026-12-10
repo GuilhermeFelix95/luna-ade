@@ -51,9 +51,9 @@ export function createMuseProvider(
     command: ["muse"],
     // Each session starts its own `muse serve`, so it can run behind that session's wrap.
     launchWrap: true,
-    docsUrl: "https://luna.sh/docs/supported-providers/muse-code",
+    docsUrl: "https://dev.meta.ai/docs/quickstart",
     installation: {
-      installUrl: "https://luna.sh/docs/muse-code",
+      installUrl: "https://dev.meta.ai/docs/quickstart",
       async inspect({ launch, signal }) {
         if (!launch?.resolved) return { status: "not_installed" };
         const version = await readVersion(launch, signal);

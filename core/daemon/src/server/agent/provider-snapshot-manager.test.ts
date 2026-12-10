@@ -335,7 +335,7 @@ describe("ProviderSnapshotManager public surface", () => {
       expect(manager.getSnapshot("/tmp/project").records.map(({ entry }) => entry)).toContainEqual(
         expect.objectContaining({
           provider: "claude",
-          docsUrl: "https://luna.sh/docs/supported-providers/claude-code",
+          docsUrl: "https://code.claude.com/docs/en/setup#install-claude-code",
         }),
       );
     } finally {

@@ -483,7 +483,7 @@ test("provider installation reaches the client: version unchanged, Install link 
       provider: "muse",
       error: null,
       installation: {
-        installUrl: "https://luna.sh/docs/muse-code",
+        installUrl: "https://dev.meta.ai/docs/quickstart",
         inspection: { status: "not_installed" },
       },
     });

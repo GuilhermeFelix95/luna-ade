@@ -234,7 +234,7 @@ export function createAntigravityProvider(): ProviderRegistration {
   });
   return {
     ...provider,
-    docsUrl: "https://luna.sh/docs/supported-providers/antigravity#troubleshooting",
+    docsUrl: "https://antigravity.google/docs/getting-started?tab=cli",
     // agy documents no update command and no release source, so there is nothing to check or run.
     installation: {
       installUrl: "https://antigravity.google/docs/getting-started?tab=cli",
