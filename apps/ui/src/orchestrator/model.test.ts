@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProviderSnapshotEntry } from "@getluna/protocol/agent-types";
 import {
   BUILTIN_ROLE_ORDER,
+  ORCHESTRATOR_ROLES_META,
   buildBuiltInOrchestratorPresets,
   buildDefaultOrchestratorConfig,
   buildOrchestratorSystemPrompt,
@@ -45,10 +46,6 @@ const SNAPSHOT_FIXTURE: ProviderSnapshotEntry[] = [
 ];
 
 describe("orchestrator model", () => {
-  it("exposes 20 built-in roles", () => {
-    expect(BUILTIN_ROLE_ORDER).toHaveLength(20);
-  });
-
   it("lists only enabled and available CLI models", () => {
     const models = resolveAvailableCliModels(SNAPSHOT_FIXTURE);
     expect(models.map((m) => `${m.provider}:${m.modelId}`)).toEqual([
@@ -103,6 +100,29 @@ describe("orchestrator model", () => {
     expect(prompt).toContain("`<Nome do papel>: <etapa>`");
   });
 
+  it("ships 10 built-in roles, each with input, output and a done criterion", () => {
+    expect([...BUILTIN_ROLE_ORDER].sort()).toEqual(
+      [
+        "architect",
+        "database",
+        "debugger",
+        "executor",
+        "planner",
+        "qa",
+        "researcher",
+        "reviewer",
+        "security",
+        "ui_designer",
+      ].sort(),
+    );
+    for (const id of BUILTIN_ROLE_ORDER) {
+      const { responsibility } = ORCHESTRATOR_ROLES_META[id];
+      expect(responsibility).toContain("Recebe:");
+      expect(responsibility).toContain("Devolve:");
+      expect(responsibility).toContain("Pronto quando:");
+    }
+  });
+
   it("builds 6 built-in presets with expected active roles", () => {
     const presets = buildBuiltInOrchestratorPresets(SNAPSHOT_FIXTURE);
     expect(presets).toHaveLength(6);
@@ -110,6 +130,6 @@ describe("orchestrator model", () => {
       "executor",
       "qa",
     ]);
-    expect(getActiveOrchestratorRoles(presets[5].config)).toHaveLength(10);
+    expect(getActiveOrchestratorRoles(presets[5].config)).toHaveLength(8);
   });
 });

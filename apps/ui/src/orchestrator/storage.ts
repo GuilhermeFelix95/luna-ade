@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { z } from "zod";
 import { readValidatedJson } from "@/storage/validated-storage";
+import { promoteLegacyRoles } from "./legacy-roles";
 import type {
   OrchestratorConfig,
   OrchestratorPreset,
@@ -120,8 +121,7 @@ export async function saveCustomOrchestratorPresets(
 export async function loadCustomOrchestratorRoles(): Promise<OrchestratorRoleMeta[]> {
   try {
     const data = await readValidatedJson(AsyncStorage, CUSTOM_ROLES_KEY, CustomRolesListSchema);
-    if (!data) return [];
-    return data.map((item) => ({
+    const roles: OrchestratorRoleMeta[] = (data ?? []).map((item) => ({
       id: item.id,
       name: item.name,
       tag: item.tag,
@@ -132,6 +132,16 @@ export async function loadCustomOrchestratorRoles(): Promise<OrchestratorRoleMet
       responsibility: item.responsibility,
       isCustom: true,
     }));
+    const presets = await readValidatedJson(
+      AsyncStorage,
+      CUSTOM_PRESETS_KEY,
+      CustomPresetsListSchema,
+    );
+    const promoted = promoteLegacyRoles(
+      (presets ?? []).map((preset) => preset.config.roles),
+      roles,
+    );
+    return [...roles, ...promoted];
   } catch {
     return [];
   }
@@ -190,20 +200,21 @@ export async function loadOrchestratorSessionConfig(
     if (!map) return null;
     const entry = (agentId ? map[`agent:${agentId}`] : undefined) ?? map[workspaceKey];
     if (!entry) return null;
+    const customRoles = (entry.customRoles ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      tag: item.tag,
+      description: item.description,
+      defaultEnabled: item.defaultEnabled,
+      defaultEffort: item.defaultEffort,
+      preferredTier: item.preferredTier,
+      responsibility: item.responsibility,
+      isCustom: true,
+    }));
     return {
       agentId: entry.agentId,
       config: entry.config,
-      customRoles: (entry.customRoles ?? []).map((item) => ({
-        id: item.id,
-        name: item.name,
-        tag: item.tag,
-        description: item.description,
-        defaultEnabled: item.defaultEnabled,
-        defaultEffort: item.defaultEffort,
-        preferredTier: item.preferredTier,
-        responsibility: item.responsibility,
-        isCustom: true,
-      })),
+      customRoles: [...customRoles, ...promoteLegacyRoles([entry.config.roles], customRoles)],
     };
   } catch {
     return null;
