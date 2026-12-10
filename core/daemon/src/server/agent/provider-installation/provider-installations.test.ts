@@ -9,7 +9,7 @@ import type {
   ProviderInstallationUpdate,
   ProviderInstallationUpdateProgress,
 } from "@getluna/protocol/messages";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createTestLogger } from "../../../test-utils/test-logger.js";
 import type { AgentClient, AgentClientInstallation } from "../agent-sdk-types.js";
 import { ProviderSnapshotManager } from "../provider-snapshot-manager.js";
@@ -955,11 +955,14 @@ describe("provider installs", () => {
     inspections?: Array<{ status: "installed" | "not_installed" }>;
     runInstall?: NonNullable<ConstructorParameters<typeof ProviderInstallations>[0]["runInstall"]>;
     platform?: NodeJS.Platform;
+    withoutInspect?: boolean;
   }) {
     const inspections = [...(options.inspections ?? [{ status: "installed" as const }])];
     const client = builtinClient({
       install: options.install,
-      inspect: async () => inspections.shift() ?? { status: "installed" },
+      inspect: options.withoutInspect
+        ? undefined
+        : async () => inspections.shift() ?? { status: "installed" },
     });
     const installations = new ProviderInstallations({
       logger: createTestLogger(),
@@ -1000,7 +1003,7 @@ describe("provider installs", () => {
     const seen: Array<{ line: string; env: Record<string, string> }> = [];
     const installations = installing({
       install: spec,
-      inspections: [{ status: "installed" }],
+      inspections: [{ status: "not_installed" }, { status: "installed" }],
       runInstall: async (plan, context) => {
         seen.push({ line: plan.line, env: plan.env });
         context.report({ type: "stdout", text: "Downloading\n" });
@@ -1026,7 +1029,7 @@ describe("provider installs", () => {
   test("an installer that exits 0 without leaving the CLI findable is a failure", async () => {
     const installations = installing({
       install: spec,
-      inspections: Array.from({ length: 3 }, () => ({ status: "not_installed" as const })),
+      inspections: Array.from({ length: 4 }, () => ({ status: "not_installed" as const })),
       runInstall: async () => ({ status: "succeeded", message: "Installed" }),
     });
     const done = finished(installations);
@@ -1052,6 +1055,7 @@ describe("provider installs", () => {
   test("a failing installer keeps its own message", async () => {
     const installations = installing({
       install: spec,
+      inspections: [{ status: "not_installed" }],
       runInstall: async () => ({ status: "failed", message: "installer exited with code 1" }),
     });
     const done = finished(installations);
@@ -1060,6 +1064,27 @@ describe("provider installs", () => {
       status: "failed",
       message: "installer exited with code 1",
     });
+  });
+
+  test("refuses a provider that cannot report whether the CLI is installed", () => {
+    const installations = installing({ install: spec, withoutInspect: true });
+    expect(() => installations.install("codex")).toThrow("cannot be installed by Luna");
+  });
+
+  test("does not run the installer when the CLI is already installed", async () => {
+    const runInstall = vi.fn(async () => ({ status: "succeeded" as const, message: "Installed" }));
+    const installations = installing({
+      install: spec,
+      inspections: [{ status: "installed" }],
+      runInstall,
+    });
+    const done = finished(installations);
+    installations.install("codex");
+    expect((await done).operation).toMatchObject({
+      status: "succeeded",
+      message: expect.stringContaining("already installed"),
+    });
+    expect(runInstall).not.toHaveBeenCalled();
   });
 
   test("refuses a provider that declares no installer for this system", () => {

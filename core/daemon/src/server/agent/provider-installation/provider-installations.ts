@@ -228,8 +228,16 @@ export class ProviderInstallations {
     const client = this.requireClient(provider);
     const installation = client.installation;
     const plan = installation && this.installPlan(provider, installation);
-    if (!installation || !plan) throw new Error(`Provider ${provider} cannot be installed by Luna`);
+    // Without `inspect` the install could not be confirmed, so the installer is not run at all.
+    if (!installation?.inspect || !plan) {
+      throw new Error(`Provider ${provider} cannot be installed by Luna`);
+    }
     return this.start(provider, client, "install", async (context) => {
+      this.inspections.delete(client);
+      const before = await this.readInspection(provider, client, { refresh: true });
+      if (before?.status === "installed") {
+        return { status: "succeeded", message: "The CLI is already installed." };
+      }
       const result = await this.runInstall(plan, context);
       if (result.status !== "succeeded") return result;
       return this.confirmInstalled(provider, client, result);
@@ -256,13 +264,13 @@ export class ProviderInstallations {
     for (let attempt = 1; attempt <= INSTALL_CONFIRM_ATTEMPTS; attempt += 1) {
       this.inspections.delete(client);
       const inspection = await this.readInspection(provider, client, { refresh: true });
-      if (inspection === undefined || inspection.status === "installed") return result;
+      if (inspection?.status === "installed") return result;
       if (attempt < INSTALL_CONFIRM_ATTEMPTS) await delay(this.installConfirmDelayMs);
     }
     return {
       status: "failed",
       message:
-        "The installer finished, but Luna could not confirm the CLI afterwards. Press Update on the provider page to check again, or open the install guide.",
+        "The installer finished, but Luna could not confirm the CLI afterwards. Check again from the provider page, or open the install guide.",
     };
   }
 
