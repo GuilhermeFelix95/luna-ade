@@ -20,6 +20,7 @@ export const SignalMotion = memo(function SignalMotion({
   from,
   to,
   periodMs,
+  via,
   shift = 0,
   steps,
   style,
@@ -27,15 +28,15 @@ export const SignalMotion = memo(function SignalMotion({
 }: SignalMotionProps) {
   const moving = useIndicatorMotion() === "moving";
   const loop = useMemo<IndicatorLoop>(() => {
-    const easing = `steps(${steps ?? getIndicatorSteps(periodMs)})`;
+    const easing = via?.length ? "linear" : `steps(${steps ?? getIndicatorSteps(periodMs)})`;
     return {
-      keyframes: buildSignalStops({ from, to, shift }).map((stop) =>
+      keyframes: buildSignalStops({ from, to, via, shift }).map((stop) =>
         toKeyframe(stop.pose, stop.offset, easing),
       ),
       durationMs: periodMs,
       phase: "shared",
     };
-  }, [from, to, periodMs, shift, steps]);
+  }, [from, to, via, periodMs, shift, steps]);
   const ref = useIndicatorLoop(moving ? loop : null);
   return (
     <View ref={ref} style={style}>

@@ -14,6 +14,7 @@ export const SignalMotion = memo(function SignalMotion({
   from,
   to,
   periodMs,
+  via,
   shift = 0,
   steps,
   style,
@@ -25,7 +26,7 @@ export const SignalMotion = memo(function SignalMotion({
     const cycle = sharedIndicatorClock.cycle(periodMs, {
       steps: steps ?? getIndicatorSteps(periodMs),
     });
-    const stops = buildSignalStops({ from, to, shift });
+    const stops = buildSignalStops({ from, to, via, shift });
     const inputRange = stops.map((stop, index) => {
       const previous = index > 0 ? stops[index - 1]!.offset * periodMs : -1;
       return Math.max(stop.offset * periodMs, previous + JUMP_MS);
@@ -45,7 +46,7 @@ export const SignalMotion = memo(function SignalMotion({
         { scaleY: range((pose) => pose.scaleY ?? pose.scale) },
       ],
     };
-  }, [from, to, periodMs, shift, steps]);
+  }, [from, to, via, periodMs, shift, steps]);
   const resting = {
     opacity: from.opacity,
     transform: [

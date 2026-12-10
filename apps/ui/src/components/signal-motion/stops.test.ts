@@ -40,3 +40,20 @@ describe("buildSignalStops", () => {
     }
   });
 });
+
+describe("buildSignalStops with via poses", () => {
+  const MID: SignalPose = { x: 80, y: 10, scale: 1, opacity: 1 };
+
+  it("passes through each pose at an even offset", () => {
+    const stops = buildSignalStops({ from: FROM, to: TO, via: [MID], shift: 0 });
+    expect(stops.map((s) => s.offset)).toEqual([0, 0.5, 1]);
+    expect(stops[1]!.pose).toEqual(MID);
+  });
+
+  it("wraps a shifted pass through the via poses", () => {
+    const stops = buildSignalStops({ from: FROM, to: TO, via: [MID], shift: 0.5 });
+    expect(stops[0]!.pose.x).toBe(80);
+    expect(stops.at(-1)!.pose.x).toBe(80);
+    expect(stops.some((s) => s.offset === 0.5 && s.pose.x === 100)).toBe(true);
+  });
+});

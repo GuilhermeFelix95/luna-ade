@@ -15,6 +15,8 @@ export interface SignalMotionProps {
   to: SignalPose;
   /** One pass from `from` to `to`, then it starts over. */
   periodMs: number;
+  /** Poses between `from` and `to`, evenly spaced in time, so the path can bend. */
+  via?: readonly SignalPose[];
   /** Starts the pass this fraction of the way along and wraps, so a second signal can trail. */
   shift?: number;
   /** Holds each position for a whole step, e.g. 2 for a flicker. Default: the indicator step grid. */

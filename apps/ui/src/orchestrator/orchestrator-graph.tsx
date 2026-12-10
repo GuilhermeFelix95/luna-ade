@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Line } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { useIndicatorMotion } from "@/components/indicator-motion";
 import { SignalMotion } from "@/components/signal-motion";
 import type { SignalPose } from "@/components/signal-motion/types";
 import { PressHighlight as Pressable } from "@/components/ui/press-highlight";
+import { curvePathD, curvePoint } from "./edge-curve";
 import { layoutOrchestratorGraph, type GraphBox, type GraphEdge } from "./graph-layout";
 import type { OrchestratorRoleRuntimeState } from "./runtime-store";
 
@@ -32,9 +33,8 @@ const GLOW = {
 
 const PACKET_SIZE = 12;
 const PACKET_MS = 1600;
+const PACKET_SAMPLES = 8;
 const HALO_MS = 1800;
-const DASH_PERIOD = 22;
-const DASH_MS = 900;
 const FLICKER_MS = 1200;
 const SURFACE_PADDING_Y = 28;
 const SURFACE_PADDING_X = 12;
@@ -125,47 +125,20 @@ const Flicker = memo(function Flicker() {
   );
 });
 
-/** The dashes of a live edge run toward the worker: the pattern slides one whole period. */
-const FlowLine = memo(function FlowLine({ edge, reverse }: { edge: GraphEdge; reverse: boolean }) {
-  const dx = edge.x2 - edge.x1;
-  const dy = edge.y2 - edge.y1;
-  const length = Math.hypot(dx, dy);
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const frame = useMemo(
-    () => ({
-      left: edge.x1,
-      top: edge.y1 - 1,
-      width: length,
-      transform: [{ rotate: `${angle}deg` }],
-    }),
-    [edge.x1, edge.y1, length, angle],
-  );
-  const from = useMemo<SignalPose>(
-    () => ({ x: reverse ? 0 : -DASH_PERIOD, y: 0, scale: 1, opacity: 1 }),
-    [reverse],
-  );
-  const to = useMemo<SignalPose>(
-    () => ({ x: reverse ? -DASH_PERIOD : 0, y: 0, scale: 1, opacity: 1 }),
-    [reverse],
-  );
-  const runner = useMemo(() => [styles.dashRunner, { width: length + DASH_PERIOD }], [length]);
+/** A live edge is dashed in cyan over its base line. */
+const FlowLine = memo(function FlowLine({ edge }: { edge: GraphEdge }) {
+  const d = useMemo(() => curvePathD(edge), [edge]);
   return (
-    <View style={[styles.dashFrame, frame]} pointerEvents="none">
-      <SignalMotion from={from} to={to} periodMs={DASH_MS} style={runner}>
-        <Svg width={length + DASH_PERIOD} height={2}>
-          <Line
-            x1={0}
-            y1={1}
-            x2={length + DASH_PERIOD}
-            y2={1}
-            stroke={COLORS.cyan}
-            strokeOpacity={0.55}
-            strokeWidth={1.5}
-            strokeDasharray="4 7"
-          />
-        </Svg>
-      </SignalMotion>
-    </View>
+    <Svg style={styles.fill} pointerEvents="none">
+      <Path
+        d={d}
+        fill="none"
+        stroke={COLORS.cyan}
+        strokeOpacity={0.55}
+        strokeWidth={1.5}
+        strokeDasharray="4 7"
+      />
+    </Svg>
   );
 });
 
@@ -180,20 +153,21 @@ const Packet = memo(function Packet({
 }) {
   const moving = useIndicatorMotion() === "moving";
   const half = PACKET_SIZE / 2;
-  const start = useMemo<SignalPose>(
-    () => ({ x: edge.x1 - half, y: edge.y1 - half, scale: 1, opacity: 1 }),
-    [edge.x1, edge.y1, half],
-  );
-  const end = useMemo<SignalPose>(
-    () => ({ x: edge.x2 - half, y: edge.y2 - half, scale: 1, opacity: 1 }),
-    [edge.x2, edge.y2, half],
-  );
+  const poses = useMemo<SignalPose[]>(() => {
+    const along = Array.from({ length: PACKET_SAMPLES + 1 }, (_, index) => {
+      const point = curvePoint(edge, index / PACKET_SAMPLES);
+      return { x: point.x - half, y: point.y - half, scale: 1, opacity: 1 };
+    });
+    return reverse ? along.toReversed() : along;
+  }, [edge, half, reverse]);
+  const via = useMemo(() => poses.slice(1, -1), [poses]);
   // A packet only exists while it travels; at rest there is nowhere on the edge to park it.
   if (!moving) return null;
   return (
     <SignalMotion
-      from={reverse ? end : start}
-      to={reverse ? start : end}
+      from={poses[0]!}
+      to={poses.at(-1)!}
+      via={via}
       periodMs={PACKET_MS}
       shift={shift}
       style={styles.packet}
@@ -297,12 +271,10 @@ export const OrchestratorGraph = memo(function OrchestratorGraph({
       <View style={canvas}>
         <Svg width={canvas.width} height={canvas.height} style={styles.edges}>
           {layout.edges.map((edge, index) => (
-            <Line
+            <Path
               key={workers[index]?.roleId ?? index}
-              x1={edge.x1}
-              y1={edge.y1}
-              x2={edge.x2}
-              y2={edge.y2}
+              d={curvePathD(edge)}
+              fill="none"
               stroke={COLORS.edge}
               strokeWidth={1.5}
             />
@@ -315,7 +287,7 @@ export const OrchestratorGraph = memo(function OrchestratorGraph({
           const key = workers[index]?.roleId ?? index;
           return (
             <View key={key} style={styles.fill} pointerEvents="none">
-              <FlowLine edge={edge} reverse={reverse} />
+              <FlowLine edge={edge} />
               <Packet edge={edge} shift={0} reverse={reverse} />
               <Packet edge={edge} shift={0.5} reverse={reverse} />
             </View>
@@ -390,13 +362,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.red,
     pointerEvents: "none",
   },
-  dashFrame: {
-    position: "absolute",
-    height: 2,
-    overflow: "hidden",
-    transformOrigin: "0px 1px",
-  },
-  dashRunner: { position: "absolute", left: 0, top: 0, height: 2 },
   packet: {
     position: "absolute",
     left: 0,
