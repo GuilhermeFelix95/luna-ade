@@ -1932,6 +1932,11 @@ export const ar: TranslationResources = {
       installed: "تم التثبيت",
       cancel: "يلغي",
       installInstructions: "تعليمات التثبيت",
+      installing: "جارٍ التثبيت",
+      installFailed: "فشل التثبيت",
+      installConfirmTitle: "تثبيت CLI؟",
+      installConfirmMessage:
+        "سيشغّل Luna هذا الأمر على جهازك:\n\n{{command}}\n\nالمصدر: {{host}}\n\nلا يتم تغيير PATH للنظام. يثبّت Luna في مجلد الأدوات الخاص به.",
       installInstructionsFor: "تعليمات تثبيت{{provider}}",
     },
     types: {

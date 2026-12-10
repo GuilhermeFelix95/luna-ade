@@ -8,6 +8,7 @@ import type {
   ProviderInstallationUpdateCheck,
 } from "@getluna/protocol/messages";
 import { Button } from "@/components/ui/button";
+import { ProviderInstallButton } from "@/components/provider-install-button";
 import { ExternalLink } from "@/components/ui/external-link";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
@@ -43,6 +44,10 @@ export interface ProviderUpdateAction {
   /** Why the host did not start the update. */
   startError: string | null;
   start(): void;
+  /** Installs the CLI. Absent when the host cannot install providers. */
+  install?(): void;
+  /** The request to start an install is in flight. */
+  installStarting?: boolean;
 }
 
 export function ProviderInstallationSection({
@@ -76,7 +81,7 @@ export function ProviderInstallationSection({
         </Text>
       </View>
       <View style={settingsStyles.card}>
-        <InstallationRow state={state} />
+        <InstallationRow state={state} action={action} />
         {installation?.inspection?.status === "installed" || updating ? (
           <UpdatesRow
             updates={updates}
@@ -101,13 +106,16 @@ function InstallInstructionsLink({ installUrl }: { installUrl: string }) {
   );
 }
 
-function InstallationRow({ state }: { state: ProviderInstallationState }) {
+function InstallationRow({
+  state,
+  action,
+}: {
+  state: ProviderInstallationState;
+  action: ProviderUpdateAction | undefined;
+}) {
   const { t } = useTranslation();
   const installation = state.status === "ready" ? state.installation : null;
   const installUrl = installation?.installUrl;
-  const handleInstall = useCallback(() => {
-    if (installUrl) void openExternalUrl(installUrl);
-  }, [installUrl]);
 
   if (state.status === "loading") {
     return (
@@ -127,11 +135,12 @@ function InstallationRow({ state }: { state: ProviderInstallationState }) {
         <Text style={settingsStyles.rowTitle}>
           {t("settings.providers.installation.notInstalled")}
         </Text>
-        {installUrl ? (
-          <Button variant="outline" onPress={handleInstall}>
-            {t("settings.providers.installation.install")}
-          </Button>
-        ) : null}
+        <ProviderInstallButton
+          installer={installation?.install}
+          installUrl={installUrl}
+          startInstall={action?.install}
+          installing={action ? isInstalling(action) : false}
+        />
       </View>
     );
   }
@@ -271,8 +280,18 @@ function UpdateCheckSummary({ updates }: { updates: ProviderUpdatesState }) {
   );
 }
 
+function isRunning(action: ProviderUpdateAction, kind: "install" | "update"): boolean {
+  const operation = action.current?.operation;
+  const runningKind = operation?.kind ?? "update";
+  return operation?.status === "running" && runningKind === kind;
+}
+
 function isUpdating(action: ProviderUpdateAction): boolean {
-  return action.starting || action.current?.operation.status === "running";
+  return action.starting || isRunning(action, "update");
+}
+
+function isInstalling(action: ProviderUpdateAction): boolean {
+  return Boolean(action.installStarting) || isRunning(action, "install");
 }
 
 /**
@@ -322,7 +341,7 @@ type UpdateRun =
  */
 function readUpdateRun(action: ProviderUpdateAction): UpdateRun | null {
   const update = action.current;
-  if (isUpdating(action)) {
+  if (isUpdating(action) || isInstalling(action)) {
     return update?.operation.status === "running" && update.output.length > 0
       ? { status: "running", update }
       : null;
@@ -330,6 +349,13 @@ function readUpdateRun(action: ProviderUpdateAction): UpdateRun | null {
   if (action.startError) return { status: "refused", message: action.startError };
   if (!update || update.operation.status === "running") return null;
   return { status: update.operation.status, update };
+}
+
+function runTitle(run: UpdateRun, t: (key: string) => string): string {
+  const install = run.status !== "refused" && run.update.operation.kind === "install";
+  const prefix = "settings.providers.installation.";
+  if (run.status === "succeeded") return t(prefix + (install ? "installed" : "updated"));
+  return t(prefix + (install ? "installFailed" : "updateFailed"));
 }
 
 function UpdateRunRow({ run, updateUrl }: { run: UpdateRun; updateUrl: string | undefined }) {
@@ -347,9 +373,7 @@ function UpdateRunRow({ run, updateUrl }: { run: UpdateRun; updateUrl: string | 
       <View style={settingsStyles.rowContent}>
         {run.status === "running" ? null : (
           <Text style={settingsStyles.rowTitle} testID="provider-update-status">
-            {run.status === "succeeded"
-              ? t("settings.providers.installation.updated")
-              : t("settings.providers.installation.updateFailed")}
+            {runTitle(run, t)}
           </Text>
         )}
         {message ? (

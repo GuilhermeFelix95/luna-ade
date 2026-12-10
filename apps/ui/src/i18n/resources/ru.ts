@@ -1966,6 +1966,11 @@ export const ru: TranslationResources = {
       installed: "Установлено",
       cancel: "Отмена",
       installInstructions: "Инструкции по установке",
+      installing: "Установка",
+      installFailed: "Не удалось установить",
+      installConfirmTitle: "Установить CLI?",
+      installConfirmMessage:
+        "Luna выполнит эту команду на вашем компьютере:\n\n{{command}}\n\nИсточник: {{host}}\n\nСистемная переменная PATH не изменяется. Luna устанавливает в собственную папку инструментов.",
       installInstructionsFor: "Инструкции по установке {{provider}}",
     },
     types: {

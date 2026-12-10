@@ -10,6 +10,9 @@ import {
   type ProviderUpdatesState,
 } from "./provider-installation-section";
 
+const confirmDialog = vi.hoisted(() => vi.fn());
+vi.mock("@/utils/confirm-dialog", () => ({ confirmDialog }));
+
 // Load translations so controls expose their real accessible names.
 void testI18n;
 
@@ -476,5 +479,96 @@ describe("update action", () => {
     await expect
       .element(section.view.getByText("Provider codex cannot update itself"))
       .toBeVisible();
+  });
+});
+
+describe("install action", () => {
+  const notInstalled = ready({
+    status: "ready",
+    installation: {
+      installUrl: INSTALL_URL,
+      inspection: { status: "not_installed" },
+      install: { command: "irm https://vendor.test/i.ps1 | iex", host: "vendor.test" },
+    },
+  });
+  function control(overrides: Partial<ProviderUpdateAction> = {}) {
+    let installs = 0;
+    const value: ProviderUpdateAction = {
+      current: null,
+      starting: false,
+      startError: null,
+      start: () => {},
+      install: () => {
+        installs += 1;
+      },
+      ...overrides,
+    };
+    return { value, installs: () => installs };
+  }
+  const press = async (section: ReturnType<typeof mount>) => {
+    await act(async () => section.installButton()?.click());
+  };
+
+  beforeEach(() => confirmDialog.mockReset());
+
+  it("shows the exact command and its source before installing, and installs on confirm", async () => {
+    confirmDialog.mockResolvedValue(true);
+    const action = control();
+    await press(mount(notInstalled, { status: "hidden" }, action.value));
+    const asked = confirmDialog.mock.calls[0]?.[0];
+    expect(asked.message).toContain("irm https://vendor.test/i.ps1 | iex");
+    expect(asked.message).toContain("vendor.test");
+    expect(action.installs()).toBe(1);
+  });
+
+  it("installs nothing when the user cancels", async () => {
+    confirmDialog.mockResolvedValue(false);
+    const action = control();
+    await press(mount(notInstalled, { status: "hidden" }, action.value));
+    expect(action.installs()).toBe(0);
+  });
+
+  it("shows a running install with its output, and no Update row", () => {
+    const section = mount(
+      notInstalled,
+      { status: "hidden" },
+      control({
+        current: {
+          operation: {
+            id: "op",
+            kind: "install",
+            startedAt: "2026-11-13T00:00:00.000Z",
+            status: "running",
+          },
+          output: [{ type: "stdout", text: "Downloading\n" }],
+        },
+      }).value,
+    );
+    expect(section.view.getByRole("button", { name: "Installing" })).not.toBeNull();
+    expect(section.view.queryByTestId("provider-updates")).toBeNull();
+    expect(section.view.getByTestId("provider-update-output").textContent).toBe("Downloading\n");
+  });
+
+  it("titles a failed install as an install failure", () => {
+    const section = mount(
+      notInstalled,
+      { status: "hidden" },
+      control({
+        current: {
+          operation: {
+            id: "op",
+            kind: "install",
+            startedAt: "2026-11-13T00:00:00.000Z",
+            finishedAt: "2026-11-13T00:01:00.000Z",
+            status: "failed",
+            message: "exit 1",
+          },
+          output: [],
+        },
+      }).value,
+    );
+    expect(section.view.getByTestId("provider-update-status").textContent).toBe(
+      "Installation failed",
+    );
   });
 });
