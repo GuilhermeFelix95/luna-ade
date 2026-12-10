@@ -58,7 +58,6 @@ function ExplorerFrameBase({
           closeGesture={gesture}
           presentation={presentation}
           dockVisible={isOpen}
-          dockWidth={explorerWidth}
           frameStyle={geometry.frameStyle}
           panelStyle={[
             { backgroundColor: overlay ? surfaceColor : "transparent" },

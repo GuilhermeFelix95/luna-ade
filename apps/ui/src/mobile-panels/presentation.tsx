@@ -23,7 +23,6 @@ interface MobilePanelOverlayProps {
   panel: OverlayPanel;
   presentation?: "overlay" | "dock";
   dockVisible?: boolean;
-  dockWidth?: number;
   frameStyle?: ComponentProps<typeof Animated.View>["style"];
   panelStyle?: ComponentProps<typeof Animated.View>["style"];
 }
@@ -47,7 +46,6 @@ export function MobilePanelOverlay({
   panelStyle,
   presentation = "overlay",
   dockVisible = false,
-  dockWidth,
   frameStyle,
 }: MobilePanelOverlayProps) {
   const { leftPanelWidth, position, windowWidth } = useMobilePanelsRuntime();
@@ -58,7 +56,6 @@ export function MobilePanelOverlay({
   const hostId = useId();
   const isLeft = panel === "agent-list";
   const width = isLeft ? leftPanelWidth : windowWidth;
-  const effectiveDockWidth = dockWidth ?? leftPanelWidth;
   const reducedMotion = useReducedMotion();
   const dockProgress = useSharedValue(dockVisible ? 1 : 0);
   const [dockHidden, setDockHidden] = useState(!dockVisible);
@@ -96,12 +93,10 @@ export function MobilePanelOverlay({
 
   const dockFrameAnimatedStyle = useAnimatedStyle(() => {
     if (!docked || isLeft) return {};
-    const progress = dockProgress.value;
-    return {
-      opacity: progress,
-      width: progress >= 1 ? undefined : progress * effectiveDockWidth,
-    };
-  }, [docked, effectiveDockWidth, isLeft]);
+    // Only opacity animates. Animating the width relays out the whole workspace on every frame,
+    // and the chat's resize observer re-measures its rows each time; the slide is `translateX`.
+    return { opacity: dockProgress.value };
+  }, [docked, isLeft]);
 
   const sidebarAnimatedStyle = useAnimatedStyle(() => {
     if (docked) {
