@@ -1,4 +1,4 @@
-import { parsePluginRegistryReference } from "./plugin-registry.js";
+import { isPluginRegistryShorthand, parsePluginRegistryReference } from "./plugin-registry.js";
 import type { PluginInstallation } from "./messages.js";
 export interface PluginSourceReference {
   kind: "directory" | "managed";
@@ -13,7 +13,7 @@ export function parsePluginSourceReference(reference: string): PluginSourceRefer
   if (!prefix && /^(\.\.?(?:[/\\]|$)|\/|~|[A-Za-z]:[/\\]|\\\\)/.test(parsed.source)) {
     return { kind: "directory", ...parsed };
   }
-  if (parsePluginRegistryReference(reference))
+  if (parsePluginRegistryReference(reference) || isPluginRegistryShorthand(reference))
     return { kind: "managed", source: reference, pluginPath: undefined };
   return { kind: "managed", ...parsed, source: `${prefix ?? ""}${parsed.source}` };
 }

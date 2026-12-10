@@ -1,5 +1,7 @@
 import {
   PluginRegistryIdentitySchema,
+  isPluginRegistryShorthand,
+  NO_DEFAULT_PLUGIN_REGISTRY_MESSAGE,
   parsePluginRegistryReference,
 } from "@getluna/protocol/plugin-registry";
 import {
@@ -159,6 +161,8 @@ export class ManagedPluginSources {
     target?: PluginUpdateTarget,
   ): Promise<ManagedPluginCandidate> {
     const registry = parsePluginRegistryReference(input.source, this.registryOptions.defaultUrl);
+    if (!registry && isPluginRegistryShorthand(input.source))
+      throw new Error(NO_DEFAULT_PLUGIN_REGISTRY_MESSAGE);
     if (registry) {
       if (input.ref)
         throw new Error(
