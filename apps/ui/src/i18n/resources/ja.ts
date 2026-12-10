@@ -3575,6 +3575,7 @@ export const ja: TranslationResources = {
       },
       apiKey: {
         title: "API キー",
+        rowTitle: "API キーで認証",
         hint: "`muse login` の代わりです。キーはデーモンの config.json に META_API_KEY として保存されます。",
         placeholder: "キーを貼り付け",
         save: "保存",

@@ -3655,6 +3655,7 @@ export const ptBR: TranslationResources = {
       },
       apiKey: {
         title: "Chave de API",
+        rowTitle: "Autenticar com chave de API",
         hint: "Alternativa a `muse login`. A chave fica no config.json do daemon, em META_API_KEY.",
         placeholder: "Cole a chave",
         save: "Salvar",

@@ -3603,6 +3603,7 @@ export const ru: TranslationResources = {
       },
       apiKey: {
         title: "Ключ API",
+        rowTitle: "Аутентификация по ключу API",
         hint: "Альтернатива `muse login`. Ключ хранится в config.json демона как META_API_KEY.",
         placeholder: "Вставьте ключ",
         save: "Сохранить",

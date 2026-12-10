@@ -3558,6 +3558,7 @@ export const ko: TranslationResources = {
       },
       apiKey: {
         title: "API 키",
+        rowTitle: "API 키로 인증",
         hint: "`muse login`의 대안입니다. 키는 데몬의 config.json에 META_API_KEY로 저장됩니다.",
         placeholder: "키 붙여넣기",
         save: "저장",

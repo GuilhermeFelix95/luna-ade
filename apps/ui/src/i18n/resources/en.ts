@@ -3694,6 +3694,7 @@ export const en = {
       },
       apiKey: {
         title: "API key",
+        rowTitle: "Authenticate with an API key",
         hint: "Alternative to `muse login`. The key is stored in the daemon's config.json as META_API_KEY.",
         placeholder: "Paste the key",
         save: "Save",

@@ -67,7 +67,7 @@ export function MuseApiKeySection({ serverId }: { serverId: string }) {
         {editing ? (
           <SettingsInput
             ref={input}
-            label={t("settings.providers.apiKey.title")}
+            label={t("settings.providers.apiKey.rowTitle")}
             hint={t("settings.providers.apiKey.hint")}
             placeholder={t("settings.providers.apiKey.placeholder")}
             onChangeText={ignoreText}

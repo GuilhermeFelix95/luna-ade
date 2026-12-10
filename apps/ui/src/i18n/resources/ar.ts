@@ -3574,6 +3574,7 @@ export const ar: TranslationResources = {
       },
       apiKey: {
         title: "مفتاح API",
+        rowTitle: "المصادقة بمفتاح API",
         hint: "بديل لـ `muse login`. يُخزَّن المفتاح في config.json الخاص بالـ daemon باسم META_API_KEY.",
         placeholder: "الصق المفتاح",
         save: "حفظ",

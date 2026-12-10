@@ -3622,6 +3622,7 @@ export const fr: TranslationResources = {
       },
       apiKey: {
         title: "Clé d'API",
+        rowTitle: "S'authentifier avec une clé d'API",
         hint: "Alternative à `muse login`. La clé est stockée dans le config.json du daemon sous META_API_KEY.",
         placeholder: "Collez la clé",
         save: "Enregistrer",

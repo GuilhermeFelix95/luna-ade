@@ -3499,6 +3499,7 @@ export const zhCN: TranslationResources = {
       },
       apiKey: {
         title: "API 密钥",
+        rowTitle: "使用 API 密钥认证",
         hint: "可替代 `muse login`。密钥以 META_API_KEY 保存在守护进程的 config.json 中。",
         placeholder: "粘贴密钥",
         save: "保存",
