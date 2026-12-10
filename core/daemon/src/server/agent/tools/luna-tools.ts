@@ -124,6 +124,7 @@ import {
 } from "../../worktree/commands.js";
 import { registerBrowserTools } from "../../browser-tools/tools.js";
 import type { BrowserToolsBroker } from "../../browser-tools/broker.js";
+import type { WorkerMetricsRecorder } from "../worker-metrics/worker-metrics-recorder.js";
 import {
   LunaToolInputError,
   type LunaToolCatalog,
@@ -188,6 +189,7 @@ export interface LunaToolHostDependencies {
   // COMPAT(legacyBrowserToolsOption): added in v0.18.2, prefer toolsConfig.groups.browser.
   browserToolsEnabled?: boolean;
   browserToolsBroker?: BrowserToolsBroker | null;
+  workerMetrics?: WorkerMetricsRecorder;
   lunaToolPolicy?: ProviderLunaToolsPolicy;
   lunaHome?: string;
   worktreesRoot?: string;
@@ -3386,6 +3388,31 @@ function createToolCatalog(
       };
     },
   );
+
+  if (options.workerMetrics) {
+    const workerMetrics = options.workerMetrics;
+    registerTool(
+      "get_orchestration_metrics",
+      {
+        title: "Get orchestration metrics",
+        description:
+          "Time and token usage of the agents a parent created. Duration is measured by Luna. " +
+          "Usage is exactly as each provider reported it and is not comparable across providers. " +
+          "`workerTimeMs` is the work one after another; `wallClockMs` is what was waited.",
+        inputSchema: {
+          parentAgentId: z.string().optional().describe("Defaults to the calling agent."),
+        },
+      },
+      async ({ parentAgentId }) => {
+        const parent = parentAgentId ?? callerAgentId;
+        if (!parent) throw new Error("parentAgentId is required outside an agent");
+        return {
+          content: [],
+          structuredContent: ensureValidJson({ ...workerMetrics.forParent(parent) }),
+        };
+      },
+    );
+  }
 
   registerTool(
     "get_agent_activity",

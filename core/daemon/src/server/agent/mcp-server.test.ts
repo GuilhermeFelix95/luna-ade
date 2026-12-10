@@ -88,6 +88,7 @@ import type { DaemonConfigStore } from "../daemon-config-store.js";
 import type { BrowserToolsBroker, BrowserToolsExecuteInput } from "../browser-tools/broker.js";
 import type { BrowserToolsResponsePayload } from "../browser-tools/errors.js";
 import { createWorkspaceProvisioningService } from "../session/workspace-provisioning/workspace-provisioning-service.js";
+import { WorkerMetricsRecorder } from "./worker-metrics/worker-metrics-recorder.js";
 
 const REPO_CWD = resolvePath("/tmp/repo");
 const TARGET_CWD = resolvePath("/tmp/target");
@@ -8341,6 +8342,47 @@ describe("agent snapshot MCP serialization", () => {
         },
       },
     ]);
+  });
+
+  it("get_orchestration_metrics reports a parent's workers from the recorder", async () => {
+    const { agentManager, agentStorage } = createTestDeps();
+    let at = 0;
+    const workerMetrics = new WorkerMetricsRecorder({ now: () => at });
+    const parentLabel = { "luna.parent-agent-id": "boss" };
+    workerMetrics.observe({
+      type: "agent_state",
+      agent: { id: "w1", provider: "codex", labels: parentLabel, config: {} },
+    } as never);
+    workerMetrics.observe({
+      type: "agent_stream",
+      agentId: "w1",
+      event: { type: "turn_started", provider: "codex", turnId: "t1" },
+    } as never);
+    at = 2500;
+    workerMetrics.observe({
+      type: "agent_stream",
+      agentId: "w1",
+      event: { type: "turn_completed", provider: "codex", turnId: "t1" },
+    } as never);
+
+    const server = await createAgentMcpServer({
+      agentManager,
+      agentStorage,
+      logger,
+      providerSnapshotManager: createClaudeOnlyManager(),
+      workerMetrics,
+    });
+    const response = await registeredTool(server, "get_orchestration_metrics").handler({
+      parentAgentId: "boss",
+    });
+
+    expect(response.structuredContent).toMatchObject({
+      parentAgentId: "boss",
+      workerTimeMs: 2500,
+      wallClockMs: 2500,
+      running: 0,
+      workers: [{ agentId: "w1", totalDurationMs: 2500 }],
+    });
   });
 
   it("loads archived agents before reading get_agent_activity", async () => {
