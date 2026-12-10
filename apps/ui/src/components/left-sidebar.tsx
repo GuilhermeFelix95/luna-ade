@@ -1,15 +1,8 @@
 import { Svg, Path } from "react-native-svg";
-import { SERIF_SURFACE_DATASET } from "@/styles/code-surface";
 import { SERIF_FONT_STACK } from "@/styles/theme";
 import { SidebarViewSlot } from "@/plugins/sidebar-view";
 import { useAddHost } from "@/hosts/add-host";
-import {
-  CalendarClock,
-  PanelLeftClose,
-  Plus,
-  Settings,
-  type LucideIcon,
-} from "lucide-react-native";
+import { CalendarClock, Plus, Settings, type LucideIcon } from "lucide-react-native";
 import { useAppSettings } from "@/hooks/use-settings";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -985,31 +978,17 @@ function DesktopSidebar({
                 </View>
               ) : null}
             </View>
-            <View style={styles.brandRow} testID="sidebar-brand">
-              <View style={styles.brandTile}>
-                <LunaBrandMark color={_theme.colors.accentForeground} />
-              </View>
-              <View style={styles.brandTitleGroup}>
-                <Text style={styles.brandName} dataSet={SERIF_SURFACE_DATASET}>
-                  Luna
-                </Text>
-                <Text style={styles.brandSubtitle}>Local Agent Workspace</Text>
-              </View>
-              {settings.showMuseInSidebar !== false ? (
+            {settings.showMuseInSidebar !== false ? (
+              <View style={styles.brandRow} testID="sidebar-brand">
+                <View style={styles.brandTitleGroup} />
                 <FooterIconButton
                   onPress={handleOpenMuseAccount}
                   testID="sidebar-brand-muse"
                   label="Conta Muse"
                   icon={MuseBrandIcon as unknown as LucideIcon}
                 />
-              ) : null}
-              <FooterIconButton
-                onPress={toggleDesktopAgentList}
-                testID="sidebar-collapse-button"
-                label="Recolher sidebar"
-                icon={PanelLeftClose}
-              />
-            </View>
+              </View>
+            ) : null}
             {/* The drag overlay stays above this viewport: Electron does not clip
                 app-region rects to scroll viewports, so a scrolled-out row would
                 still claim its no-drag rect. */}
