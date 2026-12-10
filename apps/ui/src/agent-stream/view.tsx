@@ -123,6 +123,7 @@ import { recordRenderProfileReasons } from "@/utils/render-profiler";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useStreamHistoryWindow } from "./use-stream-history-window";
 import { PluginTimelineItemView, useInstalledTimelineTransform } from "@/plugins/timeline";
+import { OrchestratorRunLine } from "@/orchestrator/orchestrator-run-line";
 
 function renderLiveAuxiliaryNode(input: {
   pendingPermissions: ReactNode;
@@ -1046,6 +1047,10 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
         }),
       [client, pendingPermissionItems],
     );
+    const orchestratorRunLine = useMemo(
+      () => <OrchestratorRunLine serverId={resolvedServerId} agentId={agentId} />,
+      [agentId, resolvedServerId],
+    );
     const turnFooterNode = useMemo(
       () =>
         isTurnActive || bottomTurnFooterHost ? (
@@ -1057,9 +1062,11 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
             supportsTimelineCursor={supportsAgentForkContextCursor}
             onForkAssistantTurn={readOnly ? undefined : handleForkAssistantTurn}
             onForkInFlightTurn={readOnly ? undefined : handleForkInFlightTurn}
+            runningSlot={orchestratorRunLine}
           />
         ) : null,
       [
+        orchestratorRunLine,
         handleForkAssistantTurn,
         handleForkInFlightTurn,
         readOnly,

@@ -124,6 +124,7 @@ import {
 } from "../../worktree/commands.js";
 import { registerBrowserTools } from "../../browser-tools/tools.js";
 import type { BrowserToolsBroker } from "../../browser-tools/broker.js";
+import { resolveRoleSkillsPrompt } from "../orchestration/role-skills.js";
 import type { WorkerMetricsRecorder } from "../worker-metrics/worker-metrics-recorder.js";
 import {
   LunaToolInputError,
@@ -1758,9 +1759,13 @@ function createToolCatalog(
         notifyOnFinish = resolvedArgs.parsedArgs.notifyOnFinish ?? false;
       }
       const selectedProvider = resolveRequiredProviderModel(parsedArgs.provider).provider;
+      const roleSkillsPrompt = resolveRoleSkillsPrompt({
+        callerMetadata: resolveCallerAgent()?.metadata,
+        childTitle: parsedArgs.title,
+      });
       const createConfig = resolveCreateAgentConfig(
         selectedProvider,
-        parsedArgs.settings?.systemPrompt,
+        [parsedArgs.settings?.systemPrompt?.trim(), roleSkillsPrompt].filter(Boolean).join("\n\n"),
       );
       const { snapshot, initialPromptStarted } = await createAgentCommand(
         {

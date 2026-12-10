@@ -10,9 +10,11 @@ import { saveOrchestratorSessionConfig } from "./storage";
 export type OrchestratorHandoffDirection = "send" | "return";
 
 export interface OrchestratorRoleRuntimeState {
-  status: "idle" | "working" | "returning" | "done";
+  status: "idle" | "working" | "returning" | "done" | "failed";
   taskText: string;
   agentId?: string;
+  startedAt?: number;
+  finishedAt?: number;
 }
 
 export interface OrchestratorHandoffLog {
