@@ -27,6 +27,10 @@ import { planInstall, type InstallPlan } from "./install-plan.js";
 import { runUpdateCommand, withWindowsSystemPathFirst } from "../providers/update-command.js";
 import { createProviderEnvSpec } from "../provider-launch-config.js";
 
+// The first run of a fresh install is slow (the OS scans the new binary), so a check can miss its
+// deadline once. A few spaced checks tell that apart from a CLI that is really not there.
+const INSTALL_CONFIRM_ATTEMPTS = 3;
+const INSTALL_CONFIRM_DELAY_MS = 2_000;
 const DEFAULT_INSPECT_TIMEOUT_MS = 20_000;
 const DEFAULT_INSPECT_CACHE_MS = 30_000;
 // Below the plugin RPC timeout, so a slow plugin check reports this deadline.
@@ -52,6 +56,8 @@ export interface ProviderInstallationsOptions {
   platform?: NodeJS.Platform;
   /** The environment installs read `LUNA_HOME` and `SystemRoot` from. Defaults to the daemon's. */
   env?: NodeJS.ProcessEnv;
+  /** Pause between the checks that follow an install. Defaults to 2s. */
+  installConfirmDelayMs?: number;
   /** Runs an install plan and reports its output. Defaults to spawning the plan's command. */
   runInstall?(plan: InstallPlan, context: AgentClientUpdateContext): Promise<ProviderUpdateResult>;
 }
@@ -111,6 +117,7 @@ export class ProviderInstallations {
   private readonly updateOutputLimit: number;
   private readonly now: () => number;
   private readonly platform: NodeJS.Platform;
+  private readonly installConfirmDelayMs: number;
   private readonly env: NodeJS.ProcessEnv;
   private readonly runInstall: NonNullable<ProviderInstallationsOptions["runInstall"]>;
   private readonly updates = new Map<AgentProvider, ProviderUpdateOperation>();
@@ -136,6 +143,7 @@ export class ProviderInstallations {
     this.updateOutputLimit = options.updateOutputLimit ?? DEFAULT_UPDATE_OUTPUT_LIMIT;
     this.now = options.now ?? Date.now;
     this.platform = options.platform ?? process.platform;
+    this.installConfirmDelayMs = options.installConfirmDelayMs ?? INSTALL_CONFIRM_DELAY_MS;
     this.env = options.env ?? process.env;
     this.runInstall = options.runInstall ?? runInstallPlan(this.platform, this.env);
   }
@@ -245,13 +253,16 @@ export class ProviderInstallations {
     client: AgentClient,
     result: ProviderUpdateResult,
   ): Promise<ProviderUpdateResult> {
-    this.inspections.delete(client);
-    const inspection = await this.readInspection(provider, client, { refresh: true });
-    if (inspection === undefined || inspection.status === "installed") return result;
+    for (let attempt = 1; attempt <= INSTALL_CONFIRM_ATTEMPTS; attempt += 1) {
+      this.inspections.delete(client);
+      const inspection = await this.readInspection(provider, client, { refresh: true });
+      if (inspection === undefined || inspection.status === "installed") return result;
+      if (attempt < INSTALL_CONFIRM_ATTEMPTS) await delay(this.installConfirmDelayMs);
+    }
     return {
       status: "failed",
       message:
-        "The installer finished, but Luna could not find the CLI afterwards. Open the install guide to finish by hand.",
+        "The installer finished, but Luna could not confirm the CLI afterwards. Press Update on the provider page to check again, or open the install guide.",
     };
   }
 
@@ -469,4 +480,8 @@ function runInstallPlan(
       context,
     );
   };
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

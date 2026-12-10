@@ -965,6 +965,7 @@ describe("provider installs", () => {
       logger: createTestLogger(),
       resolveClient: (provider) => (provider === "codex" ? client : null),
       platform: options.platform ?? "win32",
+      installConfirmDelayMs: 0,
       env,
       runInstall: options.runInstall,
     });
@@ -1025,7 +1026,7 @@ describe("provider installs", () => {
   test("an installer that exits 0 without leaving the CLI findable is a failure", async () => {
     const installations = installing({
       install: spec,
-      inspections: [{ status: "not_installed" }],
+      inspections: Array.from({ length: 3 }, () => ({ status: "not_installed" as const })),
       runInstall: async () => ({ status: "succeeded", message: "Installed" }),
     });
     const done = finished(installations);
@@ -1033,8 +1034,19 @@ describe("provider installs", () => {
     expect((await done).operation).toMatchObject({
       status: "failed",
       kind: "install",
-      message: expect.stringContaining("could not find the CLI"),
+      message: expect.stringContaining("could not confirm the CLI"),
     });
+  });
+
+  test("a check that misses its deadline right after install does not fail the install", async () => {
+    const installations = installing({
+      install: spec,
+      inspections: [{ status: "error", message: "Timed out" } as never, { status: "installed" }],
+      runInstall: async () => ({ status: "succeeded", message: "Installed" }),
+    });
+    const done = finished(installations);
+    installations.install("codex");
+    expect((await done).operation).toMatchObject({ status: "succeeded", kind: "install" });
   });
 
   test("a failing installer keeps its own message", async () => {
