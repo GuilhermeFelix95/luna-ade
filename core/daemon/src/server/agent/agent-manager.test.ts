@@ -636,6 +636,30 @@ function instructionPluginSessions(instructions: () => string[]): PluginSessions
   };
 }
 
+test("agents are told to prefer Luna's browser only while its browser tools are on", async () => {
+  const workdir = mkdtempSync(join(tmpdir(), "agent-luna-browser-prompt-"));
+  const instructionsFor = async (preferLunaBrowser: boolean) => {
+    const harness = new V2Harness();
+    harness.info.location.directory = workdir;
+    const manager = new AgentManager({
+      clients: { opencode: new OpenCodeV2AgentClient({ logger, runtime: harness.runtime }) },
+      registry: new AgentStorage(join(workdir, `agents-${preferLunaBrowser}`), logger),
+      logger,
+      appendSystemPrompt: "Daemon instruction",
+    });
+    manager.setPreferLunaBrowser(preferLunaBrowser);
+    const agent = await manager.createAgent({ provider: "opencode", cwd: workdir }, undefined, {
+      workspaceId: undefined,
+    });
+    await manager.closeAgent(agent.id);
+    return harness.instructions.get("luna");
+  };
+  const on = await instructionsFor(true);
+  expect(on).toContain("Daemon instruction");
+  expect(on).toContain("browser_navigate");
+  expect(await instructionsFor(false)).toBe("Daemon instruction");
+});
+
 test("OpenCode persistence excludes launch-only instructions from storage and clients", async () => {
   const workdir = mkdtempSync(join(tmpdir(), "agent-plugin-persistence-"));
   const harness = new V2Harness();

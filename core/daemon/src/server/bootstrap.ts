@@ -1772,6 +1772,7 @@ async function assembleLunaDaemon({
   const initialTools = getCurrentToolsConfig();
   const initialInject = mcpEnabled && initialTools.enabled;
   agentManager.setLunaToolsEnabled(initialInject);
+  agentManager.setPreferLunaBrowser(initialInject && initialTools.groups.browser);
   setAgentProviderToolsEnabled(initialInject);
 
   {
@@ -1961,6 +1962,7 @@ async function assembleLunaDaemon({
               const currentTools = getCurrentToolsConfig();
               const inject = mcpEnabled && currentTools.enabled;
               agentManager.setLunaToolsEnabled(inject);
+              agentManager.setPreferLunaBrowser(inject && currentTools.groups.browser);
               setAgentProviderToolsEnabled(inject);
             };
             syncAgentToolsState();
