@@ -1945,11 +1945,6 @@ export const ko: TranslationResources = {
       installed: "설치됨",
       cancel: "취소",
       installInstructions: "설치 안내",
-      installing: "설치 중",
-      installFailed: "설치 실패",
-      installConfirmTitle: "CLI를 설치할까요?",
-      installConfirmMessage:
-        "Luna가 이 컴퓨터에서 다음 명령을 실행합니다:\n\n{{command}}\n\n출처: {{host}}\n\n시스템 PATH는 변경되지 않습니다. Luna는 자체 도구 폴더에 설치합니다.",
       installInstructionsFor: "{{provider}} 설치 안내",
     },
     types: {
@@ -3580,6 +3575,11 @@ export const ko: TranslationResources = {
         outputTruncated: "이전 출력이 삭제되었습니다.",
         updatesFailed: "업데이트를 확인할 수 없습니다",
         installInstructions: "설치 안내",
+        installing: "설치 중",
+        installFailed: "설치 실패",
+        installConfirmTitle: "CLI를 설치할까요?",
+        installConfirmMessage:
+          "Luna가 이 컴퓨터에서 다음 명령을 실행합니다:\n\n{{command}}\n\n출처: {{host}}\n\n시스템 PATH는 변경되지 않습니다. Luna는 자체 도구 폴더에 설치합니다.",
       },
       diagnostic: {
         title: "진단",

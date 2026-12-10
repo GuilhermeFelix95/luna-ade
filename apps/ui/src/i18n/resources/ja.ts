@@ -1955,11 +1955,6 @@ export const ja: TranslationResources = {
       installed: "インストール済み",
       cancel: "キャンセル",
       installInstructions: "インストール手順",
-      installing: "インストール中",
-      installFailed: "インストールに失敗しました",
-      installConfirmTitle: "CLI をインストールしますか？",
-      installConfirmMessage:
-        "Luna はこのコマンドをお使いのコンピューターで実行します:\n\n{{command}}\n\n取得元: {{host}}\n\nシステムの PATH は変更されません。Luna は専用のツールフォルダーにインストールします。",
       installInstructionsFor: "{{provider}}のインストール手順",
     },
     types: {
@@ -3597,6 +3592,11 @@ export const ja: TranslationResources = {
         outputTruncated: "以前の出力は破棄されました。",
         updatesFailed: "アップデートを確認できませんでした",
         installInstructions: "インストール手順",
+        installing: "インストール中",
+        installFailed: "インストールに失敗しました",
+        installConfirmTitle: "CLI をインストールしますか？",
+        installConfirmMessage:
+          "Luna はこのコマンドをお使いのコンピューターで実行します:\n\n{{command}}\n\n取得元: {{host}}\n\nシステムの PATH は変更されません。Luna は専用のツールフォルダーにインストールします。",
       },
       diagnostic: {
         title: "診断",

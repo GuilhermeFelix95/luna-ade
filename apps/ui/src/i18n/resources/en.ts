@@ -1962,11 +1962,6 @@ export const en = {
       installed: "Installed",
       cancel: "Cancel",
       installInstructions: "Install instructions",
-      installing: "Installing",
-      installFailed: "Installation failed",
-      installConfirmTitle: "Install the CLI?",
-      installConfirmMessage:
-        "Luna will run this command on your computer:\n\n{{command}}\n\nSource: {{host}}\n\nYour system PATH is not changed. Luna installs into its own tools folder.",
       installInstructionsFor: "{{provider}} install instructions",
     },
     types: {
@@ -3716,6 +3711,11 @@ export const en = {
         outputTruncated: "Earlier output was dropped.",
         updatesFailed: "Couldn't check for updates",
         installInstructions: "Install instructions",
+        installing: "Installing",
+        installFailed: "Installation failed",
+        installConfirmTitle: "Install the CLI?",
+        installConfirmMessage:
+          "Luna will run this command on your computer:\n\n{{command}}\n\nSource: {{host}}\n\nYour system PATH is not changed. Luna installs into its own tools folder.",
       },
       diagnostic: {
         title: "Diagnostic",

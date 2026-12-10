@@ -1987,11 +1987,6 @@ export const ptBR: TranslationResources = {
       installed: "Instalado",
       cancel: "Cancelar",
       installInstructions: "Instruções de instalação",
-      installing: "Instalando",
-      installFailed: "Falha na instalação",
-      installConfirmTitle: "Instalar a CLI?",
-      installConfirmMessage:
-        "O Luna vai executar este comando no seu computador:\n\n{{command}}\n\nOrigem: {{host}}\n\nO PATH do sistema não é alterado. O Luna instala na própria pasta de ferramentas.",
       installInstructionsFor: "Instruções de instalação de {{provider}}",
     },
     types: {
@@ -3677,6 +3672,11 @@ export const ptBR: TranslationResources = {
         outputTruncated: "A saída anterior foi descartada.",
         updatesFailed: "Não foi possível verificar atualizações",
         installInstructions: "Instruções de instalação",
+        installing: "Instalando",
+        installFailed: "Falha na instalação",
+        installConfirmTitle: "Instalar a CLI?",
+        installConfirmMessage:
+          "O Luna vai executar este comando no seu computador:\n\n{{command}}\n\nOrigem: {{host}}\n\nO PATH do sistema não é alterado. O Luna instala na própria pasta de ferramentas.",
       },
       diagnostic: {
         title: "Diagnóstico",

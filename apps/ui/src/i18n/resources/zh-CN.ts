@@ -1915,11 +1915,6 @@ export const zhCN: TranslationResources = {
       installed: "已安装",
       cancel: "取消",
       installInstructions: "安装说明",
-      installing: "正在安装",
-      installFailed: "安装失败",
-      installConfirmTitle: "安装 CLI？",
-      installConfirmMessage:
-        "Luna 将在你的电脑上运行此命令：\n\n{{command}}\n\n来源：{{host}}\n\n系统 PATH 不会被修改。Luna 会安装到自己的工具文件夹。",
       installInstructionsFor: "{{provider}} 安装说明",
     },
     types: {
@@ -3521,6 +3516,11 @@ export const zhCN: TranslationResources = {
         outputTruncated: "较早的输出已被丢弃。",
         updatesFailed: "无法检查更新",
         installInstructions: "安装说明",
+        installing: "正在安装",
+        installFailed: "安装失败",
+        installConfirmTitle: "安装 CLI？",
+        installConfirmMessage:
+          "Luna 将在你的电脑上运行此命令：\n\n{{command}}\n\n来源：{{host}}\n\n系统 PATH 不会被修改。Luna 会安装到自己的工具文件夹。",
       },
       diagnostic: {
         title: "诊断",
