@@ -13,12 +13,16 @@ interface ResolveHubInput {
   credentials: HubCredentialStore;
 }
 
-export const DEFAULT_HUB_ORIGIN = "https://hub.luna.sh";
-
 export function resolveHubOrigin(input: ResolveHubInput): string {
   const configuredOrigin = input.options.origin ?? input.env.LUNA_HUB_URL;
-  const selectedOrigin =
-    configuredOrigin ?? input.credentials.active()?.origin ?? DEFAULT_HUB_ORIGIN;
+  const selectedOrigin = configuredOrigin ?? input.credentials.active()?.origin;
+  if (selectedOrigin === undefined) {
+    // No Hub host belongs to the project, so there is nothing to fall back to.
+    throw new HubCommandError(
+      "HUB_ORIGIN_REQUIRED",
+      "No Hub is configured. Pass --hub <url>, set LUNA_HUB_URL, or run `luna hub login <url>`.",
+    );
+  }
   return normalizeHubOrigin(selectedOrigin);
 }
 
