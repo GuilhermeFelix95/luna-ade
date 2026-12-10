@@ -94,7 +94,9 @@ const InspectorTab = memo(function InspectorTab({
 });
 
 /** A dock shell over the shared panel host. It owns no workspace-pane capabilities. */
-export function ExplorerSidebarDock({
+// Memoized: the workspace screen re-renders when the Explorer opens or closes, and the dock holds
+// the whole file and diff tree, which that toggle does not change.
+export const ExplorerSidebarDock = memo(function ExplorerSidebarDock({
   pane,
   uiTabs,
   normalizedServerId,
@@ -303,7 +305,7 @@ export function ExplorerSidebarDock({
       </WindowChromeRegion>
     </RetainedPanel>
   );
-}
+});
 
 const styles = StyleSheet.create((theme) => ({
   dock: {
