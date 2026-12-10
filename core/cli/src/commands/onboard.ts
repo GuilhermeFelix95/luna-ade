@@ -108,10 +108,8 @@ function printNextSteps(lunaHome: string, richUi: boolean): void {
   const daemonLogPath = path.join(lunaHome, "daemon.log");
   const nextStepsLines = [
     "1. Open Luna Desktop and connect to your daemon.",
-    "2. Web app: https://app.luna.sh",
-    "3. Desktop app: https://github.com/getluna/luna/releases/latest",
-    "4. Docs: https://luna.sh/docs",
-    `5. Example: luna run --home ${JSON.stringify(lunaHome)} --output-schema schema.json "extract fields"`,
+    "2. Desktop app: https://github.com/GuilhermeFelix95/luna-ade/releases/latest",
+    `3. Example: luna run --home ${JSON.stringify(lunaHome)} --output-schema schema.json "extract fields"`,
   ];
   const quickReferenceLines = [
     "1. luna --help",

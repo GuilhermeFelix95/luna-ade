@@ -419,11 +419,8 @@ const DEFAULT_PERSISTED_CONFIG = PersistedConfigSchema.parse({
   daemon: {
     listen: "127.0.0.1:6767",
     cors: {
-      allowedOrigins: ["https://app.luna.sh"],
+      allowedOrigins: [],
     },
-  },
-  app: {
-    baseUrl: "https://app.luna.sh",
   },
 }) as PersistedConfig;
 

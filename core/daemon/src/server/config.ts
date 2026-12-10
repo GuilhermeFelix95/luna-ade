@@ -38,7 +38,6 @@ export {
 export { getMainListenAddress } from "./listeners.js";
 
 const DEFAULT_PORT = 6767;
-const DEFAULT_APP_BASE_URL = "https://app.luna.sh";
 const DEFAULT_TRUSTED_PROXIES = ["loopback"];
 
 interface ResolveBundledWebUiDistDirInput {
@@ -499,7 +498,7 @@ function resolveStaticLoadConfigSettings(
       cli?.hostnames,
     ]),
     trustedProxies: resolveTrustedProxiesConfig(env, persisted),
-    appBaseUrl: env.LUNA_APP_BASE_URL ?? persisted.app?.baseUrl ?? DEFAULT_APP_BASE_URL,
+    appBaseUrl: env.LUNA_APP_BASE_URL ?? persisted.app?.baseUrl,
   };
 }
 

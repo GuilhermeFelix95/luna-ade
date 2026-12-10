@@ -1106,3 +1106,17 @@ test.each([
     ...(binary === provider ? {} : { command }),
   });
 });
+
+describe("first-run persisted config", () => {
+  test("trusts no hosted web origin: no browser origin is allowed and no app URL is set", () => {
+    const home = createTempHome();
+    try {
+      const config = loadPersistedConfig(home);
+      expect(config.daemon?.cors?.allowedOrigins ?? []).toEqual([]);
+      expect(config.app?.baseUrl).toBeUndefined();
+      expect(JSON.stringify(config)).not.toContain("luna.sh");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
