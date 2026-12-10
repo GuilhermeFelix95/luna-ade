@@ -135,7 +135,7 @@ export const ptBR: TranslationResources = {
   },
   composer: {
     placeholders: {
-      desktop: "Envie uma mensagem ao agente, marque @files ou use /commands e /skills",
+      desktop: "Peça algo ao agente…",
       mobile: "Mensagem, @files, /commands",
       fallback: "Mensagem...",
       terminal: "Prompt",
@@ -822,7 +822,7 @@ export const ptBR: TranslationResources = {
         open: "Abrir painel lateral",
         close: "Fechar painel lateral",
         toggle: "Alternar painel lateral",
-        changes: "Alterações",
+        changes: "Diff",
         files: "Arquivos",
       },
       toasts: {

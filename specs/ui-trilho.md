@@ -47,3 +47,25 @@ Claro e escuro em todas. Largura < 1100px: painel direito recolhe e abre como pa
 ## Fora de escopo
 
 Protocolo, daemon, persistência, mobile.
+
+## Mapa mockup × app (status da implementação)
+
+Legenda: OK = feito e checado por typecheck/lint/teste; VER = feito, falta conferir na tela; FALTA = não feito.
+
+| Detalhe do mockup B                                        | Onde está no app                                         | Status |
+| ---------------------------------------------------------- | -------------------------------------------------------- | ------ |
+| Trilho 48px: lua, Nova sessão, Agendamentos, Configurações | `components/app-rail.tsx`                                | VER    |
+| Trilho: item ativo com fundo elevado                       | —                                                        | FALTA  |
+| Trilho: Hosts                                              | rodapé da sidebar                                        | FALTA  |
+| Lista 232px                                                | `DEFAULT_SIDEBAR_WIDTH` (só quem não tem largura salva)  | VER    |
+| Sem cabeçalho de marca na lista                            | `left-sidebar.tsx`                                       | VER    |
+| Rótulo de projeto em caixa alta                            | `sidebar-section-header.tsx` (já existia, 11px)          | VER    |
+| Tempo em mono à direita da linha                           | `workspace-trailing/index.tsx` (preferência "timestamp") | VER    |
+| Ponto de status por forma (cheio, anel, verde)             | `sidebar-workspace-row-content.tsx`                      | VER    |
+| Cabeçalho da conversa 42px: título, projeto, branch mono   | cabeçalho atual do workspace                             | FALTA  |
+| Placeholder "Peça algo ao agente…"                         | `i18n/resources/pt-BR.ts`                                | OK     |
+| Painel direito aberto por padrão                           | `use-default-explorer-open.ts`                           | VER    |
+| Abas: Diff, Arquivos                                       | `explorerSidebar.changes` = "Diff" (pt-BR)               | VER    |
+| Aba Preview                                                | sem equivalente no Explorer                              | FALTA  |
+| Terminal fixo embaixo (190px)                              | —                                                        | FALTA  |
+| Mini-rail antigo de 56px ao recolher                       | `left-sidebar.tsx`                                       | FALTA  |
