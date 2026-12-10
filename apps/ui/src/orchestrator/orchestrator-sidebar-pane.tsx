@@ -154,8 +154,14 @@ export function OrchestratorSidebarPane({
   );
 }
 
+function logDotStyle(status: ActivityLine["status"]) {
+  if (status === "working" || status === "returning") return styles.logDotLive;
+  if (status === "done") return styles.logDotDone;
+  return status === "failed" ? styles.logDotFailed : styles.logDotIdle;
+}
+
 function ActivityRow({ line }: { line: ActivityLine }) {
-  const dot = [styles.logDot, LOG_DOT_STYLE[line.status]];
+  const dot = [styles.logDot, logDotStyle(line.status)];
   return (
     <View style={styles.logRow}>
       <View style={dot} />
@@ -277,11 +283,3 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundMuted,
   },
 }));
-
-const LOG_DOT_STYLE = {
-  working: styles.logDotLive,
-  returning: styles.logDotLive,
-  done: styles.logDotDone,
-  failed: styles.logDotFailed,
-  idle: styles.logDotIdle,
-} as const;
