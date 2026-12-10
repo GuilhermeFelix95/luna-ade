@@ -18,6 +18,7 @@ import type {
   ProviderInspection,
   ProviderUpdateCheck,
   ProviderUpdateReport,
+  ProviderInstallSpec,
   ProviderUpdateResult,
 } from "@getluna/plugin/server/provider";
 import type { LunaToolCatalog } from "./tools/types.js";
@@ -977,6 +978,8 @@ export interface AgentClientInstallationContext {
 export interface AgentClientInstallation {
   installUrl?: string;
   updateUrl?: string;
+  /** The vendor installer Luna can run. See `ProviderInstallation.install` in the plugin contract. */
+  install?: ProviderInstallSpec;
   inspect?(context: AgentClientInstallationContext): Promise<ProviderInspection>;
   /** See `ProviderInstallation.checkForUpdates` in the plugin contract. */
   checkForUpdates?(context: AgentClientUpdateCheckContext): Promise<ProviderUpdateCheck>;

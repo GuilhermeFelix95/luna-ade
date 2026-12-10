@@ -220,6 +220,13 @@ test("installation links to the Muse guide and reports the installed version", a
   };
   const signal = new AbortController().signal;
   expect(provider.installation?.installUrl).toBe("https://dev.meta.ai/docs/quickstart");
+  expect(provider.installation?.install).toMatchObject({
+    host: "dev.meta.ai",
+    env: { MUSE_NO_MODIFY_PATH: "1" },
+    installDirEnv: "MUSE_INSTALL_DIR",
+  });
+  for (const line of Object.values(provider.installation?.install?.commands ?? {}))
+    expect(line).toContain("https://dev.meta.ai/");
   await expect(
     provider.installation?.inspect?.({ launch: { ...launch, resolved: true }, signal }),
   ).resolves.toEqual({ status: "installed", version: "1.7.2" });

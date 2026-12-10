@@ -28,6 +28,7 @@ import type {
   TunnelProviderRegistration,
   WorktreeManagerRegistration,
 } from "@getluna/plugin/server";
+import { ProviderInstallSpecSchema } from "@getluna/plugin/server/provider";
 import { randomUUID } from "node:crypto";
 import { assertPluginWireValue } from "@getluna/protocol/binary-frames/index";
 import {
@@ -86,6 +87,27 @@ function validateProviderInstallation(
     throw new Error(`Invalid installation checkForUpdates callback for plugin provider ${id}`);
   if (installation.update !== undefined && typeof installation.update !== "function")
     throw new Error(`Invalid installation update callback for plugin provider ${id}`);
+  if (installation.install !== undefined) validateInstallSpec(id, installation.install);
+}
+
+/** The installer line runs on the user's machine, so its URLs must be https and on `host`. */
+export function validateInstallSpec(
+  id: string,
+  install: NonNullable<NonNullable<ProviderRegistration["installation"]>["install"]>,
+) {
+  const parsed = ProviderInstallSpecSchema.safeParse(install);
+  if (!parsed.success) throw new Error(`Invalid install spec for plugin provider ${id}`);
+  for (const line of Object.values(parsed.data.commands)) {
+    const urls = line?.match(/https?:\/\/[^\s'"|;)]+/g) ?? [];
+    if (urls.length === 0) throw new Error(`Install command for plugin provider ${id} has no URL`);
+    for (const url of urls) {
+      const target = new URL(url);
+      if (target.protocol !== "https:" || target.hostname !== parsed.data.host)
+        throw new Error(
+          `Install command for plugin provider ${id} must use https://${parsed.data.host}`,
+        );
+    }
+  }
 }
 
 export interface PluginWorkerChannel {
@@ -411,6 +433,7 @@ export function createPluginWorker(options: {
             hasInspect: provider.installation.inspect !== undefined,
             hasCheckForUpdates: provider.installation.checkForUpdates !== undefined,
             hasUpdate: provider.installation.update !== undefined,
+            install: provider.installation.install,
           }
         : undefined,
       command: provider.command,

@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import type {
   ProviderInstallation,
   ProviderInstallationInspection,
+  ProviderInstallationOperationKind,
   ProviderInstallationUpdate,
   ProviderInstallationUpdateCheck,
   ProviderInstallationUpdateCleared,
@@ -22,6 +23,9 @@ import type {
   AgentProvider,
 } from "../agent-sdk-types.js";
 import { ProviderUpdateOperation } from "./provider-update-operation.js";
+import { planInstall, type InstallPlan } from "./install-plan.js";
+import { runUpdateCommand, withWindowsSystemPathFirst } from "../providers/update-command.js";
+import { createProviderEnvSpec } from "../provider-launch-config.js";
 
 const DEFAULT_INSPECT_TIMEOUT_MS = 20_000;
 const DEFAULT_INSPECT_CACHE_MS = 30_000;
@@ -44,6 +48,12 @@ export interface ProviderInstallationsOptions {
   refreshProvider?(provider: AgentProvider): Promise<void>;
   updateOutputLimit?: number;
   now?: () => number;
+  /** The system the installer runs on. Defaults to this one. */
+  platform?: NodeJS.Platform;
+  /** The environment installs read `LUNA_HOME` and `SystemRoot` from. Defaults to the daemon's. */
+  env?: NodeJS.ProcessEnv;
+  /** Runs an install plan and reports its output. Defaults to spawning the plan's command. */
+  runInstall?(plan: InstallPlan, context: AgentClientUpdateContext): Promise<ProviderUpdateResult>;
 }
 
 /** What an update observer hears, shaped as the message the session forwards to its clients. */
@@ -100,6 +110,9 @@ export class ProviderInstallations {
   private readonly refreshProvider: ProviderInstallationsOptions["refreshProvider"];
   private readonly updateOutputLimit: number;
   private readonly now: () => number;
+  private readonly platform: NodeJS.Platform;
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly runInstall: NonNullable<ProviderInstallationsOptions["runInstall"]>;
   private readonly updates = new Map<AgentProvider, ProviderUpdateOperation>();
   private readonly updateListeners = new Map<AgentProvider, Set<ProviderUpdateListener>>();
   private readonly runningUpdates = new Set<AbortController>();
@@ -122,6 +135,9 @@ export class ProviderInstallations {
     this.refreshProvider = options.refreshProvider;
     this.updateOutputLimit = options.updateOutputLimit ?? DEFAULT_UPDATE_OUTPUT_LIMIT;
     this.now = options.now ?? Date.now;
+    this.platform = options.platform ?? process.platform;
+    this.env = options.env ?? process.env;
+    this.runInstall = options.runInstall ?? runInstallPlan(this.platform, this.env);
   }
 
   /** Links and installed state, or null when the provider declares no installation contract. */
@@ -136,6 +152,8 @@ export class ProviderInstallations {
     if (installation.installUrl) result.installUrl = installation.installUrl;
     if (installation.updateUrl) result.updateUrl = installation.updateUrl;
     if (installation.update) result.canUpdate = true;
+    const plan = this.installPlan(provider, installation);
+    if (plan) result.install = { command: plan.line, host: plan.host };
     const inspection = await this.readInspection(provider, client, options);
     if (inspection) result.inspection = inspection;
     return result;
@@ -187,8 +205,65 @@ export class ProviderInstallations {
     const installation = client.installation;
     const update = installation?.update;
     if (!installation || !update) throw new Error(`Provider ${provider} cannot update itself`);
+    return this.start(provider, client, "update", (context) => update.call(installation, context));
+  }
+
+  /**
+   * Starts installing the provider's CLI from its vendor's installer, or returns the operation
+   * already running. An install and an update never run together for one provider. The install
+   * succeeds only when the CLI is found afterwards. Throws when the provider declares no `install`
+   * for this system.
+   */
+  install(provider: AgentProvider): ProviderInstallationUpdate {
+    const running = this.updates.get(provider);
+    if (running?.running) return running.snapshot();
+    const client = this.requireClient(provider);
+    const installation = client.installation;
+    const plan = installation && this.installPlan(provider, installation);
+    if (!installation || !plan) throw new Error(`Provider ${provider} cannot be installed by Luna`);
+    return this.start(provider, client, "install", async (context) => {
+      const result = await this.runInstall(plan, context);
+      if (result.status !== "succeeded") return result;
+      return this.confirmInstalled(provider, client, result);
+    });
+  }
+
+  private installPlan(provider: AgentProvider, installation: AgentClient["installation"]) {
+    return installation?.install
+      ? planInstall({
+          provider,
+          spec: installation.install,
+          platform: this.platform,
+          env: this.env,
+        })
+      : null;
+  }
+
+  /** The installer exiting 0 is not proof: the provider must now report the CLI as installed. */
+  private async confirmInstalled(
+    provider: AgentProvider,
+    client: AgentClient,
+    result: ProviderUpdateResult,
+  ): Promise<ProviderUpdateResult> {
+    this.inspections.delete(client);
+    const inspection = await this.readInspection(provider, client, { refresh: true });
+    if (inspection === undefined || inspection.status === "installed") return result;
+    return {
+      status: "failed",
+      message:
+        "The installer finished, but Luna could not find the CLI afterwards. Open the install guide to finish by hand.",
+    };
+  }
+
+  private start(
+    provider: AgentProvider,
+    client: AgentClient,
+    kind: ProviderInstallationOperationKind,
+    run: (context: AgentClientUpdateContext) => Promise<unknown>,
+  ): ProviderInstallationUpdate {
     const operation = new ProviderUpdateOperation({
       id: randomUUID(),
+      kind,
       provider,
       startedAt: this.timestamp(),
       outputLimit: this.updateOutputLimit,
@@ -199,9 +274,7 @@ export class ProviderInstallations {
         }),
     });
     this.updates.set(provider, operation);
-    void this.runUpdate(provider, client, operation, (context) =>
-      update.call(installation, context),
-    );
+    void this.runUpdate(provider, client, operation, run);
     return operation.snapshot();
   }
 
@@ -374,4 +447,26 @@ export class ProviderInstallations {
       clearTimeout(timer);
     }
   }
+}
+
+/** Spawns the plan's command with Luna's environment and the vendor's installer variables. */
+function runInstallPlan(
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+): NonNullable<ProviderInstallationsOptions["runInstall"]> {
+  return (plan, context) => {
+    const spec = withWindowsSystemPathFirst(createProviderEnvSpec({ overlays: [plan.env] }), {
+      platform,
+      env,
+    });
+    return runUpdateCommand(
+      {
+        command: plan.command,
+        args: plan.args,
+        env: spec,
+        successMessage: "Installed",
+      },
+      context,
+    );
+  };
 }

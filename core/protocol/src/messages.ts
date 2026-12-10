@@ -2126,6 +2126,12 @@ export const ProviderInstallationUpdateRequestMessageSchema = z.object({
   requestId: z.string(),
 });
 
+export const ProviderInstallationInstallRequestMessageSchema = z.object({
+  type: z.literal("provider.installation.install.request"),
+  provider: AgentProviderSchema,
+  requestId: z.string(),
+});
+
 export const ProviderInstallationUpdateSubscribeRequestMessageSchema = z.object({
   type: z.literal("provider.installation.update.subscribe.request"),
   provider: AgentProviderSchema,
@@ -3933,6 +3939,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   ProviderInstallationInspectRequestMessageSchema,
   ProviderInstallationCheckUpdatesRequestMessageSchema,
   ProviderInstallationUpdateRequestMessageSchema,
+  ProviderInstallationInstallRequestMessageSchema,
   ProviderInstallationUpdateSubscribeRequestMessageSchema,
   ProviderUsageListRequestMessageSchema,
   UsageListReportsRequestMessageSchema,
@@ -4272,6 +4279,8 @@ export const ServerInfoStatusPayloadSchema = z
         daemonToolsConfig: z.boolean().optional(),
         // COMPAT(providerInstallation): added in v0.17.0, remove gate after 2027-05-13.
         providerInstallation: z.boolean().optional(),
+        // COMPAT(providerInstall): added in v0.19.3, remove gate after 2027-06-10.
+        providerInstall: z.boolean().optional(),
         // COMPAT(providersSnapshotCwd): added in v0.3.2, remove gate after 2027-02-10.
         providersSnapshotCwd: z.boolean().optional(),
         // COMPAT(directorySync): added in v0.3.x, remove gate after 2027-02-12.
@@ -7315,6 +7324,11 @@ export const ProviderInstallationSchema = z.object({
   inspection: ProviderInstallationInspectionSchema.optional(),
   /** True when the provider can run its own update through `provider.installation.update`. */
   canUpdate: z.boolean().optional(),
+  /**
+   * The installer line this daemon would run for the provider, and the host it comes from. Present
+   * when the provider can be installed through `provider.installation.install`.
+   */
+  install: z.object({ command: z.string(), host: z.string() }).optional(),
 });
 
 export const ProviderInstallationInspectResponseMessageSchema = z.object({
@@ -7360,12 +7374,21 @@ export const ProviderInstallationUpdateOutputSchema = z.object({
   text: z.string(),
 });
 
-/** The state of one provider update. Messages are the provider's, shown as written. */
+/** What an operation does. Operations without it are updates. */
+export const ProviderInstallationOperationKindSchema = z.enum(["install", "update"]);
+
+/** The state of one provider install or update. Messages are the provider's, shown as written. */
 export const ProviderInstallationUpdateOperationSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("running"), id: z.string(), startedAt: z.string() }),
+  z.object({
+    status: z.literal("running"),
+    id: z.string(),
+    startedAt: z.string(),
+    kind: ProviderInstallationOperationKindSchema.optional(),
+  }),
   z.object({
     status: z.literal("succeeded"),
     id: z.string(),
+    kind: ProviderInstallationOperationKindSchema.optional(),
     startedAt: z.string(),
     finishedAt: z.string(),
     message: z.string().optional(),
@@ -7373,6 +7396,7 @@ export const ProviderInstallationUpdateOperationSchema = z.discriminatedUnion("s
   z.object({
     status: z.literal("failed"),
     id: z.string(),
+    kind: ProviderInstallationOperationKindSchema.optional(),
     startedAt: z.string(),
     finishedAt: z.string(),
     message: z.string(),
@@ -7392,6 +7416,17 @@ export const ProviderInstallationUpdateResponseMessageSchema = z.object({
   payload: z.object({
     provider: AgentProviderSchema,
     /** The update this request started, or the one already running. */
+    update: ProviderInstallationUpdateSchema.nullable(),
+    error: z.string().nullable(),
+    requestId: z.string(),
+  }),
+});
+
+export const ProviderInstallationInstallResponseMessageSchema = z.object({
+  type: z.literal("provider.installation.install.response"),
+  payload: z.object({
+    provider: AgentProviderSchema,
+    /** The install this request started, or the operation already running. */
     update: ProviderInstallationUpdateSchema.nullable(),
     error: z.string().nullable(),
     requestId: z.string(),
@@ -8398,6 +8433,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   ProviderInstallationInspectResponseMessageSchema,
   ProviderInstallationCheckUpdatesResponseMessageSchema,
   ProviderInstallationUpdateResponseMessageSchema,
+  ProviderInstallationInstallResponseMessageSchema,
   ProviderInstallationUpdateSubscribeResponseMessageSchema,
   ProviderInstallationUpdateProgressMessageSchema,
   ProviderInstallationUpdateClearedMessageSchema,
@@ -8610,6 +8646,9 @@ export type ProviderInstallationUpdateOperation = z.infer<
   typeof ProviderInstallationUpdateOperationSchema
 >;
 export type ProviderInstallationUpdate = z.infer<typeof ProviderInstallationUpdateSchema>;
+export type ProviderInstallationOperationKind = z.infer<
+  typeof ProviderInstallationOperationKindSchema
+>;
 export type ProviderInstallationUpdateProgress = Omit<
   z.infer<typeof ProviderInstallationUpdateProgressMessageSchema>["payload"],
   "subscriptionId"

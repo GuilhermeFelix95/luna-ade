@@ -954,6 +954,7 @@ export class PluginService {
     return {
       installUrl: metadata.installUrl,
       updateUrl: metadata.updateUrl,
+      install: metadata.install,
       inspect: metadata.hasInspect
         ? (context) => {
             if (!this.runtime.inspectProviderInstallation)
