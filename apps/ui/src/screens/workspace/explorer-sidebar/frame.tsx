@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useDeferredValue, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import {
@@ -29,6 +29,9 @@ function ExplorerFrameBase({
   const overlay = presentation === "overlay";
   const settledOpen = useIsMobilePanelActive("file-explorer");
   const active = isWorkspaceActive && (overlay ? settledOpen : isOpen);
+  // Flipping activity re-renders every consumer in the retained tree (hundreds of tree rows). Let
+  // React do that between frames instead of in the click that opens or closes the panel.
+  const deferredActive = useDeferredValue(active);
   const resizeEnabled = isWorkspaceActive && !overlay && isOpen;
   const { gesture, gestureRef } = useCloseFileExplorerGesture(isWorkspaceActive && overlay);
   const storedWidth = useWorkspaceLayoutStore(
@@ -51,13 +54,14 @@ function ExplorerFrameBase({
     onResize,
   });
   return (
-    <RetainedPanelActivity active={active}>
+    <RetainedPanelActivity active={deferredActive}>
       <FileExplorerCloseGestureContext value={gestureRef}>
         <MobilePanelOverlay
           panel="file-explorer"
           closeGesture={gesture}
           presentation={presentation}
           dockVisible={isOpen}
+          dockWidth={explorerWidth}
           frameStyle={geometry.frameStyle}
           panelStyle={[
             { backgroundColor: overlay ? surfaceColor : "transparent" },

@@ -23,6 +23,8 @@ interface MobilePanelOverlayProps {
   panel: OverlayPanel;
   presentation?: "overlay" | "dock";
   dockVisible?: boolean;
+  /** Docked right panels: the width the panel opens to. */
+  dockWidth?: number;
   frameStyle?: ComponentProps<typeof Animated.View>["style"];
   panelStyle?: ComponentProps<typeof Animated.View>["style"];
 }
@@ -46,6 +48,7 @@ export function MobilePanelOverlay({
   panelStyle,
   presentation = "overlay",
   dockVisible = false,
+  dockWidth = 0,
   frameStyle,
 }: MobilePanelOverlayProps) {
   const { leftPanelWidth, position, windowWidth } = useMobilePanelsRuntime();
@@ -93,23 +96,28 @@ export function MobilePanelOverlay({
 
   const dockFrameAnimatedStyle = useAnimatedStyle(() => {
     if (!docked || isLeft) return {};
-    // Only opacity animates. Animating the width relays out the whole workspace on every frame,
-    // and the chat's resize observer re-measures its rows each time; the slide is `translateX`.
-    return { opacity: dockProgress.value };
-  }, [docked, isLeft]);
+    const progress = dockProgress.value;
+    // The frame's width animates, like the left sidebar's. The panel inside keeps its full width
+    // (see `sidebarAnimatedStyle`), so only the chat beside it reflows, not the panel's content.
+    return {
+      opacity: progress,
+      width: progress >= 1 || dockWidth <= 0 ? undefined : progress * dockWidth,
+    };
+  }, [docked, dockWidth, isLeft]);
 
   const sidebarAnimatedStyle = useAnimatedStyle(() => {
     if (docked) {
       if (isLeft) return { transform: [{ translateX: 0 }] };
-      return {
-        transform: [{ translateX: (1 - dockProgress.value) * 14 }],
-      };
+      const progress = dockProgress.value;
+      if (dockWidth <= 0 || progress >= 1) return { minWidth: 0, transform: [{ translateX: 0 }] };
+      // Right-anchored: the panel's right edge follows the frame's while the frame grows.
+      return { minWidth: dockWidth, transform: [{ translateX: -(1 - progress) * dockWidth }] };
     }
     const frame = getMobilePanelFrame(position.value, width);
     return {
       transform: [{ translateX: isLeft ? frame.leftTranslateX : frame.rightTranslateX }],
     };
-  }, [docked, isLeft, width]);
+  }, [docked, dockWidth, isLeft, width]);
 
   const backdropAnimatedStyle = useAnimatedStyle(() => {
     const frame = getMobilePanelFrame(position.value, width);
