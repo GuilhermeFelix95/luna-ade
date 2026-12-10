@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Orquestrador: papéis, skills e indicador</title>
+    <title>Orquestrador: painel, chat e papéis (v2)</title>
     <style>
       :root {
         --bg: #f4f5f7;
@@ -11,9 +11,12 @@
         --ink: #1c2230;
         --mut: #69728a;
         --acc: #4b6bfb;
-        --ok: #1e9e5a;
-        --warn: #c47a00;
-        --bad: #c93a3a;
+        --n0: #070b14;
+        --n1: #0d1424;
+        --cy: #3df2ff;
+        --vi: #8b6bff;
+        --gr: #35f0a0;
+        --rd: #ff5d6c;
       }
       * {
         box-sizing: border-box;
@@ -38,16 +41,22 @@
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-        gap: 20px;
+        gap: 24px;
         align-items: start;
       }
-      .col h2 {
+      h2 {
         font-size: 12px;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--mut);
         margin: 0 0 8px;
       }
+      .note {
+        font-size: 12px;
+        color: var(--mut);
+        margin-top: 8px;
+      }
+      /* chat */
       .box {
         background: var(--card);
         border: 1px solid var(--line);
@@ -63,121 +72,201 @@
       .me {
         background: #e6ecff;
       }
-      .ind {
+      .run {
         display: flex;
         align-items: center;
         gap: 10px;
-        margin-top: 10px;
-        color: var(--mut);
-      }
-      .spark {
-        width: 16px;
-        height: 16px;
-        position: relative;
-      }
-      .spark i {
-        position: absolute;
-        inset: 0;
-        margin: auto;
-        width: 3px;
-        height: 16px;
-        border-radius: 2px;
-        background: var(--acc);
-        animation: spin 1.6s linear infinite;
-      }
-      .spark i:nth-child(2) {
-        transform: rotate(60deg);
-        opacity: 0.7;
-      }
-      .spark i:nth-child(3) {
-        transform: rotate(120deg);
-        opacity: 0.45;
-      }
-      @keyframes spin {
-        0% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.25;
-        }
-        100% {
-          opacity: 1;
-        }
-      }
-      .verb {
-        color: var(--ink);
-        font-weight: 600;
-      }
-      .chip {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid var(--line);
-        font-size: 12px;
-        margin: 2px 4px 2px 0;
-        background: #fafbfc;
-      }
-      .card {
+        padding: 8px 12px;
         border: 1px solid var(--line);
         border-radius: 10px;
-        padding: 10px;
-        margin-top: 10px;
-        position: relative;
+        background: #fafbfc;
       }
-      .card .t {
-        display: flex;
-        justify-content: space-between;
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--acc);
+        box-shadow: 0 0 0 0 rgba(75, 107, 251, 0.5);
+        animation: ping 1.6s ease-out infinite;
+      }
+      @keyframes ping {
+        to {
+          box-shadow: 0 0 0 10px rgba(75, 107, 251, 0);
+        }
+      }
+      .run b {
         font-weight: 600;
       }
-      .st {
-        font-size: 11px;
-        padding: 1px 8px;
-        border-radius: 999px;
-        border: 1px solid var(--line);
+      .run .m {
         color: var(--mut);
+        margin-left: auto;
+        white-space: nowrap;
       }
-      .st.work {
+      .run a {
         color: var(--acc);
-        border-color: var(--acc);
+        text-decoration: none;
+        white-space: nowrap;
       }
-      .st.ok {
-        color: var(--ok);
-        border-color: var(--ok);
+      .cmd {
+        margin-top: 10px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: #fff;
       }
-      .st.bad {
-        color: var(--bad);
-        border-color: var(--bad);
-      }
-      .card small {
+      .cmd span {
         color: var(--mut);
-        display: block;
       }
-      .wire {
-        height: 26px;
-        width: 2px;
-        margin: 0 auto;
-        background: var(--line);
+      /* panel */
+      .panel {
+        background: radial-gradient(120% 90% at 50% 0%, #14203a 0%, var(--n1) 45%, var(--n0) 100%);
+        border-radius: 14px;
+        padding: 12px;
+        color: #cfe;
         position: relative;
         overflow: hidden;
+        border: 1px solid #1b2a47;
       }
-      .wire.on::after {
+      .panel::before {
         content: "";
         position: absolute;
-        left: 0;
-        top: 0;
-        width: 2px;
-        height: 10px;
-        background: var(--acc);
-        animation: flow 1s ease-in-out infinite;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(61, 242, 255, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(61, 242, 255, 0.05) 1px, transparent 1px);
+        background-size: 22px 22px;
+        mask-image: radial-gradient(70% 70% at 50% 40%, #000, transparent);
       }
-      @keyframes flow {
+      .scan {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background: linear-gradient(transparent, rgba(61, 242, 255, 0.1), transparent);
+        animation: scan 4.5s linear infinite;
+        pointer-events: none;
+      }
+      @keyframes scan {
         from {
-          transform: translateY(-10px);
+          top: -60px;
         }
         to {
-          transform: translateY(26px);
+          top: 100%;
         }
       }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        position: relative;
+      }
+      .edge {
+        fill: none;
+        stroke: #26365a;
+        stroke-width: 1.5;
+      }
+      .edge.on {
+        stroke: var(--cy);
+        stroke-opacity: 0.55;
+        stroke-dasharray: 4 7;
+        animation: dash 0.9s linear infinite;
+      }
+      @keyframes dash {
+        to {
+          stroke-dashoffset: -22;
+        }
+      }
+      .node rect {
+        fill: #0c1730;
+        stroke: #26365a;
+        stroke-width: 1.2;
+      }
+      .node text {
+        fill: #9fb3d9;
+        font: 600 11px system-ui;
+      }
+      .node .sub {
+        font: 10px system-ui;
+        fill: #6d82ad;
+      }
+      .node.on rect {
+        stroke: var(--cy);
+        filter: drop-shadow(0 0 6px rgba(61, 242, 255, 0.55));
+      }
+      .node.on text {
+        fill: #eaffff;
+      }
+      .node.hub rect {
+        stroke: var(--vi);
+        filter: drop-shadow(0 0 8px rgba(139, 107, 255, 0.6));
+      }
+      .node.ok rect {
+        stroke: var(--gr);
+        filter: drop-shadow(0 0 5px rgba(53, 240, 160, 0.4));
+      }
+      .node.ok .st {
+        fill: var(--gr);
+      }
+      .node.bad rect {
+        stroke: var(--rd);
+        animation: flick 1.2s steps(2) infinite;
+      }
+      @keyframes flick {
+        50% {
+          stroke-opacity: 0.35;
+        }
+      }
+      .halo {
+        fill: none;
+        stroke: var(--cy);
+        stroke-width: 1.2;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: halo 1.8s ease-out infinite;
+      }
+      .halo.v {
+        stroke: var(--vi);
+      }
+      @keyframes halo {
+        from {
+          transform: scale(1);
+          opacity: 0.8;
+        }
+        to {
+          transform: scale(1.35, 1.9);
+          opacity: 0;
+        }
+      }
+      .st {
+        font: 700 9px system-ui;
+        fill: var(--cy);
+        letter-spacing: 0.08em;
+      }
+      .log {
+        position: relative;
+        margin-top: 6px;
+        border-top: 1px solid #1b2a47;
+        padding-top: 8px;
+        font:
+          11px ui-monospace,
+          Consolas,
+          monospace;
+        color: #7f95c4;
+      }
+      .log i {
+        font-style: normal;
+        color: var(--cy);
+      }
+      .log s {
+        text-decoration: none;
+        color: var(--gr);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+        }
+      }
+      /* editor */
       .field {
         margin-top: 10px;
       }
@@ -193,6 +282,15 @@
         padding: 7px 9px;
         background: #fafbfc;
       }
+      .chip {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        font-size: 12px;
+        margin: 2px 4px 2px 0;
+        background: #fafbfc;
+      }
       .btn {
         display: inline-block;
         padding: 6px 12px;
@@ -206,78 +304,118 @@
         color: #fff;
         border-color: var(--acc);
       }
-      .note {
-        font-size: 12px;
-        color: var(--mut);
-        margin-top: 8px;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .spark i,
-        .wire.on::after {
-          animation: none;
-        }
-      }
     </style>
   </head>
   <body>
-    <h1>Orquestrador: papéis, skills e indicador</h1>
-    <p class="sub">Mockup para aprovação. Spec: specs/orchestrator-roles.md</p>
+    <h1>Orquestrador: painel, chat e papéis (v2)</h1>
+    <p class="sub">Spec: specs/orchestrator-roles.md</p>
     <div class="grid">
-      <div class="col">
-        <h2>1. Chat do orquestrador</h2>
+      <div>
+        <h2>1. Chat: uma linha só</h2>
         <div class="box">
           <div class="msg me">Migrar a tela de provedores para o novo componente de lista.</div>
-          <div class="msg">
-            Plano pronto em 3 etapas. Delegando a etapa 1 ao Executor e a 2 ao Testador.
-          </div>
-          <div class="ind">
-            <span class="spark"><i></i><i></i><i></i></span><span class="verb">Delegando…</span
-            ><span>1m 12s · 2 workers ativos</span>
+          <div class="msg">Plano em 3 etapas. Delegando.</div>
+          <div class="run">
+            <span class="dot"></span><b>Orquestrando</b><span>2 de 3 workers</span
+            ><span class="m">1m 12s</span><a href="#">Ver painel</a>
           </div>
           <div class="note">
-            O verbo muda com a fase: Planejando, Delegando, Aguardando workers, Verificando,
-            Resumindo. Ao terminar, vira "Concluído em 3m 40s".
+            Sem verbos rotativos nem lista. Uma linha com ponto pulsante, quantos workers, tempo e
+            atalho para o painel. Ao terminar: "Concluído em 3m 40s".
+          </div>
+          <div class="cmd">
+            <span>/luna-orquestrador</span> revisor de acessibilidade para telas React Native
+          </div>
+          <div class="note">
+            Criar papel: o comando e uma frase. O rascunho aparece para você confirmar.
           </div>
         </div>
       </div>
 
-      <div class="col">
-        <h2>2. Painel Orques (estado real)</h2>
-        <div class="box">
-          <div class="card">
-            <div class="t">Orquestrador <span class="st work">delegando</span></div>
-            <small>opencode · muse-ember-1.1-free · high</small>
+      <div>
+        <h2>2. Painel Orques: grafo ao vivo</h2>
+        <div class="panel">
+          <div class="scan"></div>
+          <svg viewBox="0 0 360 330" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="g">
+                <stop offset="0" stop-color="#fff" />
+                <stop offset=".4" stop-color="#3df2ff" />
+                <stop offset="1" stop-color="#3df2ff" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <path id="p1" class="edge on" d="M180 82 C180 130 70 120 70 168" />
+            <path id="p2" class="edge on" d="M180 82 C180 135 180 135 180 168" />
+            <path id="p3" class="edge" d="M180 82 C180 130 290 120 290 168" />
+            <path id="p4" class="edge" d="M70 220 C70 250 180 250 180 275" />
+            <g fill="url(#g)">
+              <circle r="6">
+                <animateMotion dur="1.6s" repeatCount="indefinite">
+                  <mpath href="#p1" />
+                </animateMotion>
+              </circle>
+              <circle r="6">
+                <animateMotion dur="1.6s" begin="-.8s" repeatCount="indefinite">
+                  <mpath href="#p1" />
+                </animateMotion>
+              </circle>
+              <circle r="6">
+                <animateMotion
+                  dur="1.2s"
+                  repeatCount="indefinite"
+                  keyPoints="1;0"
+                  keyTimes="0;1"
+                  calcMode="linear"
+                >
+                  <mpath href="#p2" />
+                </animateMotion>
+              </circle>
+            </g>
+            <g class="node hub on">
+              <circle class="halo v" cx="180" cy="55" r="0" />
+              <rect class="halo v" x="108" y="30" width="144" height="52" rx="12" />
+              <rect x="108" y="30" width="144" height="52" rx="12" />
+              <text x="122" y="52">Orquestrador</text>
+              <text class="sub" x="122" y="68">delegando · muse-ember</text>
+            </g>
+            <g class="node on">
+              <rect class="halo" x="20" y="168" width="100" height="52" rx="12" />
+              <rect x="20" y="168" width="100" height="52" rx="12" />
+              <text x="32" y="188">Executor</text>
+              <text class="st" x="32" y="204">ATIVO · 48s</text>
+            </g>
+            <g class="node ok">
+              <rect x="130" y="168" width="100" height="52" rx="12" />
+              <text x="142" y="188">Testador</text>
+              <text class="st" x="142" y="204">✓ 1m 05s</text>
+            </g>
+            <g class="node">
+              <rect x="240" y="168" width="100" height="52" rx="12" />
+              <text x="252" y="188">Revisor</text>
+              <text class="sub" x="252" y="204">aguardando</text>
+            </g>
+            <g class="node">
+              <rect x="130" y="275" width="100" height="40" rx="12" />
+              <text x="142" y="298">Segurança</text>
+            </g>
+          </svg>
+          <div class="log">
+            <i>14:02:11</i> Executor ← etapa 1<br /><s>14:02:58</s> Testador → concluído, 2
+            testes<br /><i>14:03:00</i> Executor trabalhando…
           </div>
-          <div class="wire on"></div>
-          <div class="card">
-            <div class="t">Executor <span class="st work">trabalhando · 48s</span></div>
-            <small>Etapa 1: trocar a lista em provider-list.tsx</small>
-          </div>
-          <div class="wire"></div>
-          <div class="card">
-            <div class="t">Testador <span class="st ok">concluído · 1m 05s</span></div>
-            <small>2 testes novos passam; 0 falhas</small>
-          </div>
-          <div class="card">
-            <div class="t">Revisor <span class="st">aguardando</span></div>
-            <small>Espera o diff do Executor</small>
-          </div>
-          <div class="note">
-            O fio só anima no worker com troca em andamento. Tempo vem do relógio da Luna.
-          </div>
+        </div>
+        <div class="note">
+          Pacotes de luz percorrem as arestas ativas, nós ativos pulsam, concluído fica verde
+          estável, falha pisca em vermelho. Só transform/opacity/dash, sem JS por quadro.
         </div>
       </div>
 
-      <div class="col">
+      <div>
         <h2>3. Editor de papel (com skills)</h2>
         <div class="box">
           <div class="field">
             <label>Nome</label>
             <div class="in">Revisor de acessibilidade</div>
-          </div>
-          <div class="field">
-            <label>Função</label>
-            <div class="in">Revisa telas React Native contra WCAG e leitores de tela</div>
           </div>
           <div class="field">
             <label>Prompt</label>
@@ -289,19 +427,14 @@
           <div class="field">
             <label>Skills deste papel (só ele as recebe)</label
             ><span class="chip">craft-critique ✕</span><span class="chip">using-craft ✕</span
-            ><span class="chip">+ adicionar skill</span>
+            ><span class="chip">+ adicionar</span>
           </div>
           <div class="field">
             <label>Modelo e esforço</label>
             <div class="in">claude · sonnet · médio</div>
           </div>
           <div style="margin-top: 12px">
-            <span class="btn p">Salvar papel</span><span class="btn">Salvar também como preset</span
-            ><span class="btn">Cancelar</span>
-          </div>
-          <div class="note">
-            Criado por <b>/luna-orquestrador revisor de acessibilidade…</b>: o agente escreve o
-            rascunho, nada é salvo sem confirmação.
+            <span class="btn p">Salvar papel</span><span class="btn">Salvar como preset</span>
           </div>
         </div>
       </div>
