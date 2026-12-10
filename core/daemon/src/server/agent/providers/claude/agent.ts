@@ -1750,6 +1750,12 @@ export class ClaudeAgentClient implements AgentClient {
   readonly installation: AgentClientInstallation = {
     installUrl: CLAUDE_INSTALL_URL,
     updateUrl: CLAUDE_UPDATE_URL,
+    // Anthropic's installer from the setup guide. It installs to `~/.local/bin`, which Luna
+    // searches, and leaves PATH alone. It offers no folder or PATH setting, so the spec has none.
+    install: {
+      host: "claude.ai",
+      commands: { win32: "irm https://claude.ai/install.ps1 | iex" },
+    },
     inspect: async ({ signal }) => {
       const probe = await readClaudeCodeVersion(this.runtimeSettings, signal);
       if (probe.status === "not_installed") return probe;
