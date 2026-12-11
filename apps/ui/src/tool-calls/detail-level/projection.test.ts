@@ -243,6 +243,7 @@ describe("tool call detail-level projection", () => {
       mode: "overview",
       run: expect.any(Object),
       isLoading: false,
+      status: "error",
       summary: {
         thoughtCount: 0,
         editedFileCount: 1,
