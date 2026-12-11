@@ -305,6 +305,7 @@ export function OrchestratorModal({
 
   const [customRoles, setCustomRoles] = useState<OrchestratorRoleMeta[]>([]);
   const [customPresets, setCustomPresets] = useState<OrchestratorPreset[]>([]);
+  const [presetsLoading, setPresetsLoading] = useState(true);
   const [selectedPresetId, setSelectedPresetId] = useState<string>("builtin:padrao");
   const [config, setConfig] = useState<OrchestratorConfig>(() =>
     initialConfig ? cloneConfig(initialConfig) : buildDefaultOrchestratorConfig(entries),
@@ -326,6 +327,7 @@ export function OrchestratorModal({
 
   useEffect(() => {
     if (!visible) return;
+    setPresetsLoading(true);
     setErrorMessage(null);
     setIsSavingPreset(false);
     setNewPresetName("");
@@ -359,6 +361,7 @@ export function OrchestratorModal({
       ]).then(([loadedPresets, selectedId]) => {
         if (cancelled) return undefined;
         setCustomPresets(loadedPresets);
+        setPresetsLoading(false);
         if (mode !== "edit" && selectedId) {
           const preset = findPreset(
             [...buildBuiltInOrchestratorPresets(entries, loadedRoles), ...loadedPresets],
@@ -720,6 +723,7 @@ export function OrchestratorModal({
               onChange={handleSelectPreset}
               placeholder="Selecionar preset"
               emptyText="Nenhum preset disponível"
+              disabled={presetsLoading}
               size="sm"
             />
           </View>
@@ -744,6 +748,7 @@ export function OrchestratorModal({
               variant="secondary"
               size="sm"
               onPress={handleOpenSavePreset}
+              disabled={presetsLoading}
               style={styles.savePresetBtn}
             >
               Salvar preset

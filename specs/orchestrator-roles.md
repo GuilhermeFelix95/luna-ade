@@ -58,6 +58,7 @@ Regras: o agente nunca salva sem confirmação; nome duplicado pede outro; o pro
 ## Presets de equipe
 
 - Ao salvar um preset, ele aparece e fica selecionado no seletor imediatamente.
+- Enquanto os presets salvos estão carregando, a seleção e a criação ficam indisponíveis para evitar sobrescrever dados.
 - O último preset selecionado persiste entre aberturas e reinicializações. Na criação, sua configuração é restaurada; ao editar uma sessão existente, a configuração da sessão tem prioridade.
 - Se o preset salvo não existir mais, usar o preset padrão.
 
