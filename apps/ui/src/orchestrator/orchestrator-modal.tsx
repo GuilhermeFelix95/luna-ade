@@ -36,8 +36,10 @@ import {
 import {
   loadCustomOrchestratorPresets,
   loadCustomOrchestratorRoles,
+  loadSelectedOrchestratorPreset,
   saveCustomOrchestratorPresets,
   saveCustomOrchestratorRoles,
+  saveSelectedOrchestratorPreset,
 } from "./storage";
 
 export interface OrchestratorLaunchPayload {
@@ -70,6 +72,13 @@ const CYCLE_OPTIONS: SegmentedControlOption<string>[] = [
 
 function cloneConfig(config: OrchestratorConfig): OrchestratorConfig {
   return JSON.parse(JSON.stringify(config)) as OrchestratorConfig;
+}
+
+function findPreset(
+  presets: readonly OrchestratorPreset[],
+  id: string,
+): OrchestratorPreset | undefined {
+  return presets.find((preset) => preset.id === id);
 }
 
 function resolveProviderGroup(
@@ -344,8 +353,22 @@ export function OrchestratorModal({
         setSelectedPresetId("builtin:padrao");
         setCoordPromptOpen(false);
       }
-      return loadCustomOrchestratorPresets(fallback).then((loadedPresets) => {
-        if (!cancelled) setCustomPresets(loadedPresets);
+      return Promise.all([
+        loadCustomOrchestratorPresets(fallback),
+        loadSelectedOrchestratorPreset(),
+      ]).then(([loadedPresets, selectedId]) => {
+        if (cancelled) return undefined;
+        setCustomPresets(loadedPresets);
+        if (mode !== "edit" && selectedId) {
+          const preset = findPreset(
+            [...buildBuiltInOrchestratorPresets(entries, loadedRoles), ...loadedPresets],
+            selectedId,
+          );
+          if (preset) {
+            setSelectedPresetId(preset.id);
+            setConfig(cloneConfig(preset.config));
+          }
+        }
         return undefined;
       });
     });
@@ -402,6 +425,9 @@ export function OrchestratorModal({
       if (!found) return;
       setSelectedPresetId(presetId);
       setConfig(cloneConfig(found.config));
+      void saveSelectedOrchestratorPreset(presetId).catch(() => {
+        setErrorMessage("Não foi possível salvar a seleção do preset.");
+      });
     },
     [allPresets],
   );
@@ -422,6 +448,7 @@ export function OrchestratorModal({
     setNewPresetName("");
     setIsSavingPreset(false);
     await saveCustomOrchestratorPresets(next);
+    await saveSelectedOrchestratorPreset(created.id);
   }, [config, customPresets, customRoles, newPresetName]);
 
   const handleCreateCustomRole = useCallback(async () => {
