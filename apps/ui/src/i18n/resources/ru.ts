@@ -459,6 +459,7 @@ export const ru: TranslationResources = {
       other: "Другая задача",
     },
     todo: {
+      inferred: "предполагаемые",
       title: "Задачи",
       empty: "Задач пока нет.",
       tasksProgress: "Задачи: {{completed}}/{{total}}",

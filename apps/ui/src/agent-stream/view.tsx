@@ -77,6 +77,8 @@ import {
 } from "@/components/user-message/expansion-context";
 import { ToolCallSheetProvider } from "@/components/tool-call-sheet";
 import { createStreamPresentation } from "./presentation";
+import { projectInferredTasks } from "./inferred-tasks";
+import { isTurnBoundary } from "./turn-membership";
 import { OverviewToolCallGroupView } from "@/tool-calls/detail-level/overview/view";
 import { IndentRail } from "@/components/indent-rail";
 import { TurnSummaryLine } from "./turn-collapse/summary-line";
@@ -537,6 +539,23 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
     // the component reads the current (fresh) streamItems/streamHead from props.
     const effectiveStreamItems = useRetainedValue(streamItems, isActive);
     const effectiveStreamHead = useRetainedValue(streamHead, isActive);
+    const inferredHistory = useMemo(() => {
+      let start = effectiveStreamItems.length ? effectiveStreamItems.length - 1 : 0;
+      while (
+        start > 0 &&
+        !isTurnBoundary(effectiveStreamItems[start - 1], effectiveStreamItems[start])
+      ) {
+        start -= 1;
+      }
+      return {
+        older: projectInferredTasks(effectiveStreamItems.slice(0, start)),
+        current: effectiveStreamItems.slice(start),
+      };
+    }, [effectiveStreamItems]);
+    const inferredCurrent = useMemo(
+      () => projectInferredTasks([...inferredHistory.current, ...(effectiveStreamHead ?? [])]),
+      [inferredHistory, effectiveStreamHead],
+    );
     const effectiveTurnPresentation = useRetainedValue(turnPresentation, isActive);
     const isTurnActive = effectiveTurnPresentation.isActive;
     const presentStream = useMemo(() => createStreamPresentation(), []);
@@ -796,6 +815,12 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               )}
             </ChatFindExpansion>
             <RoleDraftCard text={item.text} />
+            {inferredCurrent.get(item.id) || inferredHistory.older.get(item.id) ? (
+              <TodoListCard
+                items={(inferredCurrent.get(item.id) ?? inferredHistory.older.get(item.id))!}
+                inferred
+              />
+            ) : null}
           </AssistantFileLinkResolverProvider>
         );
       },
@@ -804,6 +829,8 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
         client,
         context.workspaceId,
         handleInlinePathPress,
+        inferredCurrent,
+        inferredHistory,
         resolvedServerId,
         toast,
         workspaceRoot,

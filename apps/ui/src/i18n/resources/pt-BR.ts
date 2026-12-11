@@ -460,6 +460,7 @@ export const ptBR: TranslationResources = {
     },
     todo: {
       title: "Tarefas",
+      inferred: "inferidas",
       empty: "Nenhuma tarefa ainda.",
       tasksProgress: "{{completed}}/{{total}} tarefas",
       activity: {

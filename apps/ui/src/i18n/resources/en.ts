@@ -454,6 +454,7 @@ export const en = {
       other: "Other work",
     },
     todo: {
+      inferred: "inferred",
       title: "Tasks",
       empty: "No tasks yet.",
       tasksProgress: "{{completed}}/{{total}} tasks",
