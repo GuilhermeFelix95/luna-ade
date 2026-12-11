@@ -57,7 +57,7 @@ function RestoredImagePill({
     }),
     [upload],
   );
-  const metadata = useDaemonUploadedImage({ image, client, serverId });
+  const { metadata, status } = useDaemonUploadedImage({ image, client, serverId });
   const handleOpen = useCallback(() => {
     if (metadata) onOpen({ kind: "image", metadata });
   }, [metadata, onOpen]);
@@ -71,7 +71,11 @@ function RestoredImagePill({
       removeAccessibilityLabel={removeImageLabel}
       disabled={disabled}
     >
-      {metadata ? <AttachmentThumbnail metadata={metadata} /> : <AttachmentThumbnailPlaceholder />}
+      {metadata ? (
+        <AttachmentThumbnail metadata={metadata} />
+      ) : (
+        <AttachmentThumbnailPlaceholder failed={status === "failed"} />
+      )}
     </AttachmentPill>
   );
 }

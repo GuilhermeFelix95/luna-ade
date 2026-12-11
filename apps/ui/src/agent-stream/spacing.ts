@@ -33,13 +33,13 @@ export function getGapBetweenStreamItems(
     return SPACING[4];
   }
   if (isWorkItem(item) && isWorkItem(belowItem)) {
-    return 0;
+    return SPACING[3];
   }
   if (item.kind === "assistant_message" && isWorkItem(belowItem)) {
-    return SPACING[1];
+    return SPACING[4];
   }
   if (isWorkItem(item) && belowItem.kind === "assistant_message") {
-    return SPACING[1];
+    return SPACING[4];
   }
   return SPACING[4];
 }

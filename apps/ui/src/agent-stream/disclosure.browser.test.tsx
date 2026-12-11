@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n as testI18n } from "@/i18n/i18next";
 import { ToolCallDetailsContent } from "@/components/tool-call-details";
-import { ExpandableBadge } from "@/components/message";
+import { ExpandableBadge, MessageOuterSpacingProvider } from "@/components/message";
 import { page, userEvent } from "vitest/browser";
 import { PlanCard } from "@/components/plan-card";
 import { MessagePreview } from "@/components/user-message";
@@ -78,6 +78,21 @@ const view = () => within(container);
 const preLine = { whiteSpace: "pre-line" } as const;
 
 describe("timeline disclosures hold their row", () => {
+  it("inherits disabled outer spacing for a standalone badge", () => {
+    act(() =>
+      root.render(
+        <MessageOuterSpacingProvider disableOuterSpacing>
+          <ExpandableBadge
+            label="Inspect"
+            isExpanded={false}
+            embedded={false}
+            testID="spacing-badge"
+          />
+        </MessageOuterSpacingProvider>,
+      ),
+    );
+    expect(getComputedStyle(view().getByTestId("spacing-badge")).marginBottom).toBe("0px");
+  });
   it("routes user message show more and show less through the row's hold", () => {
     const longText = Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join("\n");
     const expansion = createUserMessageExpansion();
