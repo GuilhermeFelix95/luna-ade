@@ -14,6 +14,7 @@ import { useFileExplorerActions } from "@/hooks/use-file-explorer-actions";
 import { useWorkspaceFileActions } from "@/workspace/file-actions";
 import { useWindowLayout, resolveWorkspaceActionPlacement } from "@/window-layout";
 import { revealWorkspaceTab } from "@/workspace-tabs/navigation";
+import { WorkspaceConnectionStrip } from "./workspace-connection-strip";
 import { WorkspaceHeaderIdentity } from "@/screens/workspace/workspace-header-identity";
 import { PanelSurface } from "@/components/ui/panel-surface";
 import { ExplorerCollapsedRail } from "@/screens/workspace/explorer-collapsed-rail";
@@ -3539,6 +3540,7 @@ function WorkspaceScreenContent({
           </FloatingPanelPortalHostNameProvider>
           <FloatingPanelPortalHost name={workspaceFloatingPanelPortalHostName} />
         </WorkspacePanelSurface>
+        <WorkspaceConnectionStrip serverId={normalizedServerId} />
         <ImportSessionSheet
           visible={isRouteFocused && isImportSheetVisible}
           client={client}

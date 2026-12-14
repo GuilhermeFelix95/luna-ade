@@ -2074,6 +2074,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const inputWrapperCombinedStyle = useMemo(
       () => [
         styles.inputWrapper,
+        getIsElectron() && styles.desktopConsoleInput,
         Platform.OS !== "ios" && isCompact && !isFullscreen && styles.inputWrapperCompact,
         readOnly && styles.inputWrapperReadOnly,
         showFocusBorder && styles.inputWrapperFocused,
@@ -2492,6 +2493,11 @@ const styles = StyleSheet.create((theme: Theme) => ({
           transitionTimingFunction: "ease-in-out",
         }
       : {}),
+  },
+  desktopConsoleInput: {
+    borderRadius: 0,
+    paddingVertical: theme.spacing[1],
+    gap: theme.spacing[1],
   },
   // Lifts the composer off the chat it sits under on phones.
   inputWrapperCompact: {
