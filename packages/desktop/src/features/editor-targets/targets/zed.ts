@@ -1,13 +1,7 @@
-import type { EditorTarget, EditorTargetLaunchInput } from "../target.js";
+import { editorLocation } from "../launch-args.js";
+import type { EditorTarget } from "../target.js";
 
 const COMMANDS = ["zed", "zeditor"] as const;
-
-function location(input: EditorTargetLaunchInput): string {
-  if (!input.line) return input.filePath!;
-  return input.column
-    ? `${input.filePath}:${input.line}:${input.column}`
-    : `${input.filePath}:${input.line}`;
-}
 
 export const zedTarget: EditorTarget = {
   id: "zed",
@@ -22,7 +16,9 @@ export const zedTarget: EditorTarget = {
     if (command) {
       await runtime.spawnDetached({
         command,
-        args: input.filePath ? [input.workspacePath, location(input)] : [input.workspacePath],
+        args: input.filePath
+          ? [input.workspacePath, editorLocation(input.filePath, input)]
+          : [input.workspacePath],
       });
       return;
     }

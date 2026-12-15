@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import {
   AdaptiveWorkspaceChrome,
   type WorkspaceCompactHeaderTabs,
@@ -278,14 +279,6 @@ interface WorkspaceScreenProps {
 type WorkspaceScreenContentProps = WorkspaceScreenProps & {
   isRouteFocused: boolean;
 };
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
 
 function decodeSegment(value: string): string {
   try {

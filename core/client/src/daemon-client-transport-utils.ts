@@ -1,19 +1,3 @@
-export function copyArrayBufferViewToBuffer(data: ArrayBufferView): ArrayBuffer {
-  const view = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-  const out = new Uint8Array(view.byteLength);
-  out.set(view);
-  return out.buffer;
-}
-
-export function normalizeTransportPayload(
-  data: string | Uint8Array | ArrayBuffer,
-): string | ArrayBuffer {
-  if (typeof data === "string" || data instanceof ArrayBuffer) {
-    return data;
-  }
-  return copyArrayBufferViewToBuffer(data);
-}
-
 export function describeTransportClose(event?: unknown): string {
   if (!event) {
     return "Transport closed";

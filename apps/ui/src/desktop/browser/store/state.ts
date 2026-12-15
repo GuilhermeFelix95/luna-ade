@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import { z } from "zod";
 import { DEFAULT_BROWSER_PROFILE_SLUG, isNamedBrowserProfileSlug } from "../profiles";
 
@@ -104,14 +105,6 @@ function browserViewportsEqual(left: BrowserViewport, right: BrowserViewport): b
 export function normalizeBrowserIndexState(value: unknown): BrowserIndexState {
   const result = BrowserIndexStateSchema.safeParse(value);
   return result.success ? result.data : { browsersById: {} };
-}
-
-export function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function normalizeBrowserUrl(value: string | null | undefined): string {

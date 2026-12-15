@@ -10,7 +10,6 @@ export {
   describeTransportClose,
   describeTransportError,
   encodeUtf8String,
-  normalizeTransportPayload,
   safeRandomId,
 } from "./daemon-client-transport-utils.js";
 export {

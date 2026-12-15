@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import {
   getDesktopHost,
   type DesktopAttachedBrowserRegistration,
@@ -98,14 +99,6 @@ function registerBrowserWhenAttached(
       console.error("[browser-webview] attached registration failed", error);
     });
   });
-}
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function readDocument(): Document | null {

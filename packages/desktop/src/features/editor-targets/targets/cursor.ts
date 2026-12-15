@@ -1,4 +1,5 @@
-import type { EditorTarget, EditorTargetLaunchInput, EditorTargetRuntime } from "../target.js";
+import { gotoArgs } from "../launch-args.js";
+import type { EditorTarget, EditorTargetRuntime } from "../target.js";
 
 function commands(runtime: EditorTargetRuntime): string[] {
   const candidates = ["cursor"];
@@ -23,19 +24,6 @@ function commands(runtime: EditorTargetRuntime): string[] {
   return candidates;
 }
 
-function location(input: EditorTargetLaunchInput): string {
-  if (!input.line) return input.filePath!;
-  return input.column
-    ? `${input.filePath}:${input.line}:${input.column}`
-    : `${input.filePath}:${input.line}`;
-}
-
-function launchArgs(input: EditorTargetLaunchInput): string[] {
-  if (!input.filePath) return [input.workspacePath];
-  if (!input.line) return [input.workspacePath, input.filePath];
-  return [input.workspacePath, "--goto", location(input)];
-}
-
 export const cursorTarget: EditorTarget = {
   id: "cursor",
   async describe(runtime) {
@@ -54,7 +42,7 @@ export const cursorTarget: EditorTarget = {
   async launch(input, runtime) {
     const command = runtime.resolveCommand(commands(runtime));
     if (command) {
-      await runtime.spawnDetached({ command, args: launchArgs(input) });
+      await runtime.spawnDetached({ command, args: gotoArgs(input) });
       return;
     }
     if (runtime.hasMacApplication("Cursor")) {
