@@ -1880,11 +1880,14 @@ function applyTimelineTurnId(
   if (!event.turnId || items === previous) return items;
   // Assign membership only to rows written by this event, before finalizing
   // unrelated reasoning rows. Late lifecycle updates can replace an earlier row.
-  return items.map((item, index) =>
-    item === previous[index] || item.turnId === event.turnId
-      ? item
-      : ({ ...item, turnId: event.turnId } as StreamItem),
-  );
+  const turnId = event.turnId;
+  let updated: StreamItem[] | undefined;
+  for (const [index, item] of items.entries()) {
+    if (item === previous[index] || item.turnId === turnId) continue;
+    updated ??= items.slice();
+    updated[index] = { ...item, turnId };
+  }
+  return updated ?? items;
 }
 
 function reconcileCanonicalUserTurnMembership(
