@@ -513,12 +513,6 @@ function isAfterCanonicalCoverage(
   );
 }
 
-function removeUserMessageAt(items: UserMessageItem[], index: number): UserMessageItem[] {
-  const next = items.slice();
-  next.splice(index, 1);
-  return next;
-}
-
 function mergeRetainedLifecycleItem(tail: StreamItem[], retained: StreamItem): StreamItem[] | null {
   if (retained.kind === "plugin") {
     return replaceTimelineIdentityItem(tail, retained);
@@ -764,7 +758,7 @@ export function replaceWithCanonicalStream(
     input.previousTail,
     input.previousHead,
   );
-  let unmatchedTailMessages = input.previousTail.filter(
+  const unmatchedTailMessages = input.previousTail.filter(
     (item): item is UserMessageItem =>
       item.kind === "user_message" && item.clientMessageId !== undefined,
   );
@@ -780,7 +774,7 @@ export function replaceWithCanonicalStream(
 
     const tailResult = produceUserMessage(unmatchedTailMessages, item, null, "existing");
     if (tailResult.matched) {
-      unmatchedTailMessages = removeUserMessageAt(unmatchedTailMessages, tailResult.index);
+      unmatchedTailMessages.splice(tailResult.index, 1);
       nextTail.push(tailResult.message);
       if (tailResult.message.clientMessageId) {
         acknowledgedClientMessageIds.add(tailResult.message.clientMessageId);
@@ -1211,7 +1205,9 @@ function appendThought(
       timestamp,
       status: "loading",
     };
-    return [...state.slice(0, -1), updated];
+    const next = state.slice();
+    next[next.length - 1] = updated;
+    return next;
   }
 
   if (!hasContent) {
@@ -1642,7 +1638,9 @@ function reduceTimelineCompaction(
         trigger: item.trigger ?? existing.trigger,
         preTokens: item.preTokens ?? existing.preTokens,
       };
-      return [...state.slice(0, loadingIdx), updated, ...state.slice(loadingIdx + 1)];
+      const next = state.slice();
+      next[loadingIdx] = updated;
+      return next;
     }
     if (loadingIdx >= 0) {
       return state;
