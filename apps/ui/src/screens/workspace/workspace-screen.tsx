@@ -131,7 +131,6 @@ import {
   getHostRuntimeStore,
   useHostRuntimeClient,
   useHostRuntimeIsConnected,
-  useHostRuntimeSnapshot,
   useHosts,
 } from "@/runtime/host-runtime";
 import { prefetchProvidersSnapshot } from "@/hooks/use-providers-snapshot";
@@ -141,6 +140,7 @@ import {
   useWorkspaceSetupStore,
 } from "@/stores/workspace-setup-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
+import { useWorkspaceRouteState } from "./use-workspace-route-state";
 import type { CheckoutStatusPayload } from "@/git/use-status-query";
 import { useWorkspaceArchiveUndoRunning } from "@/workspace/archive-undo";
 import { useStableEvent } from "@/hooks/use-stable-event";
@@ -170,10 +170,6 @@ import {
   type WorkspaceHeaderCheckoutState,
 } from "@/screens/workspace/workspace-header-source";
 import {
-  resolveWorkspaceRouteState,
-  type WorkspaceRouteState,
-} from "@/screens/workspace/workspace-route-state";
-import {
   canSyncVisibleAgents,
   usePostRestoreWorkspaceRouteState,
 } from "@/screens/workspace/use-post-restore-handoff";
@@ -186,7 +182,6 @@ import {
   WorkspaceLoading,
 } from "@/screens/workspace/workspace-route-state-views";
 import { useWorkspaceRecovery } from "@/workspace-recovery/use-workspace-recovery";
-import type { WorkspaceRecoveryModel } from "@/workspace-recovery/model";
 import {
   buildWorkspaceTabSnapshot,
   createWorkspaceAgentVisibilitySelector,
@@ -638,40 +633,6 @@ function useWorkspaceHostName(serverId: string): string {
     [hosts, serverId],
   );
   return useMemo(() => getHostDisplayName(host, serverId), [host, serverId]);
-}
-
-function useResolvedWorkspaceRouteState(input: {
-  serverId: string;
-  hostName: string;
-  workspace: WorkspaceDescriptor | null;
-  hasHydratedWorkspaces: boolean;
-  recovery: WorkspaceRecoveryModel;
-}): WorkspaceRouteState {
-  const hostSnapshot = useHostRuntimeSnapshot(input.serverId);
-  const hasRestoredCachedDirectory = useSessionStore(
-    (state) => state.sessions[input.serverId]?.hasRestoredCachedDirectory ?? false,
-  );
-  return useMemo(
-    () =>
-      resolveWorkspaceRouteState({
-        hostName: input.hostName,
-        connectionStatus: hostSnapshot?.connectionStatus ?? "connecting",
-        lastError: hostSnapshot?.lastError ?? null,
-        workspace: input.workspace,
-        hasHydratedWorkspaces: input.hasHydratedWorkspaces,
-        hasRestoredCachedDirectory,
-        recovery: input.recovery,
-      }),
-    [
-      input.hostName,
-      hostSnapshot?.connectionStatus,
-      hostSnapshot?.lastError,
-      input.workspace,
-      input.hasHydratedWorkspaces,
-      hasRestoredCachedDirectory,
-      input.recovery,
-    ],
-  );
 }
 
 function shouldInspectWorkspaceRecovery(
@@ -1325,11 +1286,15 @@ function WorkspaceScreenContent({
     workspaceId: normalizedWorkspaceId,
   });
   const hostName = useWorkspaceHostName(normalizedServerId);
-  const workspaceRouteState = useResolvedWorkspaceRouteState({
+  const hasRestoredCachedDirectory = useSessionStore(
+    (state) => state.sessions[normalizedServerId]?.hasRestoredCachedDirectory ?? false,
+  );
+  const workspaceRouteState = useWorkspaceRouteState({
     serverId: normalizedServerId,
     hostName,
     workspace: workspaceDescriptor,
     hasHydratedWorkspaces,
+    hasRestoredCachedDirectory,
     recovery: workspaceRecovery.state,
   });
   const workspaceHeaderCheckoutState = buildWorkspaceHeaderCheckoutState({
