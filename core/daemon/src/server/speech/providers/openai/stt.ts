@@ -1,3 +1,4 @@
+import { pcmChunksToWav } from "../../pcm-wav.js";
 import { EventEmitter } from "node:events";
 import type pino from "pino";
 import { OpenAI } from "openai";
@@ -74,35 +75,8 @@ export class OpenAISTT implements SpeechToTextProvider {
     let connected = false;
     let segmentId = v4();
     let previousSegmentId: string | null = null;
-    let pcm16: Buffer = Buffer.alloc(0);
+    let chunks: Buffer[] = [];
     const transcribeAudio = this.transcribeAudioInternal.bind(this);
-
-    const convertPCMToWavBuffer = (pcmBuffer: Buffer): Buffer => {
-      const headerSize = 44;
-      const channels = 1;
-      const bitsPerSample = 16;
-      const sampleRate = requiredSampleRate;
-      const wavBuffer = Buffer.alloc(headerSize + pcmBuffer.length);
-      const byteRate = (sampleRate * channels * bitsPerSample) / 8;
-      const blockAlign = (channels * bitsPerSample) / 8;
-
-      wavBuffer.write("RIFF", 0);
-      wavBuffer.writeUInt32LE(36 + pcmBuffer.length, 4);
-      wavBuffer.write("WAVE", 8);
-      wavBuffer.write("fmt ", 12);
-      wavBuffer.writeUInt32LE(16, 16);
-      wavBuffer.writeUInt16LE(1, 20);
-      wavBuffer.writeUInt16LE(channels, 22);
-      wavBuffer.writeUInt32LE(sampleRate, 24);
-      wavBuffer.writeUInt32LE(byteRate, 28);
-      wavBuffer.writeUInt16LE(blockAlign, 32);
-      wavBuffer.writeUInt16LE(bitsPerSample, 34);
-      wavBuffer.write("data", 36);
-      wavBuffer.writeUInt32LE(pcmBuffer.length, 40);
-      pcmBuffer.copy(wavBuffer, 44);
-
-      return wavBuffer;
-    };
 
     return {
       requiredSampleRate,
@@ -114,7 +88,7 @@ export class OpenAISTT implements SpeechToTextProvider {
           emitter.emit("error", new Error("STT session not connected"));
           return;
         }
-        pcm16 = pcm16.length === 0 ? chunk : Buffer.concat([pcm16, chunk]);
+        if (chunk.length) chunks.push(Buffer.from(chunk));
       },
       commit() {
         if (!connected) {
@@ -124,11 +98,15 @@ export class OpenAISTT implements SpeechToTextProvider {
 
         const committedId = segmentId;
         const prev = previousSegmentId;
+        const committedChunks = chunks;
+        chunks = [];
+        previousSegmentId = committedId;
+        segmentId = v4();
         emitter.emit("committed", { segmentId: committedId, previousSegmentId: prev });
 
         void (async () => {
           try {
-            if (pcm16.length === 0) {
+            if (committedChunks.length === 0) {
               emitter.emit("transcript", {
                 segmentId: committedId,
                 transcript: "",
@@ -139,7 +117,7 @@ export class OpenAISTT implements SpeechToTextProvider {
               return;
             }
 
-            const wav = convertPCMToWavBuffer(pcm16);
+            const wav = pcmChunksToWav(committedChunks, requiredSampleRate, 1, 16);
             const result = await transcribeAudio(
               wav,
               "audio/wav",
@@ -159,20 +137,16 @@ export class OpenAISTT implements SpeechToTextProvider {
             });
           } catch (err) {
             emitter.emit("error", err);
-          } finally {
-            previousSegmentId = committedId;
-            segmentId = v4();
-            pcm16 = Buffer.alloc(0);
           }
         })();
       },
       clear() {
-        pcm16 = Buffer.alloc(0);
+        chunks = [];
         segmentId = v4();
       },
       close() {
         connected = false;
-        pcm16 = Buffer.alloc(0);
+        chunks = [];
       },
       on(event: string, handler: (...args: never[]) => void) {
         emitter.on(event, handler as (...args: unknown[]) => void);

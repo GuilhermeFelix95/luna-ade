@@ -87,4 +87,47 @@ describe("OpenAISTT", () => {
       }),
     );
   });
+
+  test("keeps consecutive audio segments separate while transcription is pending", async () => {
+    const recordings: Buffer[] = [];
+    transcriptionsCreateMock.mockImplementation(
+      async ({ file }: { file: AsyncIterable<Buffer> }) => {
+        const chunks: Buffer[] = [];
+        for await (const chunk of file) chunks.push(chunk);
+        recordings.push(Buffer.concat(chunks));
+        return { text: "ok" };
+      },
+    );
+    const logger = pino({ level: "silent" });
+    const session = new OpenAISTT({ apiKey: "sk-test" }, logger).createSession({ logger });
+    const commits: Array<{ segmentId: string; previousSegmentId: string | null }> = [];
+    session.on("committed", (event) => commits.push(event));
+    let completed = 0;
+    const done = new Promise<void>((resolve, reject) => {
+      session.on("error", reject);
+      session.on("transcript", () => {
+        if (++completed === 2) resolve();
+      });
+    });
+    await session.connect();
+    session.appendPcm16(Buffer.from([1, 2]));
+    session.appendPcm16(Buffer.from([3, 4]));
+    session.commit();
+    session.appendPcm16(Buffer.from([5, 6]));
+    session.commit();
+    await done;
+    session.close();
+    for (const wav of recordings) {
+      expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
+      expect(wav.readUInt32LE(4)).toBe(wav.length - 8);
+      expect(wav.readUInt32LE(24)).toBe(session.requiredSampleRate);
+      expect(wav.readUInt32LE(40)).toBe(wav.length - 44);
+    }
+    expect(recordings.map((wav) => wav.subarray(44).toString("hex")).sort()).toEqual([
+      "01020304",
+      "0506",
+    ]);
+    expect(commits[1]?.segmentId).not.toBe(commits[0]?.segmentId);
+    expect(commits[1]?.previousSegmentId).toBe(commits[0]?.segmentId);
+  });
 });
