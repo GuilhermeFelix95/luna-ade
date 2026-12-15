@@ -1,5 +1,11 @@
-import type { Dirent } from "node:fs";
-import { open, readdir, readFile, stat } from "node:fs/promises";
+import {
+  walkJsonlFiles,
+  listJsonlSessions,
+  readFileMtime,
+  readHeadChunk,
+  readTail,
+} from "../jsonl-session-files.js";
+import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { existsSync } from "node:fs";
@@ -9,20 +15,10 @@ import type {
   ListImportableSessionsOptions,
 } from "../../agent-sdk-types.js";
 import type { ProviderRuntimeSettings } from "../../provider-launch-config.js";
-import { createRealpathAwarePathMatcher } from "../../../../utils/path.js";
 
 const OMP_CONFIG_DIR_NAME = ".omp";
 const OMP_SESSION_DIR_ENV = "PI_CODING_AGENT_SESSION_DIR";
-// Import listing intentionally bounds header parsing to this window. Sessions
-// with unusually large preambles may omit their first-prompt preview.
-const HEAD_BYTES = 64 * 1024;
-const TAIL_BYTES = 256 * 1024;
 const FULL_SCAN_LINE_LIMIT = 2_000;
-// Rank all discovered files cheaply, then parse only a bounded recent window.
-// OMP keeps nested completed-subagent transcripts importable, so discovery
-// remains recursive rather than applying Pi's historical parent-only depth cap.
-const IMPORT_CANDIDATE_OVERSCAN = 40;
-const IMPORT_CANDIDATE_MIN = 400;
 
 export interface OmpSessionDescriptorOptions extends ListImportableSessionsOptions {
   sessionDir?: string;
@@ -61,10 +57,6 @@ interface OmpSessionDescriptor {
   model: string | null;
   thinkingOptionId: string | null;
 }
-interface RankedSessionFile {
-  file: string;
-  mtime: Date;
-}
 
 export interface OmpImportSessionConfig {
   model?: string;
@@ -75,31 +67,7 @@ export async function listOmpImportableSessions(
   options: OmpSessionDescriptorOptions = {},
 ): Promise<ImportableProviderSession[]> {
   const sessionsDir = await resolveOmpSessionsDir(options);
-  const files = await walkJsonlFiles(sessionsDir);
-  const matchesCwd = options.cwd ? createRealpathAwarePathMatcher(options.cwd) : null;
-  const limit = options.limit ?? 20;
-  const ranked = await rankSessionFilesByMtime(files);
-  const candidateLimit = Math.min(
-    options.scanLimit ?? Math.max(limit * IMPORT_CANDIDATE_OVERSCAN, IMPORT_CANDIDATE_MIN),
-    500,
-  );
-  const candidates =
-    options.scanLimit === undefined && matchesCwd ? ranked : ranked.slice(0, candidateLimit);
-  const sessions: ImportableProviderSession[] = [];
-
-  for (const entry of candidates) {
-    const session = await readOmpImportableSession(entry.file);
-    if (!session) continue;
-    if (matchesCwd && !matchesCwd(session.cwd)) continue;
-    sessions.push(session);
-    if (sessions.length >= limit) {
-      break;
-    }
-  }
-
-  return sessions.sort(
-    (left, right) => right.lastActivityAt.getTime() - left.lastActivityAt.getTime(),
-  );
+  return listJsonlSessions(sessionsDir, options, readOmpImportableSession);
 }
 
 /**
@@ -270,38 +238,6 @@ function resolveConfigPath(value: string, options: { baseDir: string; homeDir: s
   return path.isAbsolute(value) ? value : path.resolve(options.baseDir, value);
 }
 
-async function walkJsonlFiles(root: string): Promise<string[]> {
-  let entries: Dirent[];
-  try {
-    entries = await readdir(root, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-
-  const files = await Promise.all(
-    entries.map(async (entry) => {
-      const entryPath = path.join(root, entry.name);
-      if (entry.isDirectory()) {
-        return await walkJsonlFiles(entryPath);
-      }
-      return entry.isFile() && entry.name.endsWith(".jsonl") ? [entryPath] : [];
-    }),
-  );
-  return files.flat();
-}
-
-async function rankSessionFilesByMtime(files: string[]): Promise<RankedSessionFile[]> {
-  const ranked = await Promise.all(
-    files.map(async (file) => {
-      const mtime = await readFileMtime(file);
-      return mtime ? { file, mtime } : null;
-    }),
-  );
-  return ranked
-    .filter((entry): entry is RankedSessionFile => entry !== null)
-    .sort((left, right) => right.mtime.getTime() - left.mtime.getTime());
-}
-
 async function readOmpImportableSession(
   filePath: string,
 ): Promise<ImportableProviderSession | null> {
@@ -358,19 +294,6 @@ function toOmpImportSessionConfig(descriptor: OmpSessionDescriptor): OmpImportSe
   };
 }
 
-async function readHeadChunk(filePath: string): Promise<string | null> {
-  const handle = await open(filePath, "r").catch(() => null);
-  if (!handle) return null;
-  try {
-    const buffer = Buffer.alloc(HEAD_BYTES);
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    if (bytesRead <= 0) return null;
-    return buffer.subarray(0, bytesRead).toString("utf8");
-  } finally {
-    await handle.close().catch(() => undefined);
-  }
-}
-
 function parseSessionHeaderFromChunk(chunk: string): OmpSessionHeader | null {
   for (const line of chunk.split(/\r?\n/u)) {
     const header = parseSessionHeader(line.trim());
@@ -416,28 +339,6 @@ function parseSessionHeadFromChunk(chunk: string): OmpSessionHead {
   }
 
   return { title, firstUserMessage, model, thinkingOptionId };
-}
-
-async function readTail(filePath: string): Promise<string> {
-  const fileStats = await stat(filePath);
-  const start = Math.max(0, fileStats.size - TAIL_BYTES);
-  const length = fileStats.size - start;
-  const handle = await open(filePath, "r");
-  try {
-    const buffer = Buffer.alloc(length);
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, start);
-    return buffer.subarray(0, bytesRead).toString("utf8");
-  } finally {
-    await handle.close().catch(() => undefined);
-  }
-}
-
-async function readFileMtime(filePath: string): Promise<Date | null> {
-  try {
-    return (await stat(filePath)).mtime;
-  } catch {
-    return null;
-  }
 }
 
 function parseSessionHeader(firstLine: string): OmpSessionHeader | null {
