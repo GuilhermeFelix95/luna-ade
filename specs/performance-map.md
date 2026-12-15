@@ -97,3 +97,7 @@ Arquivos de `i18n/resources` passam de 3600 linhas cada, mas são dados, não l�
 ## Finalização de raciocínio na timeline
 
 O reducer deve preservar o histórico quando não houver raciocínio ativo e copiar a lista uma única vez quando precisar finalizar uma ou mais linhas. O teste em `types/stream.test.ts` conta as cópias feitas por métodos de array em 100 finalizações sobre 200 linhas já concluídas. O resultado caiu de 100 para zero. A busca continua linear. O teste mede alocações de listas, sem estimar o tempo de resposta da interface.
+
+## Atualizações de projetos no daemon
+
+A remoção de um projeto deve reunir os IDs de workspaces ativos e os já enviados à assinatura, sem duplicatas e na ordem de inserção. Use um conjunto desde a leitura dos workspaces, evitando procurar cada ID na lista completa. Preserve a filtragem de visibilidade, o tratamento de projetos vazios e a remoção dos observadores Git.

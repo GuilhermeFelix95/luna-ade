@@ -2208,6 +2208,43 @@ export class Session {
     }
   }
 
+  private async emitProjectRemoval(
+    removedProjectId: string,
+    subscription: WorkspaceUpdatesSubscriptionState,
+    projectWorkspaceIds: Set<string>,
+  ): Promise<void> {
+    // Archived workspaces can still represent an empty project in this subscription.
+    for (const [workspaceId, update] of subscription.lastEmittedByWorkspaceId) {
+      const projectId =
+        update.kind === "upsert" ? update.workspace.projectId : update.emptyProject?.projectId;
+      if (projectId === removedProjectId) {
+        projectWorkspaceIds.add(workspaceId);
+      }
+    }
+    const updateIds = new Set<string>();
+    for (const workspaceId of projectWorkspaceIds) {
+      const lastEmitted = subscription.lastEmittedByWorkspaceId.get(workspaceId);
+      if (
+        lastEmitted?.kind === "upsert" ||
+        lastEmitted?.emptyProject?.projectId === removedProjectId
+      ) {
+        updateIds.add(workspaceId);
+      }
+    }
+    if (updateIds.size === 0 && subscription.visibleEmptyProjectIds?.has(removedProjectId)) {
+      updateIds.add(removedProjectId);
+    }
+    if (updateIds.size === 0) {
+      return;
+    }
+    for (const workspaceId of projectWorkspaceIds) {
+      this.workspaceGitObserver.removeForWorkspaceId(workspaceId);
+    }
+    await this.enqueueWorkspaceUpdates(updateIds, subscription, {
+      removedProjectId,
+    });
+  }
+
   private async handleProjectMutationForSubscription(
     mutation: ProjectMutation,
     subscription: WorkspaceUpdatesSubscriptionState,
@@ -2216,47 +2253,18 @@ export class Session {
       if (this.isCleanedUp) {
         return;
       }
-      const projectWorkspaceIds = (await this.workspaceRegistry.listActive())
-        .filter(
-          (workspace) =>
-            workspace.projectId === mutation.projectId &&
-            !this.workspaceRegistry.isBroadcastDeferred?.(workspace.workspaceId),
-        )
-        .map((workspace) => workspace.workspaceId);
+      const projectWorkspaceIds = new Set<string>();
+      for (const { projectId, workspaceId } of await this.workspaceRegistry.listActive()) {
+        if (
+          projectId === mutation.projectId &&
+          !this.workspaceRegistry.isBroadcastDeferred?.(workspaceId)
+        ) {
+          projectWorkspaceIds.add(workspaceId);
+        }
+      }
 
       if (mutation.kind === "remove") {
-        // Archived workspaces can still represent an empty project in this subscription.
-        for (const [workspaceId, update] of subscription.lastEmittedByWorkspaceId) {
-          const projectId =
-            update.kind === "upsert" ? update.workspace.projectId : update.emptyProject?.projectId;
-          if (projectId === mutation.projectId && !projectWorkspaceIds.includes(workspaceId)) {
-            projectWorkspaceIds.push(workspaceId);
-          }
-        }
-        const visibleWorkspaceIds = projectWorkspaceIds.filter((workspaceId) => {
-          const lastEmitted = subscription.lastEmittedByWorkspaceId.get(workspaceId);
-          return (
-            lastEmitted?.kind === "upsert" ||
-            (lastEmitted?.kind === "remove" &&
-              lastEmitted.emptyProject?.projectId === mutation.projectId)
-          );
-        });
-        let updateIds = visibleWorkspaceIds;
-        if (
-          updateIds.length === 0 &&
-          subscription.visibleEmptyProjectIds?.has(mutation.projectId)
-        ) {
-          updateIds = [mutation.projectId];
-        }
-        if (updateIds.length === 0) {
-          return;
-        }
-        for (const workspaceId of projectWorkspaceIds) {
-          this.workspaceGitObserver.removeForWorkspaceId(workspaceId);
-        }
-        await this.enqueueWorkspaceUpdates(new Set(updateIds), subscription, {
-          removedProjectId: mutation.projectId,
-        });
+        await this.emitProjectRemoval(mutation.projectId, subscription, projectWorkspaceIds);
         return;
       }
 
@@ -2265,7 +2273,7 @@ export class Session {
           this.workspaceGitObserver.removeForWorkspaceId(workspaceId);
         }
       }
-      await this.enqueueWorkspaceUpdates(new Set(projectWorkspaceIds), subscription, undefined);
+      await this.enqueueWorkspaceUpdates(projectWorkspaceIds, subscription, undefined);
     } catch (error) {
       this.sessionLogger.warn(
         { err: error, projectId: mutation.projectId, mutationKind: mutation.kind },
