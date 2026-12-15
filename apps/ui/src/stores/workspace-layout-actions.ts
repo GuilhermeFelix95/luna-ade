@@ -2563,13 +2563,12 @@ function addMissingEntityTabs(input: {
     explorerSidebarPaneId,
   } = input;
   let nextLayout = input.layout;
-  const currentEntityTabs = collectAllTabs(nextLayout.root);
-  const currentAgentIds = new Set(
-    currentEntityTabs.filter(isAgentTab).map((tab) => tab.target.agentId),
-  );
-  const currentTerminalIds = new Set(
-    currentEntityTabs.filter(isTerminalTab).map((tab) => tab.target.terminalId),
-  );
+  const currentAgentIds = new Set<string>();
+  const currentTerminalIds = new Set<string>();
+  for (const tab of collectAllTabs(nextLayout.root)) {
+    if (isAgentTab(tab)) currentAgentIds.add(tab.target.agentId);
+    if (isTerminalTab(tab)) currentTerminalIds.add(tab.target.terminalId);
+  }
 
   const sortedAutoOpenAgentIds = [...autoOpenAgentIds].sort();
   for (const agentId of sortedAutoOpenAgentIds) {
@@ -2588,8 +2587,8 @@ function addMissingEntityTabs(input: {
     currentAgentIds.add(agentId);
   }
 
-  const sortedTerminalIds = [...standaloneTerminalIds].sort();
   if (!hasActivePendingTerminalCreate) {
+    const sortedTerminalIds = [...standaloneTerminalIds].sort();
     for (const terminalId of sortedTerminalIds) {
       if (currentTerminalIds.has(terminalId)) {
         continue;

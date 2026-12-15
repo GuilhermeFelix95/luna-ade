@@ -514,7 +514,9 @@ function isAfterCanonicalCoverage(
 }
 
 function removeUserMessageAt(items: UserMessageItem[], index: number): UserMessageItem[] {
-  return [...items.slice(0, index), ...items.slice(index + 1)];
+  const next = items.slice();
+  next.splice(index, 1);
+  return next;
 }
 
 function mergeRetainedLifecycleItem(tail: StreamItem[], retained: StreamItem): StreamItem[] | null {
@@ -1166,7 +1168,9 @@ function appendAssistantMessage(
       timestamp,
       ...advanceTimelinePosition(previous.timelineCursor, timelineCursor),
     };
-    return [...state.slice(0, index), updated, ...state.slice(index + 1)];
+    const next = state.slice();
+    next[index] = updated;
+    return next;
   }
 
   if (!hasContent) {
@@ -1911,7 +1915,9 @@ function reconcileCanonicalUserTurnMembership(
         const { turnId: _, ...withoutTurnId } = matched;
         return withoutTurnId;
       })();
-  return [...items.slice(0, index), next, ...items.slice(index + 1)];
+  const updated = items.slice();
+  updated[index] = next;
+  return updated;
 }
 
 /**
