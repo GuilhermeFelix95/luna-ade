@@ -1956,16 +1956,6 @@ const STREAM_COMPLETION_EVENTS = new Set<AgentStreamEventPayload["type"]>([
   "turn_canceled",
 ]);
 
-function applyCompletionToTail(
-  tail: StreamItem[],
-  event: AgentStreamEventPayload,
-  timestamp: Date,
-  source: StreamUpdateSource,
-): StreamItem[] {
-  const finalized = finalizeActiveThoughts(tail);
-  return reduceStreamUpdate(finalized, event, timestamp, { source });
-}
-
 /**
  * Determine what kind of StreamItem an event would produce
  */
@@ -2286,7 +2276,7 @@ export function applyStreamEvent(params: {
   // Handle turn completion events - flush everything
   if (STREAM_COMPLETION_EVENTS.has(event.type)) {
     flushHead();
-    const finalized = applyCompletionToTail(nextTail, event, timestamp, source);
+    const finalized = reduceStreamUpdate(nextTail, event, timestamp, { source });
     if (finalized !== nextTail) {
       nextTail = finalized;
       changedTail = true;

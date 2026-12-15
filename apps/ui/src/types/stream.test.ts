@@ -2653,3 +2653,31 @@ it("does not allocate timeline copies when there are no active thoughts to finis
   }
   expect(copies).toBe(0);
 });
+
+it("visits each settled timeline item once when a turn fails", () => {
+  const timestamp = new Date(0);
+  const items = reduceStreamUpdate(
+    [],
+    {
+      type: "timeline",
+      provider: "claude",
+      item: { type: "assistant_message", text: "Done" },
+    },
+    timestamp,
+  );
+  let reads = 0;
+  const tail = new Proxy(items, {
+    get(target, key, receiver) {
+      if (key === "0") reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const result = applyStreamEvent({
+    tail,
+    head: [],
+    event: { type: "turn_failed", provider: "claude", error: "Test failure" },
+    timestamp,
+  });
+  expect(result.tail).toBe(tail);
+  expect(reads).toBe(1);
+});
