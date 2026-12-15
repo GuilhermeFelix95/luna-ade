@@ -1227,16 +1227,14 @@ function appendThought(
 }
 
 function finalizeActiveThoughts(state: StreamItem[]): StreamItem[] {
-  let mutated = false;
-  const nextState = state.map((entry) => {
-    if (entry.kind === "thought" && entry.status !== "ready") {
-      mutated = true;
-      return markThoughtReady(entry);
-    }
-    return entry;
-  });
-
-  return mutated ? nextState : state;
+  let updated: StreamItem[] | undefined;
+  for (let index = 0; index < state.length; index++) {
+    const entry = state[index];
+    if (entry?.kind !== "thought" || entry.status === "ready") continue;
+    updated ??= state.slice();
+    updated[index] = markThoughtReady(entry);
+  }
+  return updated ?? state;
 }
 
 export function streamTimelineItemIdentity(item: StreamItem): string | null {

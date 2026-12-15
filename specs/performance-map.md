@@ -93,3 +93,7 @@ Arquivos de `i18n/resources` passam de 3600 linhas cada, mas são dados, não l�
 1. Rodar `stream-tick.bench.ts` (já existente) com histórico revelado e 2000 itens para confirmar ou descartar o item de apresentação sobre o tail inteiro. Fazer isso em máquina com memória suficiente, não nesta.
 2. Gerar `expo export --platform web` e comparar o tamanho dos chunks com e sem o registro de painéis estático. Essa medição define se o item de startup é Alta de fato.
 3. Criar um bench Node de `hydrateStreamState` com N=200 e N=2000, e um perfil do daemon (`--cpu-prof`) com mock `bursty-stream` e tool calls. Com esses dois números, decidir o item de SQLite por append e o item de reducer.
+
+## Finalização de raciocínio na timeline
+
+O reducer deve preservar o histórico quando não houver raciocínio ativo e copiar a lista uma única vez quando precisar finalizar uma ou mais linhas. O teste em `types/stream.test.ts` conta as cópias feitas por métodos de array em 100 finalizações sobre 200 linhas já concluídas. O resultado caiu de 100 para zero. A busca continua linear. O teste mede alocações de listas, sem estimar o tempo de resposta da interface.
