@@ -10,8 +10,21 @@ import type {
 } from "./model";
 
 const CUSTOM_PRESETS_KEY = "luna.orchestrator.customPresets.v1";
+const SELECTED_PRESET_KEY = "luna.orchestrator.selectedPreset.v1";
 const CUSTOM_ROLES_KEY = "luna.orchestrator.customRoles.v1";
 const SAVED_SESSIONS_KEY = "luna.orchestrator.savedSessions.v1";
+
+export async function loadSelectedOrchestratorPreset(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(SELECTED_PRESET_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSelectedOrchestratorPreset(id: string): Promise<void> {
+  await AsyncStorage.setItem(SELECTED_PRESET_KEY, id);
+}
 
 const EffortSchema = z.enum(["low", "medium", "high"]);
 
