@@ -7,13 +7,15 @@ Escopo: desktop e web, layout não compacto. Validar primeiro no Windows desktop
 
 Hoje o paste funciona (`composer/input/input.tsx`, `collectImageFilesFromClipboardData`) e a mensagem enviada mostra as imagens num bloco separado (`components/message.tsx`, `images[]`). A imagem não fica na posição onde foi colada.
 
-Passa a valer: o paste insere o marcador `[Image #N]` no cursor; a mensagem enviada troca cada marcador por um chip de texto clicável, na posição do texto.
+O paste insere `[Image #N]` no cursor; a mensagem enviada troca cada marcador válido por um card horizontal no ponto correspondente.
 
 ## Decisões
 
 - **Posição = marcador no texto.** O texto da mensagem guarda `[Image #N]`; `images[]` não muda. Sem alteração no protocolo, daemons e apps antigos continuam funcionando (veem só o texto e o bloco de imagens). O agente também recebe o marcador e sabe qual imagem é qual.
-- **Composer:** o campo é texto simples (`EditingTextInput`), então não há chip dentro do texto. O marcador fica como texto e as miniaturas numeradas ficam na linha de anexos.
-- **Mensagem enviada:** o marcador vira um chip de texto inline ("Imagem N", sublinhado, clicável) que abre `AttachmentLightbox`. A miniatura no chip ficou de fora: o texto da mensagem é um `Text` do React Native e uma `View` dentro dele quebra a quebra de linha. As miniaturas continuam no bloco de imagens acima do texto.
+- **Composer:** o campo é texto simples (`EditingTextInput`), com marcador literal. Acima dele, a tray apresenta cards horizontais com miniatura, nome e dimensões quando disponíveis e botão de remoção, em linhas com wrap.
+- **Mensagem enviada:** cada marcador válido vira um card de bloco clicável, com miniatura de 56px, nome e dimensões quando disponíveis, que abre `AttachmentLightbox`. O parágrafo é segmentado em trechos de texto e cards: `View` dentro de `Text` quebra a disposição no React Native.
+- **Sem duplicação:** a fileira acima do texto contém apenas imagens sem marcador válido. Imagens referenciadas aparecem nos cards, inclusive quando o marcador é repetido.
+- **Preview:** enquanto carrega, mostrar placeholder; em falha, mostrar placeholder com ícone de imagem quebrada e nome quando disponível. Reutilizar a infraestrutura de preview existente.
 
 ## Regras
 
@@ -25,17 +27,16 @@ Passa a valer: o paste insere o marcador `[Image #N]` no cursor; a mensagem envi
 
 ## Estados
 
-| Estado                              | Comportamento                                                                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Rascunho com marcador               | Marcador como texto; as miniaturas ficam na linha de anexos (sem número e sem destaque no hover: não implementado) |
-| Enviada, imagem carregada           | Chip de texto, abre lightbox                                                                                       |
-| Enviada, carregando ou indisponível | Chip de texto sem ação, cor atenuada                                                                               |
-| Sem marcador                        | Bloco de imagens atual                                                                                             |
+| Estado                              | Comportamento                                            |
+| ----------------------------------- | -------------------------------------------------------- |
+| Rascunho com marcador               | Marcador como texto; cards na tray de anexos com remoção |
+| Enviada, imagem carregada           | Card no ponto do marcador, abre lightbox                 |
+| Enviada, carregando ou indisponível | Card com placeholder; falha indica imagem quebrada       |
+| Sem marcador                        | Bloco de imagens atual                                   |
 
 ## Textos
 
-- Chip: "Imagem {n}" (`composer.attachments.inlineImage`, nos 9 idiomas).
-- Acessibilidade do chip: usa `composer.attachments.openImage` existente.
+- Acessibilidade do card: usa `composer.attachments.openImage` existente.
 
 ## Fora do escopo
 

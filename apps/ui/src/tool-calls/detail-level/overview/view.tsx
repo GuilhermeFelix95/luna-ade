@@ -52,6 +52,8 @@ export const OverviewToolCallGroupView = memo(function OverviewToolCallGroupView
           label={aggregateSummary}
           icon={Wrench}
           isLoading={group.isLoading}
+          isError={group.status === "error"}
+          isComplete={group.status === "completed"}
           isExpanded={false}
           isLastInSequence={isLastInSequence}
           onToggle={toggle}
@@ -69,11 +71,12 @@ export const OverviewToolCallGroupView = memo(function OverviewToolCallGroupView
       label={aggregateSummary}
       icon={Wrench}
       isLoading={group.isLoading}
+      isError={group.status === "error"}
+      isComplete={group.status === "completed"}
       isExpanded={expanded}
       isLastInSequence={isLastInSequence}
       onToggle={toggle}
       renderDetails={renderDetails}
-      borderlessWhenExpanded
     />
   );
 });
@@ -110,9 +113,11 @@ function InlineGroupDetails({
 const styles = StyleSheet.create((theme) => ({
   scroll: {
     maxHeight: TOOL_CALL_GROUP_MAX_HEIGHT,
+    borderTopWidth: theme.borderWidth[1],
+    borderTopColor: theme.colors.border,
   },
   content: {
     paddingTop: theme.spacing[1],
-    paddingHorizontal: 13,
+    paddingHorizontal: theme.spacing[3],
   },
 }));

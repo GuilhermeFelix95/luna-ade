@@ -31,12 +31,14 @@ export function useDaemonUploadedImage(input: {
   image: DaemonUploadedImageAttachment;
   client?: Pick<DaemonClient, "readFile"> | null;
   serverId?: string;
-}): AttachmentMetadata | null {
+}): { status: "loading" | "ready" | "failed"; metadata: AttachmentMetadata | null } {
   const { image, client, serverId } = input;
   const cacheKey = buildCacheKey(serverId, image);
-  const [resolved, setResolved] = useState<{ key: string; metadata: AttachmentMetadata } | null>(
-    null,
-  );
+  const [resolved, setResolved] = useState<{
+    key: string;
+    metadata: AttachmentMetadata | null;
+    status: "ready" | "failed";
+  } | null>(null);
 
   useEffect(() => {
     if (!client) {
@@ -61,16 +63,18 @@ export function useDaemonUploadedImage(input: {
     void retained.promise
       .then((metadata) => {
         if (!cancelled) {
-          setResolved({ key: cacheKey, metadata });
+          setResolved({ key: cacheKey, metadata, status: "ready" });
         }
         return undefined;
       })
       .catch((error) => {
+        if (cancelled) return;
         console.warn("[attachments] Failed to load uploaded user message image", {
           id: image.id,
           path: image.path,
           error,
         });
+        setResolved({ key: cacheKey, metadata: null, status: "failed" });
       });
 
     return () => {
@@ -79,5 +83,7 @@ export function useDaemonUploadedImage(input: {
     };
   }, [cacheKey, client, image.fileName, image.id, image.mimeType, image.path, serverId]);
 
-  return resolved?.key === cacheKey ? resolved.metadata : null;
+  return resolved?.key === cacheKey
+    ? { status: resolved.status, metadata: resolved.metadata }
+    : { status: "loading", metadata: null };
 }

@@ -26,7 +26,7 @@ Fonte: projeto Stitch `16497631007986006664`, telas "Workspace (Modo Claro)" e "
 | Sucesso / erro                           | `#22c55e` / `#ef4444`             | `#16a34a` / `#dc2626`            |
 
 - Tipografia: UI na fonte do sistema (Segoe UI no Windows). Títulos (marca, nome do projeto) em serifa do sistema (Iowan Old Style, Palatino, Georgia), 18px, peso 600. Texto do assistente 14px, entrelinha 22px. Mono do sistema em caminhos, comandos, código e tempo. Nenhuma fonte empacotada: o Stitch usa Inter, Newsreader e JetBrains Mono, e o app mantém as equivalentes do sistema.
-- Raios: 8px controles e cartões de ferramenta, 12px cartões grandes, compositor e balão do usuário.
+- Raios: 8px controles, 12px cartões/blocos de ferramenta, cartões grandes, compositor e balão do usuário.
 - Rodando é preto/branco com pulso, não verde: cor só em concluído (verde) e erro (vermelho).
 - Estados: cor mais forma (ponto cheio, anel vazado, pulso lento). O pulso respeita movimento reduzido.
 - Conferir contraste contra `theme-contrast.test.ts` ao implementar.
@@ -43,9 +43,24 @@ Fonte: projeto Stitch `16497631007986006664`, telas "Workspace (Modo Claro)" e "
 - Linha de ferramenta (Stitch): check verde à esquerda quando concluída, nome e caminho em mono, chevron sempre visível à direita (gira ao abrir). Card de permissão: escudo, "Permissão necessária • ferramenta", "Aguardando aprovação" à direita, comando em mono e botões "Negar" / "Permitir" alinhados à direita, sem ícones.
 - Compositor (Stitch): chips de modelo, esforço e permissões com borda de 1px, raio 8 e texto de 12px; envio preto com raio 8.
 - Terminal, diff, arquivos e demais painéis de apoio ficam na **sidebar direita** (decisão do mantenedor). O contador `+N −M` do cabeçalho abre o diff nela.
-- Conversa: mensagem do usuário em balão arredondado à direita; resposta do agente em serifa sem caixa; ferramentas recolhidas numa linha ("Pesquisou…", "Leu 3 arquivos"); edição como cartão com o diff; permissão como cartão com "Permitir" (Enter), "Permitir sempre neste workspace" e "Negar" (Esc).
+- Conversa: mensagem do usuário em balão arredondado à direita; resposta do agente em serifa sem caixa; ferramentas em blocos de cartão conforme [Timeline de ferramentas](#timeline-de-ferramentas); edição como cartão com o diff; permissão como cartão com "Permitir" (Enter), "Permitir sempre neste workspace" e "Negar" (Esc).
 - Compositor: campo de 20px de raio com `+`, chip de permissões, modelo, esforço e envio; abaixo, chips de ambiente (`Local`), pasta e branch.
 - Host: com só a máquina local não há seletor de host.
+
+## Timeline de ferramentas
+
+Mockup aprovado: [mockups/chat-timeline-redesign.html](../mockups/chat-timeline-redesign.html). Vale para escuro (AMOLED) e claro; cor só em status.
+
+- **Card único por bloco.** Ferramentas consecutivas formam um só cartão (`surfaceCard`: `#0a0a0a` no escuro, branco no claro), borda hairline, raio 12px e padding interno de 12px. As linhas internas são separadas apenas por divisores hairline — sem borda, raio ou fundo de cartão por linha.
+- **Cabeçalho do bloco.** Clicável (recolher/expandir; o chevron gira), com o texto-resumo atual gerado pelo modelo e o ícone do **pior status do bloco**: erro > rodando > concluído. Erro é destrutivo, concluído é check verde, rodando é neutro pulsante. Bloco concluído começa recolhido; bloco rodando começa expandido.
+- **Ritmo vertical (tokens de spacing existentes).** 16px entre parágrafo de texto e bloco; 12px entre blocos/itens de trabalho. Exceções preservadas: itens aninhados (`nested`) e host aberto (`openedHost`) com gap 0, e o padding do trilho de indentação (`IndentRail`).
+- **Linha de ferramenta.** Ícone de status da linha, nome em mono, resumo secundário muted e chevron à direita. Clicar numa linha expande o detalhe inline abaixo dela (comportamento atual preservado). Com o grupo expandido, os filhos são linhas sem cartão próprio, como acima.
+- **Thinking.** Linha interna discreta dentro do bloco (muted), sem cartão próprio e sem destaque.
+- **Virtualização.** As estimativas de altura devem corresponder às linhas sem cartão dentro do grupo expandido; ajustar as constantes apenas quando o valor atual deixar de corresponder.
+- Detalhes expandidos de ToolCall e Todo standalone também usam `surfaceCard`, efeito aceito.
+- O gap de 12px entre blocos de trabalho inclui `todo_list`, `turn_summary` e `thought`.
+- Limitação conhecida: `TurnSummaryLine` não propaga status ao grupo.
+- Desvio aceito do mockup: cabeçalho rodando usa Wrench e shimmer, sem slot de spinner no badge.
 
 ## Telas e estados
 

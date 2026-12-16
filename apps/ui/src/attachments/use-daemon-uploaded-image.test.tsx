@@ -76,17 +76,50 @@ describe("useDaemonUploadedImage", () => {
     );
 
     await waitFor(() => {
-      expect(result.current).not.toBeNull();
+      expect(result.current.status).toBe("ready");
     });
     expect(readFile).toHaveBeenCalledWith(
       "/",
       "/home/user/.luna/uploads/upload_reload_1/photo.jpg",
     );
     expect(result.current).toMatchObject({
-      mimeType: "image/jpeg",
-      fileName: "photo.jpg",
-      byteSize: 4,
-      storageType: "web-indexeddb",
+      status: "ready",
+      metadata: {
+        mimeType: "image/jpeg",
+        fileName: "photo.jpg",
+        byteSize: 4,
+        storageType: "web-indexeddb",
+      },
     });
+  });
+
+  it("reports loading while a read is pending", () => {
+    const readFile = vi.fn(() => new Promise<FileReadResult>(() => {}));
+    const image = {
+      storageType: "daemon-upload" as const,
+      id: "pending",
+      fileName: "pending.png",
+      mimeType: "image/png",
+      size: 1,
+      path: "/tmp/pending.png",
+    };
+    const { result } = renderHook(() => useDaemonUploadedImage({ image, client: { readFile } }));
+    expect(result.current).toEqual({ status: "loading", metadata: null });
+  });
+
+  it("reports failure when the daemon read rejects", async () => {
+    const readFile = vi.fn(async (): Promise<FileReadResult> => {
+      throw new Error("read failed");
+    });
+    const image = {
+      storageType: "daemon-upload" as const,
+      id: "failed",
+      fileName: "failed.png",
+      mimeType: "image/png",
+      size: 1,
+      path: "/tmp/failed.png",
+    };
+    const { result } = renderHook(() => useDaemonUploadedImage({ image, client: { readFile } }));
+    await waitFor(() => expect(result.current).toEqual({ status: "failed", metadata: null }));
   });
 });
