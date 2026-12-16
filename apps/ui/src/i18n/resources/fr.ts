@@ -460,6 +460,7 @@ export const fr: TranslationResources = {
       other: "Autre travail",
     },
     todo: {
+      inferred: "déduites",
       title: "Tâches",
       empty: "Aucune tâche pour l’instant.",
       tasksProgress: "{{completed}}/{{total}} tâches",

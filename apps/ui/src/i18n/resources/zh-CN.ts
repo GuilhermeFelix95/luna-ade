@@ -455,6 +455,7 @@ export const zhCN: TranslationResources = {
       other: "其他任务",
     },
     todo: {
+      inferred: "推断",
       title: "任务",
       empty: "还没有任务。",
       tasksProgress: "{{completed}}/{{total}} 项任务",

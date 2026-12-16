@@ -460,6 +460,7 @@ export const ja: TranslationResources = {
       other: "その他の作業",
     },
     todo: {
+      inferred: "推定",
       title: "タスク",
       empty: "タスクがまだありません。",
       tasksProgress: "{{completed}}/{{total}}タスク",

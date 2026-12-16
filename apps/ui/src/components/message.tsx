@@ -1768,6 +1768,7 @@ export const ProviderSwitchMarker = memo(function ProviderSwitchMarker({
 interface TodoListCardProps {
   items: TodoEntry[];
   disableOuterSpacing?: boolean;
+  inferred?: boolean;
 }
 
 const todoListCardStylesheet = StyleSheet.create((theme) => ({
@@ -1786,20 +1787,14 @@ const todoListCardStylesheet = StyleSheet.create((theme) => ({
 export const TodoListCard = memo(function TodoListCard({
   items,
   disableOuterSpacing,
+  inferred = false,
 }: TodoListCardProps) {
   const { t } = useTranslation();
   const completed = useMemo(
     () => items.filter((task) => task.completed || task.status === "completed").length,
     [items],
   );
-  const isAllCompleted = items.length > 0 && completed === items.length;
-  // Open while there is work; folds once when the last task completes, then the reader decides.
-  const [isExpanded, setIsExpanded] = useState(!isAllCompleted);
-  const wasAllCompleted = useRef(isAllCompleted);
-  useEffect(() => {
-    if (isAllCompleted && !wasAllCompleted.current) setIsExpanded(false);
-    wasAllCompleted.current = isAllCompleted;
-  }, [isAllCompleted]);
+  const [isExpanded, setIsExpanded] = useState(true);
 
   const hold = useDisclosureHold();
   const toggleExpanded = useCallback(() => setIsExpanded((prev) => !prev), []);
@@ -1819,7 +1814,11 @@ export const TodoListCard = memo(function TodoListCard({
 
   return (
     <ExpandableBadge
-      label={t("message.todo.title")}
+      label={
+        inferred
+          ? `${t("message.todo.title")} · ${t("message.todo.inferred", { defaultValue: "inferred" })}`
+          : t("message.todo.title")
+      }
       secondaryLabel={t("message.todo.tasksProgress", { completed, total: items.length })}
       icon={CheckSquare}
       isExpanded={isExpanded}

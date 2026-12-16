@@ -455,6 +455,7 @@ export const ar: TranslationResources = {
       other: "عمل آخر",
     },
     todo: {
+      inferred: "مستنتجة",
       title: "المهام",
       empty: "لا توجد مهام حتى الآن.",
       tasksProgress: "{{completed}}/{{total}} مهام",

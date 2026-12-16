@@ -456,6 +456,7 @@ export const ko: TranslationResources = {
       other: "기타 작업",
     },
     todo: {
+      inferred: "추론됨",
       title: "작업",
       empty: "아직 작업이 없습니다.",
       tasksProgress: "작업 {{completed}}/{{total}}개",
