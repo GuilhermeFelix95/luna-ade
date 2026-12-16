@@ -2495,7 +2495,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
       : {}),
   },
   desktopConsoleInput: {
-    borderRadius: 0,
+    borderRadius: theme.borderRadius.md,
     paddingVertical: theme.spacing[1],
     gap: theme.spacing[1],
   },

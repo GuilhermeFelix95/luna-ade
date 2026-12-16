@@ -662,6 +662,7 @@ describe("terminal-emulator-runtime clipboard shortcuts", () => {
     const runtime = new TerminalEmulatorRuntime({ isMac: false }, input.clipboard);
     let handler: KeyHandler | null = null;
     const paste = vi.fn();
+    const sendInput = vi.fn();
     runtime.attachKeyEventHandler({
       attachCustomKeyEventHandler: (next: KeyHandler) => {
         handler = next;
@@ -669,21 +670,21 @@ describe("terminal-emulator-runtime clipboard shortcuts", () => {
       hasSelection: () => input.selection.length > 0,
       getSelection: () => input.selection,
       paste,
-      input: vi.fn(),
+      input: sendInput,
       scrollToBottom: vi.fn(),
     });
     if (!handler) throw new Error("key handler was not attached");
-    return { handler: handler as KeyHandler, paste };
+    return { handler: handler as KeyHandler, paste, sendInput };
   }
 
-  function ctrlKey(key: string) {
+  function ctrlKey(key: string, shiftKey = false) {
     const preventDefault = vi.fn();
     const event = {
       type: "keydown",
       key,
       isComposing: false,
       ctrlKey: true,
-      shiftKey: false,
+      shiftKey,
       altKey: false,
       metaKey: false,
       preventDefault,
@@ -695,7 +696,7 @@ describe("terminal-emulator-runtime clipboard shortcuts", () => {
   it("leaves Ctrl+C with a selection to the native copy event without the Clipboard API", () => {
     const clipboard = createClipboard(false);
     const { handler } = attachKeyHandler({ clipboard, selection: "selected text" });
-    const { event, preventDefault } = ctrlKey("c");
+    const { event, preventDefault } = ctrlKey("c", true);
 
     expect(handler(event)).toBe(false);
     expect(clipboard.writeText).not.toHaveBeenCalled();
@@ -713,21 +714,21 @@ describe("terminal-emulator-runtime clipboard shortcuts", () => {
     expect(paste).not.toHaveBeenCalled();
   });
 
-  it("lets xterm send ^C for Ctrl+C without a selection when the Clipboard API is missing", () => {
+  it.each(["", "selected text"])("sends Ctrl+C to the PTY with selection %j", (selection) => {
     const clipboard = createClipboard(false);
-    const { handler } = attachKeyHandler({ clipboard, selection: "" });
+    const { handler, sendInput } = attachKeyHandler({ clipboard, selection });
     const { event, preventDefault } = ctrlKey("c");
-
-    expect(handler(event)).toBe(true);
+    expect(handler(event)).toBe(false);
+    expect(sendInput).toHaveBeenCalledExactlyOnceWith("\x03", true);
     expect(clipboard.writeText).not.toHaveBeenCalled();
-    expect(preventDefault).not.toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalledOnce();
   });
 
   it("copies and pastes through the Clipboard API when it is available", async () => {
     const clipboard = createClipboard(true);
     const { handler, paste } = attachKeyHandler({ clipboard, selection: "selected text" });
 
-    const copy = ctrlKey("c");
+    const copy = ctrlKey("c", true);
     expect(handler(copy.event)).toBe(false);
     expect(clipboard.writeText).toHaveBeenCalledWith("selected text");
     expect(copy.preventDefault).not.toHaveBeenCalled();

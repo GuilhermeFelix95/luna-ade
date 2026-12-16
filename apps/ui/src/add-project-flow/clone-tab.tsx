@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -64,6 +65,7 @@ export function useCloneTab(input: {
   defaultLocation: string;
   actions: AddProjectActions;
 }): CloneTabView {
+  const { t } = useTranslation();
   const { state, host, defaultLocation, actions } = input;
   const { query } = state.clone;
   const canClone = host?.canCloneGithubRepositories === true;
@@ -106,7 +108,7 @@ export function useCloneTab(input: {
     let notice: AddProjectTabView["notice"] = null;
     if (!host || unavailable) notice = { kind: "empty", text: CLONE_UNAVAILABLE };
     else if (search.error) notice = { kind: "error", text: search.error };
-    else if (search.pending) notice = { kind: "pending", text: "Searching..." };
+    else if (search.pending) notice = { kind: "pending", text: t("projectPicker.searching") };
     else notice = { kind: "empty", text: cloneEmptyText(host, query) };
     return {
       rows,
@@ -116,7 +118,7 @@ export function useCloneTab(input: {
       location,
       destination,
       primary: {
-        label: "Clone project",
+        label: t("openProject.page.cloneSubmit"),
         submit: repository ? () => actions.clone(repository, location) : null,
       },
     };
@@ -132,6 +134,7 @@ export function useCloneTab(input: {
     rows,
     search.error,
     search.pending,
+    t,
   ]);
 }
 
@@ -157,6 +160,7 @@ export function CloneTab({
   onSelectRow: (index: number) => void;
   onLocationChange: (location: string) => void;
 }) {
+  const { t } = useTranslation();
   const editable = !disabled && !view.unavailable;
   return (
     <View style={styles.body}>
@@ -165,8 +169,8 @@ export function CloneTab({
         onChangeText={onQueryChange}
         onSubmitEditing={isWeb ? undefined : (view.primary.submit ?? undefined)}
         leading={githubIcon}
-        placeholder="Search GitHub or paste a Git URL"
-        accessibilityLabel="Search GitHub"
+        placeholder={t("openProject.page.gitSearch")}
+        accessibilityLabel={t("openProject.page.gitSearch")}
         autoFocus={autoFocus}
         autoCapitalize="none"
         autoCorrect={false}

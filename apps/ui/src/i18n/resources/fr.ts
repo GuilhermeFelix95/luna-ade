@@ -1771,6 +1771,25 @@ export const fr: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Rechercher sur GitHub ou coller une URL Git",
+      folderName: "Nom du dossier",
+      location: "Emplacement du projet",
+      title: "Projets",
+      local: "Ouvrir un dossier",
+      clone: "Cloner un dépôt",
+      create: "Créer un dossier",
+      localHint: "Ouvrir un dossier existant",
+      cloneHint: "Importer depuis une URL Git",
+      createHint: "Partir de zéro",
+      recent: "Récents",
+      searchFolders: "Rechercher un dossier ou saisir un chemin",
+      emptyFolders: "Aucun dossier récent",
+      noMatch: "Aucun dossier correspondant",
+      openSubmit: "Ouvrir le projet",
+      cloneSubmit: "Cloner le projet",
+      createSubmit: "Créer le projet",
+    },
     tiles: {
       addProject: {
         title: "Ajouter un projet",

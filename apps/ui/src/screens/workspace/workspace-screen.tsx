@@ -3344,12 +3344,15 @@ function WorkspaceScreenContent({
     </DesktopCenterColumnChrome>
   );
 
+  const isNonGitWorkspace =
+    workspaceHeaderCheckoutState.kind === "ready" && !workspaceHeaderCheckoutState.checkout.isGit;
   const sharedExplorer = useMemo(() => {
     if (!workspaceLayout || !explorerSidebarPaneId || !persistenceKey) return null;
     const explorerPane = findPaneById(workspaceLayout.root, explorerSidebarPaneId);
     if (!explorerPane) return null;
     const dock = (
       <ExplorerSidebarDock
+        isNonGitWorkspace={isNonGitWorkspace}
         pane={explorerPane}
         uiTabs={uiTabs}
         normalizedServerId={normalizedServerId}
@@ -3415,6 +3418,7 @@ function WorkspaceScreenContent({
     handleReorderTabsInPane,
     buildDesktopPaneContentModel,
     explorerControls.dockAction,
+    isNonGitWorkspace,
     desktopFocusModeEnabled,
   ]);
 

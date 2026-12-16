@@ -1,5 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Folder, FolderOpen, Search } from "lucide-react-native";
 import { buildProjectPickerOptions } from "@/components/project-picker-options";
@@ -26,6 +27,7 @@ export function useExistingTab(input: {
   recommendedPaths: string[];
   actions: AddProjectActions;
 }): AddProjectTabView {
+  const { t } = useTranslation();
   const { state, host, recommendedPaths, actions } = input;
   const { query } = state.existing;
   const canAddProject = host?.canAddProject === true;
@@ -69,22 +71,37 @@ export function useExistingTab(input: {
     let notice: AddProjectTabView["notice"] = null;
     if (unavailable) notice = { kind: "empty", text: unavailable };
     else if (search.error) notice = { kind: "error", text: search.error };
-    else if (search.pending) notice = { kind: "pending", text: "Searching..." };
-    else notice = { kind: "empty", text: query.trim() ? "No matching folders" : "No folders yet" };
+    else if (search.pending) notice = { kind: "pending", text: t("projectPicker.searching") };
+    else
+      notice = {
+        kind: "empty",
+        text: query.trim() ? t("openProject.page.noMatch") : t("openProject.page.emptyFolders"),
+      };
     return {
       rows,
       activeIndex,
       notice,
       unavailable,
       primary: {
-        label: "Open project",
+        label: t("openProject.page.openSubmit"),
         submit: activePath ? () => actions.openFolder(activePath) : null,
       },
     };
-  }, [actions, activeIndex, activePath, canAddProject, query, rows, search.error, search.pending]);
+  }, [
+    actions,
+    activeIndex,
+    activePath,
+    canAddProject,
+    query,
+    rows,
+    search.error,
+    search.pending,
+    t,
+  ]);
 }
 
 export function ExistingTab({
+  page,
   view,
   query,
   canBrowse,
@@ -94,6 +111,7 @@ export function ExistingTab({
   onSelectRow,
   onBrowse,
 }: {
+  page?: boolean;
   view: AddProjectTabView;
   query: string;
   canBrowse: boolean;
@@ -104,6 +122,7 @@ export function ExistingTab({
   onSelectRow: (index: number) => void;
   onBrowse: () => void;
 }) {
+  const { t } = useTranslation();
   const editable = !disabled && !view.unavailable;
   return (
     <View style={styles.body}>
@@ -112,10 +131,10 @@ export function ExistingTab({
           <FormTextInput
             initialValue={query}
             onChangeText={onQueryChange}
-            onSubmitEditing={isWeb ? undefined : (view.primary.submit ?? undefined)}
+            onSubmitEditing={isWeb && !page ? undefined : (view.primary.submit ?? undefined)}
             leading={searchIcon}
-            placeholder="Search folders or enter a path"
-            accessibilityLabel="Search folders"
+            placeholder={t("openProject.page.searchFolders")}
+            accessibilityLabel={t("openProject.page.searchFolders")}
             autoFocus={autoFocus}
             autoCapitalize="none"
             autoCorrect={false}
@@ -132,10 +151,13 @@ export function ExistingTab({
             disabled={!editable}
             testID="add-project-flow-browse"
           >
-            Browse
+            {t("projectPicker.browse")}
           </Button>
         ) : null}
       </View>
+      {page && !query.trim() && !view.unavailable ? (
+        <Text style={styles.recentTitle}>{t("openProject.page.recent")}</Text>
+      ) : null}
       <ResultList
         rows={view.rows}
         activeIndex={view.activeIndex}
@@ -154,6 +176,7 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: 0,
     gap: theme.spacing[3],
   },
+  recentTitle: { color: theme.colors.foreground, fontWeight: "600" },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",

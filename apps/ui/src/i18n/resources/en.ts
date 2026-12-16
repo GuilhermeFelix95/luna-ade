@@ -1756,6 +1756,25 @@ export const en = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Search GitHub or paste a Git URL",
+      folderName: "Folder name",
+      location: "Project location",
+      title: "Projects",
+      local: "Open folder",
+      clone: "Clone repository",
+      create: "Create folder",
+      localHint: "Open an existing directory",
+      cloneHint: "Import from a Git URL",
+      createHint: "Start from scratch",
+      recent: "Recent",
+      searchFolders: "Search folders or enter a path",
+      emptyFolders: "No folders yet",
+      noMatch: "No matching folders",
+      openSubmit: "Open project",
+      cloneSubmit: "Clone project",
+      createSubmit: "Create project",
+    },
     tiles: {
       addProject: {
         title: "Add a project",

@@ -396,14 +396,16 @@ export class TerminalEmulatorRuntime {
 
       if (this.handleFindShortcut(event)) return false;
 
-      if (
-        !this.options.isMac &&
-        event.ctrlKey &&
-        !event.shiftKey &&
-        !event.altKey &&
-        !event.metaKey
-      ) {
-        return !this.handleCtrlClipboardShortcut(terminal, event);
+      if (!this.options.isMac && event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (event.key.toLowerCase() === "c" && !event.shiftKey) {
+          terminal.input("\x03", true);
+          event.preventDefault();
+          event.stopPropagation();
+          return false;
+        }
+        if (!event.shiftKey || event.key.toLowerCase() === "c") {
+          return !this.handleCtrlClipboardShortcut(terminal, event);
+        }
       }
 
       if (this.maybeSendMacEditingShortcut(terminal, event)) {
@@ -452,7 +454,7 @@ export class TerminalEmulatorRuntime {
     });
   }
 
-  /** Returns true when a non-Mac Ctrl+C / Ctrl+V clipboard shortcut was handled. */
+  /** Returns true when a non-Mac Ctrl+Shift+C / Ctrl+V clipboard shortcut was handled. */
   private handleCtrlClipboardShortcut(
     terminal: Pick<Terminal, "hasSelection" | "getSelection" | "paste">,
     event: KeyboardEvent,
@@ -462,7 +464,7 @@ export class TerminalEmulatorRuntime {
     // copy/paste events still fire and xterm handles them, so leave the default action.
     const clipboardAvailable = this.clipboard.isAvailable?.() ?? true;
 
-    // Ctrl+C: copy selection to clipboard if text is selected, otherwise let xterm send SIGINT
+    // Ctrl+Shift+C copies the selection. Ctrl+C is reserved for terminal input.
     if (key === "c" && terminal.hasSelection()) {
       if (clipboardAvailable) {
         void this.clipboard.writeText(terminal.getSelection());

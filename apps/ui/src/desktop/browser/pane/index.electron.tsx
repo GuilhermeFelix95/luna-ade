@@ -949,7 +949,8 @@ export function BrowserPane({
     null,
   );
   const [bookmarks, setBookmarks] = useState<import("@/desktop/host").DesktopBrowserBookmark[]>([]);
-  const [showBookmarksBar, setShowBookmarksBar] = useState(true);
+  const showBookmarksBar = useBrowserStore((state) => state.showBookmarksBar ?? true);
+  const handleToggleBookmarksBar = useBrowserStore((state) => state.toggleBookmarksBar);
   const [matchingPasswords, setMatchingPasswords] = useState<
     import("@/desktop/host").DesktopBrowserPasswordSecret[]
   >([]);
@@ -1023,10 +1024,6 @@ export function BrowserPane({
 
   const handleDismissPendingPassword = useCallback(() => {
     setPendingPasswordSave(null);
-  }, []);
-
-  const handleToggleBookmarksBar = useCallback(() => {
-    setShowBookmarksBar((prev) => !prev);
   }, []);
 
   const handleOpenFind = useCallback(() => {

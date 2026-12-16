@@ -823,7 +823,7 @@ export const ptBR: TranslationResources = {
         open: "Abrir painel lateral",
         close: "Fechar painel lateral",
         toggle: "Alternar painel lateral",
-        changes: "Diff",
+        changes: "Alterações",
         files: "Arquivos",
       },
       toasts: {
@@ -1778,6 +1778,25 @@ export const ptBR: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Buscar no GitHub ou colar uma URL Git",
+      folderName: "Nome da pasta",
+      location: "Local do projeto",
+      title: "Projetos",
+      local: "Abrir pasta",
+      clone: "Clonar repositório",
+      create: "Criar pasta",
+      localHint: "Abrir diretório existente",
+      cloneHint: "Importar pelo endereço Git",
+      createHint: "Criar do zero",
+      recent: "Recentes",
+      searchFolders: "Buscar pastas ou digitar um caminho",
+      emptyFolders: "Nenhuma pasta recente",
+      noMatch: "Nenhuma pasta encontrada",
+      openSubmit: "Abrir projeto",
+      cloneSubmit: "Clonar projeto",
+      createSubmit: "Criar projeto",
+    },
     tiles: {
       addProject: {
         title: "Adicionar um projeto",

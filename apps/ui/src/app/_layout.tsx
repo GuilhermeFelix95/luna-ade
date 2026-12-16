@@ -52,7 +52,10 @@ import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
 import { PanelSurface } from "@/components/ui/panel-surface";
-import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
+import {
+  SidebarRailVisibleContext,
+  WindowSidebarMenuToggle,
+} from "@/components/headers/sidebar-menu-toggle";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
 import { WorkspacePinShortcutHandler } from "@/components/workspace-pin-shortcut-handler";
@@ -579,7 +582,9 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
       <AddHostFlowHost />
       <WorkspaceArchiveShortcutHandler />
       <AppearanceStyleBoundary>
-        {!isCompactLayout && appChromeLayout.sidebarToggleOwner === "window" ? (
+        {!isCompactLayout &&
+        !isDesktopSidebarCollapsed &&
+        appChromeLayout.sidebarToggleOwner === "window" ? (
           <WindowChromeRegion corners="top-left">
             <WindowChromeSafeArea
               placement="inline"
@@ -628,7 +633,9 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
 
   return (
     <AppContainerLifetime sidebarGesturesEnabled={sidebarPresentation === "overlay"}>
-      <SheetHostScope enabled={isCompactLayout}>{surface}</SheetHostScope>
+      <SidebarRailVisibleContext.Provider value={isDesktopSidebarCollapsed}>
+        <SheetHostScope enabled={isCompactLayout}>{surface}</SheetHostScope>
+      </SidebarRailVisibleContext.Provider>
     </AppContainerLifetime>
   );
 }

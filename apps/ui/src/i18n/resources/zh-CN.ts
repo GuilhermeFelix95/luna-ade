@@ -1711,6 +1711,25 @@ export const zhCN: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "搜索 GitHub 或粘贴 Git URL",
+      folderName: "文件夹名称",
+      location: "项目位置",
+      title: "项目",
+      local: "打开文件夹",
+      clone: "克隆仓库",
+      create: "创建文件夹",
+      localHint: "打开现有目录",
+      cloneHint: "通过 Git URL 导入",
+      createHint: "从头开始",
+      recent: "最近使用",
+      searchFolders: "搜索文件夹或输入路径",
+      emptyFolders: "暂无最近使用的文件夹",
+      noMatch: "未找到匹配的文件夹",
+      openSubmit: "打开项目",
+      cloneSubmit: "克隆项目",
+      createSubmit: "创建项目",
+    },
     tiles: {
       addProject: {
         title: "添加 project",

@@ -1739,6 +1739,25 @@ export const ko: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "GitHub 검색 또는 Git URL 붙여넣기",
+      folderName: "폴더 이름",
+      location: "프로젝트 위치",
+      title: "프로젝트",
+      local: "폴더 열기",
+      clone: "저장소 복제",
+      create: "폴더 만들기",
+      localHint: "기존 폴더 열기",
+      cloneHint: "Git URL에서 가져오기",
+      createHint: "처음부터 시작",
+      recent: "최근 항목",
+      searchFolders: "폴더 검색 또는 경로 입력",
+      emptyFolders: "최근 폴더 없음",
+      noMatch: "일치하는 폴더 없음",
+      openSubmit: "프로젝트 열기",
+      cloneSubmit: "프로젝트 복제",
+      createSubmit: "프로젝트 만들기",
+    },
     tiles: {
       addProject: {
         title: "프로젝트 추가",

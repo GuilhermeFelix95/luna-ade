@@ -30,6 +30,7 @@ export interface BrowserRecord {
 export type BrowserRecordPatch = Partial<Omit<BrowserRecord, "browserId" | "createdAt">>;
 
 export interface BrowserIndexState {
+  showBookmarksBar?: boolean;
   browsersById: Record<string, BrowserRecord>;
 }
 
@@ -77,6 +78,7 @@ const BrowserRecordSchema = z.strictObject({
 
 export const BrowserIndexStateSchema: z.ZodType<BrowserIndexState> = z.strictObject({
   browsersById: z.record(z.string(), BrowserRecordSchema),
+  showBookmarksBar: z.boolean().optional().catch(undefined),
 });
 
 export function createFixedBrowserViewport(width: number, height: number): BrowserViewport {
@@ -231,10 +233,9 @@ export function removeBrowserFromIndex<S extends BrowserIndexState>(
   return { ...state, browsersById: next };
 }
 
-export function sanitizeBrowsersForPersist(state: BrowserIndexState): {
-  browsersById: Record<string, BrowserRecord>;
-} {
+export function sanitizeBrowsersForPersist(state: BrowserIndexState): BrowserIndexState {
   return {
+    ...(state.showBookmarksBar === undefined ? {} : { showBookmarksBar: state.showBookmarksBar }),
     browsersById: Object.fromEntries(
       Object.entries(state.browsersById).map(([browserId, browser]) => [
         browserId,

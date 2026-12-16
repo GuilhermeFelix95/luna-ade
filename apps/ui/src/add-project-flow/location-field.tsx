@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { View } from "react-native";
 import { withUnistyles } from "react-native-unistyles";
@@ -36,6 +37,7 @@ export function LocationField({
   disabled,
   testID,
 }: LocationFieldProps) {
+  const { t } = useTranslation();
   const anchorRef = useRef<View>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -80,8 +82,8 @@ export function LocationField({
       <FieldTrigger
         ref={anchorRef}
         variant="field"
-        label="Location"
-        accessibilityLabel="Project location"
+        label={t("openProject.page.location")}
+        accessibilityLabel={t("openProject.page.location")}
         icon={locationIcon}
         value={shortenPath(destination)}
         onPress={handleOpen}

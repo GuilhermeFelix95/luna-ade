@@ -1727,6 +1727,25 @@ export const ar: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "ابحث في GitHub أو ألصق رابط Git",
+      folderName: "اسم المجلد",
+      location: "موقع المشروع",
+      title: "المشاريع",
+      local: "فتح مجلد",
+      clone: "استنساخ مستودع",
+      create: "إنشاء مجلد",
+      localHint: "فتح مجلد موجود",
+      cloneHint: "استيراد من رابط Git",
+      createHint: "البدء من الصفر",
+      recent: "الأخيرة",
+      searchFolders: "ابحث عن مجلد أو أدخل مسارًا",
+      emptyFolders: "لا توجد مجلدات حديثة",
+      noMatch: "لا توجد مجلدات مطابقة",
+      openSubmit: "فتح المشروع",
+      cloneSubmit: "استنساخ المشروع",
+      createSubmit: "إنشاء المشروع",
+    },
     tiles: {
       addProject: {
         title: "أضف مشروعًا",

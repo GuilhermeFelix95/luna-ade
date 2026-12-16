@@ -32,7 +32,7 @@ export function WorkspaceConnectionStrip({ serverId }: { serverId: string }) {
 const styles = StyleSheet.create((theme) => ({
   strip: {
     alignItems: "center",
-    justifyContent: "flex-end",
+    justifyContent: "flex-start",
     flexDirection: "row",
     flexShrink: 0,
     gap: theme.spacing[2],

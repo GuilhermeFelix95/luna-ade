@@ -1747,6 +1747,25 @@ export const ja: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "GitHub を検索または Git URL を貼り付け",
+      folderName: "フォルダー名",
+      location: "プロジェクトの場所",
+      title: "プロジェクト",
+      local: "フォルダーを開く",
+      clone: "リポジトリをクローン",
+      create: "フォルダーを作成",
+      localHint: "既存のフォルダーを開く",
+      cloneHint: "Git URL からインポート",
+      createHint: "新規作成",
+      recent: "最近使った項目",
+      searchFolders: "フォルダーを検索またはパスを入力",
+      emptyFolders: "最近使ったフォルダーはありません",
+      noMatch: "一致するフォルダーはありません",
+      openSubmit: "プロジェクトを開く",
+      cloneSubmit: "プロジェクトをクローン",
+      createSubmit: "プロジェクトを作成",
+    },
     tiles: {
       addProject: {
         title: "プロジェクトを追加",

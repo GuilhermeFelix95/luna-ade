@@ -31,6 +31,7 @@ export {
 } from "./state";
 
 interface BrowserStoreState extends BrowserIndexState {
+  toggleBookmarksBar: () => void;
   createBrowser: (input?: {
     initialUrl?: string;
     routingMode?: BrowserRoutingMode;
@@ -59,6 +60,8 @@ export const useBrowserStore = create<BrowserStoreState>()(
   persist(
     (set) => ({
       browsersById: {},
+      toggleBookmarksBar: () =>
+        set((state) => ({ showBookmarksBar: !(state.showBookmarksBar ?? true) })),
       createBrowser: (input) => {
         const browserId = createBrowserId();
         const record = createBrowserRecord({

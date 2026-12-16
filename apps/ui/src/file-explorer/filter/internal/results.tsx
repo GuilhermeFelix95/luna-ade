@@ -1,3 +1,4 @@
+import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useCallback, useRef, type ReactElement } from "react";
 import { FlatList, Text, View, type ListRenderItemInfo } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -42,6 +43,7 @@ export function FileFilterResults({
   const { t } = useTranslation();
   const client = useHostRuntimeClient(serverId);
   const connectionStatus = useHostRuntimeConnectionStatus(serverId);
+  const isPanelActive = useRetainedPanelActive();
   const canFetch = Boolean(client && connectionStatus === "online");
   const isHostUnavailable = connectionStatus === "offline" || connectionStatus === "error";
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
@@ -59,7 +61,7 @@ export function FileFilterResults({
       if (payload.error) throw new Error(payload.error);
       return { query: debouncedQuery, entries: payload.entries };
     },
-    enabled: canFetch,
+    enabled: isPanelActive && canFetch,
     dataShape: "list",
     staleTimeMs: 0,
     retry: false,
@@ -83,8 +85,8 @@ export function FileFilterResults({
   );
   const { refetch } = search;
   const handleRetry = useCallback(() => {
-    if (canFetch) void refetch();
-  }, [canFetch, refetch]);
+    if (isPanelActive && canFetch) void refetch();
+  }, [canFetch, isPanelActive, refetch]);
 
   if (view.status === "results") {
     return (
