@@ -456,6 +456,7 @@ export const ko: TranslationResources = {
       other: "기타 작업",
     },
     todo: {
+      inferred: "추론됨",
       title: "작업",
       empty: "아직 작업이 없습니다.",
       tasksProgress: "작업 {{completed}}/{{total}}개",
@@ -1739,6 +1740,25 @@ export const ko: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "GitHub 검색 또는 Git URL 붙여넣기",
+      folderName: "폴더 이름",
+      location: "프로젝트 위치",
+      title: "프로젝트",
+      local: "폴더 열기",
+      clone: "저장소 복제",
+      create: "폴더 만들기",
+      localHint: "기존 폴더 열기",
+      cloneHint: "Git URL에서 가져오기",
+      createHint: "처음부터 시작",
+      recent: "최근 항목",
+      searchFolders: "폴더 검색 또는 경로 입력",
+      emptyFolders: "최근 폴더 없음",
+      noMatch: "일치하는 폴더 없음",
+      openSubmit: "프로젝트 열기",
+      cloneSubmit: "프로젝트 복제",
+      createSubmit: "프로젝트 만들기",
+    },
     tiles: {
       addProject: {
         title: "프로젝트 추가",
@@ -1835,6 +1855,25 @@ export const ko: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Luna 시작하기",
+        scanning: "에이전트 검색 중",
+        agents: "사용 가능한 에이전트",
+        manual: "작업 위치 선택",
+        error: "에이전트를 검색할 수 없음",
+        noAgents: "에이전트를 찾지 못함",
+        done: "준비 완료",
+      },
+      intro: "코딩 에이전트를 연결하고 내 환경에서 작업을 시작하세요.",
+      scan: "Luna가 연결하여 이 컴퓨터에서 에이전트를 찾고 있습니다.",
+      chooseProject: "프로젝트 또는 폴더를 선택하세요.",
+      detect: "에이전트 검색",
+      manual: "직접 선택",
+      waiting: "연결 대기 중…",
+      starting: "서비스 시작 중…",
+      local: "프로젝트는 내 컴퓨터에 남습니다",
+    },
     chat: {
       header: "첫 사용",
       saving: "저장 중…",

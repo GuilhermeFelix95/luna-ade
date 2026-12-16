@@ -455,6 +455,7 @@ export const ar: TranslationResources = {
       other: "عمل آخر",
     },
     todo: {
+      inferred: "مستنتجة",
       title: "المهام",
       empty: "لا توجد مهام حتى الآن.",
       tasksProgress: "{{completed}}/{{total}} مهام",
@@ -1727,6 +1728,25 @@ export const ar: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "ابحث في GitHub أو ألصق رابط Git",
+      folderName: "اسم المجلد",
+      location: "موقع المشروع",
+      title: "المشاريع",
+      local: "فتح مجلد",
+      clone: "استنساخ مستودع",
+      create: "إنشاء مجلد",
+      localHint: "فتح مجلد موجود",
+      cloneHint: "استيراد من رابط Git",
+      createHint: "البدء من الصفر",
+      recent: "الأخيرة",
+      searchFolders: "ابحث عن مجلد أو أدخل مسارًا",
+      emptyFolders: "لا توجد مجلدات حديثة",
+      noMatch: "لا توجد مجلدات مطابقة",
+      openSubmit: "فتح المشروع",
+      cloneSubmit: "استنساخ المشروع",
+      createSubmit: "إنشاء المشروع",
+    },
     tiles: {
       addProject: {
         title: "أضف مشروعًا",
@@ -1822,6 +1842,25 @@ export const ar: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "ابدأ مع Luna",
+        scanning: "جارٍ اكتشاف الوكلاء",
+        agents: "الوكلاء المتاحون",
+        manual: "اختر مكان العمل",
+        error: "تعذّر اكتشاف الوكلاء",
+        noAgents: "لم يُعثر على وكلاء",
+        done: "كل شيء جاهز",
+      },
+      intro: "اربط وكلاء البرمجة وابدأ العمل في بيئتك.",
+      scan: "يتصل Luna بهذا الكمبيوتر ويبحث عن وكلاء.",
+      chooseProject: "اختر مشروعًا أو مجلدًا.",
+      detect: "اكتشاف الوكلاء",
+      manual: "اختيار يدوي",
+      waiting: "في انتظار الاتصال…",
+      starting: "جارٍ تشغيل الخدمات…",
+      local: "تبقى مشاريعك على جهازك",
+    },
     chat: {
       header: "الاستخدام الأول",
       saving: "جارٍ الحفظ…",

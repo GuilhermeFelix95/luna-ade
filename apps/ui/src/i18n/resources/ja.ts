@@ -460,6 +460,7 @@ export const ja: TranslationResources = {
       other: "その他の作業",
     },
     todo: {
+      inferred: "推定",
       title: "タスク",
       empty: "タスクがまだありません。",
       tasksProgress: "{{completed}}/{{total}}タスク",
@@ -1747,6 +1748,25 @@ export const ja: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "GitHub を検索または Git URL を貼り付け",
+      folderName: "フォルダー名",
+      location: "プロジェクトの場所",
+      title: "プロジェクト",
+      local: "フォルダーを開く",
+      clone: "リポジトリをクローン",
+      create: "フォルダーを作成",
+      localHint: "既存のフォルダーを開く",
+      cloneHint: "Git URL からインポート",
+      createHint: "新規作成",
+      recent: "最近使った項目",
+      searchFolders: "フォルダーを検索またはパスを入力",
+      emptyFolders: "最近使ったフォルダーはありません",
+      noMatch: "一致するフォルダーはありません",
+      openSubmit: "プロジェクトを開く",
+      cloneSubmit: "プロジェクトをクローン",
+      createSubmit: "プロジェクトを作成",
+    },
     tiles: {
       addProject: {
         title: "プロジェクトを追加",
@@ -1843,6 +1863,25 @@ export const ja: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Luna を使い始める",
+        scanning: "エージェントを検出中",
+        agents: "利用可能なエージェント",
+        manual: "作業場所を選択",
+        error: "エージェントを検出できませんでした",
+        noAgents: "エージェントが見つかりませんでした",
+        done: "準備完了",
+      },
+      intro: "コーディングエージェントを接続し、ご自身の環境で作業を始めましょう。",
+      scan: "Luna が接続し、このコンピューター上のエージェントを探しています。",
+      chooseProject: "プロジェクトまたはフォルダーを選択してください。",
+      detect: "エージェントを検出",
+      manual: "手動で選択",
+      waiting: "接続を待っています…",
+      starting: "サービスを起動中…",
+      local: "プロジェクトはお使いのコンピューターに保持されます",
+    },
     chat: {
       header: "初回利用",
       saving: "保存中…",

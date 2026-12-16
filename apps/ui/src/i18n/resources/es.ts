@@ -460,6 +460,7 @@ export const es: TranslationResources = {
       other: "Otro trabajo",
     },
     todo: {
+      inferred: "inferidas",
       title: "Tareas",
       empty: "Aún no hay tareas.",
       tasksProgress: "{{completed}}/{{total}} tareas",
@@ -1777,6 +1778,25 @@ export const es: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Busca en GitHub o pega una URL de Git",
+      folderName: "Nombre de la carpeta",
+      location: "Ubicación del proyecto",
+      title: "Proyectos",
+      local: "Abrir carpeta",
+      clone: "Clonar repositorio",
+      create: "Crear carpeta",
+      localHint: "Abrir un directorio existente",
+      cloneHint: "Importar desde una URL de Git",
+      createHint: "Empezar desde cero",
+      recent: "Recientes",
+      searchFolders: "Busca carpetas o escribe una ruta",
+      emptyFolders: "No hay carpetas recientes",
+      noMatch: "No hay carpetas coincidentes",
+      openSubmit: "Abrir proyecto",
+      cloneSubmit: "Clonar proyecto",
+      createSubmit: "Crear proyecto",
+    },
     tiles: {
       addProject: {
         title: "Agregar un proyecto",
@@ -1873,6 +1893,25 @@ export const es: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Empieza con Luna",
+        scanning: "Buscando agentes",
+        agents: "Agentes disponibles",
+        manual: "Elige dónde trabajar",
+        error: "No se pudieron detectar agentes",
+        noAgents: "No se encontraron agentes",
+        done: "Todo listo",
+      },
+      intro: "Conecta tus agentes de código y empieza a trabajar en tu entorno.",
+      scan: "Luna se está conectando y buscando agentes en este equipo.",
+      chooseProject: "Elige un proyecto o una carpeta.",
+      detect: "Detectar agentes",
+      manual: "Elegir manualmente",
+      waiting: "Esperando conexión…",
+      starting: "Iniciando servicios…",
+      local: "Tus proyectos se quedan en tu equipo",
+    },
     chat: {
       header: "Primer uso",
       saving: "Guardando…",

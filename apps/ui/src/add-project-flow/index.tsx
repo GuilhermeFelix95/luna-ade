@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -57,37 +59,32 @@ const SNAP_POINTS = ["90%"];
 // Tall enough for a search field, six result rows, and the location field, so switching tabs
 // never resizes the card.
 const DESKTOP_HEIGHT = 500;
-const DESKTOP_WIDTH = 740;
 
 const TABS: {
   value: AddProjectTab;
-  label: string;
-  subtitle: string;
-  description: string;
+  label: `openProject.page.${"local" | "clone" | "create"}`;
+  subtitle: `openProject.page.${"localHint" | "cloneHint" | "createHint"}`;
   key: string;
   icon: SegmentedControlOption<AddProjectTab>["icon"];
 }[] = [
   {
     value: "existing",
-    label: "Pasta local",
-    subtitle: "Abrir diretório existente",
-    description: "Busque uma pasta recente ou navegue pelo sistema de arquivos.",
+    label: "openProject.page.local",
+    subtitle: "openProject.page.localHint",
     key: "1",
     icon: ({ color, size }) => <Folder color={color} size={size} />,
   },
   {
     value: "clone",
-    label: "Clonar repo",
-    subtitle: "Baixar do GitHub",
-    description: "Clone um repositório remoto para uma pasta local.",
+    label: "openProject.page.clone",
+    subtitle: "openProject.page.cloneHint",
     key: "2",
     icon: ({ color, size }) => <GitHubIcon color={color} size={size} />,
   },
   {
     value: "new-folder",
-    label: "Nova pasta",
-    subtitle: "Criar do zero",
-    description: "Crie um novo diretório vazio para iniciar um projeto.",
+    label: "openProject.page.create",
+    subtitle: "openProject.page.createHint",
     key: "3",
     icon: ({ color, size }) => <FolderPlus color={color} size={size} />,
   },
@@ -100,6 +97,7 @@ const ThemedFolderPlus = withUnistyles(FolderPlus);
 
 /** `lockedTo` is the tab a running submission belongs to; the others are disabled until it ends. */
 function buildTabOptions(
+  t: TFunction,
   isMac: boolean,
   withIcons: boolean,
   lockedTo: AddProjectTab | null,
@@ -108,7 +106,7 @@ function buildTabOptions(
   return TABS.map(
     (tab): SegmentedControlOption<AddProjectTab> => ({
       value: tab.value,
-      label: tab.label,
+      label: t(tab.label),
       icon: withIcons ? tab.icon : undefined,
       tooltip: formatShortcut(["mod", tab.key], os),
       testID: `add-project-flow-tab-${tab.value}`,
@@ -120,13 +118,16 @@ function buildTabOptions(
 interface AddProjectFlowProps {
   request: AddProjectFlowRequest;
   onClose: () => void;
+  onCancel?: () => void;
+  page?: boolean;
 }
 
 /**
  * Add project: one sheet with a tab per way to add one. The flow state lives in `./model`; this
  * component wires it to the host, the searches, and the keys.
  */
-export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
+export function AddProjectFlow({ request, onClose, onCancel, page }: AddProjectFlowProps) {
+  const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   const isMac = getShortcutOs() === "mac";
   const keyboardPresent = useHardwareKeyboardPresent();
@@ -234,8 +235,8 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
 
   const lockedTab = submitting ? state.tab : null;
   const tabOptions = useMemo(
-    () => buildTabOptions(isMac, !isCompact, lockedTab),
-    [isCompact, isMac, lockedTab],
+    () => buildTabOptions(t, isMac, !isCompact, lockedTab),
+    [isCompact, isMac, lockedTab, t],
   );
   const selectableHosts = useMemo(() => selectableAddProjectHosts(state), [state]);
   const header = useMemo(
@@ -285,6 +286,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
   } else if (state.tab === "existing") {
     body = (
       <ExistingTab
+        page={page}
         view={existing}
         query={state.existing.query}
         canBrowse={host.canBrowse && !offline}
@@ -324,11 +326,10 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
     );
   }
 
-  if (!isCompact) {
+  if (page) {
     return (
       <AddProjectDesktopShell
-        onClose={onClose}
-        keyboard={keyboard}
+        onCancel={onCancel}
         hostPresent={host !== null}
         activeTab={state.tab}
         lockedTab={lockedTab}
@@ -337,7 +338,6 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         hostId={state.hostId}
         selectHost={selectHost}
         submitting={submitting}
-        canMove={view.rows.length > 0}
         body={body}
         failureMessage={problem}
         submitLabel={view.primary.label}
@@ -378,8 +378,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
 }
 
 function AddProjectDesktopShell({
-  onClose,
-  keyboard,
+  onCancel,
   hostPresent,
   activeTab,
   lockedTab,
@@ -388,14 +387,12 @@ function AddProjectDesktopShell({
   hostId,
   selectHost,
   submitting,
-  canMove,
   body,
   failureMessage,
   submitLabel,
   onSubmit,
 }: {
-  onClose: () => void;
-  keyboard: SheetKeyboard;
+  onCancel?: () => void;
   hostPresent: boolean;
   activeTab: AddProjectTab;
   lockedTab: AddProjectTab | null;
@@ -404,98 +401,67 @@ function AddProjectDesktopShell({
   hostId: string | null;
   selectHost: (hostId: string) => void;
   submitting: boolean;
-  canMove: boolean;
   body: ReactNode;
   failureMessage: string | null;
   submitLabel: string;
   onSubmit?: () => void;
 }) {
-  const activeTabMeta = TABS.find((tab) => tab.value === activeTab) ?? TABS[0];
-
+  const { t } = useTranslation();
   return (
-    <AdaptiveModalSheet
-      visible
-      onClose={onClose}
-      snapPoints={SNAP_POINTS}
-      desktopMaxWidth={DESKTOP_WIDTH}
-      desktopHeight={DESKTOP_HEIGHT}
-      scrollable={false}
-      keyboard={keyboard}
-      bodyStyle={styles.desktopSheetBody}
-      contentStyle={styles.desktopSheetContent}
-      testID="add-project-flow"
-    >
-      <View style={styles.splitShell}>
-        <View style={styles.rail}>
-          <View style={styles.railHeader}>
-            <Text style={styles.railTitle} testID="add-project-flow-title">
-              Abrir projeto
-            </Text>
-            <Text style={styles.railSubtitle}>Escolha a origem do workspace</Text>
-          </View>
-          {hostPresent ? (
-            <View style={styles.railNav} testID="add-project-flow-tabs">
-              {TABS.map((tab) => (
-                <RailTabItem
-                  key={tab.value}
-                  tab={tab}
-                  selected={activeTab === tab.value}
-                  disabled={lockedTab !== null && tab.value !== lockedTab}
-                  onSelect={selectTab}
-                />
-              ))}
-            </View>
+    <View style={styles.projectPage} testID="add-project-flow">
+      <View style={styles.projectContent}>
+        <View style={styles.projectHeading}>
+          <Text style={styles.projectTitle}>{t("openProject.page.title")}</Text>
+          {selectableHosts.length > 1 && hostId ? (
+            <HostPill
+              hosts={selectableHosts}
+              hostId={hostId}
+              onSelect={selectHost}
+              disabled={submitting}
+            />
           ) : null}
-          <View style={styles.railFooter}>
-            {selectableHosts.length > 1 && hostId ? (
-              <HostPill
-                hosts={selectableHosts}
-                hostId={hostId}
-                onSelect={selectHost}
-                disabled={submitting}
+        </View>
+        {hostPresent ? (
+          <View style={styles.projectActions} testID="add-project-flow-tabs">
+            {TABS.map((tab) => (
+              <RailTabItem
+                key={tab.value}
+                tab={tab}
+                selected={activeTab === tab.value}
+                disabled={lockedTab !== null && tab.value !== lockedTab}
+                onSelect={selectTab}
               />
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.projectForm}>{body}</View>
+        {failureMessage ? (
+          <Text accessibilityRole="alert" style={styles.failure} testID="add-project-flow-error">
+            {failureMessage}
+          </Text>
+        ) : null}
+        {hostPresent || onCancel ? (
+          <View style={styles.mainFooterActions}>
+            {onCancel ? (
+              <Button variant="ghost" onPress={onCancel} disabled={submitting}>
+                {t("common.actions.cancel")}
+              </Button>
             ) : null}
-            <KeyHints canMove={canMove} />
+            {hostPresent ? (
+              <Button
+                variant="default"
+                onPress={onSubmit}
+                disabled={!onSubmit || submitting}
+                loading={submitting}
+                testID="add-project-flow-submit"
+              >
+                {submitLabel}
+              </Button>
+            ) : null}
           </View>
-        </View>
-
-        <View style={styles.mainPane}>
-          <View style={styles.mainHeader}>
-            <Text style={styles.mainTitle}>{activeTabMeta.label}</Text>
-            <Text style={styles.mainDescription}>{activeTabMeta.description}</Text>
-          </View>
-          <View key={hostPresent ? activeTab : "no-host"} style={styles.mainBody}>
-            {body}
-          </View>
-          {hostPresent ? (
-            <View style={styles.mainFooter}>
-              <View style={styles.mainFooterStatus}>
-                {failureMessage ? (
-                  <Text style={styles.failure} numberOfLines={2} testID="add-project-flow-error">
-                    {failureMessage}
-                  </Text>
-                ) : null}
-              </View>
-              <View style={styles.mainFooterActions}>
-                <Button variant="ghost" onPress={onClose} disabled={submitting}>
-                  Cancelar
-                </Button>
-                <Button
-                  variant="default"
-                  onPress={onSubmit}
-                  disabled={!onSubmit}
-                  loading={submitting}
-                  style={styles.primary}
-                  testID="add-project-flow-submit"
-                >
-                  {submitLabel}
-                </Button>
-              </View>
-            </View>
-          ) : null}
-        </View>
+        ) : null}
       </View>
-    </AdaptiveModalSheet>
+    </View>
   );
 }
 
@@ -521,6 +487,7 @@ function RailTabItem({
   disabled: boolean;
   onSelect: (tab: AddProjectTab) => void;
 }) {
+  const { t } = useTranslation();
   const handlePress = useCallback(() => {
     if (!disabled) onSelect(tab.value);
   }, [disabled, onSelect, tab.value]);
@@ -528,6 +495,7 @@ function RailTabItem({
   const itemStyle = useCallback(
     ({ hovered }: { hovered?: boolean }) => [
       styles.railItem,
+      styles.projectAction,
       selected && styles.railItemSelected,
       hovered && !selected && styles.railItemHovered,
       disabled && styles.railItemDisabled,
@@ -547,10 +515,10 @@ function RailTabItem({
       </View>
       <View style={styles.railItemText}>
         <Text style={[styles.railItemTitle, selected && styles.railItemTitleSelected]}>
-          {tab.label}
+          {t(tab.label)}
         </Text>
         <Text numberOfLines={1} style={styles.railItemSubtitle}>
-          {tab.subtitle}
+          {t(tab.subtitle)}
         </Text>
       </View>
     </PressHighlight>
@@ -665,47 +633,36 @@ function NoHosts({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  desktopSheetBody: {
-    paddingTop: 0,
-    paddingBottom: 0,
-    paddingHorizontal: 0,
-  },
-  desktopSheetContent: {
+  projectPage: {
     flex: 1,
     minHeight: 0,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
+    alignItems: "center",
+    backgroundColor: theme.colors.surface0,
   },
-  splitShell: {
+  projectContent: {
     flex: 1,
     minHeight: 0,
-    flexDirection: "row",
-  },
-  rail: {
-    width: 228,
-    backgroundColor: theme.colors.surface1,
-    borderRightWidth: 1,
-    borderRightColor: theme.colors.border,
-    padding: theme.spacing[4],
-    justifyContent: "space-between",
+    width: "100%",
+    maxWidth: 900,
+    padding: theme.spacing[6],
     gap: theme.spacing[4],
   },
-  railHeader: {
-    gap: 2,
-    paddingTop: theme.spacing[1],
-  },
-  railTitle: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.lg,
-    fontWeight: "600",
-  },
-  railSubtitle: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-  },
-  railNav: {
-    flex: 1,
+  projectHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: theme.spacing[2],
+  },
+  projectTitle: { fontSize: 42, fontWeight: "700", color: theme.colors.foreground },
+  projectAction: { flexGrow: 1, minWidth: 180, borderWidth: 1, borderColor: theme.colors.border },
+  projectActions: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing[2] },
+  projectForm: {
+    flex: 1,
+    minHeight: 0,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.surfaceCard,
+    padding: theme.spacing[3],
   },
   railItem: {
     flexDirection: "row",
@@ -754,51 +711,6 @@ const styles = StyleSheet.create((theme) => ({
   railItemSubtitle: {
     color: theme.colors.foregroundMuted,
     fontSize: 11,
-  },
-  railFooter: {
-    gap: theme.spacing[2],
-  },
-  mainPane: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 0,
-    backgroundColor: theme.colors.surface0,
-  },
-  mainHeader: {
-    paddingTop: theme.spacing[4],
-    paddingHorizontal: theme.spacing[6],
-    paddingBottom: theme.spacing[3],
-    paddingRight: theme.spacing[12],
-    gap: 3,
-  },
-  mainTitle: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.lg,
-    fontWeight: "600",
-  },
-  mainDescription: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-  },
-  mainBody: {
-    flex: 1,
-    minHeight: 0,
-    paddingHorizontal: theme.spacing[6],
-  },
-  mainFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing[3],
-    paddingHorizontal: theme.spacing[6],
-    paddingVertical: theme.spacing[3.5],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    backgroundColor: theme.colors.surface0,
-  },
-  mainFooterStatus: {
-    flex: 1,
-    minWidth: 0,
   },
   mainFooterActions: {
     flexDirection: "row",

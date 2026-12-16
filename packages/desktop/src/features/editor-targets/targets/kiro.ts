@@ -1,19 +1,7 @@
-import type { EditorTarget, EditorTargetLaunchInput } from "../target.js";
+import { gotoArgs } from "../launch-args.js";
+import type { EditorTarget } from "../target.js";
 
 const COMMANDS = ["kiro"] as const;
-
-function location(input: EditorTargetLaunchInput): string {
-  if (!input.line) return input.filePath!;
-  return input.column
-    ? `${input.filePath}:${input.line}:${input.column}`
-    : `${input.filePath}:${input.line}`;
-}
-
-function launchArgs(input: EditorTargetLaunchInput): string[] {
-  if (!input.filePath) return ["ide", input.workspacePath];
-  if (!input.line) return ["ide", input.workspacePath, input.filePath];
-  return ["ide", input.workspacePath, "--goto", location(input)];
-}
 
 export const kiroTarget: EditorTarget = {
   id: "kiro",
@@ -31,6 +19,6 @@ export const kiroTarget: EditorTarget = {
   async launch(input, runtime) {
     const command = runtime.resolveCommand(COMMANDS);
     if (!command) throw new Error("Kiro is not installed");
-    await runtime.spawnDetached({ command, args: launchArgs(input) });
+    await runtime.spawnDetached({ command, args: ["ide", ...gotoArgs(input)] });
   },
 };

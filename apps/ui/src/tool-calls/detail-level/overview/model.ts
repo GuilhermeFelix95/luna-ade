@@ -20,6 +20,25 @@ export interface OverviewToolCallGroup {
   run: ToolCallRun;
   summary: OverviewSummary;
   isLoading: boolean;
+  /** Worst status in the run: error > running > completed. Drives the group header icon. */
+  status: "error" | "running" | "completed";
+}
+
+/** The worst status across a run's calls (error > running > completed); canceled counts as finished. */
+export function getOverviewGroupStatus(
+  calls: readonly GroupableItem[],
+): OverviewToolCallGroup["status"] {
+  let hasRunning = false;
+  for (const call of calls) {
+    if (call.kind === "thought") {
+      if (call.status !== "ready") hasRunning = true;
+      continue;
+    }
+    const callStatus = describeToolCall(call).status;
+    if (callStatus === "failed") return "error";
+    if (callStatus === "running" || callStatus === "executing") hasRunning = true;
+  }
+  return hasRunning ? "running" : "completed";
 }
 
 function isSearchCall(name: string): boolean {
@@ -72,15 +91,16 @@ export function summarizeToolCalls(calls: readonly GroupableItem[]): OverviewSum
 }
 
 export function buildOverviewGroup(run: ToolCallRun): OverviewToolCallGroup {
-  const isLoading = run.calls.some((call) => {
-    if (call.kind === "thought") return call.status !== "ready";
-    const status = describeToolCall(call).status;
-    return status === "running" || status === "executing";
-  });
+  const status = getOverviewGroupStatus(run.calls);
   return {
     mode: "overview",
     run,
-    isLoading,
+    isLoading: run.calls.some((call) =>
+      call.kind === "thought"
+        ? call.status !== "ready"
+        : ["running", "executing"].includes(describeToolCall(call).status),
+    ),
+    status,
     summary: summarizeToolCalls(run.calls),
   };
 }

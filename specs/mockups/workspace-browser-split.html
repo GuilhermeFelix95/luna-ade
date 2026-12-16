@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Luna · Navegador em tela dividida</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --base: #000;
+      --panel: #0a0a0a;
+      --raised: #151515;
+      --line: #292929;
+      --text: #ededed;
+      --muted: #a5a5a5;
+      --rose: #f07f99;
+      font:
+        14px/1.45 system-ui,
+        sans-serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: var(--panel);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+    }
+    main {
+      max-width: 1180px;
+      margin: auto;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 20px;
+    }
+    h2 {
+      font-size: 16px;
+    }
+    .intro,
+    .scenario {
+      color: var(--muted);
+      margin: 8px 0 16px;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      background: var(--raised);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: var(--muted);
+    }
+    button[aria-pressed="true"] {
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+    :focus-visible {
+      outline: 2px solid var(--rose);
+      outline-offset: -2px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .app {
+      height: 540px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--base);
+      display: flex;
+      flex-direction: column;
+    }
+    .app.narrow {
+      max-width: 640px;
+      margin: auto;
+    }
+    .titlebar,
+    .tabs,
+    .toolbar {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      min-height: 42px;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .titlebar {
+      color: var(--muted);
+    }
+    .layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 8px minmax(0, var(--right, 42%));
+    }
+    .layout.full {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pane {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .tabs {
+      overflow: auto;
+      scrollbar-width: thin;
+      background: var(--panel);
+      white-space: nowrap;
+      padding: 0 6px;
+      gap: 4px;
+    }
+    .tabs [role="tab"] {
+      border: 0;
+      background: none;
+      border-radius: 0;
+      color: var(--muted);
+      padding: 11px 9px;
+    }
+    .tabs [aria-selected="true"] {
+      border-bottom: 2px solid var(--rose);
+      color: var(--text);
+    }
+    .chat {
+      flex: 1;
+      padding: 22px 16px;
+      overflow: auto;
+    }
+    .chat p {
+      margin: 12px 0;
+      color: var(--muted);
+    }
+    .composer {
+      margin: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .composer input {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+    }
+    .composer:focus-within {
+      border-color: var(--rose);
+    }
+    .separator {
+      background: var(--panel);
+      border-inline: 1px solid var(--line);
+      cursor: col-resize;
+      touch-action: none;
+    }
+    .separator:hover,
+    .separator:focus-visible {
+      background: var(--rose);
+    }
+    .toolbar {
+      overflow: hidden;
+      padding: 6px;
+      gap: 5px;
+    }
+    .address {
+      width: 100%;
+      min-width: 0;
+      background: var(--raised);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .page {
+      background: var(--panel);
+      flex: 1;
+      padding: 20px 14px;
+      overflow: auto;
+    }
+    .page p {
+      margin-top: 8px;
+      color: var(--muted);
+    }
+    .page button {
+      margin-top: 12px;
+    }
+    #simulate {
+      margin-top: 8px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <main>
+    <h1>Navegador em tela dividida</h1>
+    <p class="intro">
+      Compare as aberturas e arraste o divisor para ajustar a largura dos painéis.
+    </p>
+    <div class="controls" aria-label="Cenários do mockup">
+      <button data-mode="first">Primeira abertura</button
+      ><button data-mode="reuse">Mais páginas</button
+      ><button data-mode="occupied">Painel ocupado</button
+      ><button data-mode="agent">Abertura pelo agente</button
+      ><button data-mode="narrow">Janela estreita</button
+      ><button data-mode="loading">Carregando</button
+      ><button data-mode="error">Falha ao carregar</button
+      ><button data-mode="closed">Navegador fechado</button>
+    </div>
+    <p id="scenario" class="scenario" aria-live="polite"></p>
+    <div class="app" id="app">
+      <div class="titlebar">Luna &nbsp; / &nbsp; Luna ADE</div>
+      <div id="layout" class="layout">
+        <section class="pane" id="chatPane">
+          <div class="tabs"><span>Chat · Codex</span></div>
+          <div class="chat">
+            <h2>Revisar abertura do navegador</h2>
+            <p>Abra a documentação do workspace ao lado do chat.</p>
+            <p>Posso consultar a documentação enquanto você continua escrevendo.</p>
+            <button id="simulate" hidden>Simular página aberta pelo agente</button>
+          </div>
+          <div class="composer">
+            <input
+              id="draft"
+              aria-label="Rascunho no chat"
+              value="Confira também como funciona a recuperação de sessões."
+            />
+          </div>
+        </section>
+        <div
+          id="separator"
+          class="separator"
+          role="separator"
+          aria-label="Largura dos painéis"
+          aria-controls="chatPane browserPane"
+          aria-orientation="vertical"
+          aria-valuemin="25"
+          aria-valuemax="65"
+          aria-valuenow="42"
+          tabindex="0"
+        ></div>
+        <section class="pane" id="browserPane" aria-label="Painel direito">
+          <div id="tabs" class="tabs" role="tablist" aria-label="Abas do painel direito"></div>
+          <div class="toolbar" id="toolbar">
+            <button aria-label="Voltar" disabled>‹</button
+            ><button id="reload" aria-label="Recarregar">↻</button
+            ><span id="address" class="address"></span
+            ><button id="close" aria-label="Fechar aba">×</button>
+          </div>
+          <div id="page" class="page" role="tabpanel"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script>
+    const labels = {
+      first: "A primeira página abre à direita. O chat permanece visível.",
+      reuse: "As próximas páginas aparecem como abas no mesmo painel.",
+      occupied: "Terminal e arquivos continuam disponíveis nas abas do painel direito.",
+      agent: "Simule a abertura e continue digitando no rascunho.",
+      narrow:
+        "A janela mantém os dois painéis. Arraste o divisor ou use as setas com o divisor em foco.",
+      loading: "A página carrega no painel direito.",
+      error: "A falha fica restrita à página, com nova tentativa no próprio painel.",
+      closed: "O navegador foi fechado e o chat permanece aberto.",
+    };
+    const layout = document.querySelector("#layout"),
+      app = document.querySelector("#app"),
+      tabs = document.querySelector("#tabs"),
+      page = document.querySelector("#page"),
+      divider = document.querySelector("#separator"),
+      draft = document.querySelector("#draft"),
+      simulate = document.querySelector("#simulate");
+    let mode = "first",
+      active = "Docs do workspace",
+      right = 42,
+      items = [];
+    function setWidth(value) {
+      right = Math.min(65, Math.max(25, value));
+      layout.style.setProperty("--right", right + "%");
+      divider.setAttribute("aria-valuenow", Math.round(right));
+    }
+    function render() {
+      app.classList.toggle("narrow", mode === "narrow");
+      document.querySelector("#scenario").textContent = labels[mode];
+      document
+        .querySelectorAll("[data-mode]")
+        .forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+      simulate.hidden = mode !== "agent";
+      layout.classList.toggle("full", items.length === 0);
+      divider.hidden = document.querySelector("#browserPane").hidden = items.length === 0;
+      tabs.replaceChildren(
+        ...items.map((label) => {
+          const button = document.createElement("button");
+          button.textContent = label;
+          button.setAttribute("role", "tab");
+          button.setAttribute("aria-selected", label === active);
+          button.onclick = () => {
+            active = label;
+            render();
+            [...tabs.children].find((tab) => tab.textContent === label)?.focus();
+          };
+          return button;
+        }),
+      );
+      const selected = tabs.querySelector("[aria-selected=true]");
+      if (selected)
+        tabs.scrollLeft = Math.max(
+          0,
+          selected.offsetLeft - tabs.offsetLeft + selected.offsetWidth - tabs.clientWidth + 6,
+        );
+      const website = active !== "Terminal" && active !== "Arquivos";
+      document.querySelector("#toolbar").hidden = !website;
+      document.querySelector("#address").textContent =
+        active === "Recuperação"
+          ? "docs.exemplo.test/workspace/recuperacao"
+          : "docs.exemplo.test/workspace";
+      page.replaceChildren();
+      const title = document.createElement("h2"),
+        copy = document.createElement("p");
+      title.textContent =
+        website && mode === "error"
+          ? "Não foi possível carregar a página"
+          : website && mode === "loading"
+            ? "Carregando…"
+            : active;
+      copy.textContent =
+        website && mode === "error"
+          ? "Verifique a conexão e tente novamente."
+          : active === "Terminal"
+            ? "PS C:/Projetos/Luna ADE>"
+            : active === "Arquivos"
+              ? "apps/ · core/ · specs/"
+              : website && mode === "loading"
+                ? ""
+                : "Como abrir e recuperar uma sessão do workspace.";
+      page.append(title, copy);
+      if (website && mode === "error") {
+        const retry = document.createElement("button");
+        retry.textContent = "Tentar novamente";
+        retry.onclick = () => setMode("loading");
+        page.append(retry);
+      }
+    }
+    function setMode(next) {
+      mode = next;
+      items =
+        next === "closed"
+          ? []
+          : next === "reuse"
+            ? ["Docs do workspace", "Recuperação"]
+            : ["occupied", "agent", "narrow"].includes(next)
+              ? ["Terminal", "Arquivos", "Docs do workspace"]
+              : ["Docs do workspace"];
+      active = next === "reuse" ? "Recuperação" : "Docs do workspace";
+      render();
+    }
+    document
+      .querySelectorAll("[data-mode]")
+      .forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+    simulate.onclick = () => {
+      draft.focus();
+      if (!items.includes("Recuperação")) items.push("Recuperação");
+      active = "Recuperação";
+      render();
+    };
+    document.querySelector("#reload").onclick = () => setMode("loading");
+    document.querySelector("#close").onclick = () => {
+      items = items.filter((tab) => tab !== active);
+      active = items.at(-1) || "";
+      if (!items.length) mode = "closed";
+      render();
+    };
+    divider.onkeydown = (e) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        setWidth(right + (e.key === "ArrowLeft" ? 3 : -3));
+      }
+    };
+    divider.onpointerdown = (e) => divider.setPointerCapture(e.pointerId);
+    divider.onpointermove = (e) => {
+      if (!divider.hasPointerCapture(e.pointerId)) return;
+      const bounds = layout.getBoundingClientRect();
+      setWidth(((bounds.right - e.clientX) / bounds.width) * 100);
+    };
+    setMode("first");
+  </script>
+</html>

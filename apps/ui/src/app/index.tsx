@@ -15,7 +15,6 @@ import {
 } from "@/stores/navigation-active-workspace-store";
 import { shouldUseDesktopDaemon } from "@/desktop/daemon/desktop-daemon";
 import { isElectronRuntime } from "@/desktop/host";
-import { useFirstUseOnboardingStatus } from "@/onboarding/use-first-use-status";
 
 const isDesktop = shouldUseDesktopDaemon();
 
@@ -34,7 +33,6 @@ export default function Index() {
     workspaceSelectionServerId,
     workspaceSelectionWorkspaceId,
   );
-  const firstUseStatus = useFirstUseOnboardingStatus();
 
   const startupRoute = resolveStartupRoute({
     route: { kind: "index", pathname },
@@ -49,7 +47,7 @@ export default function Index() {
     }),
     isWorkspaceSelectionLoaded,
     isWaitingForHost: bootstrapState.isWaitingForHost,
-    firstUseOnboarding: isElectronRuntime() ? firstUseStatus : "not_applicable",
+    isDesktop: isElectronRuntime(),
   });
 
   const splash = <StartupSplashScreen bootstrapState={isDesktop ? bootstrapState : undefined} />;

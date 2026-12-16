@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BrowserAutomationBrowserIdSchema } from "@getluna/protocol/browser-automation/rpc-schemas";
@@ -18,7 +19,6 @@ import {
   removeBrowserFromIndex,
   resolveBrowserRoutingMode,
   sanitizeBrowsersForPersist,
-  trimNonEmpty,
 } from "./state";
 
 export {
@@ -31,6 +31,7 @@ export {
 } from "./state";
 
 interface BrowserStoreState extends BrowserIndexState {
+  toggleBookmarksBar: () => void;
   createBrowser: (input?: {
     initialUrl?: string;
     routingMode?: BrowserRoutingMode;
@@ -59,6 +60,8 @@ export const useBrowserStore = create<BrowserStoreState>()(
   persist(
     (set) => ({
       browsersById: {},
+      toggleBookmarksBar: () =>
+        set((state) => ({ showBookmarksBar: !(state.showBookmarksBar ?? true) })),
       createBrowser: (input) => {
         const browserId = createBrowserId();
         const record = createBrowserRecord({

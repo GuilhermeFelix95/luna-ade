@@ -1,0 +1,323 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Luna • Workspace</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #131619;
+      color: #e7ebeb;
+      font: 14px system-ui;
+    }
+    button,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      padding: 9px 12px;
+      border-radius: 6px;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      background: #2a3236;
+    }
+    button:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid #bfe39c;
+    }
+    small,
+    .muted {
+      color: #a7b2b5;
+    }
+    .mono {
+      font:
+        12px ui-monospace,
+        monospace;
+    }
+    .accent {
+      color: #c4e9a1;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 226px minmax(325px, 1fr) auto;
+      min-height: 100dvh;
+    }
+    .rail,
+    .tools {
+      background: #191d20;
+      padding: 16px;
+      border-right: 1px solid #30373a;
+    }
+    .brand {
+      font-size: 20px;
+      letter-spacing: 0.16em;
+      padding: 7px 0 25px;
+    }
+    .new {
+      border: 1px solid #3d484b;
+      width: 100%;
+      text-align: left;
+    }
+    .group {
+      margin: 26px 0 7px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: #a7b2b5;
+    }
+    .session {
+      width: 100%;
+      text-align: left;
+      margin-bottom: 4px;
+    }
+    .session[aria-pressed="true"] {
+      box-shadow: inset 2px 0 #c4e9a1;
+    }
+    .bar {
+      height: 61px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      border-bottom: 1px solid #30373a;
+      gap: 6px;
+    }
+    .bar b {
+      display: block;
+    }
+    .main {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+    }
+    .feed {
+      width: min(100%, 760px);
+      margin: auto;
+      padding: 28px 24px;
+    }
+    .note {
+      background: #1d2427;
+      padding: 15px 18px;
+      border-radius: 8px;
+      margin: 10px 0 24px;
+    }
+    .plan {
+      border: 1px solid #364043;
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .plan ul {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+    }
+    .plan li {
+      padding: 6px 0;
+    }
+    .composer {
+      margin: 12px auto;
+      width: min(calc(100% - 32px), 712px);
+      border: 1px solid #465255;
+      background: #1b2023;
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .composer textarea {
+      resize: vertical;
+      width: 100%;
+      border: none;
+      background: none;
+      padding: 9px;
+      min-height: 67px;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+    }
+    .send {
+      background: #c4e9a1;
+      color: #172011;
+      font-weight: bold;
+    }
+    .footer {
+      border-top: 1px solid #30373a;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .tools {
+      width: clamp(230px, 28vw, 400px);
+      border-right: 0;
+      border-left: 1px solid #30373a;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #30373a;
+      padding-bottom: 8px;
+    }
+    .output {
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+      margin-top: 18px;
+    }
+    .tools[hidden],
+    .rail[hidden] {
+      display: none;
+    }
+    .shell:has(.rail[hidden]) {
+      grid-template-columns: minmax(325px, 1fr) auto;
+    }
+    @media (max-width: 790px) {
+      .shell {
+        grid-template-columns: minmax(325px, 1fr) auto;
+      }
+      .rail {
+        grid-column: 1/-1;
+        border-bottom: 1px solid #30373a;
+      }
+      .brand {
+        padding: 0 0 10px;
+      }
+      .rail .group,
+      .rail .session {
+        display: none;
+      }
+      .tools {
+        width: 210px;
+        padding: 8px;
+      }
+    }
+    @media (max-width: 560px) {
+      .shell {
+        display: block;
+      }
+      .tools {
+        width: auto;
+        border-left: 0;
+        border-top: 1px solid #30373a;
+      }
+      .feed {
+        padding: 20px 14px;
+      }
+    }
+  </style>
+  <div class="shell">
+    <aside class="rail" aria-label="Sessões">
+      <div class="brand"><span class="accent">◐</span> LUNA</div>
+      <button class="new">＋ Nova sessão</button>
+      <p class="group">LUNA ADE</p>
+      <button class="session" aria-pressed="true">
+        ● Revisar workspace<br /><small>perf/herdr-idle</small>
+      </button>
+      <button class="session" aria-pressed="false">○ Revisar inicialização</button>
+      <p class="group">ARQUIVADAS</p>
+      <button class="session" aria-pressed="false">○ Timeline do chat</button>
+    </aside>
+    <main class="main">
+      <header class="bar">
+        <div>
+          <b id="session">Revisar workspace</b
+          ><small class="mono">Luna ADE / perf/herdr-idle</small>
+        </div>
+        <div>
+          <button id="nav" aria-controls="rail" aria-expanded="true">Sessões</button
+          ><button id="toggle" aria-controls="tools" aria-expanded="true">Ferramentas</button>
+        </div>
+      </header>
+      <section class="feed" aria-label="Conversa">
+        <small>VOCÊ</small>
+        <div class="note">Organize o workspace e mantenha o chat como área principal.</div>
+        <small>LUNA</small>
+        <p>Vou revisar o layout, as abas e o comportamento em janelas estreitas.</p>
+        <div class="plan">
+          <b>Etapas da revisão</b>
+          <ul>
+            <li><span class="accent">✓</span> Revisar o layout atual</li>
+            <li><span class="accent">●</span> Organizar navegação e ferramentas</li>
+            <li class="muted">○ Validar janela estreita e atalhos</li>
+          </ul>
+        </div>
+        <p class="mono accent" id="activity">● Executando testes do workspace</p>
+      </section>
+      <form class="composer">
+        <textarea aria-label="Mensagem para a Luna" placeholder="Escreva uma mensagem…"></textarea>
+        <div class="actions">
+          <small>Codex · GPT-6 Luna</small><button class="send" type="submit">Enviar ↑</button>
+        </div>
+      </form>
+      <footer class="footer mono">
+        <span class="accent" id="connection">● Conectado</span><span>Windows · Local</span>
+      </footer>
+    </main>
+    <aside class="tools" id="tools" aria-label="Ferramentas">
+      <nav class="tabs">
+        <button aria-pressed="true" data-view="terminal">Terminal</button
+        ><button aria-pressed="false" data-view="files">Arquivos</button
+        ><button aria-pressed="false" data-view="browser">Navegador</button>
+      </nav>
+      <div class="output mono" id="output">
+        $ npm run test:workspace<br /><span class="accent">✓ Testes concluídos</span>
+      </div>
+    </aside>
+  </div>
+  <script>
+    const rail = document.querySelector(".rail");
+    rail.id = "rail";
+    const toggle = (button, panel) => {
+      panel.hidden = !panel.hidden;
+      button.setAttribute("aria-expanded", String(!panel.hidden));
+    };
+    document.querySelector("#nav").onclick = (e) => toggle(e.currentTarget, rail);
+    document.querySelector("#toggle").onclick = (e) =>
+      toggle(e.currentTarget, document.querySelector("#tools"));
+    const activate = (group, button) =>
+      group.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    const views = {
+      terminal: "$ npm run test:workspace\n✓ Testes concluídos",
+      files: "Luna ADE\n  apps/ui\n  core/daemon\n  packages/desktop",
+      browser: "Navegador do workspace\nNenhuma página aberta",
+    };
+    const tabs = [...document.querySelectorAll("[data-view]")];
+    tabs.forEach(
+      (b) =>
+        (b.onclick = () => {
+          activate(tabs, b);
+          document.querySelector("#output").innerText = views[b.dataset.view];
+        }),
+    );
+    const sessions = [...document.querySelectorAll(".session")];
+    sessions.forEach(
+      (b) =>
+        (b.onclick = () => {
+          activate(sessions, b);
+          document.querySelector("#session").textContent = b.firstChild.textContent.slice(2);
+        }),
+    );
+    document.querySelector(".new").onclick = () => {
+      activate(sessions, null);
+      document.querySelector("#session").textContent = "Nova sessão";
+      document.querySelector("textarea").focus();
+    };
+    document.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      const input = e.currentTarget.querySelector("textarea");
+      if (!input.value.trim()) return;
+      const message = document.createElement("div");
+      message.className = "note";
+      message.textContent = input.value;
+      document.querySelector(".feed").append(message);
+      input.value = "";
+      input.focus();
+    };
+  </script>
+</html>

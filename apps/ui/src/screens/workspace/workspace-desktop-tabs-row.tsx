@@ -39,7 +39,7 @@ import type {
   DraggableListDragHandleProps,
   DraggableRenderItemInfo,
 } from "@/components/draggable-list.types";
-import { isNative, isWeb } from "@/constants/platform";
+import { getIsElectron, isNative, isWeb } from "@/constants/platform";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -882,6 +882,8 @@ function TabChip({
   const tabChipStyle = useCallback(
     () => [
       styles.tab,
+      getIsElectron() && styles.desktopConsoleTab,
+      getIsElectron() && isActiveFocused && styles.desktopConsoleTabActive,
       isFilled && styles.tabFill(chipBackdrop),
       isWeb && isDragging && ({ cursor: "grabbing" } as object),
       {
@@ -890,7 +892,7 @@ function TabChip({
         maxWidth: resolvedTabWidth,
       },
     ],
-    [chipBackdrop, isDragging, isFilled, resolvedTabWidth],
+    [chipBackdrop, isActiveFocused, isDragging, isFilled, resolvedTabWidth],
   );
 
   const handleTabPointerEnter = useCallback(() => {
@@ -930,7 +932,11 @@ function TabChip({
     tab.target.kind === "new_tab" ? tab.tabId : buildDeterministicWorkspaceTabId(tab.target);
   const tabLabelSkeletonStyle = styles.tabLabelSkeleton;
   const tabLabelStyle = useMemo(
-    () => [styles.tabLabel, isHighlighted && styles.tabLabelActive],
+    () => [
+      styles.tabLabel,
+      getIsElectron() && styles.desktopConsoleTabLabel,
+      isHighlighted && styles.tabLabelActive,
+    ],
     [isHighlighted],
   );
 
@@ -1781,6 +1787,17 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[1],
     userSelect: "none",
   },
+  desktopConsoleTab: {
+    borderRadius: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: "transparent",
+  },
+  desktopConsoleTabActive: {
+    borderBottomColor: theme.colors.foreground,
+  },
+  desktopConsoleTabLabel: {
+    fontFamily: theme.fontFamily.mono,
+  },
   tabFill: (backdrop: SurfaceBackdrop) => ({
     backgroundColor: theme.colors[backdrop],
   }),
@@ -1863,8 +1880,8 @@ const styles = StyleSheet.create((theme) => ({
     right: 0,
     bottom: 0,
     width: 48,
-    borderTopRightRadius: theme.borderRadius.md,
-    borderBottomRightRadius: theme.borderRadius.md,
+    borderTopRightRadius: getIsElectron() ? 0 : theme.borderRadius.md,
+    borderBottomRightRadius: getIsElectron() ? 0 : theme.borderRadius.md,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,

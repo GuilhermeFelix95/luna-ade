@@ -454,6 +454,7 @@ export const en = {
       other: "Other work",
     },
     todo: {
+      inferred: "inferred",
       title: "Tasks",
       empty: "No tasks yet.",
       tasksProgress: "{{completed}}/{{total}} tasks",
@@ -1756,6 +1757,25 @@ export const en = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Search GitHub or paste a Git URL",
+      folderName: "Folder name",
+      location: "Project location",
+      title: "Projects",
+      local: "Open folder",
+      clone: "Clone repository",
+      create: "Create folder",
+      localHint: "Open an existing directory",
+      cloneHint: "Import from a Git URL",
+      createHint: "Start from scratch",
+      recent: "Recent",
+      searchFolders: "Search folders or enter a path",
+      emptyFolders: "No folders yet",
+      noMatch: "No matching folders",
+      openSubmit: "Open project",
+      cloneSubmit: "Clone project",
+      createSubmit: "Create project",
+    },
     tiles: {
       addProject: {
         title: "Add a project",
@@ -1852,6 +1872,25 @@ export const en = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Get started with Luna",
+        scanning: "Detecting agents",
+        agents: "Available agents",
+        manual: "Choose where to work",
+        error: "Could not detect agents",
+        noAgents: "No agents found",
+        done: "All set",
+      },
+      intro: "Connect your coding agents and start working in your environment.",
+      scan: "Luna is connecting and checking this computer for agents.",
+      chooseProject: "Choose a project or folder.",
+      detect: "Detect agents",
+      manual: "Choose manually",
+      waiting: "Waiting for connection…",
+      starting: "Starting services…",
+      local: "Your projects stay on your computer",
+    },
     chat: {
       header: "First use",
       saving: "Saving…",

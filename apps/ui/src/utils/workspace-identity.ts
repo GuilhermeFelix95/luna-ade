@@ -1,12 +1,5 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import type { WorkspaceDescriptor } from "@/stores/session-store";
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
 
 export function normalizeWorkspaceOpaqueId(value: string | null | undefined): string | null {
   return trimNonEmpty(value);

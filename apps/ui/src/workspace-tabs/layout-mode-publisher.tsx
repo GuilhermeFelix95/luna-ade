@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { supportsDesktopPaneSplits, useIsCompactFormFactor } from "@/constants/layout";
+import { supportsDesktopPaneSplits, useIsCompactWorkspaceLayout } from "@/constants/layout";
 import { useWorkspaceLayoutStore, type WorkspaceLayoutMode } from "@/stores/workspace-layout-store";
 
 function resolveWorkspaceLayoutMode(isCompact: boolean): WorkspaceLayoutMode {
@@ -13,7 +13,7 @@ function resolveWorkspaceLayoutMode(isCompact: boolean): WorkspaceLayoutMode {
  * sibling's subtree, so a route sees the mode even from its first layout effect.
  */
 export function WorkspaceLayoutModePublisher(): null {
-  const isCompact = useIsCompactFormFactor();
+  const isCompact = useIsCompactWorkspaceLayout();
   useLayoutEffect(() => {
     useWorkspaceLayoutStore.getState().setLayoutMode(resolveWorkspaceLayoutMode(isCompact));
   }, [isCompact]);

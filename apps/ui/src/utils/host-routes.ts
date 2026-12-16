@@ -1,7 +1,7 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import { Buffer } from "buffer";
 import { buildAgentDeepLinkRoute } from "@getluna/protocol/agent-deep-link";
 
-type NullableString = string | null | undefined;
 const BASE64_WORKSPACE_ID_PREFIX = "b64_";
 
 function stripSearchAndHash(pathname: string): string {
@@ -27,14 +27,6 @@ function extractSearch(pathname: string): string {
 function extractHash(pathname: string): string {
   const hashIndex = pathname.indexOf("#");
   return hashIndex >= 0 ? pathname.slice(hashIndex) : "";
-}
-
-function trimNonEmpty(value: NullableString): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function encodeSegment(value: string): string {

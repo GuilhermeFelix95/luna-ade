@@ -1,3 +1,4 @@
+import { openWorkspaceBrowserTab } from "./open-workspace-browser-tab";
 import { getIsElectron } from "@/constants/platform";
 import { createWorkspaceBrowser, getBrowserRecord, useBrowserStore } from "@/desktop/browser/store";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
@@ -23,11 +24,7 @@ export function openUrlInWorkspaceBrowser({
   const workspaceKey = buildWorkspaceTabPersistenceKey({ serverId, workspaceId });
   if (!workspaceKey) return;
   const { browserId } = createWorkspaceBrowser({ initialUrl: url, appMode, appTitle });
-  useWorkspaceLayoutStore.getState().openTab({
-    workspaceKey,
-    target: { kind: "browser", browserId },
-    intent: "reveal",
-  });
+  openWorkspaceBrowserTab({ workspaceKey, browserId });
 }
 
 /** Opens or focuses an existing `muse.ai` app tab (without address bar) inside the active workspace. */

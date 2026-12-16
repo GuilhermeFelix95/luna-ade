@@ -459,6 +459,7 @@ export const ru: TranslationResources = {
       other: "Другая задача",
     },
     todo: {
+      inferred: "предполагаемые",
       title: "Задачи",
       empty: "Задач пока нет.",
       tasksProgress: "Задачи: {{completed}}/{{total}}",
@@ -1759,6 +1760,25 @@ export const ru: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Поиск на GitHub или URL Git",
+      folderName: "Имя папки",
+      location: "Расположение проекта",
+      title: "Проекты",
+      local: "Открыть папку",
+      clone: "Клонировать репозиторий",
+      create: "Создать папку",
+      localHint: "Открыть существующую папку",
+      cloneHint: "Импортировать по URL Git",
+      createHint: "Начать с нуля",
+      recent: "Недавние",
+      searchFolders: "Найдите папку или введите путь",
+      emptyFolders: "Нет недавних папок",
+      noMatch: "Нет подходящих папок",
+      openSubmit: "Открыть проект",
+      cloneSubmit: "Клонировать проект",
+      createSubmit: "Создать проект",
+    },
     tiles: {
       addProject: {
         title: "Добавить проект",
@@ -1856,6 +1876,25 @@ export const ru: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Начните работу с Luna",
+        scanning: "Поиск агентов",
+        agents: "Доступные агенты",
+        manual: "Выберите место работы",
+        error: "Не удалось обнаружить агентов",
+        noAgents: "Агенты не найдены",
+        done: "Всё готово",
+      },
+      intro: "Подключите агентов для программирования и начните работу в своей среде.",
+      scan: "Luna подключается и ищет агентов на этом компьютере.",
+      chooseProject: "Выберите проект или папку.",
+      detect: "Найти агентов",
+      manual: "Выбрать вручную",
+      waiting: "Ожидание подключения…",
+      starting: "Запуск служб…",
+      local: "Ваши проекты остаются на вашем компьютере",
+    },
     chat: {
       header: "Первый запуск",
       saving: "Сохраняю…",

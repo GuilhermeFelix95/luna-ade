@@ -64,7 +64,10 @@ function answerFor(
   if (!supported) return { state: "answered", installation: { status: "unknown" } };
   if (query?.isError) return { state: "failed" };
   if (query?.isSuccess) {
-    return { state: "answered", installation: interpretInstallation(query.data ?? null) };
+    return {
+      state: "answered",
+      installation: interpretInstallation(query.data ?? null),
+    };
   }
   return { state: "pending" };
 }
@@ -73,8 +76,9 @@ function answerFor(
  * The agents on the first online host, or null while the answer is still arriving. Hosts without
  * `providerInstallation` report every agent as unknown rather than missing.
  */
-export function useOnboardingScan(): OnboardingScan | null {
-  const serverId = useEarliestOnlineHostServerId();
+export function useOnboardingScan(enabled: boolean): OnboardingScan | null {
+  const onlineHost = useEarliestOnlineHostServerId();
+  const serverId = enabled ? onlineHost : null;
   const snapshot = useProvidersSnapshot(serverId, { cwd: null });
   const supported = useHostFeature(serverId, "providerInstallation");
   const client = useHostRuntimeClient(serverId ?? "");
@@ -104,15 +108,17 @@ export function useOnboardingScan(): OnboardingScan | null {
     ]),
   );
 
-  return deriveOnboardingScan({
-    serverId,
-    snapshot: snapshotInput({
-      error: snapshot.error,
-      entries: snapshot.entries,
-      unsupportedAfterWait: snapshotUnsupportedAfterWait,
-    }),
-    answers,
-  });
+  return enabled
+    ? deriveOnboardingScan({
+        serverId,
+        snapshot: snapshotInput({
+          error: snapshot.error,
+          entries: snapshot.entries,
+          unsupportedAfterWait: snapshotUnsupportedAfterWait,
+        }),
+        answers,
+      })
+    : null;
 }
 
 /** The projects the first-use chat offers, in the order the project list shows them. */

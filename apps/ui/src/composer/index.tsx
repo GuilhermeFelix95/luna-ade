@@ -196,7 +196,7 @@ import {
   AttachmentFrame,
   AttachmentLabel,
   AttachmentPill,
-  AttachmentThumbnail,
+  ImageAttachmentCardBody,
 } from "@/components/attachment-pill";
 import { AttachmentLightbox, type ImageLightboxSource } from "@/components/attachment-lightbox";
 import { openExternalUrl } from "@/utils/open-external-url";
@@ -731,7 +731,7 @@ interface ImageAttachmentPillProps {
   removeLabel: string;
 }
 
-function ImageAttachmentPill({
+export function ImageAttachmentPill({
   attachment,
   index,
   disabled,
@@ -754,8 +754,12 @@ function ImageAttachmentPill({
       openAccessibilityLabel={openLabel}
       removeAccessibilityLabel={removeLabel}
       disabled={disabled}
+      imageCard
     >
-      <AttachmentThumbnail metadata={attachment.metadata} />
+      <ImageAttachmentCardBody
+        metadata={attachment.metadata}
+        fileName={attachment.metadata.fileName}
+      />
     </AttachmentPill>
   );
 }

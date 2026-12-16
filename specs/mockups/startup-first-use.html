@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <title>Primeiro uso durante a inicialização</title>
+  <style>
+    :root {
+      --bg: #fff4f2;
+      --ink: #3b2a2e;
+      --muted: #9a8085;
+      --accent: #e0607e;
+      --surface: #fff;
+      --border: #f1d9d9;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 32px;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      display: grid;
+      gap: 24px;
+      max-width: 760px;
+      margin: auto;
+    }
+    h2 {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .window {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      font-weight: 600;
+    }
+    .chat {
+      padding: 24px 20px;
+      display: grid;
+      gap: 14px;
+    }
+    .bubble {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 12px;
+      max-width: 85%;
+    }
+    .user {
+      justify-self: end;
+      background: var(--border);
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .button {
+      border: 1px solid var(--accent);
+      border-radius: 99px;
+      padding: 6px 14px;
+      color: var(--accent);
+    }
+    .primary {
+      color: var(--surface);
+      background: var(--accent);
+    }
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+  <main>
+    <section>
+      <h2>1 · Primeira ação disponível enquanto os serviços iniciam</h2>
+      <div class="window">
+        <header>Primeiro uso</header>
+        <div class="chat">
+          <div class="bubble">
+            Oi, eu sou a Luna. Vou olhar o seu computador para achar seus agentes de código. Pode
+            ser?
+          </div>
+          <div class="buttons">
+            <span class="button primary">Pode olhar</span
+            ><span class="button">Prefiro escolher</span><span class="button">Pular</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>2 · Aguarda o serviço após a pessoa pedir a busca</h2>
+      <div class="window">
+        <header>Primeiro uso</header>
+        <div class="chat">
+          <div class="bubble">
+            Oi, eu sou a Luna. Vou olhar o seu computador para achar seus agentes de código. Pode
+            ser?
+          </div>
+          <div class="bubble user">Pode olhar</div>
+          <div class="status">Luna está digitando…</div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>3 · Serviço indisponível: mensagem de erro existente</h2>
+      <div class="window">
+        <header>Primeiro uso</header>
+        <div class="chat">
+          <div class="bubble user">Pode olhar</div>
+          <div class="bubble">
+            Não consegui olhar o computador. A Luna não está conectada a ele agora.
+          </div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>4 · Serviço pronto: o fluxo existente continua</h2>
+      <div class="window">
+        <header>Primeiro uso</header>
+        <div class="chat">
+          <div class="bubble">
+            Achei agentes prontos para usar. Também vi projetos recentes. Quer abrir algum?
+          </div>
+          <div class="buttons">
+            <span class="button primary">Projeto exemplo</span
+            ><span class="button">Outra pasta…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>5 · Pessoa conclui antes de o serviço ficar pronto</h2>
+      <div class="window">
+        <header>Primeiro uso</header>
+        <div class="chat">
+          <div class="bubble user">Pular</div>
+          <div class="bubble">Tudo bem. Você pode começar quando quiser.</div>
+          <div class="buttons"><span class="button primary">Aguardando conexão…</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</html>

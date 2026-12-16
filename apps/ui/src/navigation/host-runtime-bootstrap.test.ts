@@ -190,7 +190,7 @@ describe("resolveStartupRoute", () => {
     workspaceSelectionStatus: "unknown" as const,
     isWorkspaceSelectionLoaded: true,
     isWaitingForHost: true,
-    firstUseOnboarding: "not_applicable" as const,
+    isDesktop: false,
   };
   const baseHostInput = {
     route: { kind: "host" as const, serverId: "server-saved" },
@@ -320,35 +320,23 @@ describe("resolveStartupRoute", () => {
     ).toEqual({ kind: "redirect", href: "/welcome" });
   });
 
-  it("sends a first-use launch to welcome even when a host is online", () => {
+  it("opens project selection on desktop when no host is available", () => {
     expect(
       resolveStartupRoute({
         ...baseIndexInput,
-        anyOnlineHostServerId: "server-1",
-        hosts: [{ serverId: "server-1" }],
-        firstUseOnboarding: "pending",
+        isDesktop: true,
+        isWaitingForHost: false,
       }),
-    ).toEqual({ kind: "redirect", href: "/welcome" });
+    ).toEqual({ kind: "redirect", href: "/open-project" });
   });
 
-  it("holds the splash while the first-use status is loading", () => {
+  it("opens the online host directly on desktop", () => {
     expect(
       resolveStartupRoute({
         ...baseIndexInput,
         anyOnlineHostServerId: "server-1",
         hosts: [{ serverId: "server-1" }],
-        firstUseOnboarding: "loading",
-      }),
-    ).toEqual({ kind: "splash" });
-  });
-
-  it("sends a completed first use to the online host as before", () => {
-    expect(
-      resolveStartupRoute({
-        ...baseIndexInput,
-        anyOnlineHostServerId: "server-1",
-        hosts: [{ serverId: "server-1" }],
-        firstUseOnboarding: "completed",
+        isDesktop: true,
       }),
     ).toEqual({ kind: "redirect", href: "/h/server-1" });
   });

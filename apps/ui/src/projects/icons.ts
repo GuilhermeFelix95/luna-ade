@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { ProjectIcon } from "@getluna/protocol/messages";
@@ -75,6 +75,11 @@ export function useProjectIcon({ serverId, cwd }: { serverId: string; cwd: strin
 export function useProjectIcons(input: {
   projects: readonly ProjectIconTarget[];
 }): Map<string, string | null> {
+  useSyncExternalStore(
+    projectIconCache.subscribe,
+    projectIconCache.getSnapshot,
+    projectIconCache.getSnapshot,
+  );
   const serverIds = useMemo(
     () => [...new Set(input.projects.map((project) => project.serverId))],
     [input.projects],
@@ -103,11 +108,13 @@ export function useProjectIcons(input: {
     }),
   });
 
-  const signature = queries.map((query) => query.data ?? "").join("\u0000");
-  const data = useStableIconData(
-    queries.map((query) => query.data ?? null),
-    signature,
-  );
+  const iconData = queries.map((query, index) => {
+    if (query.data !== undefined) return query.data;
+    const cached = projectIconCache.readTarget(requests[index]);
+    return cached.hit ? projectIconDataUri(cached.icon) : null;
+  });
+  const signature = iconData.map((icon) => icon ?? "").join("\u0000");
+  const data = useStableIconData(iconData, signature);
 
   return useMemo(() => {
     const byTarget = new Map<string, string | null>();

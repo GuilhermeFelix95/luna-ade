@@ -1,6 +1,6 @@
 import { useUnistyles } from "react-native-unistyles";
 import { bySizing, TOUCH_TARGET } from "@/components/ui/control-sizing";
-import { isWeb } from "@/constants/platform";
+import { getIsElectron, isWeb } from "@/constants/platform";
 
 export const FOOTER_HEIGHT = 75;
 
@@ -51,6 +51,11 @@ export function isCompactBreakpoint(breakpoint: string | undefined): boolean {
 export function useIsCompactFormFactor(): boolean {
   const { rt } = useUnistyles();
   return isCompactBreakpoint(rt.breakpoint);
+}
+
+/** Keep desktop workspace panes mounted across width changes so resizing preserves focus. */
+export function useIsCompactWorkspaceLayout(): boolean {
+  return useIsCompactFormFactor() && !getIsElectron();
 }
 
 // SplitContainer relies on dnd-kit and DOM-backed accessibility helpers.

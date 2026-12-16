@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DaemonClient } from "@getluna/client/internal/daemon-client";
 import { createProjectIconTarget } from "./icon-target";
 import { ProjectIconCache, type ProjectIconCacheStorage } from "./icon-cache";
@@ -80,5 +80,71 @@ describe("ProjectIconCache", () => {
       cache.query({ ...target, iconRevision: "revision-b" }, true, () => null, false),
     ).not.toHaveProperty("initialData");
     expect(cache.query(other, true, () => null, false)).toHaveProperty("initialData", null);
+  });
+
+  it("keeps a freshly fetched icon if an older persisted value finishes loading later", async () => {
+    const original = new MemoryStorage();
+    const writer = new ProjectIconCache(original);
+    writer.setHosts([target.serverId]);
+    await writer.query(target, true, () => clientWith(icon), true).queryFn();
+    await writer.flush();
+
+    let finishRead!: (value: string | null) => void;
+    const delayed = new Promise<string | null>((resolve) => {
+      finishRead = resolve;
+    });
+    const cache = new ProjectIconCache({ getItem: () => delayed, setItem: async () => {} });
+    cache.setHosts([target.serverId]);
+    const listener = vi.fn();
+    cache.subscribe(listener);
+    const restoring = cache.restore();
+    const fresh = { ...icon, data: "bmV3" };
+    await cache.query(target, true, () => clientWith(fresh), true).queryFn();
+    finishRead([...original.values.values()][0]);
+    await restoring;
+    expect(cache.query(target, true, () => null, false).initialData).toEqual(fresh);
+    expect(listener).toHaveBeenCalled();
+    await cache.flush();
+  });
+
+  it("notifies subscribers when a persisted icon becomes available", async () => {
+    const storage = new MemoryStorage();
+    const writer = new ProjectIconCache(storage);
+    writer.setHosts([target.serverId]);
+    await writer.query(target, true, () => clientWith(icon), true).queryFn();
+    await writer.flush();
+    const reader = new ProjectIconCache(storage);
+    reader.setHosts([target.serverId]);
+    const listener = vi.fn();
+    reader.subscribe(listener);
+    await reader.restore();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(reader.query(target, true, () => null, false).initialData).toEqual(icon);
+  });
+
+  it("does not overwrite persisted entries while their restore is still pending", async () => {
+    const storage = new MemoryStorage();
+    const writer = new ProjectIconCache(storage);
+    writer.setHosts([target.serverId]);
+    await writer.query(target, true, () => clientWith(icon), true).queryFn();
+    await writer.flush();
+    const oldData = [...storage.values.values()][0];
+    let finishRead!: (value: string | null) => void;
+    const delayed = new Promise<string | null>((resolve) => {
+      finishRead = resolve;
+    });
+    const write = vi.fn(async () => {});
+    const reader = new ProjectIconCache({ getItem: () => delayed, setItem: write });
+    reader.setHosts([target.serverId]);
+    const restoring = reader.restore();
+    const other = { ...target, projectId: "project-b" };
+    await reader.query(other, true, () => clientWith(icon), true).queryFn();
+    const flushing = reader.flush();
+    await Promise.resolve();
+    expect(write).not.toHaveBeenCalled();
+    finishRead(oldData);
+    await Promise.all([restoring, flushing]);
+    expect(reader.query(target, true, () => null, false).initialData).toEqual(icon);
+    expect(write).toHaveBeenCalledOnce();
   });
 });

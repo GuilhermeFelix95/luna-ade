@@ -245,3 +245,12 @@ it("restores legacy records on default and normalizes invalid profile slugs", ()
   expect(browsersById.b?.profileSlug).toBe("work");
   expect(browsersById.c?.profileSlug).toBe("default");
 });
+
+it("preserves a hidden bookmarks bar through browser state persistence", () => {
+  const state = { browsersById: {}, showBookmarksBar: false };
+  const restored = normalizeBrowserIndexState(
+    JSON.parse(JSON.stringify(sanitizeBrowsersForPersist(state))),
+  );
+  expect(restored.showBookmarksBar).toBe(false);
+  expect(normalizeBrowserIndexState({ browsersById: {} }).showBookmarksBar ?? true).toBe(true);
+});

@@ -1,3 +1,5 @@
+import { useRetainedPanelActive } from "@/components/retained-panel";
+import { useExplorerAutoRefresh } from "@/file-explorer/use-auto-refresh";
 import {
   useCallback,
   useEffect,
@@ -982,6 +984,7 @@ export function FileExplorerPane({
     void refreshFilterResults();
   }, [refetchExplorer, refreshFilterResults]);
 
+  const isPanelActive = useRetainedPanelActive();
   const isBackgroundRefreshInFlightRef = useRef(false);
   const triggerSilentRefresh = useCallback(() => {
     if (!canFetch || !hasWorkspaceScope || pendingEdit || isBackgroundRefreshInFlightRef.current) {
@@ -996,29 +999,7 @@ export function FileExplorerPane({
     });
   }, [canFetch, hasWorkspaceScope, pendingEdit, refreshExplorer]);
 
-  useEffect(() => {
-    if (!canFetch || !hasWorkspaceScope) {
-      return;
-    }
-    const intervalId = setInterval(triggerSilentRefresh, 4000);
-    if (typeof window === "undefined" || typeof document === "undefined") {
-      return () => {
-        clearInterval(intervalId);
-      };
-    }
-    const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === "visible") {
-        triggerSilentRefresh();
-      }
-    };
-    window.addEventListener("focus", handleVisibilityOrFocus);
-    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
-    return () => {
-      clearInterval(intervalId);
-      window.removeEventListener("focus", handleVisibilityOrFocus);
-      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
-    };
-  }, [canFetch, hasWorkspaceScope, triggerSilentRefresh]);
+  useExplorerAutoRefresh(isPanelActive && canFetch && hasWorkspaceScope, triggerSilentRefresh);
 
   const sortLabels = useMemo(
     () => ({
@@ -1436,10 +1417,16 @@ function FileExplorerPaneContent(props: FileExplorerPaneContentProps) {
       <PaneContentToolbar
         style={[
           styles.paneHeader,
+          !isCompact && styles.desktopPaneHeader,
           { paddingRight: paneContentToolbarTrailingPadding(isCompact, "glyph") },
         ]}
         testID="files-pane-header"
       >
+        {!isCompact ? (
+          <View {...{ onContextMenu: keepBrowserContextMenu }} style={styles.inlineFilter}>
+            <FileFilterField key={filterStateKey} stateKey={filterStateKey} />
+          </View>
+        ) : null}
         <Pressable
           onPress={handleSortCycle}
           style={sortTriggerStyleProp}
@@ -1527,9 +1514,11 @@ function FileExplorerPaneContent(props: FileExplorerPaneContentProps) {
           </ToolbarButton>
         </ToolbarControls>
       </PaneContentToolbar>
-      <View {...{ onContextMenu: keepBrowserContextMenu }} style={styles.filterRow}>
-        <FileFilterField key={filterStateKey} stateKey={filterStateKey} />
-      </View>
+      {isCompact ? (
+        <View {...{ onContextMenu: keepBrowserContextMenu }} style={styles.filterRow}>
+          <FileFilterField key={filterStateKey} stateKey={filterStateKey} />
+        </View>
+      ) : null}
       {filterQuery ? (
         <FileFilterResults
           key={filterStateKey}
@@ -1843,6 +1832,13 @@ const styles = StyleSheet.create((theme) => ({
   previewPane: {
     flex: 1,
     minWidth: 0,
+  },
+  inlineFilter: { flexGrow: 1, flexShrink: 1, flexBasis: 130, minWidth: 0 },
+  desktopPaneHeader: {
+    height: "auto",
+    flexWrap: "wrap",
+    gap: theme.spacing[1],
+    padding: theme.spacing[2],
   },
   paneHeader: {
     flexDirection: "row",

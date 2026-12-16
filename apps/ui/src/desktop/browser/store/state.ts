@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import { z } from "zod";
 import { DEFAULT_BROWSER_PROFILE_SLUG, isNamedBrowserProfileSlug } from "../profiles";
 
@@ -29,6 +30,7 @@ export interface BrowserRecord {
 export type BrowserRecordPatch = Partial<Omit<BrowserRecord, "browserId" | "createdAt">>;
 
 export interface BrowserIndexState {
+  showBookmarksBar?: boolean;
   browsersById: Record<string, BrowserRecord>;
 }
 
@@ -76,6 +78,7 @@ const BrowserRecordSchema = z.strictObject({
 
 export const BrowserIndexStateSchema: z.ZodType<BrowserIndexState> = z.strictObject({
   browsersById: z.record(z.string(), BrowserRecordSchema),
+  showBookmarksBar: z.boolean().optional().catch(undefined),
 });
 
 export function createFixedBrowserViewport(width: number, height: number): BrowserViewport {
@@ -104,14 +107,6 @@ function browserViewportsEqual(left: BrowserViewport, right: BrowserViewport): b
 export function normalizeBrowserIndexState(value: unknown): BrowserIndexState {
   const result = BrowserIndexStateSchema.safeParse(value);
   return result.success ? result.data : { browsersById: {} };
-}
-
-export function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function normalizeBrowserUrl(value: string | null | undefined): string {
@@ -238,10 +233,9 @@ export function removeBrowserFromIndex<S extends BrowserIndexState>(
   return { ...state, browsersById: next };
 }
 
-export function sanitizeBrowsersForPersist(state: BrowserIndexState): {
-  browsersById: Record<string, BrowserRecord>;
-} {
+export function sanitizeBrowsersForPersist(state: BrowserIndexState): BrowserIndexState {
   return {
+    ...(state.showBookmarksBar === undefined ? {} : { showBookmarksBar: state.showBookmarksBar }),
     browsersById: Object.fromEntries(
       Object.entries(state.browsersById).map(([browserId, browser]) => [
         browserId,

@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import {
   findPaneById,
   type SplitPane,
@@ -29,14 +30,6 @@ export type WorkspaceSideFileOpenPlacement =
 interface NormalizeWorkspacePaneTabsResult {
   tabs: WorkspaceDerivedTab[];
   openTabIds: Set<string>;
-}
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function normalizeWorkspaceTab(tab: WorkspaceTab): WorkspaceTab | null {

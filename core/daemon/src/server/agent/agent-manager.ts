@@ -221,6 +221,10 @@ const PREFER_LUNA_BROWSER_PROMPT =
   "(browser_navigate, browser_snapshot, browser_click, browser_fill, browser_screenshot). " +
   "Do not use another browser, a browser extension or a standalone browser automation tool for this.";
 
+const ALLOW_OTHER_BROWSER_TOOLS_PROMPT =
+  "Luna's browser automation is disabled for this host. When a task requires browsing, " +
+  "you may use other browser automation tools available to you, subject to your tool permissions.";
+
 export class AgentManagerShuttingDownError extends Error {
   constructor() {
     super("Agent manager is shutting down");
@@ -1284,7 +1288,7 @@ export class AgentManager {
   private readonly mcpAuthToken: string | null;
   private readonly pluginSessions: PluginSessionsRuntime | undefined;
   private lunaToolsEnabled = true;
-  private preferLunaBrowser = false;
+  private browserAutomationPrompt = "";
   private lunaToolCatalogFactory: LunaToolCatalogFactory | null = null;
   private hasActiveVoiceTools: (agentId: string) => boolean = () => false;
   private readonly lunaToolPolicies = new Map<string, ProviderLunaToolsPolicy | undefined>();
@@ -1414,7 +1418,9 @@ export class AgentManager {
 
   /** While on, agents are told to use Luna's browser instead of their own for browsing tasks. */
   setPreferLunaBrowser(enabled: boolean): void {
-    this.preferLunaBrowser = enabled;
+    this.browserAutomationPrompt = enabled
+      ? PREFER_LUNA_BROWSER_PROMPT
+      : ALLOW_OTHER_BROWSER_TOOLS_PROMPT;
   }
 
   isLunaToolsEnabled(): boolean {
@@ -8174,10 +8180,7 @@ export class AgentManager {
   }
 
   private applyDaemonAppendSystemPrompt(config: AgentSessionConfig): AgentSessionConfig {
-    const daemonAppendSystemPrompt = [
-      this.appendSystemPrompt.trim(),
-      this.preferLunaBrowser ? PREFER_LUNA_BROWSER_PROMPT : "",
-    ]
+    const daemonAppendSystemPrompt = [this.appendSystemPrompt.trim(), this.browserAutomationPrompt]
       .filter(Boolean)
       .join("\n\n");
     const next = { ...config };

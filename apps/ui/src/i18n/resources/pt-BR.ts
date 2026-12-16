@@ -460,6 +460,7 @@ export const ptBR: TranslationResources = {
     },
     todo: {
       title: "Tarefas",
+      inferred: "inferidas",
       empty: "Nenhuma tarefa ainda.",
       tasksProgress: "{{completed}}/{{total}} tarefas",
       activity: {
@@ -823,7 +824,7 @@ export const ptBR: TranslationResources = {
         open: "Abrir painel lateral",
         close: "Fechar painel lateral",
         toggle: "Alternar painel lateral",
-        changes: "Diff",
+        changes: "Alterações",
         files: "Arquivos",
       },
       toasts: {
@@ -1778,6 +1779,25 @@ export const ptBR: TranslationResources = {
     },
   },
   openProject: {
+    page: {
+      gitSearch: "Buscar no GitHub ou colar uma URL Git",
+      folderName: "Nome da pasta",
+      location: "Local do projeto",
+      title: "Projetos",
+      local: "Abrir pasta",
+      clone: "Clonar repositório",
+      create: "Criar pasta",
+      localHint: "Abrir diretório existente",
+      cloneHint: "Importar pelo endereço Git",
+      createHint: "Criar do zero",
+      recent: "Recentes",
+      searchFolders: "Buscar pastas ou digitar um caminho",
+      emptyFolders: "Nenhuma pasta recente",
+      noMatch: "Nenhuma pasta encontrada",
+      openSubmit: "Abrir projeto",
+      cloneSubmit: "Clonar projeto",
+      createSubmit: "Criar projeto",
+    },
     tiles: {
       addProject: {
         title: "Adicionar um projeto",
@@ -1875,6 +1895,25 @@ export const ptBR: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Comece com a Luna",
+        scanning: "Detectando agentes",
+        agents: "Agentes disponíveis",
+        manual: "Escolha onde trabalhar",
+        error: "Não foi possível detectar agentes",
+        noAgents: "Nenhum agente encontrado",
+        done: "Tudo pronto",
+      },
+      intro: "Conecte seus agentes de código e comece a trabalhar no seu ambiente.",
+      scan: "Aguarde enquanto a Luna se conecta e procura agentes neste computador.",
+      chooseProject: "Escolha um projeto ou uma pasta.",
+      detect: "Detectar agentes",
+      manual: "Escolher manualmente",
+      waiting: "Aguardando conexão…",
+      starting: "Inicializando serviços…",
+      local: "Seus projetos ficam no seu computador",
+    },
     chat: {
       header: "Primeiro uso",
       saving: "Salvando…",

@@ -41,8 +41,10 @@ config.resolver.extraNodeModules = {
   "react/jsx-runtime": path.join(appNodeModulesRoot, "react/jsx-runtime"),
   "react/jsx-dev-runtime": path.join(appNodeModulesRoot, "react/jsx-dev-runtime"),
 };
+// Metro crawls absolute paths and checks changes relative to each watch root.
+const desktopState = /(?:^|[\\/]packages[\\/]desktop[\\/])\.dev(?:[\\/]|$)/;
 config.resolver.blockList = new RegExp(
-  `(^${escapedAppSrcRoot}${pathSeparatorPattern}.*\\.(test|spec)\\.(ts|tsx)$|${pathSeparatorPattern}__tests__${pathSeparatorPattern}.*)$`,
+  `${desktopState.source}|(^${escapedAppSrcRoot}${pathSeparatorPattern}.*\\.(test|spec)\\.(ts|tsx)$|${pathSeparatorPattern}__tests__${pathSeparatorPattern}.*)$`,
 );
 
 function isLocalModuleImport(moduleName) {
@@ -80,6 +82,20 @@ function resolveWithCustomWebOverlay(context, moduleName, platform) {
 }
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Keep route discovery relative to this app even when Expo Router lives
+  // under a node_modules junction pointing at another checkout.
+  if (platform === "web" && moduleName === "expo-router/_ctx") {
+    return { type: "sourceFile", filePath: path.join(appSrcRoot, "router-context.web.js") };
+  }
+  // The provider and its consumers must share one portal context, including
+  // when a dependency is resolved through a linked Windows worktree.
+  if (moduleName === "@gorhom/portal") {
+    return defaultResolveRequest(
+      { ...context, originModulePath: path.join(projectRoot, "package.json") },
+      moduleName,
+      platform,
+    );
+  }
   if (
     isWatchdogBuild &&
     platform === "android" &&

@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { create } from "zustand";
@@ -193,7 +194,12 @@ interface WorkspaceLayoutStore {
   closeTab: (workspaceKey: string, tabId: string) => void;
   getTabDestination: (workspaceKey: string, tabId: string) => WorkspaceTabDestination | null;
   focusTab: (workspaceKey: string, tabId: string) => void;
-  selectTabInPane: (workspaceKey: string, paneId: string, tabId: string) => void;
+  selectTabInPane: (
+    workspaceKey: string,
+    paneId: string,
+    tabId: string,
+    options?: { preserveFocus?: boolean },
+  ) => void;
   replaceTab: (
     workspaceKey: string,
     tabId: string,
@@ -440,14 +446,6 @@ function migrateWorkspaceLayoutPersistedState(
     explorerPaneIdByWorkspace,
     sidePaneIdByWorkspace,
   };
-}
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function addAgentIdToWorkspaceSet(
@@ -1618,7 +1616,7 @@ export function createWorkspaceLayoutStore(
             };
           });
         },
-        selectTabInPane: (workspaceKey, paneId, tabId) => {
+        selectTabInPane: (workspaceKey, paneId, tabId, options) => {
           const normalizedWorkspaceKey = trimNonEmpty(workspaceKey);
           const normalizedPaneId = trimNonEmpty(paneId);
           const normalizedTabId = trimNonEmpty(tabId);
@@ -1635,9 +1633,15 @@ export function createWorkspaceLayoutStore(
             const pane = findPaneById(layout.root, normalizedPaneId);
             return pane?.tabIds.includes(normalizedTabId)
               ? {
-                  focusRequest: { workspaceKey: normalizedWorkspaceKey, tabId: normalizedTabId },
-                  // Choosing a tab dismisses the sheets that cover it.
-                  ...dismissSheets(state, normalizedWorkspaceKey),
+                  ...(options?.preserveFocus
+                    ? {}
+                    : {
+                        focusRequest: {
+                          workspaceKey: normalizedWorkspaceKey,
+                          tabId: normalizedTabId,
+                        },
+                        ...dismissSheets(state, normalizedWorkspaceKey),
+                      }),
                   ...withUpdatedWorkspaceLayout(
                     state,
                     normalizedWorkspaceKey,

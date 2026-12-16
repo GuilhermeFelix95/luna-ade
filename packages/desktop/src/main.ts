@@ -122,10 +122,17 @@ import {
   stopDesktopManagedDaemonOnQuitIfNeeded,
 } from "./daemon/quit-lifecycle.js";
 import { runDesktopStartup } from "./desktop-startup.js";
+import { createStartupTiming } from "./startup-timing.js";
 import { registerBrowserAutomationIpc } from "./features/browser-automation/ipc.js";
 import { MuseWebService } from "./features/muse-web/service.js";
 
 const museWebService = new MuseWebService();
+const startupTiming = createStartupTiming({
+  enabled: process.env.LUNA_STARTUP_TIMING === "1",
+  now: () => performance.now(),
+  write: (name, milliseconds) => log.info(`[startup-timing] ${name} ${milliseconds}ms`),
+});
+startupTiming("main-module-loaded");
 import { BrowserKeyboard } from "./features/browser-keyboard/index.js";
 import { installAppUpdateOnQuit, startAppUpdatePacing } from "./features/auto-updater.js";
 import {
@@ -927,6 +934,11 @@ async function createWindow(
       webviewTag: true,
     },
   });
+  if (restoreWindowState) {
+    startupTiming("primary-window-created");
+    mainWindow.webContents.once("dom-ready", () => startupTiming("renderer-dom-ready"));
+    mainWindow.once("show", () => startupTiming("primary-window-shown"));
+  }
   if (process.platform === "win32" && effectiveWindowIcon) {
     const winIcon =
       typeof effectiveWindowIcon === "string"
@@ -1161,6 +1173,7 @@ function ensureWindowsDevStartMenuShortcut(appUserModelId: string): void {
 }
 
 async function bootstrap(): Promise<void> {
+  startupTiming("bootstrap-start");
   if (process.platform === "win32") {
     const appUserModelId = app.isPackaged ? "sh.luna.desktop" : "sh.luna.desktop.dev";
     ensureWindowsDevStartMenuShortcut(appUserModelId);
@@ -1171,6 +1184,7 @@ async function bootstrap(): Promise<void> {
   }
 
   await app.whenReady();
+  startupTiming("electron-ready");
   registerBrowserDataIpc(app.getPath("userData"));
   installAppSessionPermissions(session.defaultSession, {
     trustedOrigin: resolveAppTrustedOrigin({
@@ -1188,6 +1202,7 @@ async function bootstrap(): Promise<void> {
   } catch (error) {
     log.warn("[browser-profile] failed to prune orphaned profile partitions on startup", error);
   }
+  startupTiming("browser-profiles-ready");
   void startAppUpdatePacing();
 
   const appDistDir = getAppDistDir();
@@ -1236,6 +1251,7 @@ async function bootstrap(): Promise<void> {
   registerBrowserAutomationIpc();
   browserProxy.registerIpc();
   await museWebService.start();
+  startupTiming("muse-bridge-ready");
 
   // In-app "Open in new window": opens a window that lands on the given project
   // via the same open-project flow as a CLI launch (no move, no ownership).
@@ -1256,6 +1272,7 @@ async function bootstrap(): Promise<void> {
     initialRoute: initialAgentNavigation ? buildAgentDeepLinkRoute(initialAgentNavigation) : null,
     pendingProjectPath: pendingOpenProjectPath,
   });
+  startupTiming("primary-window-loaded");
   pendingOpenProjectPath = null;
 
   // Protocol + IPC handlers and the first window now exist: release any

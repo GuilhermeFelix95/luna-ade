@@ -3,7 +3,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { LunaLogo } from "@/components/icons/luna-logo";
 import { SERIF_SURFACE_DATASET } from "@/styles/code-surface";
 import { SERIF_FONT_STACK } from "@/styles/theme";
-import React, {
+import {
   forwardRef,
   memo,
   useCallback,
@@ -77,6 +77,8 @@ import {
 } from "@/components/user-message/expansion-context";
 import { ToolCallSheetProvider } from "@/components/tool-call-sheet";
 import { createStreamPresentation } from "./presentation";
+import { projectInferredTasks } from "./inferred-tasks";
+import { isTurnBoundary } from "./turn-membership";
 import { OverviewToolCallGroupView } from "@/tool-calls/detail-level/overview/view";
 import { IndentRail } from "@/components/indent-rail";
 import { TurnSummaryLine } from "./turn-collapse/summary-line";
@@ -537,6 +539,23 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
     // the component reads the current (fresh) streamItems/streamHead from props.
     const effectiveStreamItems = useRetainedValue(streamItems, isActive);
     const effectiveStreamHead = useRetainedValue(streamHead, isActive);
+    const inferredHistory = useMemo(() => {
+      let start = effectiveStreamItems.length ? effectiveStreamItems.length - 1 : 0;
+      while (
+        start > 0 &&
+        !isTurnBoundary(effectiveStreamItems[start - 1], effectiveStreamItems[start])
+      ) {
+        start -= 1;
+      }
+      return {
+        older: projectInferredTasks(effectiveStreamItems.slice(0, start)),
+        current: effectiveStreamItems.slice(start),
+      };
+    }, [effectiveStreamItems]);
+    const inferredCurrent = useMemo(
+      () => projectInferredTasks([...inferredHistory.current, ...(effectiveStreamHead ?? [])]),
+      [inferredHistory, effectiveStreamHead],
+    );
     const effectiveTurnPresentation = useRetainedValue(turnPresentation, isActive);
     const isTurnActive = effectiveTurnPresentation.isActive;
     const presentStream = useMemo(() => createStreamPresentation(), []);
@@ -796,6 +815,12 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               )}
             </ChatFindExpansion>
             <RoleDraftCard text={item.text} />
+            {inferredCurrent.get(item.id) || inferredHistory.older.get(item.id) ? (
+              <TodoListCard
+                items={(inferredCurrent.get(item.id) ?? inferredHistory.older.get(item.id))!}
+                inferred
+              />
+            ) : null}
           </AssistantFileLinkResolverProvider>
         );
       },
@@ -804,6 +829,8 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
         client,
         context.workspaceId,
         handleInlinePathPress,
+        inferredCurrent,
+        inferredHistory,
         resolvedServerId,
         toast,
         workspaceRoot,
@@ -830,7 +857,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       (
         item: Extract<StreamItem, { kind: "tool_call" }>,
         isLastInSequence: boolean,
-        options: { maxDetailHeight?: number; standalone?: boolean } = {},
+        options: { maxDetailHeight?: number; standalone?: boolean; embedded?: boolean } = {},
       ) => {
         const { payload } = item;
 
@@ -862,6 +889,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
               isLastInSequence={isLastInSequence}
               onOpenFilePath={handleToolCallOpenFile}
               standalone={options.standalone}
+              embedded={options.embedded}
               maxDetailHeight={options.maxDetailHeight}
             />
           );
@@ -879,6 +907,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
             isLastInSequence={isLastInSequence}
             onOpenFilePath={handleToolCallOpenFile}
             standalone={options.standalone}
+            embedded={options.embedded}
             maxDetailHeight={options.maxDetailHeight}
           />
         );
@@ -912,7 +941,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
           >
             {expanded
               ? group.run.calls.map((call, index) => (
-                  <React.Fragment key={call.id}>
+                  <View key={call.id} style={index > 0 ? stylesheet.groupedCallDivider : undefined}>
                     {call.kind === "thought" ? (
                       // Reasoning is grouped only while Expand thinking is off, so an opened
                       // group shows each thought as a closed row like any other call.
@@ -924,15 +953,17 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
                         defaultExpanded={false}
                         maxDetailHeight={GROUPED_TOOL_CALL_DETAIL_MAX_HEIGHT}
                         standalone={false}
+                        embedded
                         onInlineDetailsExpandedChangeByItemId={setInlineDetailsExpanded}
                       />
                     ) : (
                       renderSingleToolCallItem(call, index === group.run.calls.length - 1, {
                         maxDetailHeight: GROUPED_TOOL_CALL_DETAIL_MAX_HEIGHT,
                         standalone: false,
+                        embedded: true,
                       })
                     )}
-                  </React.Fragment>
+                  </View>
                 ))
               : null}
           </OverviewToolCallGroupView>
@@ -1441,6 +1472,7 @@ interface ThoughtSlotProps {
   isLastInSequence: boolean;
   defaultExpanded: boolean;
   standalone?: boolean;
+  embedded?: boolean;
   maxDetailHeight?: number;
 }
 
@@ -1453,6 +1485,7 @@ function ThoughtSlot({
   isLastInSequence,
   defaultExpanded,
   standalone,
+  embedded,
   maxDetailHeight,
 }: ThoughtSlotProps) {
   const revealedText = useRevealedText(text, status === "ready" ? "complete" : "streaming");
@@ -1466,6 +1499,8 @@ function ThoughtSlot({
       isLastInSequence={isLastInSequence}
       defaultExpanded={defaultExpanded}
       standalone={standalone}
+      embedded={embedded}
+      mutedLabel={embedded}
       maxDetailHeight={maxDetailHeight}
       forceInline={defaultExpanded}
     />
@@ -1820,6 +1855,10 @@ const stylesheet = StyleSheet.create((theme) => ({
     maxWidth: theme.contentMaxWidth,
     alignSelf: "center",
     paddingHorizontal: theme.spacing[2],
+  },
+  groupedCallDivider: {
+    borderTopWidth: theme.borderWidth[1],
+    borderColor: theme.colors.border,
   },
   emptyState: {
     flex: 1,

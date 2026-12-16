@@ -3,7 +3,8 @@ import type { SessionInboundMessage, SessionOutboundMessage } from "@getluna/pro
 import { createJSONStorage, type StateStorage } from "zustand/middleware";
 import { mountBrowserAutomationHandler, type BrowserAutomationHandlerOptions } from "./handler";
 import type { DesktopHostBridge } from "@/desktop/host";
-import { useBrowserStore } from "@/desktop/browser/store";
+import { createWorkspaceBrowser, useBrowserStore } from "@/desktop/browser/store";
+import { openWorkspaceBrowserTab } from "@/desktop/browser/open-workspace-browser-tab";
 import { findPaneById } from "@/stores/workspace-layout-actions";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
 import { buildWorkspaceTabPersistenceKey } from "@/workspace-tabs/model";
@@ -296,6 +297,41 @@ describe("mountBrowserAutomationHandler", () => {
     useWorkspaceLayoutStore.setState({ layoutByWorkspace: {} });
   });
 
+  test("manual browser openings create one right pane and reuse it for the next page", () => {
+    const workspaceKey = "server-1:wks_workspace_a";
+    const store = useWorkspaceLayoutStore.getState();
+    const chat = store.openTab({
+      workspaceKey,
+      target: { kind: "draft", draftId: "human-draft" },
+      intent: "reveal",
+    });
+    const first = openWorkspaceBrowserTab({
+      workspaceKey,
+      browserId: createWorkspaceBrowser().browserId,
+    });
+    const second = openWorkspaceBrowserTab({
+      workspaceKey,
+      browserId: createWorkspaceBrowser().browserId,
+    });
+    if (!first || !second) throw new Error("Expected both browser tabs");
+
+    const current = useWorkspaceLayoutStore.getState();
+    const layout = current.layoutByWorkspace[workspaceKey];
+    if (!layout) throw new Error("Expected workspace layout");
+    const firstDestination = current.getTabDestination(workspaceKey, first);
+    expect(firstDestination).toMatchObject({ kind: "pane", host: "main" });
+    if (firstDestination?.kind !== "pane") throw new Error("Expected a browser pane");
+    expect(firstDestination.paneId).not.toBe("main");
+    expect(current.getTabDestination(workspaceKey, second)).toMatchObject({
+      paneId: firstDestination.paneId,
+    });
+    expect(findPaneById(layout.root, "main")?.focusedTabId).toBe(chat);
+    expect(findPaneById(layout.root, firstDestination.paneId)).toMatchObject({
+      tabIds: [first, second],
+      focusedTabId: second,
+    });
+  });
+
   test("browser_new_tab creates a workspace browser tab without stealing focus", async () => {
     const browser = new BrowserAutomationHandlerHarness();
     const workspaceKey = buildWorkspaceTabPersistenceKey({
@@ -310,6 +346,21 @@ describe("mountBrowserAutomationHandler", () => {
       target: { kind: "draft", draftId: "human-draft" },
       intent: "reveal",
     });
+    const store = useWorkspaceLayoutStore.getState();
+    const sidePaneId = store.splitPaneEmpty(workspaceKey, {
+      targetPaneId: "main",
+      position: "right",
+    });
+    if (!sidePaneId) throw new Error("Expected a right pane");
+    const sibling = store.openTab({
+      workspaceKey,
+      target: { kind: "terminal", terminalId: "terminal-1" },
+      intent: "new",
+      placement: { mode: "pane", paneId: sidePaneId },
+    });
+    if (!sibling || !previousFocusedTabId) throw new Error("Expected workspace tabs");
+    store.focusTab(workspaceKey, previousFocusedTabId);
+    const previousFocusRequest = useWorkspaceLayoutStore.getState().focusRequest;
     browser.mount({ serverId: "server-1" });
 
     browser.receive(browserNewTabRequest());
@@ -323,9 +374,6 @@ describe("mountBrowserAutomationHandler", () => {
         target: { kind: "browser", browserId: result.browserId },
       }),
     ]);
-    // Workspaces keep a stable hidden explorer companion pane at the root
-    // (see "retain workspace explorer pane"), so the root is a group and the
-    // draft/browser tabs land in the "main" pane, not at the root directly.
     if (!layout) {
       throw new Error("Expected workspace layout");
     }
@@ -333,7 +381,12 @@ describe("mountBrowserAutomationHandler", () => {
     expect(findPaneById(layout.root, "main")).toEqual(
       expect.objectContaining({ focusedTabId: previousFocusedTabId }),
     );
-    expect(openedTabs[0]?.tabId).not.toBe(previousFocusedTabId);
+    expect(layout.focusedPaneId).toBe("main");
+    expect(findPaneById(layout.root, sidePaneId)).toMatchObject({
+      tabIds: [sibling, openedTabs[0]?.tabId],
+      focusedTabId: openedTabs[0]?.tabId,
+    });
+    expect(useWorkspaceLayoutStore.getState().focusRequest).toEqual(previousFocusRequest);
     expect(browser.browser.activeWorkspaceBrowsers).toEqual([]);
     expect(browser.resident.ensuredWebviews).toEqual([
       {

@@ -2772,7 +2772,7 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: density.rowHeight,
     paddingVertical: theme.spacing[2],
     paddingHorizontal: theme.spacing[2],
-    borderRadius: theme.borderRadius.lg,
+    borderRadius: getIsElectron() ? 0 : theme.borderRadius.lg,
     marginBottom: theme.spacing[1],
     flexDirection: "row",
     alignItems: "center",
@@ -2907,7 +2907,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingRight: theme.spacing[3] - 1,
     borderWidth: 1,
     borderColor: "transparent",
-    borderRadius: theme.borderRadius.lg,
+    borderRadius: getIsElectron() ? 0 : theme.borderRadius.lg,
     flexDirection: "column",
     alignItems: "stretch",
     justifyContent: "center",
@@ -2954,6 +2954,7 @@ const styles = StyleSheet.create((theme) => ({
   workspaceRowSelected: {
     backgroundColor: theme.colors.surfaceCard,
     borderColor: theme.colors.border,
+    borderLeftColor: getIsElectron() ? theme.colors.foreground : theme.colors.border,
   },
   workspaceRowContainer: {
     position: "relative",
@@ -2983,6 +2984,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "600",
   },
   workspaceBranchText: {
+    fontFamily: getIsElectron() ? theme.fontFamily.mono : undefined,
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,
     fontWeight: "400",

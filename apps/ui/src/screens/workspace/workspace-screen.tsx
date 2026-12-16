@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import {
   AdaptiveWorkspaceChrome,
   type WorkspaceCompactHeaderTabs,
@@ -14,6 +15,7 @@ import { useFileExplorerActions } from "@/hooks/use-file-explorer-actions";
 import { useWorkspaceFileActions } from "@/workspace/file-actions";
 import { useWindowLayout, resolveWorkspaceActionPlacement } from "@/window-layout";
 import { revealWorkspaceTab } from "@/workspace-tabs/navigation";
+import { WorkspaceConnectionStrip } from "./workspace-connection-strip";
 import { WorkspaceHeaderIdentity } from "@/screens/workspace/workspace-header-identity";
 import { PanelSurface } from "@/components/ui/panel-surface";
 import { ExplorerCollapsedRail } from "@/screens/workspace/explorer-collapsed-rail";
@@ -130,7 +132,6 @@ import {
   getHostRuntimeStore,
   useHostRuntimeClient,
   useHostRuntimeIsConnected,
-  useHostRuntimeSnapshot,
   useHosts,
 } from "@/runtime/host-runtime";
 import { prefetchProvidersSnapshot } from "@/hooks/use-providers-snapshot";
@@ -140,9 +141,11 @@ import {
   useWorkspaceSetupStore,
 } from "@/stores/workspace-setup-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
+import { useWorkspaceRouteState } from "./use-workspace-route-state";
 import type { CheckoutStatusPayload } from "@/git/use-status-query";
 import { useWorkspaceArchiveUndoRunning } from "@/workspace/archive-undo";
 import { useStableEvent } from "@/hooks/use-stable-event";
+import { openWorkspaceBrowserTab } from "@/desktop/browser/open-workspace-browser-tab";
 import { createWorkspaceBrowser, getBrowserRecord } from "@/desktop/browser/store";
 import { getDesktopHost } from "@/desktop/host";
 import { buildProviderCommand } from "@/utils/provider-command-templates";
@@ -169,10 +172,6 @@ import {
   type WorkspaceHeaderCheckoutState,
 } from "@/screens/workspace/workspace-header-source";
 import {
-  resolveWorkspaceRouteState,
-  type WorkspaceRouteState,
-} from "@/screens/workspace/workspace-route-state";
-import {
   canSyncVisibleAgents,
   usePostRestoreWorkspaceRouteState,
 } from "@/screens/workspace/use-post-restore-handoff";
@@ -185,7 +184,6 @@ import {
   WorkspaceLoading,
 } from "@/screens/workspace/workspace-route-state-views";
 import { useWorkspaceRecovery } from "@/workspace-recovery/use-workspace-recovery";
-import type { WorkspaceRecoveryModel } from "@/workspace-recovery/model";
 import {
   buildWorkspaceTabSnapshot,
   createWorkspaceAgentVisibilitySelector,
@@ -220,7 +218,11 @@ import {
 } from "@/workspace-tabs/close";
 import { useModifiedPanelTabIds } from "@/panels/panel-instance-attributes";
 import { findAdjacentPane } from "@/utils/split-navigation";
-import { supportsDesktopPaneSplits, useIsCompactFormFactor } from "@/constants/layout";
+import {
+  supportsDesktopPaneSplits,
+  useIsCompactFormFactor,
+  useIsCompactWorkspaceLayout,
+} from "@/constants/layout";
 import { getIsElectron, isNative, isWeb } from "@/constants/platform";
 import { buildHostRootRoute, buildSettingsHostRoute } from "@/utils/host-routes";
 import { useWorkspaceTerminals } from "@/screens/workspace/terminals/use-workspace-terminals";
@@ -282,14 +284,6 @@ interface WorkspaceScreenProps {
 type WorkspaceScreenContentProps = WorkspaceScreenProps & {
   isRouteFocused: boolean;
 };
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
 
 function decodeSegment(value: string): string {
   try {
@@ -563,6 +557,10 @@ function buildWorkspaceHeaderCheckoutState(input: {
   };
 }
 
+function isConfirmedNonGitCheckout(state: WorkspaceHeaderCheckoutState): boolean {
+  return state.kind === "ready" && !state.checkout.isGit;
+}
+
 function deriveWorkspaceHeaderFields(input: {
   workspace: WorkspaceDescriptor | null;
   checkoutState: WorkspaceHeaderCheckoutState;
@@ -639,40 +637,6 @@ function useWorkspaceHostName(serverId: string): string {
   return useMemo(() => getHostDisplayName(host, serverId), [host, serverId]);
 }
 
-function useResolvedWorkspaceRouteState(input: {
-  serverId: string;
-  hostName: string;
-  workspace: WorkspaceDescriptor | null;
-  hasHydratedWorkspaces: boolean;
-  recovery: WorkspaceRecoveryModel;
-}): WorkspaceRouteState {
-  const hostSnapshot = useHostRuntimeSnapshot(input.serverId);
-  const hasRestoredCachedDirectory = useSessionStore(
-    (state) => state.sessions[input.serverId]?.hasRestoredCachedDirectory ?? false,
-  );
-  return useMemo(
-    () =>
-      resolveWorkspaceRouteState({
-        hostName: input.hostName,
-        connectionStatus: hostSnapshot?.connectionStatus ?? "connecting",
-        lastError: hostSnapshot?.lastError ?? null,
-        workspace: input.workspace,
-        hasHydratedWorkspaces: input.hasHydratedWorkspaces,
-        hasRestoredCachedDirectory,
-        recovery: input.recovery,
-      }),
-    [
-      input.hostName,
-      hostSnapshot?.connectionStatus,
-      hostSnapshot?.lastError,
-      input.workspace,
-      input.hasHydratedWorkspaces,
-      hasRestoredCachedDirectory,
-      input.recovery,
-    ],
-  );
-}
-
 function shouldInspectWorkspaceRecovery(
   hasHydratedWorkspaces: boolean,
   workspace: WorkspaceDescriptor | null,
@@ -719,7 +683,7 @@ function WorkspacePanelSurface({
   children: ReactNode;
   tabIds: readonly string[];
 }) {
-  const isCompact = useIsCompactFormFactor();
+  const isCompact = useIsCompactWorkspaceLayout();
   return (
     <WorkspaceComposerEditingSessionsProvider workspaceKey={workspaceKey} tabIds={tabIds}>
       <NewTabLauncherProvider value={launcher}>
@@ -1139,7 +1103,7 @@ function WorkspaceScreenContent({
   const workspaceActionsInBar =
     resolveWorkspaceActionPlacement(useWindowLayout()) === "vertical-bar";
   const toast = useToast();
-  const isMobile = useIsCompactFormFactor();
+  const isMobile = useIsCompactWorkspaceLayout();
   const canRenderDesktopPaneSplits = supportsDesktopPaneSplits();
   const layoutMode = useWorkspaceLayoutStore((state) => state.layoutMode);
   const isFocusModeEnabled = usePanelStore((state) => state.desktop.focusModeEnabled);
@@ -1324,11 +1288,15 @@ function WorkspaceScreenContent({
     workspaceId: normalizedWorkspaceId,
   });
   const hostName = useWorkspaceHostName(normalizedServerId);
-  const workspaceRouteState = useResolvedWorkspaceRouteState({
+  const hasRestoredCachedDirectory = useSessionStore(
+    (state) => state.sessions[normalizedServerId]?.hasRestoredCachedDirectory ?? false,
+  );
+  const workspaceRouteState = useWorkspaceRouteState({
     serverId: normalizedServerId,
     hostName,
     workspace: workspaceDescriptor,
     hasHydratedWorkspaces,
+    hasRestoredCachedDirectory,
     recovery: workspaceRecovery.state,
   });
   const workspaceHeaderCheckoutState = buildWorkspaceHeaderCheckoutState({
@@ -1855,20 +1823,13 @@ function WorkspaceScreenContent({
     [createTerminal],
   );
 
-  const handleCreateBrowserTab = useCallback(
-    (input?: { paneId?: string }) => {
-      if (!persistenceKey || !getIsElectron()) {
-        return;
-      }
-      const { browserId } = createWorkspaceBrowser();
-      openWorkspaceTabFocused(
-        persistenceKey,
-        { kind: "browser", browserId },
-        paneLocalPlacement(input?.paneId),
-      );
-    },
-    [openWorkspaceTabFocused, persistenceKey],
-  );
+  const handleCreateBrowserTab = useCallback(() => {
+    if (!persistenceKey || !getIsElectron()) {
+      return;
+    }
+    const { browserId } = createWorkspaceBrowser();
+    openWorkspaceBrowserTab({ workspaceKey: persistenceKey, browserId });
+  }, [persistenceKey]);
 
   const handleCreateNewTab = useCallback(
     (input?: { paneId?: string }) => {
@@ -1911,7 +1872,7 @@ function WorkspaceScreenContent({
         return;
       }
       const { browserId } = createWorkspaceBrowser();
-      openTarget({ kind: "browser", browserId });
+      openWorkspaceBrowserTab({ workspaceKey: persistenceKey, browserId });
     },
     [createTerminal, createWorkspaceTab, persistenceKey, replaceWorkspaceTabTarget],
   );
@@ -1929,13 +1890,9 @@ function WorkspaceScreenContent({
         profileSlug: sourceRecord?.profileSlug,
         ...(sourceRecord?.routingMode ? { routingMode: sourceRecord.routingMode } : {}),
       });
-      openWorkspaceTabFocused(
-        persistenceKey,
-        { kind: "browser", browserId },
-        FOCUSED_PANE_PLACEMENT,
-      );
+      openWorkspaceBrowserTab({ workspaceKey: persistenceKey, browserId });
     },
-    [openWorkspaceTabFocused, persistenceKey],
+    [persistenceKey],
   );
 
   useDesktopBrowserNewTabRequests({
@@ -2386,7 +2343,7 @@ function WorkspaceScreenContent({
           handleCreateDraftTab({ paneId });
           return true;
         case "workspace.tab.target.browser":
-          handleCreateBrowserTab({ paneId });
+          handleCreateBrowserTab();
           return true;
         case "workspace.tab.target.changes":
           if (persistenceKey && isGitCheckout) {
@@ -3385,12 +3342,14 @@ function WorkspaceScreenContent({
     </DesktopCenterColumnChrome>
   );
 
+  const isNonGitWorkspace = isConfirmedNonGitCheckout(workspaceHeaderCheckoutState);
   const sharedExplorer = useMemo(() => {
     if (!workspaceLayout || !explorerSidebarPaneId || !persistenceKey) return null;
     const explorerPane = findPaneById(workspaceLayout.root, explorerSidebarPaneId);
     if (!explorerPane) return null;
     const dock = (
       <ExplorerSidebarDock
+        isNonGitWorkspace={isNonGitWorkspace}
         pane={explorerPane}
         uiTabs={uiTabs}
         normalizedServerId={normalizedServerId}
@@ -3456,6 +3415,7 @@ function WorkspaceScreenContent({
     handleReorderTabsInPane,
     buildDesktopPaneContentModel,
     explorerControls.dockAction,
+    isNonGitWorkspace,
     desktopFocusModeEnabled,
   ]);
 
@@ -3539,6 +3499,7 @@ function WorkspaceScreenContent({
           </FloatingPanelPortalHostNameProvider>
           <FloatingPanelPortalHost name={workspaceFloatingPanelPortalHostName} />
         </WorkspacePanelSurface>
+        <WorkspaceConnectionStrip serverId={normalizedServerId} />
         <ImportSessionSheet
           visible={isRouteFocused && isImportSheetVisible}
           client={client}

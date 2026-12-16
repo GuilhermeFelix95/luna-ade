@@ -1,6 +1,6 @@
 # Tarefas ao vivo no chat
 
-Status: mockup aprovado; implementado, aguardando validação no app. Mockup: [chat-live-tasks](mockups/chat-live-tasks.html).
+Status: revisão aprovada, implementação pendente. Mockup: [chat-task-steps](mockups/chat-task-steps.html).
 Escopo: desktop e web, layout não compacto. Validar primeiro no Windows desktop.
 
 ## O que muda
@@ -13,7 +13,8 @@ Passa a valer: um único card por turno, expandido, atualizado no lugar.
 
 - **Card vivo único.** Mudanças de status, tarefas novas e tarefas removidas atualizam o mesmo item da timeline em vez de criar outro. Sem alteração de protocolo: a mudança é no reducer do cliente.
 - **Um card por turno.** Uma mensagem do usuário depois do card encerra ele; a próxima lista cria um card novo. Hoje `appendTodoList` procura o último `todo_list` do provider em todo o histórico.
-- **Expandido enquanto há trabalho.** Ao completar todas as tarefas, recolhe uma vez e vira resumo "N/N concluídas". Depois disso o usuário controla.
+- **Expandido por padrão.** Ao completar todas as tarefas, permanece expandido; o usuário pode recolher manualmente.
+- **Inferência local.** Respostas que sugerem tarefas podem gerar etapas inferidas quando identificadas claramente por regras locais. Identificar a lista como inferida; sem evidência explícita de conclusão, manter a etapa pendente. Plano estruturado posterior substitui a lista inferida do turno.
 - **Painel do composer não muda.**
 
 ## Estados
@@ -22,9 +23,9 @@ Passa a valer: um único card por turno, expandido, atualizado no lugar.
 | ---------------- | ------------------------------------------------------------------------ |
 | Criada           | Título "Tarefas", contador "0/N", barra de progresso, todas pendentes    |
 | Em andamento     | Linha ativa usa `activeForm` e ícone azul; concluídas riscadas com check |
-| Todas concluídas | Recolhe uma vez em "N/N concluídas"; clique reabre                       |
+| Todas concluídas | Permanece expandido com contador "N/N concluídas"                        |
 | Lista vazia      | Card removido da timeline                                                |
-| Novo turno       | Card antigo permanece recolhido no histórico; novo card abaixo           |
+| Novo turno       | Card antigo permanece no histórico; novo card abaixo                     |
 
 ## Textos
 

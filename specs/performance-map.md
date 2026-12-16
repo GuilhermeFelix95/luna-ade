@@ -93,3 +93,21 @@ Arquivos de `i18n/resources` passam de 3600 linhas cada, mas são dados, não l�
 1. Rodar `stream-tick.bench.ts` (já existente) com histórico revelado e 2000 itens para confirmar ou descartar o item de apresentação sobre o tail inteiro. Fazer isso em máquina com memória suficiente, não nesta.
 2. Gerar `expo export --platform web` e comparar o tamanho dos chunks com e sem o registro de painéis estático. Essa medição define se o item de startup é Alta de fato.
 3. Criar um bench Node de `hydrateStreamState` com N=200 e N=2000, e um perfil do daemon (`--cpu-prof`) com mock `bursty-stream` e tool calls. Com esses dois números, decidir o item de SQLite por append e o item de reducer.
+
+## Finalização de raciocínio na timeline
+
+O reducer deve preservar o histórico quando não houver raciocínio ativo e copiar a lista uma única vez quando precisar finalizar uma ou mais linhas. O teste em `types/stream.test.ts` conta as cópias feitas por métodos de array em 100 finalizações sobre 200 linhas já concluídas. O resultado caiu de 100 para zero. A busca continua linear. O teste mede alocações de listas, sem estimar o tempo de resposta da interface.
+
+## Atualizações de projetos no daemon
+
+A remoção de um projeto deve reunir os IDs de workspaces ativos e os já enviados à assinatura, sem duplicatas e na ordem de inserção. Use um conjunto desde a leitura dos workspaces, evitando procurar cada ID na lista completa. Preserve a filtragem de visibilidade, o tratamento de projetos vazios e a remoção dos observadores Git.
+
+## Estado da rota do workspace
+
+A rota observa apenas o estado da conexão e o último erro do host. Uma sondagem sem alteração nesses campos deve preservar a tela atual. O teste isolado do hook registrou uma renderização inicial e nenhuma adicional após a sondagem, contra duas no total com a assinatura anterior. Desconexão, mudança de erro e reconexão continuam atualizando a rota. A medição cobre o hook com um runtime simulado.
+
+## Próximas medições por camada
+
+- Interface e cliente — contar atualizações da barra lateral e do compositor durante streaming em outra sessão. Verificar inscrições ativas antes e depois de reconexões e trocas de workspace.
+- Desktop — comparar CPU do Expo, Electron e observador de compilação antes e depois de montar o renderer em ambiente de teste autorizado. Manter dados, duração e carga equivalentes.
+- Daemon — medir tempo de persistência por evento de timeline e latência de leitura durante escrita. Preservar a ordem e a recuperação após falhas.

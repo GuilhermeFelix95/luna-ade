@@ -2626,3 +2626,58 @@ it("preserves daemon-uploaded images on canonical user_message events including 
     images: [localMeta],
   });
 });
+
+it("does not allocate timeline copies when there are no active thoughts to finish", () => {
+  const now = new Date();
+  const event = { type: "turn_completed", provider: "claude" } as const;
+  const message = reduceStreamUpdate(
+    [],
+    {
+      type: "timeline",
+      provider: "claude",
+      item: { type: "assistant_message", text: "ok" },
+    },
+    now,
+  )[0]!;
+  let copies = 0;
+  class Timeline extends Array<StreamItem> {
+    static get [Symbol.species]() {
+      copies++;
+      return Array;
+    }
+  }
+  const history = new Timeline(200).fill(message);
+  Object.freeze(history);
+  for (let i = 0; i < 100; i++) {
+    expect(reduceStreamUpdate(history, event, now)).toBe(history);
+  }
+  expect(copies).toBe(0);
+});
+
+it("visits each settled timeline item once when a turn fails", () => {
+  const timestamp = new Date(0);
+  const items = reduceStreamUpdate(
+    [],
+    {
+      type: "timeline",
+      provider: "claude",
+      item: { type: "assistant_message", text: "Done" },
+    },
+    timestamp,
+  );
+  let reads = 0;
+  const tail = new Proxy(items, {
+    get(target, key, receiver) {
+      if (key === "0") reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const result = applyStreamEvent({
+    tail,
+    head: [],
+    event: { type: "turn_failed", provider: "claude", error: "Test failure" },
+    timestamp,
+  });
+  expect(result.tail).toBe(tail);
+  expect(reads).toBe(1);
+});

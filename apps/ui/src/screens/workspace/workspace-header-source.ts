@@ -1,3 +1,4 @@
+import { trimNonEmpty } from "@/utils/trim-non-empty";
 import type { WorkspaceDescriptor } from "@/stores/session-store";
 
 export type WorkspaceHeaderCheckoutState =
@@ -20,14 +21,6 @@ type WorkspaceHeaderRenderState =
       isGitCheckout: boolean;
       currentBranchName: string | null;
     };
-
-function trimNonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
 
 function areHeaderLabelsEquivalent(
   a: string | null | undefined,
