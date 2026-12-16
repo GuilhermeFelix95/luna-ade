@@ -38,6 +38,10 @@ Words: minimalist, technical, discreet.
 
 ## Decisions log
 
+- 2026-12-14 — Explorar workspace minimalista com chat em foco, sessões à esquerda e ferramentas à direita sob demanda. Recorte aprovado. Mockup pendente de aprovação em `specs/mockups/workspace-minimal.html`.
+
+- 2026-12-13 — Abrir o navegador interno à direita do conteúdo atual, reutilizar as abas do painel e preservar o foco do chat quando um agente abrir uma página. Manter o divisor ajustável em janela estreita. Mockup em `specs/mockups/workspace-browser-split.html`.
+
 - 2026-12-07 — Criar mockup de tema opcional GTA VI, com claro/escuro e telas inicial, sessão e estados — escopo confirmado pelo mantenedor. Naquele momento, a implementação aguardava aprovação visual.
 - 2026-12-07 — Aprovar, implementar e validar em QA final o tema opcional GTA VI, com variantes clara e escura, preferência local persistida, cenário nas telas Novo workspace/sessão/sidebar e personagens no Novo workspace. Evidências: `specs/themes/gta-vi.md`.
 

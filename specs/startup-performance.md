@@ -1,8 +1,18 @@
 # Inicialização no Windows
 
+## Primeiro uso — direção A aprovada
+
+O [mockup aprovado](mockups/startup-option-a.html) define cabeçalho Luna, logotipo, título e ações diretas. “Detectar agentes”, “Escolher manualmente” e “Pular” ficam disponíveis enquanto o serviço inicia. A detecção exibe progresso enquanto aguarda conexão, depois apresenta agentes, ausência de agentes ou falha. A escolha manual oferece projetos recentes e outra pasta. “Começar” aguarda a conexão quando o serviço ainda inicia e retoma automaticamente. Em falha do serviço, exibir a mensagem de inicialização e oferecer nova tentativa. Preservar a restauração de sessões existentes.
+
 ## Objetivo
 
 Reduzir o tempo entre iniciar o aplicativo desktop e a primeira ação disponível. Medir antes e depois no mesmo cenário.
+
+## Alterações em desenvolvimento
+
+- Restaurar o cache de ícones em segundo plano, sem bloquear o carregamento de hosts. A restauração não pode substituir dados obtidos mais recentemente, e componentes devem receber os ícones quando a leitura terminar.
+- Dividir as rotas web em chunks para evitar carregar todas as telas no primeiro acesso. Validar o build exportado e a navegação no protocolo desktop.
+- Mostrar o primeiro uso enquanto o daemon inicia. A busca aguarda o serviço, erros continuam visíveis e a conclusão aguarda a conexão antes de navegar.
 
 ## Linha de base exploratória
 

@@ -1822,6 +1822,25 @@ export const ar: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "ابدأ مع Luna",
+        scanning: "جارٍ اكتشاف الوكلاء",
+        agents: "الوكلاء المتاحون",
+        manual: "اختر مكان العمل",
+        error: "تعذّر اكتشاف الوكلاء",
+        noAgents: "لم يُعثر على وكلاء",
+        done: "كل شيء جاهز",
+      },
+       intro: "اربط وكلاء البرمجة وابدأ العمل في بيئتك.",
+       scan: "يتصل Luna بهذا الكمبيوتر ويبحث عن وكلاء.",
+       chooseProject: "اختر مشروعًا أو مجلدًا.",
+       detect: "اكتشاف الوكلاء",
+       manual: "اختيار يدوي",
+       waiting: "في انتظار الاتصال…",
+       starting: "جارٍ تشغيل الخدمات…",
+       local: "تبقى مشاريعك على جهازك",
+    },
     chat: {
       header: "الاستخدام الأول",
       saving: "جارٍ الحفظ…",

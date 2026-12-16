@@ -930,8 +930,8 @@ function RootStack() {
       screenOwnedAppearance={ROOT_STACK_SCREEN_OWNED_APPEARANCE}
     >
       <Stack.Screen name="index" />
+      <Stack.Screen name="welcome" />
       <Stack.Protected guard={storeReady}>
-        <Stack.Screen name="welcome" />
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/[section]" />
         <Stack.Screen name="settings/hosts/index" />

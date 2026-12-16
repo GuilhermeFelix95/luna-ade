@@ -64,8 +64,23 @@ export class ProjectIconCache {
   private activeServerIds = new Set<string>();
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private writeQueue: Promise<void> = Promise.resolve();
+  private restorePromise: Promise<void> | null = null;
+  private version = 0;
+  private readonly listeners = new Set<() => void>();
 
   constructor(private readonly storage: ProjectIconCacheStorage) {}
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getSnapshot = (): number => this.version;
+
+  private notify(): void {
+    this.version += 1;
+    for (const listener of this.listeners) listener();
+  }
 
   setHosts(serverIds: Iterable<string>): void {
     this.activeServerIds = new Set(serverIds);
@@ -79,7 +94,12 @@ export class ProjectIconCache {
     if (changed) this.schedulePersist();
   }
 
-  async restore(): Promise<void> {
+  restore(): Promise<void> {
+    if (!this.restorePromise) this.restorePromise = this.restoreFromStorage();
+    return this.restorePromise;
+  }
+
+  private async restoreFromStorage(): Promise<void> {
     let raw: string | null;
     try {
       raw = await this.storage.getItem(STORAGE_KEY);
@@ -90,12 +110,15 @@ export class ProjectIconCache {
     try {
       const parsed = JSON.parse(raw) as { version?: unknown; entries?: unknown };
       if (parsed.version !== CACHE_VERSION || !Array.isArray(parsed.entries)) return;
+      let changed = false;
       for (const value of parsed.entries) {
         const entry = parseStoredIcon(value);
-        if (entry && this.activeServerIds.has(entry.serverId)) {
+        if (entry && this.activeServerIds.has(entry.serverId) && !this.entries.has(keyOf(entry))) {
           this.entries.set(keyOf(entry), entry);
+          changed = true;
         }
       }
+      if (changed) this.notify();
     } catch {
       // A corrupt cache is disposable.
     }
@@ -104,6 +127,16 @@ export class ProjectIconCache {
   private read(identity: ProjectIconIdentity): ProjectIconCacheRead {
     const entry = this.entries.get(keyOf(identity));
     return entry ? { hit: true, icon: entry.icon } : { hit: false };
+  }
+
+  readTarget(target: ProjectIconTarget): ProjectIconCacheRead {
+    return target.iconRevision
+      ? this.read({
+          serverId: target.serverId,
+          projectId: target.projectId,
+          revision: target.iconRevision,
+        })
+      : { hit: false };
   }
 
   private write(identity: ProjectIconIdentity, icon: ProjectIcon | null): void {
@@ -115,6 +148,7 @@ export class ProjectIconCache {
       if (oldest === undefined) break;
       this.entries.delete(oldest);
     }
+    this.notify();
     this.schedulePersist();
   }
 
@@ -180,6 +214,7 @@ export class ProjectIconCache {
       clearTimeout(this.persistTimer);
       this.persistTimer = null;
     }
+    if (this.restorePromise) await this.restorePromise;
     const payload = JSON.stringify({ version: CACHE_VERSION, entries: [...this.entries.values()] });
     const write = this.writeQueue
       .catch(() => undefined)

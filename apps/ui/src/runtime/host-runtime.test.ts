@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostConnection } from "@/types/host-connection";
-import { readInitialDaemonConnectionHint } from "./host-runtime";
+import { HostRuntimeStore, readInitialDaemonConnectionHint } from "./host-runtime";
+import { projectIconCache } from "@/projects/icon-cache";
 import { readDesktopManagedLocalCredential } from "@/desktop/daemon/local-credential";
 
 it("requests the managed connection credential through desktop main without a web hint", async () => {
@@ -26,9 +27,31 @@ it("requests the managed connection credential through desktop main without a we
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   delete (globalThis as Record<string, unknown>).__LUNA_INITIAL_DAEMON_CONNECTION__;
   delete (globalThis as { window?: unknown }).window;
+});
+
+it("finishes host bootstrap without waiting for the icon cache", async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  vi.spyOn(projectIconCache, "restore").mockReturnValue(pending);
+  const storage = {
+    getItem: async (key: string) => (key === "@luna:e2e" ? "true" : null),
+    setItem: async () => {},
+    removeItem: async () => {},
+  };
+  const store = new HostRuntimeStore({ storage });
+  const outcome = await Promise.race([
+    store.boot().then(() => "ready"),
+    new Promise<string>((resolve) => setTimeout(() => resolve("blocked"), 100)),
+  ]);
+  finish();
+  expect(outcome).toBe("ready");
+  expect(store.getHostRegistryStatus()).toBe("ready");
 });
 
 describe("readInitialDaemonConnectionHint", () => {

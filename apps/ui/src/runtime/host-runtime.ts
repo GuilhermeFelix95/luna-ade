@@ -1912,7 +1912,7 @@ export class HostRuntimeStore {
         }
       }
       projectIconCache.setHosts(profiles.map((profile) => profile.serverId));
-      await projectIconCache.restore();
+      void projectIconCache.restore();
       this.setHostsAndSync(profiles);
     } catch (error) {
       console.error("[HostRuntime] Failed to load host registry from storage", error);

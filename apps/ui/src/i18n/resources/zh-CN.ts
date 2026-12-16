@@ -1806,6 +1806,25 @@ export const zhCN: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "开始使用 Luna",
+        scanning: "正在检测代理",
+        agents: "可用代理",
+        manual: "选择工作位置",
+        error: "无法检测代理",
+        noAgents: "未找到代理",
+        done: "准备就绪",
+      },
+       intro: "连接编程代理，在自己的环境中开始工作。",
+       scan: "Luna 正在连接并查找这台电脑上的代理。",
+       chooseProject: "选择一个项目或文件夹。",
+       detect: "检测代理",
+       manual: "手动选择",
+       waiting: "正在等待连接…",
+       starting: "正在启动服务…",
+       local: "你的项目保留在自己的电脑上",
+    },
     chat: {
       header: "首次使用",
       saving: "正在保存…",

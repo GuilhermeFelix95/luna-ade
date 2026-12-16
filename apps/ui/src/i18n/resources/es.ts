@@ -1873,6 +1873,25 @@ export const es: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Empieza con Luna",
+        scanning: "Buscando agentes",
+        agents: "Agentes disponibles",
+        manual: "Elige dónde trabajar",
+        error: "No se pudieron detectar agentes",
+        noAgents: "No se encontraron agentes",
+        done: "Todo listo",
+      },
+       intro: "Conecta tus agentes de código y empieza a trabajar en tu entorno.",
+       scan: "Luna se está conectando y buscando agentes en este equipo.",
+       chooseProject: "Elige un proyecto o una carpeta.",
+       detect: "Detectar agentes",
+       manual: "Elegir manualmente",
+       waiting: "Esperando conexión…",
+       starting: "Iniciando servicios…",
+       local: "Tus proyectos se quedan en tu equipo",
+    },
     chat: {
       header: "Primer uso",
       saving: "Guardando…",

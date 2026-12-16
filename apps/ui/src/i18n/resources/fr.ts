@@ -1869,6 +1869,25 @@ export const fr: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Démarrer avec Luna",
+        scanning: "Recherche des agents",
+        agents: "Agents disponibles",
+        manual: "Choisissez où travailler",
+        error: "Impossible de détecter les agents",
+        noAgents: "Aucun agent trouvé",
+        done: "Tout est prêt",
+      },
+       intro: "Connectez vos agents de code et commencez à travailler dans votre environnement.",
+       scan: "Luna se connecte et recherche des agents sur cet ordinateur.",
+       chooseProject: "Choisissez un projet ou un dossier.",
+       detect: "Détecter les agents",
+       manual: "Choisir manuellement",
+       waiting: "Connexion en attente…",
+       starting: "Démarrage des services…",
+       local: "Vos projets restent sur votre ordinateur",
+    },
     chat: {
       header: "Première utilisation",
       saving: "Enregistrement…",

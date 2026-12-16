@@ -331,6 +331,17 @@ describe("resolveStartupRoute", () => {
     ).toEqual({ kind: "redirect", href: "/welcome" });
   });
 
+  it("opens first use while the managed daemon and host registry are starting", () => {
+    expect(
+      resolveStartupRoute({
+        ...baseIndexInput,
+        startupBlocker: { kind: "managed-daemon-starting" },
+        hostRegistryStatus: "loading",
+        firstUseOnboarding: "pending",
+      }),
+    ).toEqual({ kind: "redirect", href: "/welcome" });
+  });
+
   it("holds the splash while the first-use status is loading", () => {
     expect(
       resolveStartupRoute({

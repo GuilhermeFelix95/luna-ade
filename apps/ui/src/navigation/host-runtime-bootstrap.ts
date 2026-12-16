@@ -184,11 +184,6 @@ function resolveReadyIndexStartupRoute(input: ResolveIndexStartupRouteInput): St
     return { kind: "splash" };
   }
 
-  // A first-use launch lands on the chat even when a host is online; the chat redirects on finish.
-  if (input.firstUseOnboarding === "pending") {
-    return { kind: "redirect", href: WELCOME_ROUTE };
-  }
-
   if (!input.isWorkspaceSelectionLoaded) {
     return { kind: "splash" };
   }
@@ -246,6 +241,10 @@ export function resolveStartupRoute(input: ResolveStartupRouteInput): StartupRou
       return { kind: "render" };
     }
     return resolveReadyHostStartupRoute(input);
+  }
+
+  if (isIndexPathname(input.route.pathname) && input.firstUseOnboarding === "pending") {
+    return { kind: "redirect", href: WELCOME_ROUTE };
   }
 
   if (input.startupBlocker.kind !== "none") {
