@@ -13,6 +13,7 @@ import {
   readHostBrowserRouting as readHostBrowserRoutingDefault,
 } from "@/desktop/browser/proxy";
 import { installBrowserFocusGuardBridge } from "./focus-guard";
+import { openWorkspaceBrowserTab } from "@/desktop/browser/open-workspace-browser-tab";
 import {
   createFixedBrowserViewport,
   createWorkspaceBrowser,
@@ -423,11 +424,14 @@ async function openBrowserTabForRequest(params: {
     initialUrl: url,
     routingMode,
   });
-  const tabId = useWorkspaceLayoutStore.getState().openTab({
-    workspaceKey,
-    target: { kind: "browser", browserId },
-    intent: "background",
-  });
+  const tabId = openWorkspaceBrowserTab({ workspaceKey, browserId, background: true });
+  if (!tabId) {
+    return browserAutomationFailure({
+      requestId: request.requestId,
+      code: "browser_unsupported",
+      message: "Cannot open a browser pane in this workspace layout.",
+    });
+  }
 
   if (browserHost?.executeAutomationCommand) {
     let registered = false;
@@ -463,6 +467,11 @@ async function openBrowserTabForRequest(params: {
     }
   }
 
+  const store = useWorkspaceLayoutStore.getState();
+  const destination = store.getTabDestination(workspaceKey, tabId);
+  if (destination?.kind === "pane") {
+    store.selectTabInPane(workspaceKey, destination.paneId, tabId, { preserveFocus: true });
+  }
   return {
     requestId: request.requestId,
     ok: true,
