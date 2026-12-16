@@ -519,6 +519,14 @@ export default function contribute(server) {
 }, 60_000);
 
 test("agent creation hooks change the provider and environment before the session opens", async () => {
+  const savedInstructions = "Saved instructions";
+  const browserFallback =
+    "Luna's browser automation is disabled for this host. When a task requires browsing, " +
+    "you may use other browser automation tools available to you, subject to your tool permissions.";
+  const pluginInstructions = "Plugin instructions";
+  const firstPrompt = [savedInstructions, browserFallback, "First plugin", pluginInstructions].join(
+    "\n\n",
+  );
   const directory = await mkdtemp(path.join(tmpdir(), "luna-agent-hooks-"));
   const pluginDirectory = await createProviderPlugin(directory, {
     acknowledgeClose: true,
@@ -529,7 +537,7 @@ test("agent creation hooks change the provider and environment before the sessio
   });
   server.addHook("agent.open.before", async ({ request }) => {
     console.log(JSON.stringify({ hook: "agent.open.before", request }));
-    return { ...request, appendSystemPrompt: [...(request.appendSystemPrompt ?? []), "Plugin instructions"], env: { ...request.env, HOOK_OPEN: "opened" } };
+    return { ...request, appendSystemPrompt: [...(request.appendSystemPrompt ?? []), ${JSON.stringify(pluginInstructions)}], env: { ...request.env, HOOK_OPEN: "opened" } };
   });
   server.addHook("agent.create.after", async (event) => {
     console.log(JSON.stringify({ hook: "agent.create.after", event }));
@@ -553,7 +561,7 @@ test("agent creation hooks change the provider and environment before the sessio
   try {
     await client.connect();
     await client.fetchAgents({ subscribe: {} });
-    // Keeps the daemon's browser instruction out of the prompt this test compares.
+    // Include the fallback browser instruction in the expected launch prompt.
     await client.patchDaemonConfig({
       pluginsEnabled: true,
       tools: { groups: { browser: false } },
@@ -569,12 +577,12 @@ test("agent creation hooks change the provider and environment before the sessio
       cwd: directory,
       workspaceId,
       title: "Hook test",
-      systemPrompt: "Saved instructions",
+      systemPrompt: savedInstructions,
     });
     expect(agent.provider).toBe(PROVIDER_ID);
     expect(await daemon.daemon.agentStorage.get(agent.id)).toMatchObject({
       provider: PROVIDER_ID,
-      config: { model: "shutdown-model", systemPrompt: "Saved instructions" },
+      config: { model: "shutdown-model", systemPrompt: savedInstructions },
     });
     await expect
       .poll(async () => {
@@ -597,7 +605,7 @@ test("agent creation hooks change the provider and environment before the sessio
           hook: "provider.open",
           config: {
             env: { HOOK_CREATE: "created", HOOK_OPEN: "opened" },
-            systemPrompt: "Saved instructions\n\nFirst plugin\n\nPlugin instructions",
+            systemPrompt: firstPrompt,
           },
         },
         {
@@ -614,12 +622,12 @@ test("agent creation hooks change the provider and environment before the sessio
       .filter((entry) => entry.message.startsWith('{"hook":"provider.open"'))
       .map((entry) => JSON.parse(entry.message).config.systemPrompt);
     expect(opens).toEqual([
-      "Saved instructions\n\nFirst plugin\n\nPlugin instructions",
-      "Saved instructions\n\nChanged plugin\n\nPlugin instructions",
-      "Saved instructions\n\nPlugin instructions",
+      firstPrompt,
+      [savedInstructions, browserFallback, "Changed plugin", pluginInstructions].join("\n\n"),
+      [savedInstructions, browserFallback, pluginInstructions].join("\n\n"),
     ]);
     expect((await daemon.daemon.agentStorage.get(agent.id))?.config?.systemPrompt).toBe(
-      "Saved instructions",
+      savedInstructions,
     );
     await client.archiveAgent(agent.id);
   } finally {

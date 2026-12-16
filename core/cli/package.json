@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/getluna/luna.git",
+    "url": "git+https://github.com/GuilhermeFelix95/luna-ade.git",
     "directory": "core/cli"
   },
   "bin": {

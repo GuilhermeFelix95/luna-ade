@@ -25,7 +25,7 @@ Preparation is reversible and runs on the release branch before the user authori
 Ship starts after the user says "go ahead". All release workflows build from the checked-out tag commit with local workspace packages, so none install `@getluna/*` from the public npm registry.
 
 1. Run `npm run release:push` first to verify the clean release branch and push `vX.Y.Z` or `vX.Y.Z-beta.N`. Pushing the tag starts `NPM Release`, `Desktop Release`, `Docker`, and `Release Notes Sync` on GitHub Actions. (`Deploy Website` runs later when `Desktop Release` publishes the stable GitHub Release.)
-2. Watch `NPM Release`. It publishes the seven `@getluna/*` packages through Trusted Publishing and checks npm visibility after publishing all packages.
+2. Watch `NPM Release`. It publishes the six `@getluna/*` packages through Trusted Publishing and checks npm visibility after publishing all packages.
 3. Check the green [reconcile `main`](#reconcile-main) PR against the pushed tag, then merge it right after `npm run release:push` finishes, in parallel with npm publication and the release builds. Wait for its checks only if the tag check produced changes.
 4. Create the release heartbeat immediately with `create_heartbeat` to track every ship step to completion.
 
@@ -33,7 +33,7 @@ Ship starts after the user says "go ahead". All release workflows build from the
 
 Wait until every gate below passes before deleting the remote release branch or reporting the release as shipped:
 
-- All seven `@getluna/*` npm packages are visible on `latest` (stable) or `beta` (beta), and on stable the `beta` dist-tag points to the shipped version unless an active newer beta exists.
+- All six `@getluna/*` npm packages are visible on `latest` (stable) or `beta` (beta), and on stable the `beta` dist-tag points to the shipped version unless an active newer beta exists.
 - All tag-triggered workflows are green (`NPM Release`, `Desktop Release`, `Docker`, and `Release Notes Sync`), and `Deploy Website` ran after stable publication.
 - The GitHub Release is published and non-draft (marked prerelease for beta) with the synced changelog body, all macOS, Linux, and Windows assets, and all three channel manifests (`latest-mac.yml`, `latest-linux.yml`, `latest.yml` for stable; `beta-mac.yml`, `beta-linux.yml`, `beta.yml` for beta).
 - The reconcile PR is merged into `main`.
@@ -53,7 +53,7 @@ Rules that apply to both steps:
 
 Before the first release using this workflow, configure each of `@getluna/highlight`, `@getluna/protocol`, `@getluna/client`, `@getluna/plugin`, `@getluna/server`, and `@getluna/cli` on npmjs.com:
 
-1. Add a GitHub Actions trusted publisher with organization `getluna`, repository `luna`, and workflow filename `npm-release.yml`.
+1. Add a GitHub Actions trusted publisher with GitHub user `GuilhermeFelix95`, repository `luna-ade`, and workflow filename `npm-release.yml`.
 2. Enable **Allow npm dist-tag** for the publisher.
 3. Set publishing access to **Require two-factor authentication and disallow tokens**.
 4. Publish within two days of adding the publisher, or recreate it before the first publish.
@@ -931,7 +931,7 @@ Every entry covers `previous stable release → release source`: first beta, lat
 - [ ] `npm run release:prep:beta:patch`, `release:prep:beta:minor`, or `release:prep:beta:next` created the version commit on `release/vX.Y.Z-beta.N` without a tag, and the pushed branch passed `CI` and `Desktop Packages` before shipping (never relying on `main` CI), with the unmerged reconcile PR opened right after the branch push
 - [ ] Complete the [pre-release dependency checks](#pre-release-dependency-checks) on the release commit
 - [ ] After go-ahead, `npm run release:push` pushed the `vX.Y.Z-beta.N` tag without triggering a second CI run, while `NPM Release`, the merge of the green `reconcile/vX.Y.Z-beta.N` PR, and the release heartbeat started in parallel
-- [ ] All seven `@getluna/*` npm packages show the version under the `beta` dist-tag, not `latest`
+- [ ] All six `@getluna/*` npm packages show the version under the `beta` dist-tag, not `latest`
 - [ ] The GitHub prerelease was published only after the three beta manifests were uploaded, and it has the changelog body and every expected macOS, Linux, and Windows asset
 - [ ] GitHub `Desktop Release` workflow for the `v*-beta.N` tag is green
 - [ ] The GitHub prerelease contains `beta-mac.yml`, `beta-linux.yml`, and `beta.yml`
@@ -953,7 +953,7 @@ Every entry covers `previous stable release → release source`: first beta, lat
 - [ ] `npm run release:prep:patch`, `release:prep:minor`, or `release:prep:promote` created the version commit on `release/vX.Y.Z` without a tag, and the pushed branch passed `CI` and `Desktop Packages` before shipping (never relying on `main` CI), with the unmerged reconcile PR opened right after the branch push
 - [ ] Complete the [pre-release dependency checks](#pre-release-dependency-checks) on the release commit
 - [ ] After go-ahead, `npm run release:push` pushed the `vX.Y.Z` tag without triggering a second CI run, while `NPM Release`, the merge of the green `reconcile/vX.Y.Z` PR, and the release heartbeat started in parallel
-- [ ] All seven `@getluna/*` npm packages show `latest` at the new stable, and `beta` at the new stable too unless an active newer beta holds `beta`
+- [ ] All six `@getluna/*` npm packages show `latest` at the new stable, and `beta` at the new stable too unless an active newer beta holds `beta`
 - [ ] The GitHub Release was published only after the three stable manifests were uploaded, and it has the changelog body and every expected macOS, Linux, and Windows asset
 - [ ] GitHub `Desktop Release` workflow for the `v*` tag is green
 - [ ] The GitHub Release contains `latest-mac.yml`, `latest-linux.yml`, and `latest.yml`
