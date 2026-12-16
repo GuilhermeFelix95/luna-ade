@@ -1863,6 +1863,25 @@ export const ja: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Luna を使い始める",
+        scanning: "エージェントを検出中",
+        agents: "利用可能なエージェント",
+        manual: "作業場所を選択",
+        error: "エージェントを検出できませんでした",
+        noAgents: "エージェントが見つかりませんでした",
+        done: "準備完了",
+      },
+       intro: "コーディングエージェントを接続し、ご自身の環境で作業を始めましょう。",
+       scan: "Luna が接続し、このコンピューター上のエージェントを探しています。",
+       chooseProject: "プロジェクトまたはフォルダーを選択してください。",
+       detect: "エージェントを検出",
+       manual: "手動で選択",
+       waiting: "接続を待っています…",
+       starting: "サービスを起動中…",
+       local: "プロジェクトはお使いのコンピューターに保持されます",
+    },
     chat: {
       header: "初回利用",
       saving: "保存中…",

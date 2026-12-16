@@ -1,127 +1,87 @@
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
 import { LunaLogo } from "@/components/icons/luna-logo";
+import { Button } from "@/components/ui/button";
 import { useOpenAddProject } from "@/hooks/use-open-add-project";
-import { buildNewWorkspaceRoute, buildOpenProjectRoute } from "@/utils/host-routes";
-import { AgentRows, LunaBubble, LunaText, UserBubble } from "@/onboarding/chat-bubble";
-import { ChatChips, type ChatChip } from "@/onboarding/chips";
 import {
-  CHAT_INITIAL,
-  chipIntentsFor,
-  reduceChat,
-  type ChipIntent,
-  type ChatTurn,
-} from "@/onboarding/chat-transcript";
-import type { OnboardingProject, OnboardingState, OnboardingTarget } from "@/onboarding/script";
+  buildNewWorkspaceRoute,
+  buildOpenProjectRoute,
+} from "@/utils/host-routes";
+import { AgentRows } from "@/onboarding/chat-bubble";
+import { ChatChips } from "@/onboarding/chips";
+import { chipIntentsFor, type ChipIntent } from "@/onboarding/chat-transcript";
+import {
+  ONBOARDING_INITIAL_STATE,
+  reduceOnboarding,
+  type OnboardingTarget,
+} from "@/onboarding/script";
 import { markFirstUseOnboardingCompleted } from "@/onboarding/use-first-use-status";
-import { useOnboardingProjects, useOnboardingScan } from "@/onboarding/use-onboarding-scan";
+import {
+  useOnboardingProjects,
+  useOnboardingScan,
+} from "@/onboarding/use-onboarding-scan";
 
 const styles = StyleSheet.create((theme) => ({
-  root: {
-    flex: 1,
-    backgroundColor: theme.colors.surface0,
+  root: { flex: 1, backgroundColor: theme.colors.surface0 },
+  frame: { flexGrow: 1 },
+  header: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
   },
-  scroll: {
-    flex: 1,
-  },
-  content: {
+  body: {
+    flexGrow: 1,
+    justifyContent: "center",
     width: "100%",
-    maxWidth: 640,
+    maxWidth: 478,
     alignSelf: "center",
     padding: theme.spacing[6],
     gap: theme.spacing[4],
   },
-  header: {
+  title: {
+    color: theme.colors.brandInk,
+    fontSize: theme.fontSize.xl,
+    fontWeight: "600",
+  },
+  copy: { color: theme.colors.brandMuted, fontSize: theme.fontSize.base },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    padding: theme.spacing[4],
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     gap: theme.spacing[2],
   },
-  headerText: {
-    color: theme.colors.brandMuted,
-    fontSize: theme.fontSize.sm,
-  },
-  turns: {
-    gap: theme.spacing[3],
-  },
-  saveError: {
-    color: theme.colors.statusDanger,
-    fontSize: theme.fontSize.sm,
-  },
+  error: { color: theme.colors.statusDanger, fontSize: theme.fontSize.sm },
 }));
 
-function chipKey(intent: ChipIntent): string {
-  if (intent.kind === "pickProject") return `project-${intent.project.key}`;
-  return intent.kind;
-}
-
-function StepMessage({
-  state,
-  projects,
+export function WelcomeScreen({
+  connection,
+  retryConnection,
 }: {
-  state: OnboardingState;
-  projects: readonly OnboardingProject[];
+  connection: "waiting" | "failed" | "ready";
+  retryConnection: () => void;
 }) {
   const { t } = useTranslation();
-  switch (state.step) {
-    case "asking":
-      return <LunaText>{t("onboarding.chat.greeting")}</LunaText>;
-    case "scanning":
-      return <LunaText>{t("onboarding.chat.typing")}</LunaText>;
-    case "error":
-      if (state.reason === "no_host") {
-        return <LunaText>{t("onboarding.chat.errors.noHost")}</LunaText>;
-      }
-      return <LunaText>{t("onboarding.chat.errors.failed")}</LunaText>;
-    case "noAgents":
-      return <LunaText>{t("onboarding.chat.noAgents")}</LunaText>;
-    case "agents":
-      return (
-        <>
-          <LunaText>{t("onboarding.chat.agents.found")}</LunaText>
-          <AgentRows agents={state.agents} />
-          <LunaText>
-            {projects.length > 0
-              ? t("onboarding.chat.projects.offer")
-              : t("onboarding.chat.projects.none")}
-          </LunaText>
-        </>
-      );
-    case "manual":
-      return <LunaText>{t("onboarding.chat.manual")}</LunaText>;
-    case "done":
-      return <DoneMessage target={state.target} />;
-  }
-}
-
-function DoneMessage({ target }: { target: OnboardingTarget }) {
-  const { t } = useTranslation();
-  if (target.kind === "project") {
-    return (
-      <LunaText>{t("onboarding.chat.done.project", { project: target.project.label })}</LunaText>
-    );
-  }
-  if (target.kind === "folder") {
-    return <LunaText>{t("onboarding.chat.done.folder")}</LunaText>;
-  }
-  return <LunaText>{t("onboarding.chat.done.skip")}</LunaText>;
-}
-
-/** Only the newest scan turn is a typing indicator; older ones are dropped from the transcript. */
-function isHiddenTurn(turn: ChatTurn, isLast: boolean): boolean {
-  return turn.kind === "luna" && turn.state.step === "scanning" && !isLast;
-}
-
-export function WelcomeScreen() {
-  const { t } = useTranslation();
   const router = useRouter();
-  const scan = useOnboardingScan();
+  const [state, dispatch] = useReducer(
+    reduceOnboarding,
+    ONBOARDING_INITIAL_STATE
+  );
+  const [queuedTarget, setQueuedTarget] = useState<OnboardingTarget | null>(
+    null
+  );
+  const scan = useOnboardingScan(
+    state.step === "scanning" && connection === "ready"
+  );
   const projects = useOnboardingProjects();
   const openAddProject = useOpenAddProject();
-  const [chat, dispatchChat] = useReducer(reduceChat, CHAT_INITIAL);
 
   const finish = useMutation({
     mutationFn: async (target: OnboardingTarget) => {
@@ -136,7 +96,7 @@ export function WelcomeScreen() {
             sourceDirectory: target.project.repoRoot,
             displayName: target.project.label,
             projectId: target.project.projectId,
-          }),
+          })
         );
         return;
       }
@@ -144,19 +104,76 @@ export function WelcomeScreen() {
       if (target.kind === "folder") openAddProject();
     },
   });
+  const { mutate } = finish;
 
-  // The scan is read while the chat waits on it; its result is one event, not a state to mirror.
   useEffect(() => {
-    if (chat.state.step !== "scanning" || scan === null) return;
-    dispatchChat({ event: { type: "scanned", scan } });
-  }, [chat.state.step, scan]);
+    if (state.step !== "scanning") return;
+    if (connection === "failed") {
+      dispatch({ type: "scanned", scan: { status: "no_host" } });
+    } else if (scan !== null) {
+      dispatch({ type: "scanned", scan });
+    }
+  }, [state.step, connection, scan]);
+
+  useEffect(() => {
+    if (connection !== "ready" || queuedTarget === null) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setQueuedTarget(null);
+      mutate(queuedTarget);
+    });
+    return () => {
+      active = false;
+    };
+  }, [connection, mutate, queuedTarget]);
+
+  const title = t(`onboarding.direct.titles.${state.step}`);
+  const projectCopy = projects.length
+    ? t("onboarding.direct.chooseProject")
+    : t("onboarding.chat.projects.none");
+  let description: string;
+  switch (state.step) {
+    case "asking":
+      description = t("onboarding.direct.intro");
+      break;
+    case "scanning":
+      description = t("onboarding.direct.scan");
+      break;
+    case "agents":
+    case "manual":
+      description = projectCopy;
+      break;
+    case "error":
+      description = t(
+        state.reason === "no_host"
+          ? "onboarding.chat.errors.noHost"
+          : "onboarding.chat.errors.failed"
+      );
+      break;
+    case "noAgents":
+      description = t("onboarding.chat.noAgents");
+      break;
+    case "done":
+      description =
+        state.target.kind === "project"
+          ? state.target.project.label
+          : t(
+              state.target.kind === "folder"
+                ? "onboarding.chat.done.folder"
+                : "onboarding.chat.done.skip"
+            );
+      break;
+  }
+
+  const waitingToFinish = queuedTarget !== null && connection === "waiting";
 
   const chipLabel = (intent: ChipIntent): string => {
     switch (intent.kind) {
       case "look":
-        return t("onboarding.chat.chips.look");
+        return t("onboarding.direct.detect");
       case "choose":
-        return t("onboarding.chat.chips.choose");
+        return t("onboarding.direct.manual");
       case "skip":
         return t("onboarding.chat.chips.skip");
       case "pickProject":
@@ -164,76 +181,96 @@ export function WelcomeScreen() {
       case "pickFolder":
         return t("onboarding.chat.chips.otherFolder");
       case "start":
-        return finish.isPending ? t("onboarding.chat.saving") : t("onboarding.chat.chips.start");
+        if (waitingToFinish) return t("onboarding.direct.waiting");
+        return finish.isPending
+          ? t("onboarding.chat.saving")
+          : t("onboarding.chat.chips.start");
     }
   };
 
   const runIntent = (intent: ChipIntent) => {
-    switch (intent.kind) {
-      case "look":
-        dispatchChat({ event: { type: "look" }, userText: chipLabel(intent) });
-        return;
-      case "choose":
-        dispatchChat({ event: { type: "choose" }, userText: chipLabel(intent) });
-        return;
-      case "skip":
-        dispatchChat({ event: { type: "skip" }, userText: chipLabel(intent) });
-        return;
-      case "pickProject":
-        dispatchChat({
-          event: { type: "pickProject", project: intent.project },
-          userText: intent.project.label,
-        });
-        return;
-      case "pickFolder":
-        dispatchChat({ event: { type: "pickFolder" }, userText: chipLabel(intent) });
-        return;
-      case "start":
-        if (chat.state.step === "done") finish.mutate(chat.state.target);
-        return;
+    if (intent.kind === "start") {
+      if (state.step !== "done") return;
+      if (connection === "ready") mutate(state.target);
+      else setQueuedTarget(state.target);
+      return;
+    }
+    if (intent.kind === "pickProject") {
+      dispatch({ type: "pickProject", project: intent.project });
+    } else {
+      dispatch({ type: intent.kind });
     }
   };
 
-  const chips: ChatChip[] = chipIntentsFor(chat.state, projects).map(({ intent, tone }) => ({
-    key: chipKey(intent),
-    testID: `welcome-chip-${chipKey(intent)}`,
-    label: chipLabel(intent),
-    tone,
-    disabled: finish.isPending,
-    loading: intent.kind === "start" && finish.isPending,
-    onPress: () => runIntent(intent),
-  }));
+  const chips = chipIntentsFor(state, projects).map(({ intent, tone }) => {
+    const key =
+      intent.kind === "pickProject"
+        ? `project-${intent.project.key}`
+        : intent.kind;
+    return {
+      key,
+      testID: `welcome-chip-${key}`,
+      label: chipLabel(intent),
+      tone,
+      disabled:
+        finish.isPending ||
+        queuedTarget !== null ||
+        (intent.kind === "start" && connection === "failed"),
+      loading: intent.kind === "start" && (finish.isPending || waitingToFinish),
+      onPress: () => runIntent(intent),
+    };
+  });
 
-  const lastIndex = chat.turns.length - 1;
   return (
-    <View style={styles.root}>
-      <ScrollView style={styles.scroll} testID="welcome-screen">
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <LunaLogo size={28} />
-            <Text style={styles.headerText}>{t("onboarding.chat.header")}</Text>
-          </View>
-
-          <View style={styles.turns}>
-            {chat.turns.map((turn, index) => {
-              if (isHiddenTurn(turn, index === lastIndex)) return null;
-              if (turn.kind === "user") {
-                return <UserBubble key={turn.id} text={turn.text} />;
-              }
-              return (
-                <LunaBubble key={turn.id}>
-                  <StepMessage state={turn.state} projects={projects} />
-                </LunaBubble>
-              );
-            })}
-          </View>
-
-          <ChatChips chips={chips} />
-          {finish.isError ? (
-            <Text style={styles.saveError}>{t("onboarding.chat.saveFailed")}</Text>
-          ) : null}
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={styles.frame}
+      testID="welcome-screen"
+    >
+      <View style={styles.header}>
+        <Text style={styles.copy}>Luna</Text>
+      </View>
+      <View style={styles.body}>
+        <LunaLogo size={32} />
+        <View>
+          <Text
+            accessibilityRole="header"
+            accessibilityLiveRegion="polite"
+            style={styles.title}
+          >
+            {title}
+          </Text>
+          <Text style={styles.copy}>{description}</Text>
         </View>
-      </ScrollView>
-    </View>
+        {state.step === "agents" ? <AgentRows agents={state.agents} /> : null}
+        <ChatChips chips={chips} />
+        {connection === "waiting" ? (
+          <Text accessibilityLiveRegion="polite" style={styles.copy}>
+            {t("onboarding.direct.starting")}
+          </Text>
+        ) : null}
+        {connection === "failed" ? (
+          <View>
+            <Text accessibilityRole="alert" style={styles.error}>
+              {t("startup.errorDescription")}
+            </Text>
+            <Button variant="outline" onPress={retryConnection}>
+              {t("common.actions.retry")}
+            </Button>
+          </View>
+        ) : null}
+        {finish.isError ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {t("onboarding.chat.saveFailed")}
+          </Text>
+        ) : null}
+      </View>
+      {state.step === "asking" ? (
+        <View style={styles.footer}>
+          <Text style={styles.copy}>{t("onboarding.direct.local")}</Text>
+          <Text style={styles.copy}>{t("onboarding.chat.header")}</Text>
+        </View>
+      ) : null}
+    </ScrollView>
   );
 }

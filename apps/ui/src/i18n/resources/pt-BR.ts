@@ -1895,6 +1895,25 @@ export const ptBR: TranslationResources = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Comece com a Luna",
+        scanning: "Detectando agentes",
+        agents: "Agentes disponíveis",
+        manual: "Escolha onde trabalhar",
+        error: "Não foi possível detectar agentes",
+        noAgents: "Nenhum agente encontrado",
+        done: "Tudo pronto",
+      },
+       intro: "Conecte seus agentes de código e comece a trabalhar no seu ambiente.",
+       scan: "Aguarde enquanto a Luna se conecta e procura agentes neste computador.",
+       chooseProject: "Escolha um projeto ou uma pasta.",
+       detect: "Detectar agentes",
+       manual: "Escolher manualmente",
+       waiting: "Aguardando conexão…",
+       starting: "Inicializando serviços…",
+       local: "Seus projetos ficam no seu computador",
+    },
     chat: {
       header: "Primeiro uso",
       saving: "Salvando…",

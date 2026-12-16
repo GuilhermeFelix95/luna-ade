@@ -12,7 +12,7 @@ export default {
       output: "single",
       favicon: "./assets/images/favicon.png",
     },
-    plugins: ["expo-router"],
+    plugins: [["expo-router", { asyncRoutes: { web: true } }]],
     experiments: {
       typedRoutes: true,
       reactCompiler: true,

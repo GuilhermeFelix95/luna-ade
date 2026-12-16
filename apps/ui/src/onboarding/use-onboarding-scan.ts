@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DaemonClient } from "@getluna/client/internal/daemon-client";
-import type { AgentProvider, ProviderSnapshotEntry } from "@getluna/protocol/agent-types";
+import type {
+  AgentProvider,
+  ProviderSnapshotEntry,
+} from "@getluna/protocol/agent-types";
 import type { ProviderInstallation } from "@getluna/protocol/messages";
 import { useFetchQueries } from "@/data/query";
 import { useProjects } from "@/hooks/use-projects";
@@ -22,7 +25,7 @@ export const PROVIDERS_SNAPSHOT_WAIT_MS = 3_000;
 
 async function inspectInstallation(
   client: DaemonClient | null,
-  provider: AgentProvider,
+  provider: AgentProvider
 ): Promise<ProviderInstallation | null> {
   if (!client) throw new Error("Onboarding scan ran without a host client");
   const result = await client.inspectProviderInstallation(provider);
@@ -59,12 +62,16 @@ interface InstallationQueryState {
 
 function answerFor(
   supported: boolean,
-  query: InstallationQueryState | undefined,
+  query: InstallationQueryState | undefined
 ): OnboardingInstallationAnswer {
-  if (!supported) return { state: "answered", installation: { status: "unknown" } };
+  if (!supported)
+    return { state: "answered", installation: { status: "unknown" } };
   if (query?.isError) return { state: "failed" };
   if (query?.isSuccess) {
-    return { state: "answered", installation: interpretInstallation(query.data ?? null) };
+    return {
+      state: "answered",
+      installation: interpretInstallation(query.data ?? null),
+    };
   }
   return { state: "pending" };
 }
@@ -73,18 +80,24 @@ function answerFor(
  * The agents on the first online host, or null while the answer is still arriving. Hosts without
  * `providerInstallation` report every agent as unknown rather than missing.
  */
-export function useOnboardingScan(): OnboardingScan | null {
-  const serverId = useEarliestOnlineHostServerId();
+export function useOnboardingScan(enabled: boolean): OnboardingScan | null {
+  const onlineHost = useEarliestOnlineHostServerId();
+  const serverId = enabled ? onlineHost : null;
   const snapshot = useProvidersSnapshot(serverId, { cwd: null });
   const supported = useHostFeature(serverId, "providerInstallation");
   const client = useHostRuntimeClient(serverId ?? "");
   const snapshotUnsupportedAfterWait = useWaitExpired(
-    serverId !== null && !snapshot.supportsSnapshot && snapshot.entries === undefined,
-    PROVIDERS_SNAPSHOT_WAIT_MS,
+    serverId !== null &&
+      !snapshot.supportsSnapshot &&
+      snapshot.entries === undefined,
+    PROVIDERS_SNAPSHOT_WAIT_MS
   );
   const providers = useMemo(
-    () => (snapshot.entries ?? []).filter((entry) => entry.enabled).map((entry) => entry.provider),
-    [snapshot.entries],
+    () =>
+      (snapshot.entries ?? [])
+        .filter((entry) => entry.enabled)
+        .map((entry) => entry.provider),
+    [snapshot.entries]
   );
 
   const installationQueries = useFetchQueries(
@@ -94,25 +107,29 @@ export function useOnboardingScan(): OnboardingScan | null {
       enabled: supported && client !== null,
       dataShape: "value" as const,
       staleTimeMs: 0,
-    })),
+    }))
   );
 
   const answers = new Map<AgentProvider, OnboardingInstallationAnswer>(
-    providers.map((provider, index): [AgentProvider, OnboardingInstallationAnswer] => [
-      provider,
-      answerFor(supported, installationQueries[index]),
-    ]),
+    providers.map(
+      (provider, index): [AgentProvider, OnboardingInstallationAnswer] => [
+        provider,
+        answerFor(supported, installationQueries[index]),
+      ]
+    )
   );
 
-  return deriveOnboardingScan({
-    serverId,
-    snapshot: snapshotInput({
-      error: snapshot.error,
-      entries: snapshot.entries,
-      unsupportedAfterWait: snapshotUnsupportedAfterWait,
-    }),
-    answers,
-  });
+  return enabled
+    ? deriveOnboardingScan({
+        serverId,
+        snapshot: snapshotInput({
+          error: snapshot.error,
+          entries: snapshot.entries,
+          unsupportedAfterWait: snapshotUnsupportedAfterWait,
+        }),
+        answers,
+      })
+    : null;
 }
 
 /** The projects the first-use chat offers, in the order the project list shows them. */

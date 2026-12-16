@@ -1872,6 +1872,25 @@ export const en = {
     },
   },
   onboarding: {
+    direct: {
+      titles: {
+        asking: "Get started with Luna",
+        scanning: "Detecting agents",
+        agents: "Available agents",
+        manual: "Choose where to work",
+        error: "Could not detect agents",
+        noAgents: "No agents found",
+        done: "All set",
+      },
+       intro: "Connect your coding agents and start working in your environment.",
+       scan: "Luna is connecting and checking this computer for agents.",
+       chooseProject: "Choose a project or folder.",
+       detect: "Detect agents",
+       manual: "Choose manually",
+       waiting: "Waiting for connection…",
+       starting: "Starting services…",
+       local: "Your projects stay on your computer",
+    },
     chat: {
       header: "First use",
       saving: "Saving…",
