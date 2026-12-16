@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DaemonClient } from "@getluna/client/internal/daemon-client";
-import type {
-  AgentProvider,
-  ProviderSnapshotEntry,
-} from "@getluna/protocol/agent-types";
+import type { AgentProvider, ProviderSnapshotEntry } from "@getluna/protocol/agent-types";
 import type { ProviderInstallation } from "@getluna/protocol/messages";
 import { useFetchQueries } from "@/data/query";
 import { useProjects } from "@/hooks/use-projects";
@@ -25,7 +22,7 @@ export const PROVIDERS_SNAPSHOT_WAIT_MS = 3_000;
 
 async function inspectInstallation(
   client: DaemonClient | null,
-  provider: AgentProvider
+  provider: AgentProvider,
 ): Promise<ProviderInstallation | null> {
   if (!client) throw new Error("Onboarding scan ran without a host client");
   const result = await client.inspectProviderInstallation(provider);
@@ -62,10 +59,9 @@ interface InstallationQueryState {
 
 function answerFor(
   supported: boolean,
-  query: InstallationQueryState | undefined
+  query: InstallationQueryState | undefined,
 ): OnboardingInstallationAnswer {
-  if (!supported)
-    return { state: "answered", installation: { status: "unknown" } };
+  if (!supported) return { state: "answered", installation: { status: "unknown" } };
   if (query?.isError) return { state: "failed" };
   if (query?.isSuccess) {
     return {
@@ -87,17 +83,12 @@ export function useOnboardingScan(enabled: boolean): OnboardingScan | null {
   const supported = useHostFeature(serverId, "providerInstallation");
   const client = useHostRuntimeClient(serverId ?? "");
   const snapshotUnsupportedAfterWait = useWaitExpired(
-    serverId !== null &&
-      !snapshot.supportsSnapshot &&
-      snapshot.entries === undefined,
-    PROVIDERS_SNAPSHOT_WAIT_MS
+    serverId !== null && !snapshot.supportsSnapshot && snapshot.entries === undefined,
+    PROVIDERS_SNAPSHOT_WAIT_MS,
   );
   const providers = useMemo(
-    () =>
-      (snapshot.entries ?? [])
-        .filter((entry) => entry.enabled)
-        .map((entry) => entry.provider),
-    [snapshot.entries]
+    () => (snapshot.entries ?? []).filter((entry) => entry.enabled).map((entry) => entry.provider),
+    [snapshot.entries],
   );
 
   const installationQueries = useFetchQueries(
@@ -107,16 +98,14 @@ export function useOnboardingScan(enabled: boolean): OnboardingScan | null {
       enabled: supported && client !== null,
       dataShape: "value" as const,
       staleTimeMs: 0,
-    }))
+    })),
   );
 
   const answers = new Map<AgentProvider, OnboardingInstallationAnswer>(
-    providers.map(
-      (provider, index): [AgentProvider, OnboardingInstallationAnswer] => [
-        provider,
-        answerFor(supported, installationQueries[index]),
-      ]
-    )
+    providers.map((provider, index): [AgentProvider, OnboardingInstallationAnswer] => [
+      provider,
+      answerFor(supported, installationQueries[index]),
+    ]),
   );
 
   return enabled

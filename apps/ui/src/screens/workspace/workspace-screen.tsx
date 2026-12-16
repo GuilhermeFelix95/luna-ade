@@ -557,6 +557,10 @@ function buildWorkspaceHeaderCheckoutState(input: {
   };
 }
 
+function isConfirmedNonGitCheckout(state: WorkspaceHeaderCheckoutState): boolean {
+  return state.kind === "ready" && !state.checkout.isGit;
+}
+
 function deriveWorkspaceHeaderFields(input: {
   workspace: WorkspaceDescriptor | null;
   checkoutState: WorkspaceHeaderCheckoutState;
@@ -3338,8 +3342,7 @@ function WorkspaceScreenContent({
     </DesktopCenterColumnChrome>
   );
 
-  const isNonGitWorkspace =
-    workspaceHeaderCheckoutState.kind === "ready" && !workspaceHeaderCheckoutState.checkout.isGit;
+  const isNonGitWorkspace = isConfirmedNonGitCheckout(workspaceHeaderCheckoutState);
   const sharedExplorer = useMemo(() => {
     if (!workspaceLayout || !explorerSidebarPaneId || !persistenceKey) return null;
     const explorerPane = findPaneById(workspaceLayout.root, explorerSidebarPaneId);

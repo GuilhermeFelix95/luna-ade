@@ -24,7 +24,7 @@ vi.mock("@/onboarding/chips", () => ({
   ChatChips: ({ chips }: { chips: import("@/onboarding/chips").ChatChip[] }) => (
     <>
       {chips.map((chip) => (
-        <button key={chip.key} disabled={chip.disabled} onClick={chip.onPress}>
+        <button type="button" key={chip.key} disabled={chip.disabled} onClick={chip.onPress}>
           {chip.label}
         </button>
       ))}

@@ -5,9 +5,9 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { setTimeout: delay } = require("node:timers/promises");
 const { resolver } = require("./metro.config.cjs");
-const FallbackWatcher = require("node:module").createRequire(
-  require.resolve("@expo/cli")
-)("@expo/metro-file-map/build/watchers/FallbackWatcher").default;
+const FallbackWatcher = require("node:module").createRequire(require.resolve("@expo/cli"))(
+  "@expo/metro-file-map/build/watchers/FallbackWatcher",
+).default;
 
 async function measure(t, ignored) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "metro-desktop-"));
@@ -52,9 +52,7 @@ async function measure(t, ignored) {
   try {
     fs.mkdirSync(state, { recursive: true });
     fs.writeFileSync(source, "export default 0");
-    const files = Array.from({ length: 300 }, (_, i) =>
-      path.join(state, i + ".json")
-    );
+    const files = Array.from({ length: 300 }, (_, i) => path.join(state, i + ".json"));
     for (const file of files) fs.writeFileSync(file, "{}");
 
     for (const api of [fs, fs.promises]) {
@@ -86,10 +84,8 @@ async function measure(t, ignored) {
         const previous = edits;
         fs.writeFileSync(source, 'export default "' + name + '"');
         const deadline = performance.now() + 5000;
-        while (
-          (edits === previous || (!ignored && events.size < files.length)) &&
-          performance.now() < deadline
-        ) {
+        const isPending = () => edits === previous || (!ignored && events.size < files.length);
+        while (isPending() && performance.now() < deadline) {
           await delay(25);
         }
         assert.ok(edits > previous, name + " missed source edit");

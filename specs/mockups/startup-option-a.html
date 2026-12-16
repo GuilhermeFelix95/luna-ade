@@ -4,20 +4,290 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Luna · primeiro uso · direção A</title>
   <style>
-    :root{--page:#000;--surface:#18181b;--panel:#1f1f22;--border:#27272a;--text:#fff;--muted:#a1a1aa;--rose:#f07f99;--ink:#2a1217;--radius:12px}
-    *{box-sizing:border-box}body{background:var(--page);color:var(--text);font:14px/1.45 system-ui,sans-serif;margin:0;padding:32px}main{max-width:1320px;margin:auto}.intro{color:var(--muted);margin:0 0 24px}h1{font-size:20px;font-weight:500}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.caption{font-size:13px;color:var(--muted);margin:0 0 8px}.screen{min-height:390px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);display:flex;flex-direction:column;overflow:hidden}.top{height:42px;border-bottom:1px solid var(--border);padding:11px 16px;color:var(--muted)}.body{flex:1;display:flex;align-items:center;justify-content:center;padding:28px}.content{width:min(430px,100%)}.mark{width:32px;height:32px;fill:var(--text);display:block;margin-bottom:16px}.title{font-size:19px;font-weight:500;margin:0 0 6px}.copy{color:var(--muted);margin:0 0 20px}.buttons{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);background:var(--panel)}.primary{background:var(--rose);border-color:var(--rose);color:var(--ink)}.muted{color:var(--muted)}.status{margin-top:20px;padding-top:12px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}.status span{color:var(--rose)}.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:9px 0}.row small{color:var(--muted)}.bottom{border-top:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+    :root {
+      --page: #000;
+      --surface: #18181b;
+      --panel: #1f1f22;
+      --border: #27272a;
+      --text: #fff;
+      --muted: #a1a1aa;
+      --rose: #f07f99;
+      --ink: #2a1217;
+      --radius: 12px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: var(--page);
+      color: var(--text);
+      font:
+        14px/1.45 system-ui,
+        sans-serif;
+      margin: 0;
+      padding: 32px;
+    }
+    main {
+      max-width: 1320px;
+      margin: auto;
+    }
+    .intro {
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .caption {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .screen {
+      min-height: 390px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .top {
+      height: 42px;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 16px;
+      color: var(--muted);
+    }
+    .body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+    .content {
+      width: min(430px, 100%);
+    }
+    .mark {
+      width: 32px;
+      height: 32px;
+      fill: var(--text);
+      display: block;
+      margin-bottom: 16px;
+    }
+    .title {
+      font-size: 19px;
+      font-weight: 500;
+      margin: 0 0 6px;
+    }
+    .copy {
+      color: var(--muted);
+      margin: 0 0 20px;
+    }
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text);
+      background: var(--panel);
+    }
+    .primary {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--ink);
+    }
+    .muted {
+      color: var(--muted);
+    }
+    .status {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .status span {
+      color: var(--rose);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 0;
+    }
+    .row small {
+      color: var(--muted);
+    }
+    .bottom {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
   <main>
-    <h1>Primeiro uso · direção A</h1><p class="intro">Fluxo direto, sem conversa. Os estados usam a marca, as superfícies e os controles da Luna.</p>
+    <h1>Primeiro uso · direção A</h1>
+    <p class="intro">
+      Fluxo direto, sem conversa. Os estados usam a marca, as superfícies e os controles da Luna.
+    </p>
     <div class="grid">
-      <section><p class="caption">1 · Saudação; os serviços iniciam em paralelo</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><svg class="mark" viewBox="0 0 700 700"><path d="M452 44C277 44 131 175 117 350C102 525 233 656 408 656C525 656 627 598 685 496C642 540 569 569 496 569C335 569 219 452 219 306C219 190 277 102 365 58C394 44 423 44 452 44Z" /></svg><div class="title">Comece com a Luna</div><div class="copy">Conecte seus agentes de código e comece a trabalhar no seu ambiente.</div><div class="buttons"><span class="btn primary">Detectar agentes</span><span class="btn">Escolher manualmente</span><span class="btn">Pular</span></div><div class="status"><span>●</span> Inicializando serviços…</div></div></div><div class="bottom"><span>Seus projetos ficam no seu computador</span><span>Primeiro uso</span></div></div></section>
-      <section><p class="caption">2 · Busca solicitada; espera pela conexão e verifica agentes</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Detectando agentes</div><div class="copy">Aguarde enquanto a Luna se conecta e procura agentes neste computador.</div><div class="status"><span>●</span> Conectando e verificando…</div><div class="buttons" style="margin-top:20px"><span class="btn">Pular</span></div></div></div><div class="bottom"><span>Primeiro uso</span><span>Em andamento</span></div></div></section>
-      <section><p class="caption">3 · Agentes encontrados; escolher projeto</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Agentes disponíveis</div><div class="copy">Achei agentes prontos para usar. Escolha um projeto ou uma pasta.</div><div class="row"><span>Claude Code</span><small>Instalado</small></div><div class="row"><span>Codex</span><small>Instalado</small></div><div class="buttons" style="margin-top:20px"><span class="btn primary">Luna ADE</span><span class="btn">Outra pasta…</span><span class="btn">Pular</span></div></div></div></div></section>
-      <section><p class="caption">4 · Escolha manual; sem projetos recentes</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Escolha onde trabalhar</div><div class="copy">Não achei projetos recentes. Escolha uma pasta para começar.</div><div class="buttons"><span class="btn primary">Outra pasta…</span><span class="btn">Pular</span></div></div></div></div></section>
-      <section><p class="caption">5 · Falha ou nenhum agente; saída disponível</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Não foi possível detectar agentes</div><div class="copy">Não consegui olhar o computador. A Luna não está conectada a ele agora.</div><div class="buttons"><span class="btn primary">Escolher manualmente</span><span class="btn">Pular</span></div></div></div></div></section>
-      <section><p class="caption">6 · Conclusão antes da conexão; aguarda sem navegar</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Tudo pronto</div><div class="copy">Você pode começar quando quiser.</div><div class="buttons"><span class="btn primary">Aguardando conexão…</span></div><div class="status"><span>●</span> Inicializando serviços…</div></div></div></div></section>
-      <section><p class="caption">7 · Nenhum agente encontrado</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Nenhum agente encontrado</div><div class="copy">Não achei agentes instalados neste computador. Instale um agente e volte, ou pule por enquanto.</div><div class="buttons"><span class="btn primary">Pular</span></div></div></div></div></section>
-      <section><p class="caption">8 · Concluído e serviço disponível</p><div class="screen"><div class="top">Luna</div><div class="body"><div class="content"><div class="title">Tudo pronto</div><div class="copy">Você pode começar quando quiser.</div><div class="buttons"><span class="btn primary">Começar</span></div></div></div></div></section>
+      <section>
+        <p class="caption">1 · Saudação; os serviços iniciam em paralelo</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <svg class="mark" viewBox="0 0 700 700">
+                <path
+                  d="M452 44C277 44 131 175 117 350C102 525 233 656 408 656C525 656 627 598 685 496C642 540 569 569 496 569C335 569 219 452 219 306C219 190 277 102 365 58C394 44 423 44 452 44Z"
+                />
+              </svg>
+              <div class="title">Comece com a Luna</div>
+              <div class="copy">
+                Conecte seus agentes de código e comece a trabalhar no seu ambiente.
+              </div>
+              <div class="buttons">
+                <span class="btn primary">Detectar agentes</span
+                ><span class="btn">Escolher manualmente</span><span class="btn">Pular</span>
+              </div>
+              <div class="status"><span>●</span> Inicializando serviços…</div>
+            </div>
+          </div>
+          <div class="bottom">
+            <span>Seus projetos ficam no seu computador</span><span>Primeiro uso</span>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">2 · Busca solicitada; espera pela conexão e verifica agentes</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Detectando agentes</div>
+              <div class="copy">
+                Aguarde enquanto a Luna se conecta e procura agentes neste computador.
+              </div>
+              <div class="status"><span>●</span> Conectando e verificando…</div>
+              <div class="buttons" style="margin-top: 20px"><span class="btn">Pular</span></div>
+            </div>
+          </div>
+          <div class="bottom"><span>Primeiro uso</span><span>Em andamento</span></div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">3 · Agentes encontrados; escolher projeto</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Agentes disponíveis</div>
+              <div class="copy">
+                Achei agentes prontos para usar. Escolha um projeto ou uma pasta.
+              </div>
+              <div class="row"><span>Claude Code</span><small>Instalado</small></div>
+              <div class="row"><span>Codex</span><small>Instalado</small></div>
+              <div class="buttons" style="margin-top: 20px">
+                <span class="btn primary">Luna ADE</span><span class="btn">Outra pasta…</span
+                ><span class="btn">Pular</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">4 · Escolha manual; sem projetos recentes</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Escolha onde trabalhar</div>
+              <div class="copy">Não achei projetos recentes. Escolha uma pasta para começar.</div>
+              <div class="buttons">
+                <span class="btn primary">Outra pasta…</span><span class="btn">Pular</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">5 · Falha ou nenhum agente; saída disponível</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Não foi possível detectar agentes</div>
+              <div class="copy">
+                Não consegui olhar o computador. A Luna não está conectada a ele agora.
+              </div>
+              <div class="buttons">
+                <span class="btn primary">Escolher manualmente</span><span class="btn">Pular</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">6 · Conclusão antes da conexão; aguarda sem navegar</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Tudo pronto</div>
+              <div class="copy">Você pode começar quando quiser.</div>
+              <div class="buttons"><span class="btn primary">Aguardando conexão…</span></div>
+              <div class="status"><span>●</span> Inicializando serviços…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">7 · Nenhum agente encontrado</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Nenhum agente encontrado</div>
+              <div class="copy">
+                Não achei agentes instalados neste computador. Instale um agente e volte, ou pule
+                por enquanto.
+              </div>
+              <div class="buttons"><span class="btn primary">Pular</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p class="caption">8 · Concluído e serviço disponível</p>
+        <div class="screen">
+          <div class="top">Luna</div>
+          <div class="body">
+            <div class="content">
+              <div class="title">Tudo pronto</div>
+              <div class="copy">Você pode começar quando quiser.</div>
+              <div class="buttons"><span class="btn primary">Começar</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 </html>

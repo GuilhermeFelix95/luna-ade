@@ -632,9 +632,31 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
   );
 
   return (
-    <AppContainerLifetime sidebarGesturesEnabled={sidebarPresentation === "overlay"}>
-      <SidebarRailVisibleContext.Provider value={isDesktopSidebarCollapsed}>
-        <SheetHostScope enabled={isCompactLayout}>{surface}</SheetHostScope>
+    <AppContainerSurface
+      sidebarGesturesEnabled={sidebarPresentation === "overlay"}
+      sidebarCollapsed={isDesktopSidebarCollapsed}
+      compact={isCompactLayout}
+    >
+      {surface}
+    </AppContainerSurface>
+  );
+}
+
+function AppContainerSurface({
+  sidebarGesturesEnabled,
+  sidebarCollapsed,
+  compact,
+  children,
+}: {
+  sidebarGesturesEnabled: boolean;
+  sidebarCollapsed: boolean;
+  compact: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <AppContainerLifetime sidebarGesturesEnabled={sidebarGesturesEnabled}>
+      <SidebarRailVisibleContext.Provider value={sidebarCollapsed}>
+        <SheetHostScope enabled={compact}>{children}</SheetHostScope>
       </SidebarRailVisibleContext.Provider>
     </AppContainerLifetime>
   );

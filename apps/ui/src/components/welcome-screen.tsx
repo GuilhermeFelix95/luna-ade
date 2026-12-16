@@ -7,10 +7,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { LunaLogo } from "@/components/icons/luna-logo";
 import { Button } from "@/components/ui/button";
 import { useOpenAddProject } from "@/hooks/use-open-add-project";
-import {
-  buildNewWorkspaceRoute,
-  buildOpenProjectRoute,
-} from "@/utils/host-routes";
+import { buildNewWorkspaceRoute, buildOpenProjectRoute } from "@/utils/host-routes";
 import { AgentRows } from "@/onboarding/chat-bubble";
 import { ChatChips } from "@/onboarding/chips";
 import { chipIntentsFor, type ChipIntent } from "@/onboarding/chat-transcript";
@@ -20,10 +17,7 @@ import {
   type OnboardingTarget,
 } from "@/onboarding/script";
 import { markFirstUseOnboardingCompleted } from "@/onboarding/use-first-use-status";
-import {
-  useOnboardingProjects,
-  useOnboardingScan,
-} from "@/onboarding/use-onboarding-scan";
+import { useOnboardingProjects, useOnboardingScan } from "@/onboarding/use-onboarding-scan";
 
 const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.surface0 },
@@ -70,16 +64,9 @@ export function WelcomeScreen({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const [state, dispatch] = useReducer(
-    reduceOnboarding,
-    ONBOARDING_INITIAL_STATE
-  );
-  const [queuedTarget, setQueuedTarget] = useState<OnboardingTarget | null>(
-    null
-  );
-  const scan = useOnboardingScan(
-    state.step === "scanning" && connection === "ready"
-  );
+  const [state, dispatch] = useReducer(reduceOnboarding, ONBOARDING_INITIAL_STATE);
+  const [queuedTarget, setQueuedTarget] = useState<OnboardingTarget | null>(null);
+  const scan = useOnboardingScan(state.step === "scanning" && connection === "ready");
   const projects = useOnboardingProjects();
   const openAddProject = useOpenAddProject();
 
@@ -96,7 +83,7 @@ export function WelcomeScreen({
             sourceDirectory: target.project.repoRoot,
             displayName: target.project.label,
             projectId: target.project.projectId,
-          })
+          }),
         );
         return;
       }
@@ -148,7 +135,7 @@ export function WelcomeScreen({
       description = t(
         state.reason === "no_host"
           ? "onboarding.chat.errors.noHost"
-          : "onboarding.chat.errors.failed"
+          : "onboarding.chat.errors.failed",
       );
       break;
     case "noAgents":
@@ -161,7 +148,7 @@ export function WelcomeScreen({
           : t(
               state.target.kind === "folder"
                 ? "onboarding.chat.done.folder"
-                : "onboarding.chat.done.skip"
+                : "onboarding.chat.done.skip",
             );
       break;
   }
@@ -182,9 +169,7 @@ export function WelcomeScreen({
         return t("onboarding.chat.chips.otherFolder");
       case "start":
         if (waitingToFinish) return t("onboarding.direct.waiting");
-        return finish.isPending
-          ? t("onboarding.chat.saving")
-          : t("onboarding.chat.chips.start");
+        return finish.isPending ? t("onboarding.chat.saving") : t("onboarding.chat.chips.start");
     }
   };
 
@@ -203,10 +188,7 @@ export function WelcomeScreen({
   };
 
   const chips = chipIntentsFor(state, projects).map(({ intent, tone }) => {
-    const key =
-      intent.kind === "pickProject"
-        ? `project-${intent.project.key}`
-        : intent.kind;
+    const key = intent.kind === "pickProject" ? `project-${intent.project.key}` : intent.kind;
     return {
       key,
       testID: `welcome-chip-${key}`,
@@ -222,22 +204,14 @@ export function WelcomeScreen({
   });
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.frame}
-      testID="welcome-screen"
-    >
+    <ScrollView style={styles.root} contentContainerStyle={styles.frame} testID="welcome-screen">
       <View style={styles.header}>
         <Text style={styles.copy}>Luna</Text>
       </View>
       <View style={styles.body}>
         <LunaLogo size={32} />
         <View>
-          <Text
-            accessibilityRole="header"
-            accessibilityLiveRegion="polite"
-            style={styles.title}
-          >
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>
             {title}
           </Text>
           <Text style={styles.copy}>{description}</Text>

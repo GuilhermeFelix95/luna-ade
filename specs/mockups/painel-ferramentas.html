@@ -1,25 +1,171 @@
 ﻿<!doctype html>
 <html lang="pt-BR">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel de ferramentas · Luna</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#111015;color:#eee9f0;font:14px system-ui;padding:24px;display:grid;place-items:center;min-height:100dvh}.panel{width:min(100%,390px);min-height:min(680px,90dvh);display:flex;flex-direction:column;background:#1b1820;border:1px solid #39313f;border-radius:14px;overflow:hidden}.title{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 15px}.title button{font-size:18px}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 10px 10px;gap:4px;border-bottom:1px solid #39313f}button{font:inherit;color:inherit;cursor:pointer;border:1px solid transparent;background:none;border-radius:7px;padding:8px 4px}button:hover,.tabs button[aria-selected=true]{background:#352941;color:#edcaff}.tabs button[aria-selected=true]{border-color:#5d476b}button:focus-visible{outline:2px solid #e2acf7}main{flex:1;padding:20px;display:grid;align-content:start;gap:14px}.empty{background:#231d2a;border:1px solid #413448;border-radius:11px;padding:16px}.empty h2{font-size:16px;margin:0 0 7px}.empty p{color:#c5b6cd;line-height:1.5;margin:0 0 10px}.action{background:#352941;padding:7px 10px}.output{font:13px ui-monospace,monospace;white-space:pre-wrap}.panel[data-collapsed=true]{min-height:0}.panel[data-collapsed=true] main,.panel[data-collapsed=true] .tabs{display:none}@media(max-width:330px){body{padding:8px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
-<section class="panel" aria-label="Ferramentas">
-<header class="title"><strong>Ferramentas</strong><button id="collapse" aria-expanded="true" aria-label="Recolher ferramentas">−</button></header>
-<nav class="tabs" role="tablist" aria-label="Ferramentas do workspace">
-<button role="tab" aria-selected="true" data-tab="changes">Alterações</button><button role="tab" aria-selected="false" data-tab="files">Arquivos</button><button role="tab" aria-selected="false" data-tab="browser">Navegador</button><button role="tab" aria-selected="false" data-tab="terminal">Terminal</button>
-</nav>
-<main id="content" role="tabpanel"><div class="empty"><h2>Sem repositório Git</h2><p>As alterações e os commits aparecem quando o workspace usa Git. Você pode continuar pelos arquivos.</p><button class="action" data-open-files>Ver arquivos</button></div></main>
-</section>
-<script>
-const panel=document.querySelector('.panel'), content=document.querySelector('#content'), tabs=[...document.querySelectorAll('[data-tab]')];
-const views={changes:content.innerHTML,files:'<strong>Arquivos do workspace</strong><div class="output">src/<br>package.json<br>README.md</div>',browser:'<div class="empty"><h2>Navegador</h2><p>Abra uma página no workspace.</p></div>',terminal:'<strong>Terminal</strong><div class="output">PS C:\\Projetos\\Luna&gt;</div>'};
-function show(id){for(const tab of tabs)tab.setAttribute('aria-selected',String(tab.dataset.tab===id));content.innerHTML=views[id];}
-tabs.forEach(tab=>tab.onclick=()=>show(tab.dataset.tab));
-content.onclick=e=>{if(e.target.matches('[data-open-files]')){show('files');tabs[1].focus();}};
-const collapse=document.querySelector('#collapse');
-collapse.onclick=()=>{const collapsed=panel.dataset.collapsed!=='true';panel.dataset.collapsed=collapsed;collapse.textContent=collapsed?'+':'−';collapse.setAttribute('aria-expanded',String(!collapsed));collapse.setAttribute('aria-label',collapsed?'Expandir ferramentas':'Recolher ferramentas');};
-</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Painel de ferramentas · Luna</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #111015;
+      color: #eee9f0;
+      font: 14px system-ui;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+    }
+    .panel {
+      width: min(100%, 390px);
+      min-height: min(680px, 90dvh);
+      display: flex;
+      flex-direction: column;
+      background: #1b1820;
+      border: 1px solid #39313f;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      padding: 0 15px;
+    }
+    .title button {
+      font-size: 18px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 0 10px 10px;
+      gap: 4px;
+      border-bottom: 1px solid #39313f;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: none;
+      border-radius: 7px;
+      padding: 8px 4px;
+    }
+    button:hover,
+    .tabs button[aria-selected="true"] {
+      background: #352941;
+      color: #edcaff;
+    }
+    .tabs button[aria-selected="true"] {
+      border-color: #5d476b;
+    }
+    button:focus-visible {
+      outline: 2px solid #e2acf7;
+    }
+    main {
+      flex: 1;
+      padding: 20px;
+      display: grid;
+      align-content: start;
+      gap: 14px;
+    }
+    .empty {
+      background: #231d2a;
+      border: 1px solid #413448;
+      border-radius: 11px;
+      padding: 16px;
+    }
+    .empty h2 {
+      font-size: 16px;
+      margin: 0 0 7px;
+    }
+    .empty p {
+      color: #c5b6cd;
+      line-height: 1.5;
+      margin: 0 0 10px;
+    }
+    .action {
+      background: #352941;
+      padding: 7px 10px;
+    }
+    .output {
+      font:
+        13px ui-monospace,
+        monospace;
+      white-space: pre-wrap;
+    }
+    .panel[data-collapsed="true"] {
+      min-height: 0;
+    }
+    .panel[data-collapsed="true"] main,
+    .panel[data-collapsed="true"] .tabs {
+      display: none;
+    }
+    @media (max-width: 330px) {
+      body {
+        padding: 8px;
+      }
+      .tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+  <section class="panel" aria-label="Ferramentas">
+    <header class="title">
+      <strong>Ferramentas</strong
+      ><button id="collapse" aria-expanded="true" aria-label="Recolher ferramentas">−</button>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Ferramentas do workspace">
+      <button role="tab" aria-selected="true" data-tab="changes">Alterações</button
+      ><button role="tab" aria-selected="false" data-tab="files">Arquivos</button
+      ><button role="tab" aria-selected="false" data-tab="browser">Navegador</button
+      ><button role="tab" aria-selected="false" data-tab="terminal">Terminal</button>
+    </nav>
+    <main id="content" role="tabpanel">
+      <div class="empty">
+        <h2>Sem repositório Git</h2>
+        <p>
+          As alterações e os commits aparecem quando o workspace usa Git. Você pode continuar pelos
+          arquivos.
+        </p>
+        <button class="action" data-open-files>Ver arquivos</button>
+      </div>
+    </main>
+  </section>
+  <script>
+    const panel = document.querySelector(".panel"),
+      content = document.querySelector("#content"),
+      tabs = [...document.querySelectorAll("[data-tab]")];
+    const views = {
+      changes: content.innerHTML,
+      files:
+        '<strong>Arquivos do workspace</strong><div class="output">src/<br>package.json<br>README.md</div>',
+      browser: '<div class="empty"><h2>Navegador</h2><p>Abra uma página no workspace.</p></div>',
+      terminal: '<strong>Terminal</strong><div class="output">PS C:\\Projetos\\Luna&gt;</div>',
+    };
+    function show(id) {
+      for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === id));
+      content.innerHTML = views[id];
+    }
+    tabs.forEach((tab) => (tab.onclick = () => show(tab.dataset.tab)));
+    content.onclick = (e) => {
+      if (e.target.matches("[data-open-files]")) {
+        show("files");
+        tabs[1].focus();
+      }
+    };
+    const collapse = document.querySelector("#collapse");
+    collapse.onclick = () => {
+      const collapsed = panel.dataset.collapsed !== "true";
+      panel.dataset.collapsed = collapsed;
+      collapse.textContent = collapsed ? "+" : "−";
+      collapse.setAttribute("aria-expanded", String(!collapsed));
+      collapse.setAttribute(
+        "aria-label",
+        collapsed ? "Expandir ferramentas" : "Recolher ferramentas",
+      );
+    };
+  </script>
 </html>
