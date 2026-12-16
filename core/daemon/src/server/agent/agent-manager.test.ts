@@ -657,7 +657,10 @@ test("agents are told to prefer Luna's browser only while its browser tools are 
   const on = await instructionsFor(true);
   expect(on).toContain("Daemon instruction");
   expect(on).toContain("browser_navigate");
-  expect(await instructionsFor(false)).toBe("Daemon instruction");
+  const off = await instructionsFor(false);
+  expect(off).toContain("Daemon instruction");
+  expect(off).toContain("other browser automation tools available to you");
+  expect(off).not.toContain("Do not use another browser");
 });
 
 test("OpenCode persistence excludes launch-only instructions from storage and clients", async () => {
