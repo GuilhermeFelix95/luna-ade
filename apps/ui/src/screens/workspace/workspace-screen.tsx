@@ -143,6 +143,7 @@ import { useWorkspace } from "@/stores/session-store-hooks";
 import type { CheckoutStatusPayload } from "@/git/use-status-query";
 import { useWorkspaceArchiveUndoRunning } from "@/workspace/archive-undo";
 import { useStableEvent } from "@/hooks/use-stable-event";
+import { openWorkspaceBrowserTab } from "@/desktop/browser/open-workspace-browser-tab";
 import { createWorkspaceBrowser, getBrowserRecord } from "@/desktop/browser/store";
 import { getDesktopHost } from "@/desktop/host";
 import { buildProviderCommand } from "@/utils/provider-command-templates";
@@ -220,7 +221,11 @@ import {
 } from "@/workspace-tabs/close";
 import { useModifiedPanelTabIds } from "@/panels/panel-instance-attributes";
 import { findAdjacentPane } from "@/utils/split-navigation";
-import { supportsDesktopPaneSplits, useIsCompactFormFactor } from "@/constants/layout";
+import {
+  supportsDesktopPaneSplits,
+  useIsCompactFormFactor,
+  useIsCompactWorkspaceLayout,
+} from "@/constants/layout";
 import { getIsElectron, isNative, isWeb } from "@/constants/platform";
 import { buildHostRootRoute, buildSettingsHostRoute } from "@/utils/host-routes";
 import { useWorkspaceTerminals } from "@/screens/workspace/terminals/use-workspace-terminals";
@@ -719,7 +724,7 @@ function WorkspacePanelSurface({
   children: ReactNode;
   tabIds: readonly string[];
 }) {
-  const isCompact = useIsCompactFormFactor();
+  const isCompact = useIsCompactWorkspaceLayout();
   return (
     <WorkspaceComposerEditingSessionsProvider workspaceKey={workspaceKey} tabIds={tabIds}>
       <NewTabLauncherProvider value={launcher}>
@@ -1139,7 +1144,7 @@ function WorkspaceScreenContent({
   const workspaceActionsInBar =
     resolveWorkspaceActionPlacement(useWindowLayout()) === "vertical-bar";
   const toast = useToast();
-  const isMobile = useIsCompactFormFactor();
+  const isMobile = useIsCompactWorkspaceLayout();
   const canRenderDesktopPaneSplits = supportsDesktopPaneSplits();
   const layoutMode = useWorkspaceLayoutStore((state) => state.layoutMode);
   const isFocusModeEnabled = usePanelStore((state) => state.desktop.focusModeEnabled);
@@ -1855,20 +1860,13 @@ function WorkspaceScreenContent({
     [createTerminal],
   );
 
-  const handleCreateBrowserTab = useCallback(
-    (input?: { paneId?: string }) => {
-      if (!persistenceKey || !getIsElectron()) {
-        return;
-      }
-      const { browserId } = createWorkspaceBrowser();
-      openWorkspaceTabFocused(
-        persistenceKey,
-        { kind: "browser", browserId },
-        paneLocalPlacement(input?.paneId),
-      );
-    },
-    [openWorkspaceTabFocused, persistenceKey],
-  );
+  const handleCreateBrowserTab = useCallback(() => {
+    if (!persistenceKey || !getIsElectron()) {
+      return;
+    }
+    const { browserId } = createWorkspaceBrowser();
+    openWorkspaceBrowserTab({ workspaceKey: persistenceKey, browserId });
+  }, [persistenceKey]);
 
   const handleCreateNewTab = useCallback(
     (input?: { paneId?: string }) => {
@@ -1911,7 +1909,7 @@ function WorkspaceScreenContent({
         return;
       }
       const { browserId } = createWorkspaceBrowser();
-      openTarget({ kind: "browser", browserId });
+      openWorkspaceBrowserTab({ workspaceKey: persistenceKey, browserId });
     },
     [createTerminal, createWorkspaceTab, persistenceKey, replaceWorkspaceTabTarget],
   );
@@ -1929,13 +1927,9 @@ function WorkspaceScreenContent({
         profileSlug: sourceRecord?.profileSlug,
         ...(sourceRecord?.routingMode ? { routingMode: sourceRecord.routingMode } : {}),
       });
-      openWorkspaceTabFocused(
-        persistenceKey,
-        { kind: "browser", browserId },
-        FOCUSED_PANE_PLACEMENT,
-      );
+      openWorkspaceBrowserTab({ workspaceKey: persistenceKey, browserId });
     },
-    [openWorkspaceTabFocused, persistenceKey],
+    [persistenceKey],
   );
 
   useDesktopBrowserNewTabRequests({
@@ -2386,7 +2380,7 @@ function WorkspaceScreenContent({
           handleCreateDraftTab({ paneId });
           return true;
         case "workspace.tab.target.browser":
-          handleCreateBrowserTab({ paneId });
+          handleCreateBrowserTab();
           return true;
         case "workspace.tab.target.changes":
           if (persistenceKey && isGitCheckout) {
