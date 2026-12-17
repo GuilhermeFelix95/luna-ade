@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.6 - 2026-12-16
+
+### Added
+
+- **Workspace tools and projects:** Open projects from a dedicated page, and access files, browser, terminal, changes, and orchestration from the workspace sidebar.
+- **Live task progress:** Follow agent plans in an expanded task card, including clearly marked locally inferred steps.
+- **Browser split view:** Keep browser pages in the right workspace panel, reuse its tabs, and preserve chat focus.
+- **Inline image cards:** Open images from chat in a viewer, with clearer attachment previews in the composer.
+
+### Changed
+
+- Desktop opens directly into the workspace without the first-use onboarding screen.
+- Improved Windows startup by reducing foreground work and deferring background tasks.
+- Refined the workspace layout, project flows, and right sidebar, with localized interface text.
+
+### Fixed
+
+- Fixed agent browser tools being unavailable when Luna's built-in browser is disabled.
+- Fixed newly created Orchestrator presets not refreshing in the preset list.
+- Fixed Ctrl+C handling in the integrated terminal and preserved the browser favorites-bar preference.
+- Fixed a desktop startup crash caused by the bottom-sheet host context.
+
 ## 1.0.5 - 2026-12-10
 
 ### Added

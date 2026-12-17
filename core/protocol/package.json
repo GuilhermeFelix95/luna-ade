@@ -1,11 +1,11 @@
 {
   "name": "@getluna/protocol",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Luna shared protocol schemas and wire types",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/getluna/luna.git",
+    "url": "git+https://github.com/GuilhermeFelix95/luna-ade.git",
     "directory": "core/protocol"
   },
   "files": [

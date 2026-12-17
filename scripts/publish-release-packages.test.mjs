@@ -339,7 +339,7 @@ test("published workspaces identify their repository and directory", () => {
     const pkg = JSON.parse(readFileSync(new URL(`../${directory}/package.json`, import.meta.url)));
     assert.deepEqual(pkg.repository, {
       type: "git",
-      url: "git+https://github.com/getluna/luna.git",
+      url: "git+https://github.com/GuilhermeFelix95/luna-ade.git",
       directory,
     });
   }
