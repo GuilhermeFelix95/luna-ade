@@ -1,0 +1,45 @@
+# Luna — specs
+
+ADE (Agentic Development Environment) open source, licença Apache 2.0, com foco em leveza.
+"Luna" é nome provisório: verificar conflito de nome e marca antes de publicar.
+
+| Spec | Conteúdo |
+|---|---|
+| [arquitetura.md](arquitetura.md) | Stack, camadas, pastas, segurança, desempenho, ferramentas |
+| [api.md](api.md) | Drivers de agente, uso do ACP, contrato UI ↔ núcleo |
+| [dados.md](dados.md) | Persistência e arquivos |
+| [regras-de-negocio.md](regras-de-negocio.md) | Sessões, permissões, autenticação, diffs, Git |
+| [ui.md](ui.md) | Telas, componentes, estados e textos; [mockup](mockup/index.html) aprovado |
+
+## Escopo do MVP
+
+- Claude Code primeiro; Codex e OpenCode depois.
+- Sessões paralelas, cada uma em um git worktree.
+- Terminal embutido.
+- Aprovação de ações do agente.
+- Revisão de diffs (aceitar ou rejeitar por arquivo).
+- Git: commit, push e abertura de PR.
+
+**Fora do MVP:** editor de código, LSP, agente próprio, sandbox de sistema, macOS e Windows, mobile.
+
+## Marcos
+
+Cada marco é uma branch e um PR pequeno (ou poucos), com teste próprio.
+
+| # | Entrega | Pronto quando |
+|---|---|---|
+| M1 | Janela Wails + terminal rodando `claude` numa pasta | Terminal interativo funciona e o orçamento de leveza foi **medido** |
+| M2 | Projetos, sessões e worktrees paralelos | Duas sessões simultâneas sem interferir nos arquivos uma da outra |
+| M3 | Driver ACP (Claude) com aprovações | Prompt, resposta em streaming, aprovar/negar e cancelar funcionam |
+| M4 | Revisão de diffs | Aceitar e rejeitar por arquivo, com backup do rejeitado |
+| M5 | Commit, push e PR | PR aberto pela interface com confirmação |
+| M6 | Drivers Codex e OpenCode | Mesmo fluxo de M3 nas duas |
+
+M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e revisar antes de seguir.
+
+## Pendências
+
+- [x] Mockup da interface aprovado (2026-12-23).
+- [ ] Medir o orçamento de leveza (M1).
+- [ ] Confirmar no M3 como o adaptador do Claude recebe a chave de API e quais modos de permissão expõe.
+- [ ] Verificar o nome "Luna" antes de publicar.

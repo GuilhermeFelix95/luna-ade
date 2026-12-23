@@ -1,0 +1,95 @@
+# Arquitetura
+
+## Stack
+
+| Camada | Escolha |
+|---|---|
+| Núcleo | Go 1.26+ |
+| Janela | Wails v3 (GTK4 + WebKitGTK 6.0 no Linux) |
+| Frontend | Svelte 5 + TypeScript + Vite |
+| Protocolo de agentes | ACP v1 (JSON-RPC 2.0 sobre stdio), biblioteca `github.com/coder/acp-go-sdk` |
+| Terminal | PTY (`creack/pty`) + xterm.js |
+| Banco | SQLite, driver `modernc.org/sqlite` |
+| Git / PR | binários `git` e `gh` do sistema |
+
+Versões de bibliotecas são fixadas no `go.mod` / `package.json` no marco que as introduzir, após conferência.
+
+## Camadas
+
+```
+frontend (Svelte)
+   │ bindings e eventos Wails
+app        adaptação Wails: valida entrada, chama serviços
+   │
+services   sessões, projetos, diffs, git, aprovações
+   │
+drivers    acp | terminal        store (SQLite, keyring)
+   │
+processos externos: adaptador ACP, claude, git, gh
+```
+
+Regras de dependência:
+- `services` não importa Wails; é testável sem janela.
+- `drivers` e `store` são usados por `services` através de interfaces.
+- O frontend não executa comandos nem acessa o disco; tudo passa por `app`.
+
+## Pastas
+
+```
+cmd/luna/                 main
+internal/app/             bindings Wails
+internal/core/            tipos de domínio
+internal/services/        session, project, diff, git, approval
+internal/drivers/         driver.go, acp/, terminal/
+internal/store/           sqlite/, secrets/
+frontend/src/lib/         components/, stores/, api/
+specs/
+```
+
+## Segurança
+
+- Argumentos de processo sempre como lista; nunca montar comando em shell.
+- Caminhos vindos da UI ou do agente são resolvidos (symlinks incluídos) e validados contra o worktree da sessão antes de a Luna ler ou escrever.
+- Saída de agente é dado não confiável: renderizar Markdown sem HTML cru, sem carregar recursos remotos; CSP restritiva no WebView.
+- Links abrem no navegador externo, só `http` e `https`.
+- Segredos apenas no keyring do sistema (Secret Service); nunca em SQLite, log ou frontend.
+- Sem telemetria e sem porta de rede aberta.
+- Worktree **não é sandbox**: o agente continua com o acesso do usuário. A UI e a documentação dizem isso.
+
+## Desempenho (orçamento, sem contar os processos dos agentes)
+
+| Métrica | Limite | Como medir |
+|---|---|---|
+| Instalador (`.deb`, WebKitGTK como dependência do sistema) | ≤ 30 MB | tamanho do arquivo |
+| RAM ociosa | ≤ 150 MB | soma de PSS da Luna e dos processos WebKit, 30 s após abrir, sem sessão |
+| Abertura | < 1 s | do exec à primeira tela desenhada |
+
+Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 eventos por segundo por sessão); listas longas usam renderização virtual; só a sessão visível é renderizada.
+
+## Ferramentas
+
+| Função | Go | Frontend |
+|---|---|---|
+| Testes | `go test` | a definir no M1 |
+| Lint | `go vet` | Oxlint (só `<script>`; ainda não analisa template Svelte) |
+| Formatação | `gofmt` | Oxfmt com a opção `svelte` habilitada |
+| Tipos | compilador Go | `svelte-check` com TypeScript 7 (tsgo); suporte experimental |
+| Compilação | `go build` | compilador Svelte + Vite padrão (Oxc) |
+
+A última linha é uma exceção aprovada (2026-12-23) à regra global de usar SWC.
+
+## Ambiente de desenvolvimento
+
+Dependências do Linux que ainda faltam na máquina de desenvolvimento:
+
+```bash
+sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+```
+
+## Referências
+
+- Wails v3: https://v3.wails.io/quick-start/installation/
+- ACP: https://agentclientprotocol.com/protocol/v1/overview
+- Adaptador Claude: https://github.com/agentclientprotocol/claude-agent-acp
+- Oxc: https://oxc.rs/compatibility
+- svelte-check: https://www.npmjs.com/package/svelte-check

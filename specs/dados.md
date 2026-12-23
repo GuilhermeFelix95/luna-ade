@@ -1,0 +1,68 @@
+# Dados
+
+## Locais (XDG)
+
+| O quê | Onde |
+|---|---|
+| Banco | `~/.local/share/luna/luna.db` |
+| Worktrees | `~/.local/share/luna/worktrees/<project_id>/<session_id>/` |
+| Backups de rejeição | `~/.local/share/luna/backups/<session_id>/` |
+| Logs | `~/.local/state/luna/logs/` (rotacionados) |
+| Segredos | keyring do sistema, serviço `luna` |
+
+Diretórios criados com permissão `0700`, banco com `0600`.
+
+## Tabelas
+
+```sql
+CREATE TABLE projects (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  path        TEXT NOT NULL UNIQUE,
+  trusted_at  INTEGER,
+  created_at  INTEGER NOT NULL
+);
+
+CREATE TABLE agents (
+  id       TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  mode     TEXT NOT NULL CHECK (mode IN ('acp','terminal')),
+  command  TEXT NOT NULL,
+  args     TEXT NOT NULL DEFAULT '[]',  -- JSON
+  env      TEXT NOT NULL DEFAULT '{}',  -- JSON, sem segredos
+  builtin  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE sessions (
+  id           TEXT PRIMARY KEY,
+  project_id   TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  agent_id     TEXT NOT NULL REFERENCES agents(id),
+  title        TEXT NOT NULL,
+  branch       TEXT NOT NULL,
+  base_commit  TEXT NOT NULL,
+  worktree     TEXT NOT NULL,
+  agent_ref    TEXT,  -- id da sessão no agente, para retomar
+  status       TEXT NOT NULL,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  archived_at  INTEGER
+);
+
+CREATE TABLE events (
+  session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  seq         INTEGER NOT NULL,
+  type        TEXT NOT NULL,
+  payload     TEXT NOT NULL,  -- JSON
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (session_id, seq)
+);
+
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+```
+
+## Regras
+
+- Migrações numeradas e aplicadas na abertura, numa transação.
+- Mensagens em streaming são gravadas já consolidadas, não token a token.
+- Saída de terminal não é persistida (pode conter segredos); fica só num buffer em memória com limite de 1 MB por sessão.
+- Projeto removido apaga registros da Luna, nunca o repositório do usuário.

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luna — mockup</title>
+<style>
+:root{--bg:#1a2130;--side:#151b28;--panel:#222b3d;--line:#33405a;--text:#e6eaf2;--muted:#9eabc4;
+--accent:#8fb8ff;--on-accent:#101a2e;--moon:#f2c166;--add:#7fd6a4;--add-bg:#1d3a34;--del:#ff9a9a;--del-bg:#43262f;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f4f6fa;--side:#e8ecf4;--panel:#fff;--line:#cfd6e4;--text:#1b2436;--muted:#55617a;
+--accent:#2857bd;--on-accent:#fff;--moon:#8a5a00;--add:#17663c;--add-bg:#ddf3e6;--del:#a32626;--del-bg:#fbe3e3;color-scheme:light}}
+:root[data-theme=light]{--bg:#f4f6fa;--side:#e8ecf4;--panel:#fff;--line:#cfd6e4;--text:#1b2436;--muted:#55617a;
+--accent:#2857bd;--on-accent:#fff;--moon:#8a5a00;--add:#17663c;--add-bg:#ddf3e6;--del:#a32626;--del-bg:#fbe3e3;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font:13px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-width:900px}
+code,pre,.mono{font:12px/1.6 ui-monospace,"JetBrains Mono","DejaVu Sans Mono",monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button.quiet{background:none;border-color:transparent}
+button.quiet:hover{border-color:var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.muted{color:var(--muted)}
+/* barra do mockup: não faz parte do produto */
+#demo{display:flex;gap:12px;align-items:center;padding:4px 10px;border-bottom:2px dashed var(--moon);color:var(--moon)}
+#demo select{width:auto;padding:2px 6px;color:var(--text)}
+#app{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(360px,1fr) 320px}
+#app.collapsed{grid-template-columns:220px 1fr 36px}
+aside,main{min-height:0;display:flex;flex-direction:column}
+nav{background:var(--side);border-right:1px solid var(--line);padding:10px 8px;overflow:auto}
+.brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650;padding:0 6px 10px}
+.brand button{margin-left:auto;font-size:13px;font-weight:400}
+.proj{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-left:6px;font-weight:600}
+.sess{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:2px;padding:5px 6px}
+.sess[aria-current=true]{background:var(--panel);border-color:var(--line)}
+.sess small{display:block;color:var(--muted)}
+.sess.waiting_approval small{color:var(--moon)}
+.side-foot{margin-top:auto;display:grid;gap:4px;padding-top:12px}
+/* assinatura: fases da lua como status */
+.moon{flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--muted)}
+.starting .moon{box-shadow:inset 3px 0 0 var(--muted)}
+.running .moon{border-color:var(--accent);box-shadow:inset 7px 0 0 var(--accent);animation:wax 1.8s ease-in-out infinite alternate}
+.waiting_approval .moon{border-color:var(--moon);background:var(--moon);box-shadow:0 0 8px var(--moon)}
+.idle .moon{background:linear-gradient(90deg,transparent 50%,var(--muted) 50%)}
+.error .moon{border-color:var(--del);background:var(--del-bg)}
+@keyframes wax{from{box-shadow:inset 3px 0 0 var(--accent)}to{box-shadow:inset 10px 0 0 var(--accent)}}
+@media (prefers-reduced-motion:reduce){.moon{animation:none!important}}
+header{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+header .head{min-width:0}
+header h1,header h2,header .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1{font-size:14px}
+header .meta{color:var(--muted);font-size:12px}
+header .actions{margin-left:auto;display:flex;gap:4px}
+.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:6px 10px;color:var(--muted)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--text)}
+.scroll{flex:1;overflow:auto;padding:16px 14px}
+.thread{max-width:680px;display:grid;gap:14px}
+.user{justify-self:end;background:var(--panel);border:1px solid var(--line);border-radius:10px 10px 2px 10px;padding:8px 12px;max-width:85%}
+.tool{display:flex;gap:10px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
+.tool b{color:var(--text);font-weight:600}
+.plan{list-style:none}.plan li::before{content:"○ ";color:var(--muted)}.plan .done::before{content:"● ";color:var(--add)}
+.approval{border:1px solid var(--moon);border-radius:8px;padding:12px;background:var(--panel)}
+.approval pre{background:var(--bg);padding:8px 10px;border-radius:6px;margin:8px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
+.composer textarea{resize:none}
+.term{background:#0f1420;color:#d7deec;white-space:pre-wrap}
+.empty{margin:auto;text-align:center;max-width:340px;display:grid;gap:12px;justify-items:center;padding:20px}
+#changes{border-left:1px solid var(--line);background:var(--side)}
+#changes header{padding:8px 10px}
+#changes h2{font-size:13px}
+.files{list-style:none;max-height:35%;overflow:auto;padding:6px}
+.files button{display:flex;gap:8px;width:100%;text-align:left}
+.files button[aria-current=true]{background:var(--panel);border-color:var(--line)}
+.files .state{margin-left:auto;color:var(--muted);white-space:nowrap}
+.diff{flex:1;overflow:auto;border-block:1px solid var(--line);background:var(--bg)}
+.diff div{padding:0 10px;white-space:pre}
+.diff .a{background:var(--add-bg);color:var(--add)}.diff .d{background:var(--del-bg);color:var(--del)}.diff .h{color:var(--muted)}
+.pad{padding:8px 10px}
+.git{display:grid;gap:6px;padding:10px;border-top:1px solid var(--line)}
+#app.collapsed #changes>:not(header),#app.collapsed #changes h2{display:none}
+dialog{margin:auto;width:440px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:18px}
+dialog::backdrop{background:#0009}
+dialog h2{font-size:14px;margin-bottom:8px}
+dialog label{display:grid;gap:4px;margin-top:10px}
+dialog .row{justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;bottom:14px;left:50%;translate:-50%;background:var(--text);color:var(--bg);padding:6px 14px;border-radius:6px}
+/* alinhamento: topo e rodapé com a mesma altura nas três colunas, margem lateral única de 14px */
+#app{--top:56px;--bottom:116px}
+nav{padding-top:0}
+.brand,#main>header,#changes>header{height:var(--top);flex:none;border-bottom:1px solid var(--line)}
+.brand{margin:0 -8px;padding:0 14px}
+#main>header{padding:0 14px}
+#changes header{padding:0 7px 0 14px}
+#changes header .actions button{width:28px;padding:4px 0}
+.tabs{padding:0 4px}
+.files{padding:6px 7px}
+.files button{padding:4px 6px}
+.pad{padding:8px 14px}
+li.pad{padding:4px 7px}
+.diff div{padding:0 14px}
+.composer,.git{height:var(--bottom);flex:none}
+.composer{align-items:stretch;padding:10px 14px}
+.composer button{align-self:flex-end}
+.git{align-content:center;padding:8px 14px}
+.sess{align-items:flex-start}
+.sess .moon{margin-top:3px}
+.approval .muted{margin-bottom:8px}
+#view{display:flex;flex-direction:column}
+#view>*{flex-shrink:0}
+.thread{width:100%}
+</style>
+</head>
+<body>
+<div id="demo">
+  <b>Mockup</b>
+  <label>Cenário
+    <select id="scene">
+      <option value="normal">Aprovação pendente</option>
+      <option value="first">Primeiro uso</option>
+      <option value="new">Sessão nova (sem mensagens)</option>
+      <option value="starting">Iniciando o agente</option>
+      <option value="nokey">Sem chave de API</option>
+      <option value="noagent">Claude Code não encontrado</option>
+      <option value="exit">Processo do terminal terminou</option>
+      <option value="diffload">Calculando diff</option>
+      <option value="giterr">Erro do git e sem gh</option>
+      <option value="nodir">Pasta do projeto sumiu</option>
+    </select>
+  </label>
+  <button id="theme">Alternar tema</button>
+  <span>Dados fictícios. Esta barra não faz parte do app.</span>
+</div>
+
+<div id="app">
+  <nav aria-label="Projetos e sessões">
+    <div class="brand">Luna</div>
+    <div id="tree"></div>
+    <div class="side-foot">
+      <button data-open="trust">+ Projeto</button>
+      <button data-open="newsess" id="newBtn">+ Sessão</button>
+      <button class="quiet" data-open="settings">Configurações</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header>
+      <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div>
+      <span class="actions">
+        <button id="stop">Parar</button>
+        <button class="quiet" data-toast="Sessão arquivada.">Arquivar</button>
+        <button class="quiet" data-open="delete">Excluir</button>
+      </span>
+    </header>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-chat">Conversa</button>
+      <button role="tab" id="tab-term">Terminal</button>
+    </div>
+    <div id="view" class="scroll"></div>
+    <div class="composer" id="composer">
+      <textarea rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente"></textarea>
+      <button class="primary" id="send">Enviar</button>
+    </div>
+  </main>
+
+  <aside id="changes" aria-label="Alterações">
+    <header><h2>Alterações</h2><span class="actions"><button class="quiet" id="collapse" aria-label="Recolher painel">⟩</button></span></header>
+    <ul class="files" id="files"></ul>
+    <div class="row pad" id="fileActions">
+      <button id="accept">Aceitar</button><button data-open="reject">Rejeitar</button>
+      <button class="quiet" data-toast="Aberto no editor externo.">Abrir no editor</button>
+    </div>
+    <div class="diff mono" id="diff" tabindex="0"></div>
+    <div class="git" id="git">
+      <input id="msg" aria-label="Mensagem de commit" placeholder="Mensagem de commit">
+      <div class="row">
+        <button class="primary" id="commit">Commit</button>
+        <button id="push" data-open="push">Push</button>
+        <button id="pr" data-open="prdlg">Abrir PR</button>
+      </div>
+      <span class="muted" id="gitNote"></span>
+    </div>
+  </aside>
+</div>
+
+<dialog id="trust"><form method="dialog"><h2>Confiar em api-pedidos?</h2>
+  <p>Hooks e configurações deste repositório podem executar comandos na sua máquina.</p>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-after="isolation">Confiar</button></div></form></dialog>
+<dialog id="isolation"><form method="dialog"><h2>O que o worktree protege</h2>
+  <p>O worktree separa os arquivos das sessões, mas não restringe o que o agente acessa.</p>
+  <div class="row"><button class="primary">Entendi</button></div></form></dialog>
+<dialog id="newsess"><form method="dialog"><h2>Nova sessão</h2>
+  <label>Agente<select><option>Claude Code (conversa, usa chave de API)</option><option>Claude Code (terminal, usa seu login)</option></select></label>
+  <label>Título<input value="Validar CPF no cadastro"></label>
+  <p class="muted">A sessão parte do último commit. Alterações não commitadas não vão junto.</p>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok">Criar sessão</button></div></form></dialog>
+<dialog id="delete"><form method="dialog"><h2>Excluir a sessão Paginação em /pedidos?</h2>
+  <p>Serão removidos o worktree e a branch <code>luna/paginacao-pedidos-7f3a</code>, incluindo 3 arquivos não commitados e 1 commit não enviado.</p>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Sessão excluída.">Excluir</button></div></form></dialog>
+<dialog id="reject"><form method="dialog"><h2>Reverter <span id="rejName"></span>?</h2>
+  <p>A Luna guarda um backup antes.</p>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok" id="doReject">Reverter</button></div></form></dialog>
+<dialog id="push"><form method="dialog"><h2>Push</h2>
+  <p>Enviar <code>luna/paginacao-pedidos-7f3a</code> para <code>origin</code>?</p>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Branch enviada.">Enviar</button></div></form></dialog>
+<dialog id="prdlg"><form method="dialog"><h2>Abrir PR</h2>
+  <label>Título<input value="Paginação em /pedidos"></label>
+  <label>Descrição<textarea rows="4">Adiciona page e limit à listagem de pedidos.</textarea></label>
+  <p class="muted">Base <code>main</code>, origem <code>luna/paginacao-pedidos-7f3a</code> em <code>origin</code>.</p>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="PR aberto.">Abrir PR</button></div></form></dialog>
+<dialog id="settings"><form method="dialog"><h2>Configurações</h2>
+  <label>Caminho do claude<input value="/home/voce/.local/bin/claude"></label>
+  <label>Caminho do claude-agent-acp<input value="/home/voce/.local/bin/claude-agent-acp"></label>
+  <label>Chave de API da Anthropic<input type="password" placeholder="Guardada no keyring. Digite para substituir." autocomplete="off"></label>
+  <p class="muted">Usada só na conversa. O terminal usa o seu próprio login.</p>
+  <label>Editor externo<input value="code"></label>
+  <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Configurações salvas.">Salvar</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const LABEL = {starting:'Iniciando',running:'Rodando',waiting_approval:'Aguardando aprovação',idle:'Ociosa',exited:'Encerrada',error:'Erro'};
+const sessions = [
+  {id:1,p:'api-pedidos',t:'Paginação em /pedidos',s:'waiting_approval',acp:true,b:'luna/paginacao-pedidos-7f3a'},
+  {id:2,p:'api-pedidos',t:'Corrigir timeout do webhook',s:'running',acp:true,b:'luna/timeout-webhook-19bc'},
+  {id:3,p:'api-pedidos',t:'Atualizar dependências',s:'idle',acp:false,b:'luna/atualizar-deps-c402'},
+  {id:4,p:'site',t:'Página de preços',s:'exited',acp:false,b:'luna/pagina-precos-88de'}];
+const files = [
+  {n:'internal/orders/handler.go',k:'M',st:'pendente',d:['h@@ -14,7 +14,9 @@ func (h *Handler) List(w, r)',' \tctx := r.Context()','-\torders, err := h.repo.All(ctx)','+\tpage := parsePage(r.URL.Query())','+\torders, err := h.repo.List(ctx, page)',' \tif err != nil {']},
+  {n:'internal/orders/page.go',k:'A',st:'aceito',d:['h@@ -0,0 +1,6 @@','+package orders','+','+type Page struct {','+\tNumber, Limit int','+}']},
+  {n:'internal/orders/repo.go',k:'M',st:'pendente',d:['h@@ -30,4 +30,5 @@',' \tORDER BY created_at DESC','+\tLIMIT ? OFFSET ?',' `']}];
+let cur = 1, tab = 'chat', sel = 0, scene = 'normal', answer = '';
+
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.x);toast.x=setTimeout(()=>t.hidden=true,2500)}
+const empty = (text,btn='') => `<div class="empty"><p>${text}</p>${btn}</div>`;
+
+function chat(s){
+  if(scene==='new') return empty('Descreva a tarefa para o agente.');
+  if(scene==='starting') return empty('Iniciando o agente…');
+  if(scene==='nokey') return empty('Para a conversa, adicione uma chave de API. Com assinatura, use a aba Terminal.','<div class="row"><button class="primary" data-open="settings">Adicionar chave</button><button data-tab="term">Ir para o Terminal</button></div>');
+  if(scene==='noagent') return empty('Claude Code não encontrado. Informe o caminho em Configurações.','<button data-open="settings">Abrir Configurações</button>');
+  const pending = s.s==='waiting_approval';
+  return `<div class="thread">
+  <p class="user">Adicione paginação na listagem de pedidos.</p>
+  <p>Vou ler o handler e o repositório, criar um tipo de página e cobrir com um teste.</p>
+  <ul class="plan"><li class="done">Ler o código atual</li><li class="done">Criar o tipo Page</li><li>Rodar os testes</li></ul>
+  <div class="tool"><span><b>Leu</b> <code>internal/orders/handler.go</code></span></div>
+  <div class="tool"><span><b>Editou</b> <code>internal/orders/repo.go</code></span></div>
+  ${pending?`<section class="approval" aria-label="Aprovação pendente"><b>O agente quer executar um comando</b>
+  <pre>go test ./internal/orders/...</pre><p class="muted">Pasta: worktree desta sessão</p>
+  <div class="row"><button class="primary" data-answer="Permitido uma vez.">Permitir uma vez</button><button data-answer="Permitido sempre.">Permitir sempre</button><button data-answer="Negado.">Negar</button></div></section>`
+  :`<div class="tool"><span>${answer||'Comando concluído.'}</span></div>`}</div>`;
+}
+function term(s){
+  if(scene==='starting') return empty('Abrindo terminal…');
+  if(scene==='exit') return empty('O processo terminou (código 1).','<button class="primary" data-toast="Reiniciando…">Reiniciar</button>');
+  return s.acp ? `$ git status --short\n M internal/orders/handler.go\n M internal/orders/repo.go\nA  internal/orders/page.go\n$ ▌`
+    : `$ claude\n  Claude Code (CLI original, com o seu login)\n\n> ${s.t}\n▌`;
+}
+
+function render(){
+  const s = sessions.find(x=>x.id===cur), first = scene==='first';
+  const st = scene==='starting'?'starting':scene==='noagent'?'error':scene==='exit'?'exited':scene==='new'||scene==='nokey'?'idle':s.s;
+  $('tree').innerHTML = first ? '<p class="muted" style="padding:6px">Adicione um repositório para começar.</p>' :
+    ['api-pedidos','site'].map(p=>`<div class="proj"><span>${p}</span></div>`+
+      (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
+      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span>${esc(x.t)}<small>${LABEL[v]}</small></span></button>`}).join(''))).join('');
+  $('newBtn').disabled = first;
+  $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
+  if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Adicione um repositório para começar.','<button class="primary" data-open="trust">Adicionar projeto</button>'); }
+  else{
+    if(!s.acp) tab='term';
+    $('title').textContent=s.t;
+    $('meta').textContent=(s.acp?'Claude Code, conversa':'Claude Code, terminal')+', '+s.b;
+    $('tab-chat').hidden=!s.acp;
+    ['chat','term'].forEach(k=>$('tab-'+k).setAttribute('aria-selected',tab===k));
+    $('view').className='scroll'+(tab==='term'?' term mono':'');
+    $('view').innerHTML=tab==='chat'?chat(s):term(s);
+    $('stop').disabled=['idle','exited','error'].includes(st);
+  }
+  $('composer').hidden = first || tab!=='chat' || ['nokey','noagent','starting'].includes(scene);
+  const none = first || ['new','starting','nokey','noagent'].includes(scene) || cur!==1;
+  const msg = none?'Nenhuma alteração ainda.':scene==='diffload'?'Calculando diff…':scene==='giterr'?'git: fatal: index.lock já existe. Feche o outro processo git e tente de novo.':!files.length?'Nenhuma alteração ainda.':'';
+  sel=Math.min(sel,Math.max(files.length-1,0));
+  $('files').innerHTML = msg?`<li class="pad muted">${msg}</li>`:files.map((f,i)=>`<li><button class="quiet" data-file="${i}" aria-current="${i===sel}"><code>${f.k}</code><span>${f.n.split('/').pop()}</span><span class="state">${f.st}</span></button></li>`).join('');
+  $('diff').hidden=!!msg;
+  $('fileActions').hidden=!!msg; $('git').hidden=first;
+  $('diff').innerHTML = msg?'':`<div class="h">${files[sel].n}</div>`+files[sel].d.map(l=>`<div class="${{'+':'a','-':'d',h:'h'}[l[0]]||''}">${esc(l[0]==='h'?l.slice(1):l)}</div>`).join('');
+  $('commit').disabled = !!msg || !files.some(f=>f.st==='aceito') || !$('msg').value.trim();
+  $('push').disabled = !!msg;
+  $('pr').disabled = !!msg || scene==='giterr';
+  $('gitNote').textContent = scene==='giterr'?'Abrir PR precisa do gh instalado e autenticado.':msg?'':'Só arquivos aceitos entram no commit.';
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const d=b.dataset;
+  if(d.open){ if(d.open==='reject') $('rejName').textContent=files[sel].n; $(d.open).returnValue=''; $(d.open).showModal(); }
+  if(d.toast) toast(d.toast);
+  if(d.msg) toast(d.msg);
+  if(d.after) setTimeout(()=>$(d.after).showModal());
+  if(d.sess){cur=+d.sess;tab='chat';render()}
+  if(d.file){sel=+d.file;render()}
+  if(d.tab){tab=d.tab;render()}
+  if(d.answer){answer=d.answer;sessions[0].s='running';render()}
+  if(b.id==='tab-chat'){tab='chat';render()}
+  if(b.id==='tab-term'){tab='term';render()}
+  if(b.id==='stop'){const s=sessions.find(x=>x.id===cur);s.s='idle';answer='Aprovação cancelada.';render()}
+  if(b.id==='send') toast('Mensagem enviada.');
+  if(b.id==='accept'){files[sel].st='aceito';render()}
+  if(b.id==='doReject'){files.splice(sel,1);toast('Arquivo revertido.');render()}
+  if(b.id==='commit'){$('msg').value='';render();toast('Commit criado.')}
+  if(b.id==='collapse'){const c=$('app').classList.toggle('collapsed');b.textContent=c?'⟨':'⟩';b.setAttribute('aria-label',c?'Abrir painel':'Recolher painel')}
+  if(b.id==='theme'){const r=document.documentElement,light=r.dataset.theme?r.dataset.theme==='light':matchMedia('(prefers-color-scheme:light)').matches;r.dataset.theme=light?'dark':'light'}
+});
+$('msg').addEventListener('input',render);
+$('scene').addEventListener('change',e=>{scene=e.target.value;cur=1;tab=scene==='exit'?'term':'chat';sessions[0].s='waiting_approval';answer='';render()});
+render();
+</script>
+</body>
+</html>

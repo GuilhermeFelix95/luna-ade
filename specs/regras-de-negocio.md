@@ -1,0 +1,45 @@
+# Regras de negócio
+
+## Projetos e confiança
+
+1. Um projeto é um repositório git local. Pasta sem git: a Luna oferece `git init` com confirmação; sem isso, não adiciona.
+2. Antes da primeira sessão, o usuário precisa **confiar no projeto**. O aviso explica que hooks e configurações do repositório podem executar comandos. Sem confiança, nenhum processo de agente é iniciado nele.
+
+## Sessões
+
+3. Cada sessão tem branch `luna/<slug>-<id curto>` e worktree próprios, criados a partir do `HEAD` atual.
+4. Alterações não commitadas da cópia principal não vão para o worktree; a UI avisa.
+5. Status: `starting`, `running`, `waiting_approval`, `idle`, `exited`, `error`.
+6. **Parar** encerra o processo e mantém o worktree. **Arquivar** esconde a sessão. **Excluir** remove worktree e branch.
+7. Excluir sessão com alterações não commitadas ou commits não enviados exige confirmação que diga o que será perdido.
+8. Ao fechar o app, os processos são encerrados (grupo de processos inteiro). Sessões reabrem como `exited` e podem ser retomadas se o agente suportar.
+
+## Permissões
+
+9. Sessões ACP começam no modo do agente que pede permissão. A Luna nunca seleciona sozinha um modo sem aprovações.
+10. Cada `session/request_permission` mostra a ação, o alvo e as opções do próprio agente. Sem resposta, o agente fica esperando; nada é aprovado por tempo.
+11. Parar ou cancelar responde as aprovações pendentes como canceladas.
+12. A Luna só controla o que o agente submete a ela. Quais ações pedem permissão depende do agente e do modo dele; no terminal, as permissões são inteiramente da CLI.
+
+## Autenticação
+
+13. A Luna não oferece login do claude.ai, não lê, guarda nem repassa tokens de assinatura.
+14. A conversa ACP do Claude usa a chave de API do próprio usuário, guardada no keyring e entregue só ao processo do adaptador.
+15. A chave guardada na Luna **não** é injetada no terminal, para não cobrar por API quem usa assinatura.
+16. A Luna não modifica o binário do Claude Code nem desativa seus métodos de login, e não paga, revende ou intermedeia o uso.
+17. Nome e logo "Claude Code" / "Anthropic" não fazem parte da marca da Luna; o texto pode dizer que ela roda o Claude Code.
+18. Antes de publicar: revisar os [termos](https://code.claude.com/docs/en/legal-and-compliance) e os Termos Comerciais da Anthropic.
+
+## Diffs
+
+19. O diff compara o worktree com o `base_commit`, incluindo arquivos novos e removidos.
+20. **Aceitar** marca o arquivo para o commit (stage).
+21. **Rejeitar** volta o arquivo ao estado do `base_commit`. Exige confirmação e salva antes um backup em `backups/`.
+22. Arquivo alterado depois de aceito volta a "pendente".
+
+## Git e PR
+
+23. Commit inclui só arquivos aceitos.
+24. Push e PR só por ação do usuário, com confirmação mostrando remoto e branch. Nunca `--force`.
+25. PR usa o `gh` já autenticado; sem ele, o botão fica desabilitado com o motivo.
+26. A Luna não faz merge no MVP.

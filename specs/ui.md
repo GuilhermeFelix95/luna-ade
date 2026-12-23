@@ -1,0 +1,85 @@
+# Interface
+
+**Status: aprovado em 2026-12-23**, junto com o mockup. Mudança de layout, estados ou textos atualiza o mockup e este arquivo antes do código.
+
+Mockup navegável (dados fictícios): [mockup/index.html](mockup/index.html).
+
+## Visual
+
+| Token | Escuro | Claro | Uso |
+|---|---|---|---|
+| `bg` | `#1a2130` | `#f4f6fa` | fundo |
+| `panel` | `#222b3d` | `#ffffff` | superfícies |
+| `text` | `#e6eaf2` | `#1b2436` | texto |
+| `accent` | `#8fb8ff` | `#2857bd` | ação e foco |
+| `moon` | `#f2c166` | `#8a5a00` | aguardando o usuário |
+
+Fontes do sistema (sem fontes embarcadas): `system-ui` e monoespaçada.
+
+**Status das sessões como fases da lua**, sempre acompanhado do texto: Iniciando (crescente fina), Rodando (lua crescendo, animada), Aguardando aprovação (cheia, âmbar), Ociosa (meia), Encerrada (contorno), Erro (vermelha). A animação respeita `prefers-reduced-motion`.
+
+Textos adicionados pelo mockup: diálogo "Nova sessão" ("A sessão parte do último commit. Alterações não commitadas não vão junto."), aprovação ("O agente quer executar um comando", "Permitir uma vez", "Permitir sempre", "Negar", conforme as opções do agente) e erros de Git ("Abrir PR precisa do gh instalado e autenticado.").
+
+Idioma inicial: português do Brasil, textos centralizados num único módulo. Tema escuro e claro, seguindo o sistema. Tudo operável por teclado.
+
+## Layout
+
+Topo (56 px) e rodapé (116 px) têm a mesma altura nas colunas; margem lateral de 14 px.
+
+```
+┌──────────────┬──────────────────────────────┬─────────────────┐
+│ Projetos     │ título · agente · branch     │ Alterações      │
+│  └ Sessões   │ [Conversa] [Terminal]        │  arquivos       │
+│    ● status  │                              │  diff           │
+│              │ conteúdo da aba              │  Aceitar/Rejeitar│
+│ + Projeto    │ aprovação pendente           │ Commit · Push · │
+│ + Sessão     │ [ campo de mensagem ] Enviar │ Abrir PR        │
+└──────────────┴──────────────────────────────┴─────────────────┘
+```
+
+A aba Terminal existe em toda sessão, no worktree dela: em agente de terminal roda a CLI; em agente de conversa abre o shell do usuário. A aba Conversa só existe em agente de conversa (ACP).
+
+O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
+
+## Componentes
+
+| Componente | Função |
+|---|---|
+| `Sidebar` | projetos, sessões e status |
+| `NewSessionDialog` | agente (cada um já é de conversa ou de terminal) e título |
+| `TrustDialog` | confiança no projeto |
+| `Conversation` | mensagens, chamadas de ferramenta, plano |
+| `ApprovalCard` | ação, alvo e opções do agente |
+| `Composer` | mensagem, Enviar, Parar |
+| `TerminalView` | xterm.js |
+| `ChangesPanel` / `DiffView` | arquivos e diff unificado, somente leitura, "Abrir no editor" |
+| `GitActions` | commit, push, PR |
+| `Settings` | agentes, caminhos, chave de API, editor externo |
+
+## Estados
+
+| Área | Vazio | Carregando | Erro |
+|---|---|---|---|
+| Barra lateral | "Adicione um repositório para começar." | — | "Pasta não encontrada" no item |
+| Conversa | "Descreva a tarefa para o agente." | "Iniciando o agente…" | mensagem + "Tentar de novo" |
+| Terminal | — | "Abrindo terminal…" | "O processo terminou (código N)." + "Reiniciar" |
+| Alterações | "Nenhuma alteração ainda." | "Calculando diff…" | mensagem do git |
+| Agente ausente | — | — | "Claude Code não encontrado. Informe o caminho em Configurações." |
+| Sem chave | — | — | "Para a conversa, adicione uma chave de API. Com assinatura, use a aba Terminal." |
+
+## Fluxos
+
+1. **Primeiro uso:** Adicionar projeto → confiar → Nova sessão → Conversa ou Terminal.
+2. **Aprovação:** status vira "aguardando" na barra lateral → card na conversa → escolher opção → o agente continua.
+3. **Revisão:** abrir arquivo → Aceitar ou Rejeitar → mensagem de commit → Commit → Push → Abrir PR.
+4. **Excluir sessão:** menu → confirmação com o que será perdido.
+
+## Textos de confirmação
+
+| Ação | Texto | Botões |
+|---|---|---|
+| Confiar | "Confiar em {projeto}? Hooks e configurações deste repositório podem executar comandos na sua máquina." | Confiar · Cancelar |
+| Rejeitar | "Reverter {arquivo}? A Luna guarda um backup antes." | Reverter · Cancelar |
+| Excluir | "Excluir a sessão {título}? Serão removidos o worktree e a branch {branch}, incluindo {n} arquivos não commitados e {m} commits não enviados." | Excluir · Cancelar |
+| Push | "Enviar {branch} para {remoto}?" | Enviar · Cancelar |
+| Aviso de isolamento | "O worktree separa os arquivos das sessões, mas não restringe o que o agente acessa." | Entendi |
