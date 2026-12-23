@@ -1,0 +1,29 @@
+{
+  "name": "luna-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "lint": "oxlint --deny-warnings src",
+    "fmt": "oxfmt src",
+    "fmt:check": "oxfmt --check src",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@wailsio/runtime": "3.2.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/ts-content-mapper": "0.2.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "^22",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "~7.1.2",
+    "vite": "8.4.5"
+  }
+}

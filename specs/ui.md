@@ -78,7 +78,7 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 
 | Ação | Texto | Botões |
 |---|---|---|
-| Confiar | "Confiar em {projeto}? Hooks e configurações deste repositório podem executar comandos na sua máquina." | Confiar · Cancelar |
+| Confiar | (mostra o caminho completo) "Confiar em {projeto}? Hooks e configurações deste repositório podem executar comandos na sua máquina." | Confiar · Cancelar |
 | Rejeitar | "Reverter {arquivo}? A Luna guarda um backup antes." | Reverter · Cancelar |
 | Excluir | "Excluir a sessão {título}? Serão removidos o worktree e a branch {branch}, incluindo {n} arquivos não commitados e {m} commits não enviados." | Excluir · Cancelar |
 | Push | "Enviar {branch} para {remoto}?" | Enviar · Cancelar |
