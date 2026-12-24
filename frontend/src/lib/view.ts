@@ -148,6 +148,11 @@ export function blocks<T extends { seq: number; type: string }>(items: T[]) {
   return out;
 }
 
+// The tab of the right panel to show: the one last asked for, if it is there.
+export function panelTab(wanted: string, plugins: string[], hasShell: boolean) {
+  return (wanted === 'term' && hasShell) || plugins.includes(wanted) ? wanted : 'diff';
+}
+
 // Turns a unified diff into lines to show, without git's header lines.
 export function diffLines(diff: string, limit: number) {
   const all = diff.split('\n');

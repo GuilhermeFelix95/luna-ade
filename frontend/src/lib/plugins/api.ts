@@ -11,10 +11,18 @@ export interface Button {
   run: () => unknown;
 }
 
+export interface Panel {
+  title: string;
+  // Draws into element each time the panel comes on screen; may return what
+  // undoes it, for when it leaves.
+  render: (element: HTMLElement) => void | (() => void) | Promise<void | (() => void)>;
+}
+
 export interface Luna {
   version: 1;
   command(command: Command): void;
   button(button: Button): void;
+  panel(panel: Panel): void;
   insert(text: string): void;
   send(text: string): Promise<void>;
   session(): { id: string; title: string; folder: string } | null;

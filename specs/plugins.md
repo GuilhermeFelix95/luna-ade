@@ -83,7 +83,7 @@ Um arquivo CSS que redefine as variáveis de cor (`--canvas`, `--surface`, `--ra
 
 ## Etapa 2: painéis
 
-**Status: aguardando aprovação.** Cenários "Plugins: painel …" e "Plugins: vários painéis" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Plugins: painel …" e "Plugins: vários painéis" do [mockup](mockup/index.html).
 
 ```ts
 luna.panel({

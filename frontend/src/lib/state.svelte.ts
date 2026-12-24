@@ -23,7 +23,7 @@ export const app = $state({
   usageOpen: false,
   openAs: 'chat', // how new sessions open: 'chat' or 'term'
   updates: 0, // counts changes of what the agents offer
-  panelTab: 'diff' as 'diff' | 'term',
+  panelTab: 'diff', // 'diff', 'term' or a plugin's panel
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
   queues: {} as Record<string, string[]>, // messages waiting for their turn
@@ -61,7 +61,7 @@ export async function loadLayout() {
   app.panelWidth = panelWidth(layout.width || app.panelWidth, window.innerWidth);
 }
 
-export function showPanel(tab: 'diff' | 'term') {
+export function showPanel(tab: string) {
   app.panelTab = tab;
   if (app.panelCollapsed) {
     app.panelCollapsed = false;

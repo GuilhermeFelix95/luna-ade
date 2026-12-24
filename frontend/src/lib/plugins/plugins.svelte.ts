@@ -4,7 +4,7 @@ import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
 import type { Plugin as Found } from '../../../bindings/luna/internal/services';
 import { app } from '../state.svelte.ts';
 import { errorText } from '../view.ts';
-import type { Button, Command, Luna, Plugin } from './api.ts';
+import type { Button, Command, Luna, Panel, Plugin } from './api.ts';
 
 export const plugins = $state({
   list: [] as Found[],
@@ -12,6 +12,7 @@ export const plugins = $state({
   errors: {} as Record<string, string>, // by plugin, from the last load
   commands: [] as (Command & { description: string })[],
   buttons: [] as (Button & { key: string })[],
+  panels: [] as (Panel & { key: string; plugin: string })[],
   theme: '', // "plugin/theme", or Luna's own
   toast: '',
 });
@@ -60,6 +61,16 @@ function api(plugin: Found, mine: number): Luna {
         key: `${plugin.id} ${plugins.buttons.length}`,
         title: String(title),
         run: guard(plugin.name, run),
+      });
+    },
+    panel({ title, render }) {
+      if (!current()) return;
+      if (typeof render !== 'function') throw new Error('o painel precisa de render');
+      plugins.panels.push({
+        key: `${plugin.id} ${plugins.panels.length}`,
+        plugin: plugin.name,
+        title: String(title),
+        render,
       });
     },
     insert(text) {
@@ -129,6 +140,7 @@ async function reloadAll() {
   bases = {};
   plugins.commands = [];
   plugins.buttons = [];
+  plugins.panels = [];
   plugins.errors = {};
   plugins.safe = await Plugins.Safe();
   plugins.list = (await Plugins.List()) ?? [];

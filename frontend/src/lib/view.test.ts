@@ -14,6 +14,7 @@ import {
   insertCommand,
   dropMention,
   blocks,
+  panelTab,
   tokenCount,
   resetTime,
   usageLevel,
@@ -159,4 +160,11 @@ test('reasoning and commands in a row become one block', () => {
       [6, null],
     ],
   );
+});
+
+test('the panel shows a tab that exists, or the changes', () => {
+  assert.equal(panelTab('notas 0', ['notas 0'], true), 'notas 0');
+  assert.equal(panelTab('notas 0', [], true), 'diff'); // the plugin was turned off
+  assert.equal(panelTab('term', [], true), 'term');
+  assert.equal(panelTab('term', [], false), 'diff'); // terminal sessions have no second one
 });
