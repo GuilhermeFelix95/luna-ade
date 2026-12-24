@@ -262,6 +262,7 @@ export const texts = {
   noProjectNoCopy: 'Sem projeto não há cópia isolada.',
   withoutProject: 'sem projeto',
   whatToDoFree: 'O que vamos fazer?',
+  whichCliFree: 'Qual CLI abrir?',
   deleteScratchBody: 'Ela não tem projeto: os arquivos criados nela também são apagados.',
   projectChip: (name: string) => `Projeto: ${name}. Começar uma sessão em outro`,
   cancel: 'Cancelar',

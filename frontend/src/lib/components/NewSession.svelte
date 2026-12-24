@@ -173,7 +173,7 @@
     <img data-luna="logo" class="mascot" src={panther} alt="" width="72" height="72" />
     <h2>
       {#if term}
-        {texts.whichCli(project.name)}
+        {none ? texts.whichCliFree : texts.whichCli(project.name)}
       {:else}
         {none ? texts.whatToDoFree : texts.whatToDo(project.name)}
       {/if}
