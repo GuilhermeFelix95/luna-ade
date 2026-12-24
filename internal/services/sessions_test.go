@@ -21,12 +21,13 @@ import (
 )
 
 type recorder struct {
-	mu     sync.Mutex
-	out    map[string]*strings.Builder
-	status map[string]string
-	code   map[string]int
-	shell  map[string]int
-	items  map[string]map[int]core.Item
+	returned map[string][]string
+	mu       sync.Mutex
+	out      map[string]*strings.Builder
+	status   map[string]string
+	code     map[string]int
+	shell    map[string]int
+	items    map[string]map[int]core.Item
 }
 
 func (r *recorder) Output(id string, _ uint64, data []byte) {
@@ -51,6 +52,17 @@ func (r *recorder) ShellExit(id string, code int) {
 }
 
 func (r *recorder) Context(string, core.ContextUsage) {}
+
+func (r *recorder) Queue(string, []string) {}
+
+func (r *recorder) Returned(id string, texts []string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.returned == nil {
+		r.returned = map[string][]string{}
+	}
+	r.returned[id] = append(r.returned[id], texts...)
+}
 
 func (r *recorder) Item(id string, item core.Item) {
 	r.mu.Lock()

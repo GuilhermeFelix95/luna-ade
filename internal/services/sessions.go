@@ -122,6 +122,21 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	return v, nil
 }
 
+// maxTitle is the longest name a session is renamed to, in characters.
+const maxTitle = 80
+
+// Rename changes what a session is called; its branch keeps its name.
+func (s *Sessions) Rename(id, title string) error {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return core.ErrNoMessage
+	}
+	if r := []rune(title); len(r) > maxTitle {
+		title = string(r[:maxTitle])
+	}
+	return s.store.Rename(id, title)
+}
+
 // isolate gives v a worktree and branch of its own.
 func (s *Sessions) isolate(v *core.Session, p core.Project) error {
 	base, err := isolable(p.Path)

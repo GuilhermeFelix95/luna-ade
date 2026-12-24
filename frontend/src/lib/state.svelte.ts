@@ -26,6 +26,7 @@ export const app = $state({
   panelTab: 'diff' as 'diff' | 'term',
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
+  queues: {} as Record<string, string[]>, // messages waiting for their turn
   error: '',
 });
 
@@ -91,6 +92,14 @@ export function listen() {
     app.sessions = withStatus(app.sessions, data.sessionId, data.status);
     if (data.status === 'exited') app.exitCodes[data.sessionId] = data.exitCode;
   });
+  const offQueue = Events.On('session.queue', ({ data }) => {
+    app.queues[data.sessionId] = data.texts ?? [];
+  });
+  // Messages that were not sent go back to the box, after what is there.
+  const offReturned = Events.On('session.returned', ({ data }) => {
+    const draft = app.drafts[data.sessionId];
+    app.drafts[data.sessionId] = [...(draft ? [draft] : []), ...(data.texts ?? [])].join('\n\n');
+  });
   const offCatalog = Events.On('agent.catalog', () => {
     app.updates++; // the lists on screen are read again
   });
@@ -98,5 +107,7 @@ export function listen() {
     offCatalog();
     offShell();
     offStatus();
+    offQueue();
+    offReturned();
   };
 }

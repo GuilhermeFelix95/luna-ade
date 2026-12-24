@@ -41,9 +41,6 @@
     selected ? undefined : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
   );
   const chat = $derived(!!selected && !isTerminal(selected.agentId));
-  const stoppable = $derived(
-    ['starting', 'running', 'waiting_approval'].includes(selected?.status ?? ''),
-  );
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
 
   onMount(() => {
@@ -126,7 +123,7 @@
         await Sessions.Unarchive(session.id);
       } else {
         await Sessions.Archive(session.id);
-        if (!app.showArchived) app.selected = '';
+        if (!app.showArchived && app.selected === session.id) app.selected = '';
       }
       await reload();
     });
@@ -143,12 +140,18 @@
       });
       if (!ok) return;
       await Sessions.Delete(session.id);
-      app.selected = '';
+      if (app.selected === session.id) app.selected = '';
       await reload();
     });
 </script>
 
-<Sidebar onaddproject={addProject} onaddsession={addSession} onremove={removeProject} />
+<Sidebar
+  onaddproject={addProject}
+  onaddsession={addSession}
+  onremove={removeProject}
+  onarchive={archive}
+  ondelete={remove}
+/>
 <main class={{ alone: !selected }}>
   <UpdateNotice />
   {#if app.error}
@@ -167,18 +170,6 @@
           {selected.branch ? texts.inCopy(selected.branch) : texts.inFolder}
         </div>
       </div>
-      <button
-        disabled={!stoppable}
-        onclick={() =>
-          attempt(() => (chat ? Sessions.Cancel(selected.id) : Sessions.Stop(selected.id)))
-        }
-      >
-        {texts.stop}
-      </button>
-      <button class="quiet" onclick={() => archive(selected)}>
-        {selected.archivedAt ? texts.unarchive : texts.archive}
-      </button>
-      <button class="quiet" onclick={() => remove(selected)}>{texts.delete}</button>
     </header>
     {#key selected.id}
       {#if chat}

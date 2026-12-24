@@ -51,7 +51,9 @@ type Conversation interface {
 | `session/prompt` | envio do usuário |
 | `session/update` | mensagens, chamadas de ferramenta, plano |
 | `session/request_permission` | vira aprovação na UI |
-| `session/cancel` | botão Parar |
+| `session/cancel` | botão de parar |
+
+Mensagem enviada com um turno em andamento fica numa fila em memória e vai, uma por vez, quando ele termina. Se o turno falhar, a fila volta para a caixa. Métodos para a UI: `Sessions.Queue`, `Sessions.Unqueue`, `Sessions.Rename`; eventos `session.queue` e `session.returned`.
 
 ## Claude Code
 

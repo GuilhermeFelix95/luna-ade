@@ -44,6 +44,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-24: Claude sem login mostra a instrução do terminal, sem botão (a Luna não oferece login do claude.ai).
 - 2026-12-24: marca passa a ser uma pantera (desenho enviado pelo usuário); a lua segue só como estado das sessões.
 - 2026-12-24: barras laterais recolhidas por padrão; terminal e alterações dividem a barra direita.
+- 2026-12-24: parar é o próprio botão de enviar; renomear, arquivar e excluir ficam na lista à esquerda, e o topo da sessão fica só com o título.
 - 2026-12-24: na barra esquerda o ícone do projeto (ou a inicial) substitui a lua; "Permitir tudo" sai da lista e fica no topo da sessão.
 
 ## Open questions

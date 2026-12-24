@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -101,9 +100,6 @@ func TestPromptApproveAndCancel(t *testing.T) {
 	item := f.approval(t, v.ID)
 	if item.Text != "go test" || item.Resolved {
 		t.Fatalf("approval %+v", item)
-	}
-	if err := f.sessions.Prompt(v.ID, "outra"); !errors.Is(err, core.ErrBusy) {
-		t.Errorf("got %v, want busy", err)
 	}
 	if err := f.sessions.Respond(v.ID, item.RequestID, "allow"); err != nil {
 		t.Fatal(err)

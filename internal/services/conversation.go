@@ -29,6 +29,7 @@ type chat struct {
 	done    chan struct{}      // closed when the consumer returns
 	opening context.CancelFunc // cancels an opening in progress
 	busy    bool               // a turn is running
+	queue   []string           // messages waiting for the turn to end
 	next    int                // seq of the next item
 	stream  *core.Item         // message or thought still growing
 	dirty   bool               // stream changed since it was last sent
@@ -72,15 +73,36 @@ func (s *Sessions) flush(id string, c *chat) {
 	}
 }
 
-// Prompt sends the user's message, opening the agent first if needed.
+// Prompt sends the user's message, opening the agent first if needed. While a
+// turn runs the message waits for its end.
 func (s *Sessions) Prompt(id, text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return nil
 	}
 	c := s.chat(id)
+	// Before c.open, which an opening agent holds for a while.
+	c.mu.Lock()
+	if c.busy || c.opening != nil || len(c.queue) > 0 {
+		s.enqueue(id, c, text)
+		c.mu.Unlock()
+		return nil
+	}
+	c.mu.Unlock()
 	c.open.Lock()
 	defer c.open.Unlock()
+	c.mu.Lock()
+	if c.busy || len(c.queue) > 0 {
+		s.enqueue(id, c, text)
+		c.mu.Unlock()
+		return nil
+	}
+	c.mu.Unlock()
+	return s.deliver(id, c, text)
+}
+
+// deliver starts a turn with text. c.open must be held and no turn running.
+func (s *Sessions) deliver(id string, c *chat, text string) error {
 	v, p, err := s.load(id)
 	if err != nil {
 		return err
@@ -93,11 +115,8 @@ func (s *Sessions) Prompt(id, text string) error {
 	}
 
 	c.mu.Lock()
-	conv, busy, stale, done := c.conv, c.busy, c.stale, c.done
+	conv, stale, done := c.conv, c.stale, c.done
 	c.mu.Unlock()
-	if busy {
-		return core.ErrBusy
-	}
 	if conv != nil && stale {
 		_ = conv.Stop()
 		<-done
@@ -108,8 +127,14 @@ func (s *Sessions) Prompt(id, text string) error {
 		if past, err = s.past(id); err != nil {
 			return err
 		}
-		if conv, err = s.openAgent(v, c); err != nil || conv == nil {
+		if conv, err = s.openAgent(v, c); err != nil {
 			return err
+		}
+		if conv == nil { // cancelled while opening: nothing was sent
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			s.giveBack(id, c, text)
+			return nil
 		}
 	}
 
@@ -181,6 +206,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 	}
 	if err != nil {
 		s.setStatus(v.ID, core.StatusError, -1)
+		s.giveBack(v.ID, c)
 		return nil, err
 	}
 	if err := s.store.SetAgentRef(v.ID, conv.Ref()); err != nil {
@@ -289,8 +315,12 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		s.endTurn(id, c)
 		if e.Err != nil {
 			s.save(id, c.add(core.Item{Type: core.ItemError, Text: e.Err.Error()}))
+			s.giveBack(id, c)
 		}
 		s.setStatus(id, core.StatusIdle, 0)
+		if len(c.queue) > 0 {
+			go s.next(id, c) // it needs locks the consumer must not wait for
+		}
 	}
 }
 
@@ -317,6 +347,7 @@ func (s *Sessions) ended(id string, c *chat, code int) {
 	c.conv = nil
 	if interrupted {
 		s.save(id, c.add(core.Item{Type: core.ItemError, Text: "O agente encerrou no meio da resposta."}))
+		s.giveBack(id, c)
 	}
 	s.setStatus(id, core.StatusExited, code)
 }
