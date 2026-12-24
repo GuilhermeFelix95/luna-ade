@@ -1,0 +1,82 @@
+# Plugins
+
+**Status: aguardando aprovação** (desenho decidido em 2026-12-24). Cenários "Plugins: …" do [mockup](mockup/index.html).
+
+A Luna é open source e o usuário pode mudar o que quiser nela. Um plugin usa a mesma stack da Luna: tela em TypeScript/Svelte e, se precisar, um programa em Go.
+
+## Confiança
+
+Um plugin ligado **pode tudo o que a Luna e o usuário podem**: ler as conversas, responder pedidos de aprovação, escrever no terminal e rodar programas. Não há sandbox. Por isso:
+
+- todo plugin chega desligado e ligar pede confirmação, com esse aviso;
+- nada é carregado de dentro do projeto aberto;
+- `luna --no-plugins` abre sem nenhum, para quando um plugin quebrar a tela;
+- as regras "a UI não define o que a Luna executa" e "nada é aprovado sozinho" continuam valendo para a Luna, não para o que um plugin ligado faz por escolha do usuário.
+
+## Etapas
+
+| Etapa | Entrega |
+|---|---|
+| 1 | pasta local, ligar e desligar, recarregar, temas, comandos e botões |
+| 2 | painéis próprios na barra direita |
+| 3 | eventos: ver e alterar a mensagem antes de enviar, fim da resposta, pedido de aprovação |
+| 4 | programa em Go, compilado pela Luna com o Go da máquina; instalar por endereço git, com botão "Atualizar" (nunca sozinho) |
+
+## Etapa 1
+
+### Pasta
+
+`~/.local/share/luna/plugins/<id>/` com `plugin.json` e os arquivos.
+
+```json
+{ "name": "Notas", "version": "1.0.0", "description": "Guarda notas da sessão",
+  "main": "main.ts",
+  "themes": [{ "id": "floresta", "name": "Floresta", "file": "floresta.css" }] }
+```
+
+`id` é o nome da pasta: letras minúsculas, números e hífen. `main` e `themes` são opcionais.
+
+### API
+
+```ts
+export default function (luna: Luna) {
+  luna.command({ name: 'nota', description: 'Anota a data', run: () => luna.insert(new Date().toLocaleDateString()) });
+  luna.button({ title: 'Copiar pedido', run: () => luna.toast(luna.session()?.title ?? '') });
+  return () => {}; // opcional: desfaz o que o plugin fez, ao desligar ou recarregar
+}
+```
+
+| Função | O que faz |
+|---|---|
+| `command` | entra no menu `@`, marcado com o nome do plugin; escolher executa `run` e tira o `@nome` da caixa |
+| `button` | botão no topo da sessão |
+| `insert`, `send` | escreve na caixa; envia uma mensagem na sessão atual |
+| `session` | sessão atual (id, título, pasta) ou nada |
+| `toast` | aviso curto |
+
+A API é a `v1`; mudança incompatível muda o número, e um plugin que pede outra versão não carrega.
+
+### Temas
+
+Um arquivo CSS que redefine as variáveis de cor (`--canvas`, `--surface`, `--raise`, `--line`, `--text`, `--muted`, `--accent`, `--on-accent`, `--error`, `--add`, `--add-bg`, `--del-bg`, `--term`, `--shadow`). Escolhido em Configurações, "Geral", "Tema"; "Luna" é o padrão.
+
+### Carregamento
+
+1. O núcleo lista os arquivos dos plugins ligados.
+2. A tela tira os tipos do TypeScript com `amaro` (SWC em WebAssembly, ~1,4 MB, carregado só se houver plugin ligado) e devolve o resultado. O pacote é feito para o Node: na tela, `node:buffer` e `util` viram atalhos para funções do navegador (testado em 2026-12-24 num ambiente sem módulos do Node).
+3. O núcleo serve o JavaScript em `/plugins/<id>/…`; importações relativas funcionam escritas com a extensão (`./util.ts`).
+
+- A tela nunca manda caminho: identifica o arquivo pelo plugin e pela posição na lista recebida.
+- Só arquivos regulares dentro da pasta do plugin; atalhos para fora são ignorados.
+- A CSP ganha `'wasm-unsafe-eval'`, só para o compilador.
+- Só a sintaxe que se remove sem transformar (`enum` e `namespace` não). Componentes `.svelte` vêm compilados.
+- Sem plugin ligado, nada muda no tempo de abrir nem na memória.
+
+### Telas
+
+| Onde | O quê |
+|---|---|
+| Configurações, "Plugins" | lista com nome, versão, descrição e chave liga/desliga; "Recarregar" e "Abrir pasta" |
+| Vazio | "Nenhum plugin. Crie uma pasta com um plugin.json em ~/.local/share/luna/plugins." |
+| Com erro | o erro na linha do plugin; a Luna segue funcionando |
+| Ao ligar | "Ligar <nome>?" "Ele poderá fazer tudo o que você faz na Luna: ler conversas, aprovar ações e rodar programas. Ligue só se confiar em quem escreveu." Cancelar · Ligar |

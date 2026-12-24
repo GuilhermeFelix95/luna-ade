@@ -233,6 +233,16 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .set+.set{margin-top:14px}
 .set small{color:var(--muted);grid-column:1;overflow-wrap:anywhere}
 .set>button{grid-column:2;grid-row:1/span 2;min-width:96px}
+.plug{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.plug small{color:var(--muted);grid-column:1}
+.plug small.err{color:var(--del)}
+.plug button[role=switch]{grid-column:2;grid-row:1/span 2;width:40px;height:22px;padding:2px;border-radius:999px;justify-content:flex-start;background:var(--line)}
+.plug button[role=switch]::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow)}
+.plug button[role=switch][aria-checked=true]{background:var(--accent);justify-content:flex-end}
+.plugbar{display:flex;gap:6px;margin-bottom:12px}
+#plugBtns{margin-left:auto;display:flex;gap:6px}
+#trust{width:420px}
+:root[data-plugtheme=floresta]{--canvas:#0f1a15;--surface:#15231c;--raise:#1e3128;--line:#2a4236;--accent:#7ed8a8;--on-accent:#0d1b13;color-scheme:dark}
 .body pre.term{margin-top:12px;border-radius:10px;padding:10px 12px;height:150px;overflow:auto}
 #usage{width:760px;max-width:92vw;max-height:90vh;overflow:auto}
 #usage::backdrop{backdrop-filter:none}
@@ -330,6 +340,13 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="settingsCodex">Configurações: Codex sem login</option>
       <option value="settingsOpenCode">Configurações: OpenCode</option>
       <option value="settingsMissing">Configurações: CLI não encontrada</option>
+      <option value="plugins">Plugins: lista</option>
+      <option value="pluginsEmpty">Plugins: nenhum</option>
+      <option value="pluginsError">Plugins: com erro</option>
+      <option value="pluginConfirm">Plugins: confirmar ao ligar</option>
+      <option value="pluginCommand">Plugins: comando no @</option>
+      <option value="pluginButton">Plugins: botão na sessão</option>
+      <option value="pluginTheme">Plugins: tema ligado</option>
       <option value="settingsTerm">Configurações: abrir como Terminal</option>
       <option value="agyLoginScene">Antigravity: conectar conta</option>
       <option value="agyNew">Antigravity: nova sessão (chat)</option>
@@ -390,7 +407,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <main id="main">
     <div id="updates" role="status" hidden></div>
     <header>
-      <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div>
+      <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div><div id="plugBtns"></div>
     </header>
     <div id="view" class="scroll"></div>
     <div class="composer" id="composer"></div>
@@ -437,6 +454,10 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <nav aria-label="Seções das Configurações"><h2>Configurações</h2><div id="setNav"></div></nav>
   <div class="pane"><header><h3 id="setTitle"></h3><span id="setState" class="state"></span><button class="quiet icon" id="setClose" aria-label="Fechar" title="Fechar">✕</button></header>
     <div class="body" id="setBody"></div></div></dialog>
+<dialog id="trust"><form method="dialog"><h2>Ligar Notas?</h2>
+  <p>Ele poderá fazer tudo o que você faz na Luna: ler conversas, aprovar ações e rodar programas.</p>
+  <p class="muted">Ligue só se confiar em quem escreveu.</p>
+  <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Notas ligado.">Ligar</button></div></form></dialog>
 <dialog id="toCopy"><form method="dialog"><h2>Levar esta conversa para uma cópia?</h2>
   <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
   <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
@@ -475,7 +496,7 @@ let openAs='chat';
 const chosen = {antigravity:{m:0,e:'Medium'},claude:{m:0,e:'High'},codex:{m:0,e:'Medium'},opencode:{m:0,e:'Medium'}};
 let provider = 'claude', open = '', query = '';
 let side = 'diff', at = 0;
-const COMMANDS = [['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
+const COMMANDS = [['nota','Anota a data (plugin Notas)'],['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
 function mention(ta){
   ta.parentElement.querySelector('.at')?.remove();
   const m = ta.value.slice(0,ta.selectionStart).match(/(^|\s)@([\w-]*)$/);
@@ -752,12 +773,20 @@ const row=(title,detail,action)=>`<div class="set"><b>${title}</b><small>${detai
 function settings(){
   const state=id=>scene==='settingsMissing'&&id==='opencode'?'missing':SETUP[id].state;
   const item=(id,name,dot)=>`<button data-section="${id}" aria-current="${id===section}" ${dot?`title="${name}: ${STATE[dot]}"`:''}>${name}${dot?`<span class="dot ${dot}"></span>`:''}</button>`;
-  $('setNav').innerHTML=item('general','Geral')+'<p>CLIs</p>'+Object.keys(SETUP).map(id=>item(id,SETUP[id].name,state(id))).join('');
+  $('setNav').innerHTML=item('general','Geral')+item('plugins','Plugins')+'<p>CLIs</p>'+Object.keys(SETUP).map(id=>item(id,SETUP[id].name,state(id))).join('');
   const c=SETUP[section], st=c&&state(section);
+  if(section==='plugins'){
+    $('setTitle').textContent='Plugins';$('setState').textContent='';
+    const plug=(name,ver,desc,on,err)=>`<div class="plug"><b>${name} <span class="muted">${ver}</span></b><small class="${err?'err':''}">${err||desc}</small><button role="switch" aria-checked="${on}" aria-label="Ligar ${name}" data-plug="${name}"></button></div>`;
+    $('setBody').innerHTML=scene==='pluginsEmpty'?'<p class="muted">Nenhum plugin. Crie uma pasta com um plugin.json em <code>~/.local/share/luna/plugins</code>.</p><div class="plugbar" style="margin-top:12px"><button>Abrir pasta</button></div>'
+      :`<div class="plugbar"><button data-toast="Plugins recarregados.">Recarregar</button><button>Abrir pasta</button></div>`+plug('Notas','1.0.0','Guarda notas da sessão',false)+plug('Floresta','0.2.0','Tema verde-escuro',true)+plug('Relatório','0.1.0','Resume o dia',true,scene==='pluginsError'?'Erro ao carregar: main.ts, linha 12: luna.panel não existe.':'');
+    return;
+  }
   $('setTitle').textContent=c?c.name:'Geral';
   $('setState').textContent=c?STATE[st]:''; $('setState').className='state '+(c?st:'');
   if(!c){
     $('setBody').innerHTML=`<div class="group"><h4>Abrir sessões como</h4><div class="tabs openas" role="radiogroup" aria-label="Abrir sessões como">${[['chat','Chat'],['term','Terminal']].map(([v,n])=>`<button role="radio" data-as="${v}" aria-checked="${openAs===v}" aria-selected="${openAs===v}">${n}</button>`).join('')}</div><p class="muted" style="margin-top:8px">${AS[openAs]}</p></div>
+      <div class="group">${row('Tema','Temas vêm dos plugins ligados.',`<select aria-label="Tema" id="themeSel"><option value="">Luna</option><option value="floresta" ${document.documentElement.dataset.plugtheme?'selected':''}>Floresta</option></select>`)}</div>
       <div class="group">${row('Editor externo','/usr/bin/code','<button>Escolher…</button>')}</div>`;
     return;
   }
@@ -766,19 +795,21 @@ function settings(){
   $('setBody').innerHTML=`<div class="group"><h4>Conta</h4>${account}</div><div class="group"><h4>Programas</h4>${c.programs.map(([n,path,v])=>{const gone=st==='missing';return row(n,gone?'Não encontrado':path+(v?', '+v:''),'<button>Escolher…</button>')}).join('')}</div>`;
 }
 function setAs(v){openAs=v;settings()}
+document.addEventListener('change',e=>{ if(e.target.id==='themeSel') document.documentElement.dataset.plugtheme=e.target.value; });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.as){setAs(b.dataset.as);render()}
   if(b.dataset.section){section=b.dataset.section;logging=false;settings()}
   if(b.id==='connect'){logging=!logging;settings()}
   if(b.id==='setClose')$('settings').close();
+  if(b.dataset.plug){if(b.getAttribute('aria-checked')==='false')$('trust').showModal();else b.setAttribute('aria-checked','false')}
   if(b.dataset.open==='settings'){section='general';logging=false;settings()}
   if(b.id==='openTerm'){scene='termSession';$('scene').value=scene;creating='';render()}
 });
 $('scene').addEventListener('change',e=>{
   scene=e.target.value;creating='';open='';query='';cur=1;tab=scene==='exit'?'term':'chat';
   provider=scene==='many'?'opencode':['agyNew','termNew','termSession'].includes(scene)?'antigravity':'claude';
-  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';section={settingsClaude:'claude',settingsCodex:'codex',settingsOpenCode:'opencode',settingsMissing:'opencode',agyLoginScene:'agy'}[scene]||'general';logging=scene==='agyLoginScene';setAs(openAs);chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
+  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';section={settingsClaude:'claude',settingsCodex:'codex',settingsOpenCode:'opencode',settingsMissing:'opencode',agyLoginScene:'agy',plugins:'plugins',pluginsEmpty:'plugins',pluginsError:'plugins',pluginConfirm:'plugins'}[scene]||'general';logging=scene==='agyLoginScene';setAs(openAs);chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
   pick.all=scene==='all';sessions[0].s='waiting_approval';answer='';if(scene==='exit')cur=4;
   preset();
   if(scene==='many')open='model';
@@ -797,9 +828,12 @@ $('scene').addEventListener('change',e=>{
   render();
   updates(scene);
   if(scene==='convToCopy')$('toCopy').showModal();
-  const word = {mention:'@',mentionNone:'@xyz'}[scene];
+  const word = {mention:'@',mentionNone:'@xyz',pluginCommand:'@nota'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
-  if(scene.startsWith('settings')||scene==='agyLoginScene')$('settings').showModal();
+  if(scene.startsWith('settings')||scene.startsWith('plugins')||scene==='pluginConfirm'||scene==='agyLoginScene')$('settings').showModal();
+  $('trust').open&&$('trust').close(); if(scene==='pluginConfirm')$('trust').showModal();
+  $('plugBtns').innerHTML=scene==='pluginButton'?'<button data-toast="Paginação em /pedidos">Copiar pedido</button>':'';
+  if(scene==='pluginTheme')document.documentElement.dataset.plugtheme='floresta';else delete document.documentElement.dataset.plugtheme;
   if(scene.startsWith('usage')){$('usageBody').innerHTML=usage(scene);$('usage').showModal()}
 });
 render();
