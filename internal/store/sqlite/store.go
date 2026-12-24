@@ -225,6 +225,11 @@ func (s *Store) Archive(id string, at int64) error {
 	return one(s.db.Exec("UPDATE sessions SET archived_at = NULLIF(?, 0) WHERE id = ?", at, id))
 }
 
+// Rename changes a session's title.
+func (s *Store) Rename(id, title string) error {
+	return one(s.db.Exec("UPDATE sessions SET title = ? WHERE id = ?", title, id))
+}
+
 // DeleteSession removes the record.
 func (s *Store) DeleteSession(id string) error {
 	return one(s.db.Exec("DELETE FROM sessions WHERE id = ?", id))

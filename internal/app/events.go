@@ -40,11 +40,29 @@ func init() {
 	application.RegisterEvent[LoginExit]("login.exit")
 	application.RegisterEvent[LoginOutput]("login.output")
 	application.RegisterEvent[ShellExit]("shell.exit")
+	application.RegisterEvent[Messages]("session.queue")
+	application.RegisterEvent[Messages]("session.returned")
 	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
 	application.RegisterEvent[Context]("session.context")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
+}
+
+// Messages are the user's own, not yet sent.
+type Messages struct {
+	SessionID string   `json:"sessionId"`
+	Texts     []string `json:"texts"`
+}
+
+// Queue implements services.Sink.
+func (Events) Queue(sessionID string, texts []string) {
+	application.Get().Event.Emit("session.queue", Messages{sessionID, texts})
+}
+
+// Returned implements services.Sink.
+func (Events) Returned(sessionID string, texts []string) {
+	application.Get().Event.Emit("session.returned", Messages{sessionID, texts})
 }
 
 // Catalog says an agent's models or commands changed.

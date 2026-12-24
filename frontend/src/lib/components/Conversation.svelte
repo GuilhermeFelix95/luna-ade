@@ -57,6 +57,7 @@
       // All at once: a saved conversation opens at its end.
       for (const item of (await Sessions.History(id)) ?? []) items = mergeItem(items, item);
       await toEnd();
+      app.queues[id] = (await Sessions.Queue(id)) ?? [];
     });
     return off;
   });
@@ -72,15 +73,28 @@
     }
   }
 
+  const queue = $derived(app.queues[session.id] ?? []);
+  // While the agent works, an empty box stops it; anything written is queued.
+  const stops = $derived(busy && !app.drafts[session.id]?.trim());
+
+  // The list above the box takes room from the thread: keep its end in sight.
+  $effect.pre(() => {
+    void queue.length;
+    if (thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40) void toEnd();
+  });
+
   async function send() {
-    const text = app.drafts[session.id]?.trim();
-    if (!text || busy || sending) return;
+    const draft = app.drafts[session.id];
+    const text = draft?.trim();
+    if (!text || sending) return;
     sending = true;
     failure = '';
+    // Emptied first: a message handed back must not be wiped afterwards.
+    app.drafts[session.id] = '';
     try {
-      await Sessions.Prompt(session.id, text);
-      app.drafts[session.id] = '';
+      await Sessions.Prompt(session.id, text); // waits in the queue while busy
     } catch (error) {
+      app.drafts[session.id] = draft;
       failure = errorText(error);
     }
     sending = false;
@@ -156,6 +170,24 @@
       {field}
       bind:text={app.drafts[session.id]}
     />
+    {#if queue.length}
+      <ul class="queue" aria-label={texts.queueLabel}>
+        {#each queue as text, i (i)}
+          <li>
+            <small class="muted">{texts.queued}</small>
+            <span title={text}>{text}</span>
+            <button
+              class="quiet icon"
+              aria-label={texts.unqueue}
+              title={texts.unqueue}
+              onclick={() => attempt(() => Sessions.Unqueue(session.id, i, text))}
+            >
+              <Icon name="close" />
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
     <textarea
       bind:this={field}
       rows="2"
@@ -183,12 +215,12 @@
       <ContextMeter sessionId={session.id} />
       <button
         class="primary send"
-        aria-label={texts.send}
-        title={texts.send}
-        disabled={busy || sending}
-        onclick={send}
+        aria-label={stops ? texts.stop : texts.send}
+        title={stops ? texts.stop : texts.send}
+        disabled={sending}
+        onclick={() => (stops ? attempt(() => Sessions.Cancel(session.id)) : send())}
       >
-        <Icon name="up" />
+        <Icon name={stops ? 'stop' : 'up'} />
       </button>
     </div>
   </div>
@@ -280,6 +312,31 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+  }
+  .queue {
+    display: grid;
+    gap: 4px;
+    max-height: 132px;
+    margin-bottom: 4px;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+  .queue li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 4px 2px 12px;
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .queue span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .send {
     width: 34px;

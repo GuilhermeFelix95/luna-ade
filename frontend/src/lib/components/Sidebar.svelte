@@ -1,7 +1,9 @@
 <script lang="ts">
-  import type { Project } from '../../../bindings/luna/internal/core';
+  import { tick } from 'svelte';
+  import { Sessions } from '../../../bindings/luna/internal/app';
+  import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
-  import { app, saveLayout } from '../state.svelte.ts';
+  import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
@@ -11,11 +13,38 @@
     onaddproject,
     onaddsession,
     onremove,
+    onarchive,
+    ondelete,
   }: {
     onaddproject: () => void;
     onaddsession: () => void;
     onremove: (project: Project) => void;
+    onarchive: (session: Session) => void;
+    ondelete: (session: Session) => void;
   } = $props();
+
+  // The session whose name is being edited, and the name so far.
+  let renaming = $state('');
+  let name = $state('');
+  let field = $state<HTMLInputElement>();
+
+  async function rename(session: Session) {
+    renaming = session.id;
+    name = session.title;
+    await tick();
+    field?.select();
+  }
+
+  function save(id: string) {
+    if (renaming !== id) return; // Escape already gave up
+    renaming = '';
+    const title = name.trim();
+    if (!title) return;
+    void attempt(async () => {
+      await Sessions.Rename(id, title);
+      await reload();
+    });
+  }
 
   const sessionsOf = (id: string) =>
     app.sessions.filter((s) => s.projectId === id && (app.showArchived || !s.archivedAt));
@@ -81,31 +110,78 @@
         {#if project.missing}<p class="missing">{texts.missingFolder}</p>{/if}
       {/if}
       {#each sessionsOf(project.id) as session (session.id)}
-        <button
-          class={['session', 'quiet', { archived: session.archivedAt }]}
-          aria-current={!app.newIn && session.id === app.selected}
-          aria-label={
-            app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
-          }
-          title={app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined}
-          onclick={() => open(session.id)}
-        >
-          <span class="mark">
-            <ProjectIcon {project} />
-            <!-- Collapsed there is no status text: the moon stays, in a corner. -->
-            {#if app.projectsCollapsed}
-              <span class="badge"><Moon status={session.status} /></span>
+        {#if renaming === session.id && !app.projectsCollapsed}
+          <input
+            class="rename"
+            aria-label={texts.sessionName}
+            maxlength="80"
+            bind:this={field}
+            bind:value={name}
+            onblur={() => save(session.id)}
+            onkeydown={(event) => {
+              if (event.key === 'Enter') save(session.id);
+              if (event.key === 'Escape') renaming = '';
+            }}
+          />
+        {:else}
+          <div class="item">
+            <button
+              class={['session', 'quiet', { archived: session.archivedAt }]}
+              aria-current={!app.newIn && session.id === app.selected}
+              aria-label={
+                app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
+              }
+              title={
+                app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
+              }
+              onclick={() => open(session.id)}
+            >
+              <span class="mark">
+                <ProjectIcon {project} />
+                <!-- Collapsed there is no status text: the moon stays, in a corner. -->
+                {#if app.projectsCollapsed}
+                  <span class="badge"><Moon status={session.status} /></span>
+                {/if}
+              </span>
+              {#if !app.projectsCollapsed}
+                <span class="name">
+                  <span class="title">{session.title}</span>
+                  <small class={{ waiting: session.status === 'waiting_approval' }}>
+                    {label(session.status)}
+                  </small>
+                </span>
+              {/if}
+            </button>
+            {#if !app.projectsCollapsed}
+              <span class="actions">
+                <button
+                  class="quiet icon"
+                  aria-label={texts.rename}
+                  title={texts.rename}
+                  onclick={() => rename(session)}
+                >
+                  <Icon name="pencil" />
+                </button>
+                <button
+                  class="quiet icon"
+                  aria-label={session.archivedAt ? texts.unarchive : texts.archive}
+                  title={session.archivedAt ? texts.unarchive : texts.archive}
+                  onclick={() => onarchive(session)}
+                >
+                  <Icon name="archive" />
+                </button>
+                <button
+                  class="quiet icon"
+                  aria-label={texts.delete}
+                  title={texts.delete}
+                  onclick={() => ondelete(session)}
+                >
+                  <Icon name="trash" />
+                </button>
+              </span>
             {/if}
-          </span>
-          {#if !app.projectsCollapsed}
-            <span class="name">
-              {session.title}
-              <small class={{ waiting: session.status === 'waiting_approval' }}>
-                {label(session.status)}
-              </small>
-            </span>
-          {/if}
-        </button>
+          </div>
+        {/if}
       {/each}
     {/each}
   </div>
@@ -249,6 +325,48 @@
   .name {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+  /* The actions cover the end of the first line, which is cut before them. */
+  .item {
+    position: relative;
+  }
+  .actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    background: var(--surface);
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--line);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .item:hover .actions,
+  .item:focus-within .actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .actions button {
+    width: 26px;
+    min-height: 26px;
+  }
+  .actions :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .item:hover .title,
+  .item:focus-within .title {
+    padding-right: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .title {
+    display: block;
+  }
+  .rename {
+    width: 100%;
+    margin-top: 1px;
   }
   .archived {
     opacity: 0.6;

@@ -392,7 +392,7 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 
 ## Fila de mensagens e ações da sessão
 
-**Status: aguardando aprovação.** Cenários "Fila: …" e "Barra esquerda: …" do mockup.
+**Status: aprovado em 2026-12-24.** Cenários "Fila: …" e "Barra esquerda: …" do mockup.
 
 | Item | Regra |
 |---|---|
@@ -401,7 +401,8 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Fila | acima da caixa, uma linha por mensagem, com "Na fila" e × para tirar; não é salva se a Luna fechar |
 | Entrega | uma por vez, na ordem, quando a resposta termina |
 | Parar com fila | interrompe só a resposta atual; a próxima da fila é enviada |
-| Erro na resposta | a fila volta para a caixa, nada é enviado |
+| Erro na resposta | a fila volta para a caixa, nada é enviado; o mesmo se o agente encerrar ou a abertura for cancelada |
+| Onde fica a fila | no backend, em memória: é entregue mesmo com outra sessão na tela |
 | Topo da sessão | só título e informações; saem Parar, Arquivar e Excluir |
 | Ações na barra esquerda | ao passar o mouse ou focar pelo teclado: renomear, arquivar (ou desarquivar) e excluir, que continua pedindo confirmação |
 | Renomear | edita na própria linha; Enter salva, Esc cancela, nome vazio não salva, até 80 caracteres; a branch não muda |

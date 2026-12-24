@@ -61,6 +61,15 @@ func (s *Sessions) Resize(id string, cols, rows uint16) error {
 // Prompt sends a message to the session's agent.
 func (s *Sessions) Prompt(id, text string) error { return s.service.Prompt(id, text) }
 
+// Queue returns the messages waiting for the turn to end.
+func (s *Sessions) Queue(id string) []string { return s.service.Queue(id) }
+
+// Unqueue drops one of them.
+func (s *Sessions) Unqueue(id string, index int, text string) { s.service.Unqueue(id, index, text) }
+
+// Rename changes the session's name.
+func (s *Sessions) Rename(id, title string) error { return s.service.Rename(id, title) }
+
 // Options returns the models and effort levels of an agent; sessionID is empty
 // while the session does not exist yet.
 func (s *Sessions) Options(agentID, sessionID string) (core.ModelOptions, error) {
