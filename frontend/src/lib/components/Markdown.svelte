@@ -1,10 +1,11 @@
 <script lang="ts">
   import { Browser } from '@wailsio/runtime';
-  import { markdown, type Block, type Inline } from '../markdown.ts';
+  import { linkify, markdown, type Block, type Inline } from '../markdown.ts';
 
-  let { text }: { text: string } = $props();
+  // plain: text that is not Markdown, shown as written but with its links.
+  let { text, plain = false }: { text: string; plain?: boolean } = $props();
 
-  const tree = $derived(markdown(text));
+  const tree = $derived<Block[]>(plain ? [{ type: 'p', children: linkify(text) }] : markdown(text));
 </script>
 
 <!-- Every piece of the agent's text goes in as text, never as HTML. -->
