@@ -85,10 +85,11 @@ export function decodeBase64(data: string): Uint8Array {
 }
 
 // Maps the stable error codes of specs/api.md to what the user reads.
-export function errorText(error: unknown): string {
+// plain is for errors already written to be read, such as the browser's.
+export function errorText(error: unknown, plain: (m: string) => string = texts.failed): string {
   const message = error instanceof Error ? error.message : String(error);
   const code = Object.keys(texts.errors).find((c) => message.includes(c));
-  return code ? texts.errors[code] : texts.failed(message);
+  return code ? texts.errors[code] : plain(message);
 }
 
 interface Chunk {

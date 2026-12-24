@@ -33,6 +33,8 @@ type Driver struct {
 	Mode string
 }
 
+var errNoBrowser = errors.New("Este agente não aceita o navegador (MCP por HTTP). Desligue o navegador ou troque de agente.")
+
 // Open starts the agent, then creates or resumes a conversation in cfg.Dir.
 // ctx only limits the start.
 func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drivers.Conversation, error) {
@@ -44,6 +46,9 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 	defer cancel()
 	if err := c.handshake(ctx, cfg, sdk.SessionModeId(d.Mode)); err != nil {
 		_ = c.Stop()
+		if errors.Is(err, errNoBrowser) {
+			return nil, err // written to be read
+		}
 		var rpc *sdk.RequestError
 		if errors.As(err, &rpc) && rpc.Code == -32000 { // ACP auth_required
 			return nil, core.ErrAuthRequired
@@ -101,7 +106,7 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 	servers := []sdk.McpServer{}
 	if cfg.Browser != "" {
 		if !init.AgentCapabilities.McpCapabilities.Http {
-			return errors.New("este agente não aceita o navegador (MCP por HTTP). Desligue o navegador ou troque de agente")
+			return errNoBrowser
 		}
 		servers = append(servers, sdk.McpServer{Http: &sdk.McpServerHttpInline{
 			Type: "http", Name: "luna-browser", Url: cfg.Browser, Headers: []sdk.HttpHeader{},
