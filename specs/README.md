@@ -51,7 +51,8 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [x] Diferenças do M3 em relação ao mockup aprovadas ([ui.md](ui.md#diferenças-do-m3)).
 - [x] M4: aprovado pelo usuário (2026-12-23), com as diferenças em relação ao mockup ([ui.md](ui.md#diferenças-do-m4)).
 - [x] M5: aprovado pelo usuário (2026-12-23), com as diferenças em relação ao mockup ([ui.md](ui.md#diferenças-do-m5)).
-- [ ] M6: modos de permissão, Codex e OpenCode implementados (2026-12-23). Falta testar o `codex-acp` real (não instalado) e um turno real de cada um.
+- [x] M6: modos de permissão, Codex e OpenCode (2026-12-23). `codex-acp` 2.17.0 com `codex` 0.179.0 testado nos dois modos (2026-12-24).
+- [ ] Um turno real do OpenCode.
 - [x] Conexões nas Configurações e barras recolhíveis (2026-12-23). Falta ver um login real de Codex e OpenCode pela tela.
 - [ ] Renderizar Markdown nas respostas (hoje é texto puro).
 - [ ] Verificar o nome "Luna" antes de publicar.

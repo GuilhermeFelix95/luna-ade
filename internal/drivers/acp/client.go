@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 
 	sdk "github.com/coder/acp-go-sdk"
@@ -43,6 +44,34 @@ const maxDetail = 20 * 1024
 
 // describe shows what would run: a shell command as is, anything else as the
 // whole input, so that nothing the user approves is hidden.
+func detail(call sdk.ToolCallUpdate) string {
+	input, _ := call.RawInput.Value()
+	text := describe(input)
+	// An edit may come with its paths only, and other requests with prose only.
+	if text == "" {
+		locations, _ := call.Locations.Value()
+		paths := make([]string, len(locations))
+		for i, l := range locations {
+			paths[i] = l.Path
+		}
+		text = strings.Join(paths, "\n")
+	}
+	if text == "" {
+		content, _ := call.Content.Value()
+		var parts []string
+		for _, c := range content {
+			if c.Content != nil && c.Content.Content.Text != nil {
+				parts = append(parts, c.Content.Content.Text.Text)
+			}
+		}
+		text = strings.Join(parts, "\n")
+	}
+	if len(text) > maxDetail {
+		text = text[:maxDetail] + "\n… (cortado: negue se não puder conferir o restante)"
+	}
+	return text
+}
+
 func describe(input json.RawMessage) string {
 	var fields struct {
 		Command string `json:"command"`
@@ -58,9 +87,6 @@ func describe(input json.RawMessage) string {
 		} else {
 			text = string(input)
 		}
-	}
-	if len(text) > maxDetail {
-		text = text[:maxDetail] + "\n… (cortado: " + "negue se não puder conferir o restante)"
 	}
 	return text
 }
