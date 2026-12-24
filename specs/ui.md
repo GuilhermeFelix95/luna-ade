@@ -408,3 +408,18 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Renomear | edita na própria linha; Enter salva, Esc cancela, nome vazio não salva, até 80 caracteres; a branch não muda |
 | Barra recolhida | sem ícones de ação |
 | Modo terminal | sem botão de parar; interrompe-se pela própria CLI |
+
+## Configurações em seções
+
+**Status: aguardando aprovação do mockup.** Cenários "Configurações: …" e "Antigravity: conectar conta" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Janela | 820 × 560, mesma altura em todas as seções; encolhe em janela pequena; fundo escurecido sem desfoque; fecha no × ou com Esc |
+| Menu lateral | "Geral" e, sob "CLIs", Claude, Codex, OpenCode e Antigravity, cada um com um ponto de estado (verde conectado, vermelho sem login, cinza não encontrado), dito também em texto ao passar o mouse |
+| Geral | "Abrir sessões como" (Chat ou Terminal) e "Editor externo" |
+| Página da CLI | nome e estado no topo; "Conta" (estado, nota e "Conectar", com o terminal de login ali mesmo; Claude não tem botão) e "Programas" (cada programa com caminho, versão e "Escolher…") |
+| Não encontrado | "Instale o <CLI> ou informe abaixo onde está o programa." |
+| Onde abre | em "Geral"; trocar de seção encerra o login em andamento |
+
+Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
