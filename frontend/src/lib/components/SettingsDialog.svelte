@@ -4,25 +4,57 @@
   import { app, loadPreferences } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
+  import LoginTerminal from './LoginTerminal.svelte';
 
   let dialog: HTMLDialogElement;
   let key = $state('');
   let failure = $state('');
+  // Connection state by CLI; empty while the CLIs are being asked.
+  let states = $state<Record<string, string>>({});
+  let connecting = $state('');
+  let ended = $state(false); // the login command finished
+  function connect(id: string) {
+    ended = false;
+    connecting = connecting === id ? '' : id;
+  }
+  function loginEnded() {
+    ended = true;
+    void check();
+  }
 
   const preferences = $derived(app.preferences);
   const programs = $derived([
-    { id: 'claude', label: texts.claudePath, found: preferences?.claude },
-    { id: 'claude-agent-acp', label: texts.adapterPath, found: preferences?.adapter },
-    { id: 'codex', label: texts.codexPath, found: preferences?.codex },
-    { id: 'codex-acp', label: texts.codexAdapterPath, found: preferences?.codexAdapter },
-    { id: 'opencode', label: texts.openCodePath, found: preferences?.openCode },
-    { id: 'editor', label: texts.editorPath, found: preferences?.editor },
+    { id: 'claude', label: 'claude', found: preferences?.claude },
+    { id: 'claude-agent-acp', label: 'claude-agent-acp', found: preferences?.adapter },
+    { id: 'codex', label: 'codex', found: preferences?.codex },
+    { id: 'codex-acp', label: 'codex-acp', found: preferences?.codexAdapter },
+    { id: 'opencode', label: 'opencode', found: preferences?.openCode },
   ]);
+  const clis = $derived([
+    { id: 'codex', name: 'Codex', state: states.codex, adapter: preferences?.codexAdapter },
+    { id: 'opencode', name: 'OpenCode', state: states.openCode, adapter: undefined },
+  ]);
+  const conversation = $derived.by(() => {
+    if (!preferences) return '';
+    if (!preferences.claude.path || !preferences.adapter.path) return 'missing';
+    return preferences.hasKey ? 'key' : 'nokey';
+  });
+  const label = (state: string | undefined) =>
+    texts.connection[state as keyof typeof texts.connection] ?? texts.connection.checking;
 
   onMount(() => {
     dialog.showModal();
     void run(async () => {});
+    void check();
   });
+
+  async function check() {
+    try {
+      states = { ...(await Settings.Connections()) };
+    } catch (error) {
+      failure = errorText(error);
+    }
+  }
 
   async function run(action: () => Promise<unknown>) {
     failure = '';
@@ -34,6 +66,11 @@
     }
   }
 
+  const pick = async (program: string) => {
+    await run(() => Settings.PickPath(program));
+    await check();
+  };
+
   async function save() {
     if (key) await run(() => Settings.SetKey(key));
     key = '';
@@ -41,32 +78,75 @@
   }
 </script>
 
-<dialog bind:this={dialog} onclose={() => (app.settingsOpen = false)}>
+<dialog class="settings" bind:this={dialog} onclose={() => (app.settingsOpen = false)}>
   <h2>{texts.settings}</h2>
-  {#each programs as program (program.id)}
-    <div class="program">
-      <span>{program.label}</span>
-      <button onclick={() => run(() => Settings.PickPath(program.id))}>{texts.choose}</button>
-      <p class="detail">
-        {program.found?.path || texts.notFound}
-        {#if program.found?.version}<br />{program.found.version}{/if}
-      </p>
-    </div>
-  {/each}
-  <label>
-    {texts.apiKey}
+  <p class="detail">{texts.connections}</p>
+
+  <div class="conn">
+    <span><b>{texts.claudeChat}</b> <span class={conversation}>{label(conversation)}</span></span>
+    {#if preferences?.hasKey}
+      <button onclick={() => run(() => Settings.SetKey(''))}>{texts.removeKey}</button>
+    {/if}
     <input
       type="password"
       autocomplete="off"
+      aria-label={texts.apiKey}
       bind:value={key}
-      placeholder={preferences?.hasKey ? texts.keyStored : ''}
+      placeholder={preferences?.hasKey ? texts.keyStored : texts.apiKey}
       onkeydown={(e) => e.key === 'Enter' && save()}
     />
-  </label>
-  <p class="detail">{texts.keyNote}</p>
-  {#if preferences?.hasKey}
-    <button class="quiet" onclick={() => run(() => Settings.SetKey(''))}>{texts.removeKey}</button>
-  {/if}
+    <p class="detail">{texts.keyNote}</p>
+  </div>
+
+  <div class="conn">
+    <span>
+      <b>{texts.claudeTerminal}</b> <span class={states.claude}>{label(states.claude)}</span>
+    </span>
+    <span></span>
+    <p class="detail">{texts.claudeLoginNote}</p>
+  </div>
+
+  {#each clis as cli (cli.id)}
+    <div class="conn">
+      <span><b>{cli.name}</b> <span class={cli.state}>{label(cli.state)}</span></span>
+      {#if cli.state === 'missing'}
+        <button onclick={() => pick(cli.id)}>{texts.choose}</button>
+        <p class="detail">{texts.installNote(cli.name)}</p>
+      {:else}
+        <button disabled={!cli.state} onclick={() => connect(cli.id)}>
+          {connecting !== cli.id ? texts.connect : ended ? texts.close : texts.cancel}
+        </button>
+        <p class="detail">{texts.loginNote(cli.id)}</p>
+        {#if cli.adapter && !cli.adapter.path}
+          <p class="detail">{texts.errors.codex_adapter_not_found}</p>
+        {/if}
+      {/if}
+      {#if connecting === cli.id}
+        <LoginTerminal program={cli.id} onexit={loginEnded} />
+      {/if}
+    </div>
+  {/each}
+
+  <details>
+    <summary>{texts.programPaths}</summary>
+    {#each programs as program (program.id)}
+      <div class="conn">
+        <span>{program.label}</span>
+        <button onclick={() => pick(program.id)}>{texts.choose}</button>
+        <p class="detail">
+          {program.found?.path || texts.notFound}
+          {#if program.found?.version}<br />{program.found.version}{/if}
+        </p>
+      </div>
+    {/each}
+  </details>
+
+  <div class="conn">
+    <span>{texts.editorPath}</span>
+    <button onclick={() => pick('editor')}>{texts.choose}</button>
+    <p class="detail">{preferences?.editor.path || texts.notFound}</p>
+  </div>
+
   {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
   <div class="actions">
     <button onclick={() => dialog.close()}>{texts.close}</button>
@@ -75,18 +155,45 @@
 </dialog>
 
 <style>
-  .program {
+  .settings {
+    width: 520px;
+    max-height: 90vh;
+    overflow: auto;
+  }
+  .conn {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    margin-top: 10px;
+    gap: 2px 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
   }
-  .program p {
+  input {
     grid-column: 1 / -1;
-    margin: 2px 0 0;
+    margin-top: 4px;
   }
-  label {
-    display: grid;
+  .conn p {
+    grid-column: 1 / -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .conn > span > span {
+    margin-left: 6px;
+    color: var(--muted);
+  }
+  .conn > span > span.connected,
+  .conn > span > span.key {
+    color: var(--add);
+  }
+  .conn > span > span.disconnected {
+    color: var(--error);
+  }
+  details {
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  summary {
+    cursor: pointer;
   }
   .failure {
     color: var(--error);

@@ -29,8 +29,9 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 /* barra do mockup: não faz parte do produto */
 #demo{display:flex;gap:12px;align-items:center;padding:4px 10px;border-bottom:2px dashed var(--moon);color:var(--moon)}
 #demo select{width:auto;padding:2px 6px;color:var(--text)}
-#app{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(360px,1fr) 320px}
-#app.collapsed{grid-template-columns:220px 1fr 36px}
+#app{flex:1;min-height:0;display:grid;--left:220px;--right:320px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right)}
+#app.collapsed{--right:36px}
+#app.noside{--left:44px}
 aside,main{min-height:0;display:flex;flex-direction:column}
 nav{background:var(--side);border-right:1px solid var(--line);padding:10px 8px;overflow:auto}
 .brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650;padding:0 6px 10px}
@@ -121,6 +122,21 @@ li.pad{padding:4px 7px}
 dialog .perm input{width:auto}
 .warn{color:var(--del);font-size:12px}.perm .warn{display:none}.perm:has(input[value=all]:checked) .warn{display:block}
 .allowall{color:var(--del);font-weight:600}
+/* barra esquerda recolhida: sobram as luas, para o status continuar visível */
+.brand button#collapseLeft{margin-left:auto;width:28px;padding:4px 0}
+#app.noside nav{padding:0 6px}
+#app.noside .brand{margin:0 -6px;padding:0;justify-content:center}
+#app.noside .brand button{margin:0}
+#app.noside :is(.brand span,.proj,.sess .name,.side-foot,#tree p){display:none}
+#app.noside .sess{justify-content:center;padding:7px 0}
+/* configurações */
+#settings{width:520px;max-height:90vh;overflow:auto}
+.conn{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.conn small{grid-column:1/-1;color:var(--muted);font-size:12px}
+.conn .state{color:var(--muted);font-weight:400;margin-left:6px}.conn .state.ok{color:var(--add)}.conn .state.no{color:var(--del)}
+.conn input{grid-column:1/-1;margin-top:4px}
+#login{grid-column:1/-1;margin-top:6px;padding:8px 10px;border-radius:6px;white-space:pre-wrap}
+details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -146,7 +162,7 @@ dialog .perm input{width:auto}
 
 <div id="app">
   <nav aria-label="Projetos e sessões">
-    <div class="brand">Luna</div>
+    <div class="brand"><span>Luna</span><button class="quiet" id="collapseLeft" aria-label="Recolher projetos" title="Recolher projetos">⟨</button></div>
     <div id="tree"></div>
     <div class="side-foot">
       <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
@@ -226,11 +242,26 @@ dialog .perm input{width:auto}
   <p class="muted">Base <code>main</code>, origem <code>luna/paginacao-pedidos-7f3a</code> em <code>origin</code>.</p>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="PR aberto.">Abrir PR</button></div></form></dialog>
 <dialog id="settings"><form method="dialog"><h2>Configurações</h2>
-  <div class="row" style="justify-content:space-between"><span>Caminho do claude</span><button type="button">Escolher…</button></div><p class="muted">/home/voce/.local/bin/claude<br>2.1.353 (Claude Code)</p>
-  <div class="row" style="justify-content:space-between"><span>Caminho do claude-agent-acp</span><button type="button">Escolher…</button></div><p class="muted">/home/voce/.local/bin/claude-agent-acp</p>
-  <label>Chave de API da Anthropic<input type="password" placeholder="Guardada no keyring. Digite para substituir." autocomplete="off"></label>
-  <p class="muted">Usada só na conversa. O terminal usa o seu próprio login.</p>
-  <button type="button" class="quiet">Remover chave</button>
+  <p class="muted">Conexões</p>
+  <div class="conn"><b>Claude Code, conversa<span class="state ok">Chave guardada</span></b><button type="button">Remover chave</button>
+    <input type="password" aria-label="Chave de API da Anthropic" placeholder="Digite para substituir a chave" autocomplete="off">
+    <small>Usa a sua chave de API, guardada no keyring.</small></div>
+  <div class="conn"><b>Claude Code, terminal<span class="state ok">Conectado</span></b><span></span>
+    <small>Usa o seu login. Para entrar ou sair, use /login e /logout dentro do claude.</small></div>
+  <div class="conn"><b>Codex<span class="state no">Sem login</span></b><button type="button" id="connect">Conectar</button>
+    <small>A Luna roda "codex login" aqui; o codex guarda a credencial.</small>
+    <pre id="login" class="term" hidden>$ codex login
+Abra o endereço no navegador para entrar…
+▌</pre></div>
+  <div class="conn"><b>OpenCode<span class="state">Não encontrado</span></b><button type="button">Escolher…</button>
+    <small>Instale o OpenCode ou informe onde está o programa.</small></div>
+  <details><summary>Caminhos dos programas</summary>
+    <div class="conn"><span>claude</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/claude, 2.1.353</small></div>
+    <div class="conn"><span>claude-agent-acp</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/claude-agent-acp</small></div>
+    <div class="conn"><span>codex</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/codex</small></div>
+    <div class="conn"><span>codex-acp</span><button type="button">Escolher…</button><small>Não encontrado</small></div>
+    <div class="conn"><span>opencode</span><button type="button">Escolher…</button><small>Não encontrado</small></div>
+  </details>
   <label>Editor externo<input value="code"></label>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Configurações salvas.">Salvar</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -281,9 +312,9 @@ function render(){
   const s = sessions.find(x=>x.id===cur), first = scene==='first';
   const st = scene==='starting'?'starting':scene==='noagent'?'error':scene==='exit'?'exited':scene==='new'||scene==='nokey'?'idle':s.s;
   $('tree').innerHTML = first ? '<p class="muted" style="padding:6px">Adicione um repositório para começar.</p>' :
-    ['api-pedidos','site'].map(p=>`<div class="proj" style="display:flex;justify-content:space-between"><span>${p}</span><span title="Remover o projeto ${p}" aria-hidden="true">×</span></div>`+
+    ['api-pedidos','site'].map(p=>`<div class="proj"><span>${p}</span><span title="Remover o projeto ${p}" aria-hidden="true">×</span></div>`+
       (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
-      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span>${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
+      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span class="name">${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
   $('newBtn').disabled = first;
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
   if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Adicione um repositório para começar.','<button class="primary" data-open="trust">Adicionar projeto</button>'); }
@@ -330,6 +361,8 @@ document.addEventListener('click',e=>{
   if(b.id==='doReject'){files.splice(sel,1);toast('Arquivo revertido.');render()}
   if(b.id==='commit'){$('msg').value='';render();toast('Commit criado.')}
   if(b.id==='collapse'){const c=$('app').classList.toggle('collapsed');b.textContent=c?'⟨':'⟩';b.setAttribute('aria-label',c?'Abrir painel':'Recolher painel')}
+  if(b.id==='collapseLeft'){const c=$('app').classList.toggle('noside');b.textContent=c?'⟩':'⟨';const t=c?'Mostrar projetos':'Recolher projetos';b.setAttribute('aria-label',t);b.title=t}
+  if(b.id==='connect'){$('login').hidden=!$('login').hidden;b.textContent=$('login').hidden?'Conectar':'Cancelar'}
   if(b.id==='theme'){const r=document.documentElement,light=r.dataset.theme?r.dataset.theme==='light':matchMedia('(prefers-color-scheme:light)').matches;r.dataset.theme=light?'dark':'light'}
 });
 $('msg').addEventListener('input',render);

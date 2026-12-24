@@ -47,6 +47,11 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 17. Nome e logo "Claude Code" / "Anthropic" não fazem parte da marca da Luna; o texto pode dizer que ela roda o Claude Code.
 18. Antes de publicar: revisar os [termos](https://code.claude.com/docs/en/legal-and-compliance) e os Termos Comerciais da Anthropic.
 
+### Conexões
+
+- A Luna só pergunta a cada CLI se há login (`claude auth status`, `codex login status`, `opencode auth list`); do `claude` lê apenas o campo `loggedIn`. Nunca abre as credenciais.
+- O terminal das Configurações só roda `codex login` ou `opencode auth login`, um por vez, na pasta pessoal; fecha junto com a tela. Não existe login do Claude ali (regra 13).
+
 ## Diffs
 
 19. O diff compara o worktree com o `base_commit`, incluindo arquivos novos e removidos.

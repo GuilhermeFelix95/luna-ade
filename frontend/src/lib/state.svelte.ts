@@ -1,5 +1,5 @@
 import { Events } from '@wailsio/runtime';
-import { Projects, Sessions, Settings } from '../../bindings/luna/internal/app';
+import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
 import { errorText, withStatus } from './view.ts';
@@ -14,6 +14,7 @@ export const app = $state({
   preferences: null as Preferences | null,
   settingsOpen: false,
   panelCollapsed: false,
+  projectsCollapsed: false,
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
   error: '',
@@ -36,6 +37,16 @@ export async function attempt(action: () => Promise<unknown>) {
 
 export async function loadPreferences() {
   app.preferences = await Settings.Get();
+}
+
+export async function loadLayout() {
+  const layout = await Window.Layout();
+  app.projectsCollapsed = layout.left;
+  app.panelCollapsed = layout.right;
+}
+
+export function saveLayout() {
+  void attempt(() => Window.SetLayout({ left: app.projectsCollapsed, right: app.panelCollapsed }));
 }
 
 export function listen() {

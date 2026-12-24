@@ -52,7 +52,7 @@ body,
 #app {
   display: grid;
   /* The third column is as wide as the changes panel, open or collapsed. */
-  grid-template-columns: 220px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
 }
 
