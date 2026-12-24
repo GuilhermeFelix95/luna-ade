@@ -138,3 +138,7 @@ export function resetTime(seconds: number, now = new Date()) {
 /** Colour of a usage bar. */
 export const usageLevel = (percent: number) =>
   percent >= 100 ? 'full' : percent >= 80 ? 'high' : '';
+
+/** A query that failed keeps the numbers already known; a lost login does not. */
+export const keepUsage = <T extends { error: string }>(known: T | undefined, next: T) =>
+  next.error === 'failed' && known && !known.error ? known : next;

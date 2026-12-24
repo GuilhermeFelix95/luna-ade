@@ -272,8 +272,8 @@ Diferenças em relação ao mockup:
 | Modal | "Uso", botão de consultar de novo, um bloco por CLI instalada, "Fechar" |
 | Claude e Codex | plano; barras "5 horas" e "Semana" com % usado e "Zera …"; a partir de 80% muda de cor, em 100% fica vermelha |
 | OpenCode | tokens de hoje e dos últimos 7 dias (entrada, saída e raciocínio, sem cache), contados neste computador; sem limite |
-| Quando | consulta ao abrir o modal e no botão; cada bloco aparece quando responde |
-| Estados | "Consultando…", "Sem login. Rode `claude auth login` no terminal." (no Codex, `codex login`), "Não foi possível consultar o uso.", "Nenhuma CLI instalada. Informe os caminhos em Configurações." |
+| Quando | consulta ao abrir a Luna, ao abrir o modal (por trás) e no botão; o modal abre já preenchido com a última resposta e troca os valores quando todas chegam |
+| Estados | "Sem login. Rode `claude auth login` no terminal." (no Codex, `codex login`), "Não foi possível consultar o uso.", "Nenhuma CLI instalada. Informe os caminhos em Configurações."; uma falha mantém os últimos números conhecidos |
 
 ### De onde vem
 

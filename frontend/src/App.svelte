@@ -21,6 +21,7 @@
     showPanel,
   } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
+  import { loadUsage } from './lib/usage.svelte.ts';
 
   interface Question {
     title: string;
@@ -49,7 +50,10 @@
     void attempt(reload);
     void attempt(loadPreferences);
     void attempt(loadLayout);
-    requestAnimationFrame(() => void Window.Ready());
+    requestAnimationFrame(() => {
+      void Window.Ready();
+      void loadUsage(); // ready before the dialog is asked for
+    });
     return off;
   });
 

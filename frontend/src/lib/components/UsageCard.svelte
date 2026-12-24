@@ -1,34 +1,21 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { Usage } from '../../../bindings/luna/internal/app';
   import type { Usage as Report } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
   import { resetTime, tokenCount, usageLevel } from '../view.ts';
 
-  let { program }: { program: string } = $props();
+  let { program, report }: { program: string; report: Report } = $props();
 
-  let report = $state<Report | null>(null);
-  let failed = $state(false);
   const name = $derived(texts.usageNames[program as keyof typeof texts.usageNames] ?? program);
   const command = $derived(texts.usageCommands[program as keyof typeof texts.usageCommands]);
-  const plan = $derived(report?.plan ? report.plan[0].toUpperCase() + report.plan.slice(1) : '');
-
-  onMount(() => {
-    Usage.Get(program).then(
-      (found) => (report = found),
-      () => (failed = true),
-    );
-  });
+  const plan = $derived(report.plan ? report.plan[0].toUpperCase() + report.plan.slice(1) : '');
 </script>
 
 <section>
   <h3>
     {name}{#if plan}<small>{plan}</small>{/if}
   </h3>
-  {#if failed || report?.error === 'failed'}
+  {#if report.error === 'failed'}
     <p>{texts.usageFailed}</p>
-  {:else if !report}
-    <p>{texts.usageLoading}</p>
   {:else if report.error === 'login'}
     <p>{texts.usageLogin} <code>{command}</code></p>
   {:else if report.tokens}

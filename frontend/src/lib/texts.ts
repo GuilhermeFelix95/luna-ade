@@ -43,7 +43,6 @@ export const texts = {
   usageTitle: 'Uso',
   usageNames: { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' },
   usageRefresh: 'Atualizar o uso',
-  usageLoading: 'Consultando…',
   usageFailed: 'Não foi possível consultar o uso.',
   usageNone: 'Nenhuma CLI instalada. Informe os caminhos em Configurações.',
   usageLogin: 'Sem login. Rode no terminal:',

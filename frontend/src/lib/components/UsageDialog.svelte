@@ -1,31 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Usage } from '../../../bindings/luna/internal/app';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
+  import { loadUsage, usage } from '../usage.svelte.ts';
   import { errorText } from '../view.ts';
   import Icon from './Icon.svelte';
   import UsageCard from './UsageCard.svelte';
 
   let dialog: HTMLDialogElement;
-  let programs = $state<string[] | null>(null);
-  let failure = $state('');
-  let asked = $state(0); // each refresh asks every CLI again
 
-  async function refresh() {
-    failure = '';
-    try {
-      programs = (await Usage.Programs()) ?? [];
-      asked++;
-    } catch (error) {
-      failure = errorText(error);
-    }
-  }
-
-  onMount(() => {
-    dialog.showModal();
-    void refresh();
+  // Shown only with something to show: it never assembles in front of the user.
+  $effect(() => {
+    if (usage.programs && !dialog.open) dialog.showModal();
   });
+  onMount(() => void loadUsage());
 </script>
 
 <dialog class="usage" bind:this={dialog} onclose={() => (app.usageOpen = false)}>
@@ -35,18 +23,19 @@
       class="quiet icon"
       title={texts.usageRefresh}
       aria-label={texts.usageRefresh}
-      onclick={refresh}
+      disabled={usage.loading}
+      onclick={loadUsage}
     >
       <Icon name="refresh" />
     </button>
   </header>
-  {#key asked}
-    {#each programs ?? [] as program (program)}
-      <UsageCard {program} />
-    {/each}
-  {/key}
-  {#if programs && !programs.length}<p class="detail">{texts.usageNone}</p>{/if}
-  {#if failure}<p class="detail" role="alert">{failure}</p>{/if}
+  {#each usage.programs ?? [] as program (program)}
+    <UsageCard {program} report={usage.reports[program]} />
+  {/each}
+  {#if usage.programs && !usage.programs.length && !usage.error}
+    <p class="detail">{texts.usageNone}</p>
+  {/if}
+  {#if usage.error}<p class="detail" role="alert">{errorText(usage.error)}</p>{/if}
   <div class="actions">
     <button class="primary" onclick={() => dialog.close()}>{texts.close}</button>
   </div>
