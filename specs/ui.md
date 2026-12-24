@@ -379,7 +379,7 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 
 ## Ícone do projeto na barra esquerda
 
-**Status: aguardando aprovação.** Cenários "Projetos: ícones …" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenários "Projetos: ícones …" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|
@@ -388,4 +388,4 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | De onde vem | o primeiro que existir na pasta do projeto: `favicon.svg`, `favicon.png`, `favicon.ico`, `icon.svg`, `icon.png`, `logo.svg`, na raiz e em `public/`, `static/`, `assets/`, `src/assets/`, `app/` e `frontend/public/` |
 | Sem ícone, ilegível ou pasta movida | a inicial do nome do projeto |
 | Segurança | o arquivo tem de estar dentro da pasta do projeto (atalhos para fora são ignorados), ter até 256 KB e é mostrado só como imagem, nunca como HTML |
-| Quando | lido ao listar os projetos; trocar o arquivo aparece ao reabrir a Luna |
+| Quando | lido sempre que a lista de projetos é carregada |

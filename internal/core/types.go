@@ -30,6 +30,7 @@ type Project struct {
 	Path      string `json:"path"`
 	CreatedAt int64  `json:"createdAt"`
 	Missing   bool   `json:"missing"` // not stored
+	Icon      string `json:"icon"`    // data URI of the folder's own icon; not stored
 }
 
 // Session is one agent working in a folder: the project's own, or an isolated

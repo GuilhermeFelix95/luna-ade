@@ -14,12 +14,15 @@ type Projects struct{ store *sqlite.Store }
 // NewProjects returns the project use cases.
 func NewProjects(store *sqlite.Store) *Projects { return &Projects{store} }
 
-// List returns the projects, flagging those whose folder is gone.
+// List returns the projects with their icons, flagging those whose folder is
+// gone.
 func (p *Projects) List() ([]core.Project, error) {
 	projects, err := p.store.Projects()
 	for i := range projects {
 		if info, statErr := os.Stat(projects[i].Path); statErr != nil || !info.IsDir() {
 			projects[i].Missing = true
+		} else {
+			projects[i].Icon = projectIcon(projects[i].Path)
 		}
 	}
 	return projects, err
