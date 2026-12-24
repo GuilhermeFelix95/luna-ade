@@ -251,7 +251,8 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .pic summary{cursor:pointer;color:var(--muted);margin-bottom:6px}
 #full{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;background:#000e;padding:24px}
 #full[open]{display:grid;place-items:center}
-#full svg{width:min(100%,calc((100vh - 48px)*16/9));height:auto;stroke:none}
+#fullPic{width:min(calc(100vw - 48px),calc((100vh - 48px)*16/9))}
+#full svg{display:block;width:100%;height:auto;stroke:none}
 #full button{position:fixed;top:16px;right:16px}
 .gitbar{display:flex;gap:8px;margin:12px 0}
 .gitbar input{flex:1;min-width:0;background:var(--raise);border:0;border-radius:8px;padding:8px 10px}
@@ -504,7 +505,9 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 <dialog id="full" aria-label="Imagem em tela cheia"><div id="fullPic"></div><button class="quiet icon" aria-label="Fechar">✕</button></dialog>
 <dialog id="update"><form method="dialog"><h2>Atualizar Relógio?</h2>
   <p>3 mudanças novas em <code>github.com/ana/luna-relogio</code>:</p>
-  <pre>a1f3c2e mostra o fuso\n9b0d771 corrige o horário de verão\n44e1a08 novo ícone</pre>
+  <pre>a1f3c2e mostra o fuso
+9b0d771 corrige o horário de verão
+44e1a08 novo ícone</pre>
   <p class="muted">O código novo terá o mesmo acesso que o atual: tudo o que você faz na Luna.</p>
   <div class="row"><button value="">Cancelar</button><button class="primary" value="ok">Atualizar</button></div></form></dialog>
 <dialog id="toCopy"><form method="dialog"><h2>Levar esta conversa para uma cópia?</h2>
@@ -856,7 +859,7 @@ function settings(){
       const on=!['gitList','pluginConfirmGo'].includes(scene);
       const err={buildError:'Não compilou: main.go:12:5: undefined: horaLocal',buildNoGo:'Precisa do Go instalado para compilar este plugin.'}[scene];
       const note=scene==='buildBusy'?'Compilando o programa em Go…':err||'Mostra a hora de outros fusos · programa em Go · github.com/ana/luna-relogio';
-      return `<div class="plug"><b>Relógio <span class="muted">1.2.0</span></b><small class="${err?'err':''}">${note}</small><button role="switch" aria-checked="${on}" aria-label="Ligar Relógio" data-plug="Relógio"></button><span class="acts"><button data-update>Atualizar</button>${scene==='gitNoNews'?'<span class="muted">Já está na última versão.</span>':''}</span></div>`;
+      return `<div class="plug"><b>Relógio <span class="muted">1.2.0</span></b><small class="${err?'err':''}">${note}</small><button role="switch" aria-checked="${on}" aria-label="Ligar Relógio" data-plug="Relógio"></button><span class="acts"><button data-pull>Atualizar</button>${scene==='gitNoNews'?'<span class="muted">Já está na última versão.</span>':''}</span></div>`;
     };
     $('setTitle').textContent='Plugins';$('setState').textContent='';
     const plug=(name,ver,desc,on,err)=>`<div class="plug"><b>${name} <span class="muted">${ver}</span></b><small class="${err?'err':''}">${err||desc}</small><button role="switch" aria-checked="${on}" aria-label="Ligar ${name}" data-plug="${name}"></button></div>`;
@@ -884,7 +887,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.section){section=b.dataset.section;logging=false;settings()}
   if(b.id==='connect'){logging=!logging;settings()}
   if(b.id==='setClose')$('settings').close();
-  if(b.hasAttribute('data-update'))$('update').showModal();
+  if(b.hasAttribute('data-pull'))$('update').showModal();
   if(b.dataset.plug){if(b.getAttribute('aria-checked')==='false')$('trust').showModal();else b.setAttribute('aria-checked','false')}
   if(b.dataset.open==='settings'){section='general';logging=false;settings()}
   if(b.id==='openTerm'){scene='termSession';$('scene').value=scene;creating='';render()}
