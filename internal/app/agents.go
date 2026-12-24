@@ -10,17 +10,21 @@ import (
 	"luna/internal/services"
 )
 
-// ClaudeCLI runs the unmodified claude CLI. Paths are resolved at each start,
-// so installing a program needs no restart.
-type ClaudeCLI struct{ Paths *services.Paths }
+// CLI runs an unmodified CLI as if typed in a shell: no arguments, its own
+// permission settings. Paths are resolved at each start, so installing a
+// program needs no restart.
+type CLI struct {
+	Paths   *services.Paths
+	Program string
+}
 
 // Start implements drivers.Driver.
-func (c ClaudeCLI) Start(ctx context.Context, cfg drivers.StartConfig) (drivers.Terminal, error) {
-	path, err := c.Paths.Find(services.ProgramClaude)
+func (c CLI) Start(ctx context.Context, cfg drivers.StartConfig) (drivers.Terminal, error) {
+	path, err := c.Paths.Find(c.Program)
 	if err != nil {
 		return nil, err
 	}
-	return terminal.Driver{Path: path, Args: acp.ClaudeCLIArgs(cfg.AllowAll)}.Start(ctx, cfg)
+	return terminal.Driver{Path: path}.Start(ctx, cfg)
 }
 
 // ClaudeChat runs the Claude ACP adapter.
@@ -69,6 +73,22 @@ func (c OpenCodeChat) Open(ctx context.Context, cfg drivers.ConversationConfig) 
 		return nil, err
 	}
 	return acp.Driver{Path: path, Args: acp.OpenCodeArgs, Env: acp.OpenCodeEnv(os.Environ(), cfg.AllowAll)}.Open(ctx, cfg)
+}
+
+// AntigravityChat runs the Antigravity CLI's own ACP server with the user's
+// Google account.
+type AntigravityChat struct{ Paths *services.Paths }
+
+// Open implements drivers.Converser.
+func (c AntigravityChat) Open(ctx context.Context, cfg drivers.ConversationConfig) (drivers.Conversation, error) {
+	path, err := c.Paths.Find(services.ProgramAntigravity)
+	if err != nil {
+		return nil, err
+	}
+	return acp.Driver{
+		Path: path, Args: acp.AntigravityArgs(cfg.AllowAll), Mode: acp.AntigravityMode,
+		Env: acp.AntigravityEnv(os.Environ()),
+	}.Open(ctx, cfg)
 }
 
 // Shell is the user's shell, for the terminal tab of a conversation session.

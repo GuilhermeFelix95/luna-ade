@@ -10,20 +10,42 @@ export function blockedReason(agentId: string, preferences: Preferences | null):
       return preferences.codexAdapter.path ? '' : texts.errors.codex_adapter_not_found;
     case 'opencode-acp':
       return preferences.openCode.path ? '' : texts.errors.opencode_not_found;
+    case 'antigravity-acp':
+      return preferences.antigravity.path ? '' : texts.errors.antigravity_not_found;
   }
   if (!preferences.claude.path) return texts.errors.agent_not_found;
   return preferences.adapter.path ? '' : texts.errors.adapter_not_found;
 }
 
+// The session's agent is a CLI running in a terminal.
+export const isTerminal = (agentId: string) => agentId.endsWith('-terminal');
+
+// The same provider, opened as its CLI.
+export const terminalAgent = (provider: string) => provider.replace(/(-acp)?$/, '-terminal');
+
+// A terminal only needs the CLI itself, not the chat adapter.
+export function missingCli(provider: string, preferences: Preferences | null): string {
+  if (!preferences) return '';
+  if (provider === 'claude-acp') return preferences.claude.path ? '' : texts.errors.agent_not_found;
+  if (provider === 'codex-acp') return preferences.codex.path ? '' : texts.errors.codex_not_found;
+  return blockedReason(provider, preferences);
+}
+
+// The key of the provider's login state in the settings.
+export const connectionKey = (provider: string) =>
+  ({ 'codex-acp': 'codex', 'opencode-acp': 'openCode', 'antigravity-acp': 'antigravity' })[
+    provider
+  ] ?? 'claude';
+
 export type Provider = keyof typeof texts.providers;
 export const providerIds = Object.keys(texts.providers) as Provider[];
 
 // The providers to list; the ones that cannot be used yet offer their setup.
-export function providerEntries(preferences: Preferences | null) {
+export function providerEntries(preferences: Preferences | null, blocked = blockedReason) {
   return providerIds.map((id) => ({
     id,
     name: texts.providers[id],
-    off: !!blockedReason(id, preferences),
+    off: !!blocked(id, preferences),
   }));
 }
 
@@ -133,6 +155,17 @@ export function resetTime(seconds: number, now = new Date()) {
   const week = at.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
   const day = at.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   return `${week}, ${day} às ${time}`;
+}
+
+/** Whether limit i ends a group whose week is spent, leaving no shorter limit. */
+export function weekSpent(
+  windows: { group?: string; minutes: number; percent: number }[],
+  i: number,
+) {
+  const { group } = windows[i];
+  if (!group || windows[i + 1]?.group === group) return false;
+  const own = windows.filter((w) => w.group === group);
+  return own.length === 1 && own[0].minutes >= 10080 && own[0].percent >= 100;
 }
 
 /** Colour of a usage bar. */

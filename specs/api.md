@@ -95,6 +95,7 @@ Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_
 | `claude-acp` | `claude-agent-acp`, `CLAUDE_CODE_EXECUTABLE` | `claude auth login` | `session/set_mode`: `default` / `bypassPermissions` |
 | `codex-acp` | `codex-acp` ([agentclientprotocol/codex-acp](https://github.com/agentclientprotocol/codex-acp)), `CODEX_PATH` | `codex login` | `session/set_mode` e `INITIAL_AGENT_MODE`: `read-only` / `agent-full-access` |
 | `opencode-acp` | `opencode-cli acp` | `opencode auth login` | `OPENCODE_CONFIG_CONTENT` e `OPENCODE_DISABLE_PROJECT_CONFIG=1` |
+| `antigravity-acp` | `agy acp` (`--dangerously-skip-permissions` em "Permitir tudo") | `agy login` | remove `GEMINI_API_KEY` e `GOOGLE_API_KEY` |
 
 Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procurado é `/usr/share/opencode/opencode-cli` ou `~/.opencode/bin/opencode`; `opencode` no PATH fica por último, porque o app desktop instala uma janela com esse nome.
 
@@ -102,7 +103,8 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 
 | Serviço | Métodos |
 |---|---|
-| Settings | `Connections()` → `{claude, codex, openCode}`, cada um `connected`, `disconnected` ou `missing`; `StartLogin(program, cols, rows)` (só `codex` e `opencode`), `WriteLogin(data)`, `StopLogin()` |
+| Settings | `Connections()` → `{claude, codex, openCode, antigravity}`, cada um `connected`, `disconnected` ou `missing`; `StartLogin(program, cols, rows)` (só `codex`, `opencode` e `agy`), `WriteLogin(data)`, `StopLogin()` |
+| Window | `OpenAs()` → `chat` ou `term`; `SetOpenAs(value)` |
 | Usage | `Programs()`, `Get(program)` (`claude`, `codex` ou `opencode`; nunca recebe caminho) |
 | Updates | `Check()`, `Run(program)` (`claude` ou `codex`; nunca recebe caminho) |
 | Window | `Ready()`, `Layout()`, `SetLayout({left, right, width})` |
@@ -122,3 +124,7 @@ Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit
 - Modelos, effort e a lista vêm salvos do banco e são conferidos em segundo plano, uma vez por abertura (evento `agent.catalog` se mudarem).
 - A lista vem de `available_commands_update`. Com a sessão rodando, inclui o que é do projeto; antes disso vem de um agente aberto numa pasta vazia (só o que vale em qualquer pasta), para não carregar configuração do projeto sem uma sessão.
 - No envio, `@nome` conhecido vira `/nome` (ou `$nome`, nas skills do Codex). O histórico guarda o que foi digitado. Outros `@` ficam como estão.
+
+## Sessões no terminal
+
+Os agentes `claude-terminal`, `codex-terminal`, `opencode-terminal` e `antigravity-terminal` rodam `claude`, `codex`, `opencode` e `agy` sem argumentos, na pasta da sessão. `allowAll` é sempre falso: as permissões são as da própria CLI.

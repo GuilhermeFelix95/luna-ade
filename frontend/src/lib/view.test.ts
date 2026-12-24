@@ -16,6 +16,7 @@ import {
   resetTime,
   usageLevel,
   keepUsage,
+  weekSpent,
 } from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
@@ -123,4 +124,17 @@ test('keeps the known usage when a later query fails', () => {
   assert.equal(keepUsage(known, failed), known);
   assert.equal(keepUsage(undefined, failed), failed);
   assert.equal(keepUsage(known, { error: 'login', n: 0 }).error, 'login');
+});
+
+test('notes a spent week only under its own group', () => {
+  const week = 10080;
+  const windows = [
+    { group: 'gemini', minutes: week, percent: 100 },
+    { group: 'other', minutes: week, percent: 60 },
+    { group: 'other', minutes: 300, percent: 20 },
+  ];
+  assert.deepEqual(
+    windows.map((_, i) => weekSpent(windows, i)),
+    [true, false, false],
+  );
 });

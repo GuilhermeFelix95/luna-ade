@@ -335,3 +335,27 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 | Cores | cor de destaque; âmbar a partir de 80%; vermelho em 100% |
 | Fonte | o que o próprio agente informa pelo protocolo (ACP `usage_update`); a Luna não estima |
 | Sem informação | o medidor não aparece (sessão recém-aberta, depois de trocar de modelo ou provedor, ou agente que não informa) |
+
+## Antigravity e modo terminal
+
+**Status: aprovado e implementado.** Mockup: `specs/mockup/index.html`, cenários "Antigravity …", "Modo terminal …" e "Configurações".
+
+### Antigravity
+
+| Item | Regra |
+|---|---|
+| Provedor | quarto da lista, ao lado de Claude, Codex e OpenCode |
+| Chat | `agy acp`; modelos, effort, aprovações e medidor vêm do agente |
+| Login | Configurações, "Conectar": roda `agy login` num terminal embutido; a Luna só consulta `agy login --status` e nunca lê o token |
+| "Permitir tudo" no chat | `--dangerously-skip-permissions`; com "Pedir permissão", as regras do `settings.json` do próprio `agy` continuam valendo |
+| Uso | `agy usage --json`: um bloco por grupo de modelos (Gemini; Claude e GPT), em porcentagem usada; limite desativado não aparece, e o grupo com a semana esgotada avisa que o de 5 horas não se aplica |
+
+### Chat ou terminal
+
+| Item | Regra |
+|---|---|
+| Onde se escolhe | Configurações, "Abrir sessões como": Chat (padrão) ou Terminal; vale para as quatro CLIs e só para sessões novas |
+| Nova sessão no terminal | "Qual CLI abrir em <projeto>?", seletor da CLI, o comando que vai rodar, cópia isolada e "Abrir terminal". Sem mensagem, modelo nem permissão |
+| Comando | `claude`, `codex`, `opencode` ou `agy`, sem argumentos; permissões seguem a configuração da própria CLI |
+| Sessão | terminal no centro; a barra direita só tem "Alterações"; título "<CLI>, <hora>" |
+| Processo encerrado | "O processo terminou (código N)." e "Reiniciar" |

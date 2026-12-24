@@ -52,7 +52,7 @@ type Sessions struct {
 
 // Agents are the processes a session can run.
 type Agents struct {
-	CLI   drivers.Driver               // terminal of a claude-terminal session
+	CLIs  map[string]drivers.Driver    // terminals, by agent id
 	Shell drivers.Driver               // terminal of a conversation session
 	Chats map[string]drivers.Converser // conversation, by agent id
 }
@@ -90,7 +90,7 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	switch {
 	case core.IsConversation(agentID):
 		status = core.StatusIdle
-	case agentID != core.AgentClaudeTerminal:
+	case !core.IsTerminal(agentID):
 		return core.Session{}, core.ErrAgentNotFound
 	}
 	if info, err := os.Stat(p.Path); err != nil || !info.IsDir() {
@@ -101,6 +101,8 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	if title == "" {
 		title = "Sessão " + id[:4]
 	}
+	// A CLI in a terminal follows its own permission settings.
+	allowAll = allowAll && core.IsConversation(agentID)
 	v := core.Session{
 		ID: id, ProjectID: p.ID, AgentID: agentID, Title: title, Worktree: p.Path,
 		Status: status, AllowAll: allowAll, CreatedAt: now(), UpdatedAt: now(),

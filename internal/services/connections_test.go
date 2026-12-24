@@ -28,7 +28,8 @@ func TestConnectionsAskEachCLI(t *testing.T) {
 	fakeCLI(t, paths, ProgramClaude, `echo '{"loggedIn": true}'`)
 	fakeCLI(t, paths, ProgramCodex, `echo 'Not logged in'; exit 1`)
 	fakeCLI(t, paths, ProgramOpenCode, `echo 'No authenticated integrations'`)
-	if got := paths.Connections(); got != (Connections{Connected, Disconnected, Disconnected}) {
+	fakeCLI(t, paths, ProgramAntigravity, `exit 1`)
+	if got := paths.Connections(); got != (Connections{Connected, Disconnected, Disconnected, Disconnected}) {
 		t.Fatalf("%+v", got)
 	}
 	if err := paths.Choose(ProgramCodex, "/nowhere/codex"); err != nil {

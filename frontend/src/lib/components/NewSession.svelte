@@ -6,7 +6,15 @@
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { blockedReason, providerEntries, providerIds, type Provider } from '../view.ts';
+  import {
+    blockedReason,
+    connectionKey,
+    missingCli,
+    providerEntries,
+    providerIds,
+    terminalAgent,
+    type Provider,
+  } from '../view.ts';
   import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
@@ -17,6 +25,7 @@
     message: string;
     allowAll: boolean;
     isolate: boolean;
+    title?: string; // a terminal session has no message to take it from
   }
 
   // The parent recreates this component for each project.
@@ -28,14 +37,16 @@
     oncreate: (choice: Choice) => Promise<void>;
   } = $props();
 
-  const installed = (id: string) => !blockedReason(id, app.preferences);
+  const term = $derived(app.openAs === 'term');
+  const reason = $derived(term ? missingCli : blockedReason);
+  const installed = (id: string) => !reason(id, app.preferences);
 
   // The provider of the last session is proposed, if it can still be used.
   // Permission always starts asking.
   let picked = $state(
     untrack(() => {
       const last = app.sessions.at(-1)?.agentId;
-      return providerIds.find((id) => id === last) ?? 'claude-acp';
+      return providerIds.find((id) => id === last || terminalAgent(id) === last) ?? 'claude-acp';
     }),
   );
   const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
@@ -47,11 +58,12 @@
   let field = $state<HTMLTextAreaElement>();
   let menu = $state<ReturnType<typeof CommandMenu>>();
 
-  const blocked = $derived(blockedReason(agentId, app.preferences));
+  const blocked = $derived(reason(agentId, app.preferences));
   // OpenCode also runs providers that need no login of its own.
   const loggedOut = $derived(
-    agentId !== 'opencode-acp' &&
-      app.connections[agentId === 'codex-acp' ? 'codex' : 'claude'] === 'disconnected',
+    !term &&
+      agentId !== 'opencode-acp' &&
+      app.connections[connectionKey(agentId)] === 'disconnected',
   );
   const message = $derived(app.drafts[project.id]?.trim() ?? '');
   const ready = $derived(!creating && !project.missing && !!message && !blocked && !loggedOut);
@@ -78,6 +90,20 @@
     creating = false;
   }
 
+  async function openTerminal() {
+    if (creating || blocked || project.missing) return;
+    creating = true;
+    const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    await oncreate({
+      agentId: terminalAgent(agentId),
+      message: '',
+      title: `${texts.providers[agentId]}, ${time}`,
+      allowAll: false,
+      isolate: isolate && !!folder?.canIsolate,
+    });
+    creating = false;
+  }
+
   function onkeydown(event: KeyboardEvent) {
     if (menu?.key(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -87,77 +113,108 @@
   }
 </script>
 
+{#snippet tree()}
+  <label class="tree" title={folder?.canIsolate ? texts.copyHint : texts.errors.no_commits}>
+    <input
+      type="checkbox"
+      bind:checked={isolate}
+      disabled={!folder?.canIsolate}
+      aria-label={texts.isolate}
+    />
+    <Icon name="branch" />
+  </label>
+{/snippet}
+
 <div class="page">
   <div class="box">
     <img class="mascot" src={panther} alt="" width="72" height="72" />
-    <h2>{texts.whatToDo(project.name)}</h2>
+    <h2>{term ? texts.whichCli(project.name) : texts.whatToDo(project.name)}</h2>
     {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
-    <div class="card">
-      {#if !blocked}
-        <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[project.id]} />
-      {/if}
-      <!-- svelte-ignore a11y_autofocus -->
-      <textarea
-        bind:this={field}
-        autofocus
-        aria-label={texts.message}
-        placeholder={texts.describeHere}
-        bind:value={app.drafts[project.id]}
-        {onkeydown}
-      ></textarea>
-      <div class="bar">
-        <div class="controls">
-          <Picker
-            label={texts.agent}
-            value={agentId}
-            shown={texts.providers[agentId]}
-            entries={providerEntries(app.preferences)}
-            onpick={(id) => {
-              picked = id as Provider;
-              failure = '';
-            }}
-            onsetup={() => (app.settingsOpen = true)}
-          />
-          {#if !blocked}
-            <ModelPicker {agentId} onfail={(text) => (failure = text)} />
-          {/if}
-          <fieldset class="seg">
-            <legend class="hidden">{texts.permissions}</legend>
-            <label title={texts.askPermission}>
-              <input
-                type="radio"
-                bind:group={permission}
-                value="ask"
-                aria-label={texts.askPermission}
-              />
-              <Icon name="shield" />
-            </label>
-            <label class="all" title={texts.allowAll}>
-              <input type="radio" bind:group={permission} value="all" aria-label={texts.allowAll} />
-              <Icon name="zap" />
-            </label>
-          </fieldset>
-          <label class="tree" title={folder?.canIsolate ? texts.copyHint : texts.errors.no_commits}>
-            <input
-              type="checkbox"
-              bind:checked={isolate}
-              disabled={!folder?.canIsolate}
-              aria-label={texts.isolate}
+    {#if term}
+      <div class="card">
+        <div class="bar">
+          <div class="controls">
+            <Picker
+              label={texts.cli}
+              value={agentId}
+              shown={texts.providers[agentId]}
+              entries={providerEntries(app.preferences, missingCli)}
+              onpick={(id) => (picked = id as Provider)}
+              onsetup={() => (app.settingsOpen = true)}
             />
-            <Icon name="branch" />
-          </label>
+            <code class="muted">{texts.commandName[agentId]}</code>
+            {@render tree()}
+          </div>
+          <button class="primary" disabled={creating || !!blocked} onclick={openTerminal}>
+            {texts.openTerminal}
+          </button>
         </div>
-        <button
-          class="primary send"
-          aria-label={texts.send}
-          title={texts.send}
-          disabled={!ready}
-          onclick={create}
-        >
-          <Icon name="up" />
-        </button>
       </div>
-    </div>
+    {:else}
+      <div class="card">
+        {#if !blocked}
+          <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[project.id]} />
+        {/if}
+        <!-- svelte-ignore a11y_autofocus -->
+        <textarea
+          bind:this={field}
+          autofocus
+          aria-label={texts.message}
+          placeholder={texts.describeHere}
+          bind:value={app.drafts[project.id]}
+          {onkeydown}
+        ></textarea>
+        <div class="bar">
+          <div class="controls">
+            <Picker
+              label={texts.agent}
+              value={agentId}
+              shown={texts.providers[agentId]}
+              entries={providerEntries(app.preferences)}
+              onpick={(id) => {
+                picked = id as Provider;
+                failure = '';
+              }}
+              onsetup={() => (app.settingsOpen = true)}
+            />
+            {#if !blocked}
+              <ModelPicker {agentId} onfail={(text) => (failure = text)} />
+            {/if}
+            <fieldset class="seg">
+              <legend class="hidden">{texts.permissions}</legend>
+              <label title={texts.askPermission}>
+                <input
+                  type="radio"
+                  bind:group={permission}
+                  value="ask"
+                  aria-label={texts.askPermission}
+                />
+                <Icon name="shield" />
+              </label>
+              <label class="all" title={texts.allowAll}>
+                <input
+                  type="radio"
+                  bind:group={permission}
+                  value="all"
+                  aria-label={texts.allowAll}
+                />
+                <Icon name="zap" />
+              </label>
+            </fieldset>
+            {@render tree()}
+          </div>
+          <button
+            class="primary send"
+            aria-label={texts.send}
+            title={texts.send}
+            disabled={!ready}
+            onclick={create}
+          >
+            <Icon name="up" />
+          </button>
+        </div>
+      </div>
+    {/if}
     {#if creating}<p class="muted" role="status">{texts.startingAgent}</p>{/if}
     {#if project.missing}<p class="danger">{texts.missingFolder}</p>{/if}
     {#if blocked}

@@ -2,7 +2,7 @@
   import type { Session } from '../../../bindings/luna/internal/core';
   import { app, saveLayout, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { panelWidth } from '../view.ts';
+  import { panelWidth, isTerminal } from '../view.ts';
   import ChangesPanel from './ChangesPanel.svelte';
   import Icon from './Icon.svelte';
   import TerminalView from './TerminalView.svelte';
@@ -11,7 +11,7 @@
   let { session }: { session: Session } = $props();
 
   // A terminal session already has its terminal in the middle.
-  const hasShell = $derived(session.agentId !== 'claude-terminal');
+  const hasShell = $derived(!isTerminal(session.agentId));
   const tab = $derived(hasShell ? app.panelTab : 'diff');
   const open = $derived(!app.panelCollapsed);
 

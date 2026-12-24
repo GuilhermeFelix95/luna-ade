@@ -8,7 +8,7 @@
   import type { Session } from '../../../bindings/luna/internal/core';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { decodeBase64, errorText, joiner } from '../view.ts';
+  import { decodeBase64, errorText, isTerminal, joiner } from '../view.ts';
 
   // The parent recreates this component for each session.
   let { session }: { session: Session } = $props();
@@ -19,7 +19,7 @@
   let restart = $state(() => {});
 
   // In a conversation session this is a shell, apart from the agent's status.
-  const shell = $derived(session.agentId !== 'claude-terminal');
+  const shell = $derived(!isTerminal(session.agentId));
   const code = $derived((shell ? app.shellCodes : app.exitCodes)[session.id]);
   const over = $derived(
     shell ? code !== undefined : session.status === 'exited' || session.status === 'error',

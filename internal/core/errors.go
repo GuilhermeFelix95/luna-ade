@@ -34,5 +34,6 @@ var (
 	ErrNoCodex       = errors.New("codex_not_found")
 	ErrNoCodexACP    = errors.New("codex_adapter_not_found")
 	ErrNoOpenCode    = errors.New("opencode_not_found")
+	ErrNoAntigravity = errors.New("antigravity_not_found")
 	ErrUpdateFailed  = errors.New("update_failed")
 )

@@ -11,6 +11,7 @@ type Usage struct {
 // UsageWindow is a limit that resets: how long it lasts, how much of it is used
 // and when it ends (unix seconds, 0 if unknown).
 type UsageWindow struct {
+	Group    string  `json:"group,omitempty"` // models it applies to, if not all
 	Minutes  int     `json:"minutes"`
 	Percent  float64 `json:"percent"`
 	ResetsAt int64   `json:"resetsAt"`

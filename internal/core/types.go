@@ -16,6 +16,11 @@ const (
 	AgentClaudeTerminal = "claude-terminal" // original CLI, user's login
 	AgentCodex          = "codex-acp"       // conversation, user's codex login
 	AgentOpenCode       = "opencode-acp"    // conversation, user's opencode login
+	AgentAntigravity    = "antigravity-acp" // conversation, user's Google account
+
+	AgentCodexTerminal       = "codex-terminal" // the CLIs as typed in a shell
+	AgentOpenCodeTerminal    = "opencode-terminal"
+	AgentAntigravityTerminal = "antigravity-terminal"
 )
 
 // Project is a local folder. Times are Unix seconds.
@@ -90,7 +95,16 @@ type Option struct {
 // IsConversation reports whether the agent is driven by ACP.
 func IsConversation(agentID string) bool {
 	switch agentID {
-	case AgentClaudeACP, AgentCodex, AgentOpenCode:
+	case AgentClaudeACP, AgentCodex, AgentOpenCode, AgentAntigravity:
+		return true
+	}
+	return false
+}
+
+// IsTerminal reports whether the agent is a CLI running in a terminal.
+func IsTerminal(agentID string) bool {
+	switch agentID {
+	case AgentClaudeTerminal, AgentCodexTerminal, AgentOpenCodeTerminal, AgentAntigravityTerminal:
 		return true
 	}
 	return false

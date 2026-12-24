@@ -63,6 +63,29 @@ func (w *Window) SetLayout(layout Layout) error {
 	return nil
 }
 
+// How new sessions open: a conversation, or the CLI in a terminal.
+const (
+	openAsChat     = "chat"
+	openAsTerminal = "term"
+)
+
+// OpenAs returns the user's choice for new sessions.
+func (w *Window) OpenAs() (string, error) {
+	value, err := w.store.Setting("open_as")
+	if value != openAsTerminal {
+		value = openAsChat
+	}
+	return value, err
+}
+
+// SetOpenAs remembers it; anything but the terminal means conversations.
+func (w *Window) SetOpenAs(value string) error {
+	if value != openAsTerminal {
+		value = openAsChat
+	}
+	return w.store.SetSetting("open_as", value)
+}
+
 // Ready is called after the first paint. With LUNA_MEASURE set it logs the
 // time, for scripts/measure.sh.
 func (w *Window) Ready() {

@@ -44,6 +44,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 #app.noside>nav>*,#app.collapsed #changes>.rail{animation-name:appear-rail}
 @keyframes appear{from{opacity:0}}
 @keyframes appear-rail{from{opacity:0}}
+.openas{margin:6px 0!important;align-self:start;width:max-content}
 /* Medidor de contexto */
 .ctx{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ctx i{width:48px;height:4px;border-radius:999px;background:var(--line);overflow:hidden}
@@ -264,6 +265,11 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="archived">Sessão arquivada</option>
       <option value="exit">Sessão antiga de terminal</option>
       <option value="settings">Configurações</option>
+      <option value="settingsTerm">Configurações: abrir como Terminal</option>
+      <option value="agyLoginScene">Antigravity: conectar conta</option>
+      <option value="agyNew">Antigravity: nova sessão (chat)</option>
+      <option value="termNew">Modo terminal: nova sessão</option>
+      <option value="termSession">Modo terminal: sessão aberta</option>
       <option value="first">Primeiro uso</option>
       <option value="mention">Menu @: skills e comandos</option>
       <option value="mentionNone">Menu @: nada encontrado</option>
@@ -360,7 +366,10 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <p class="muted">Base <code>main</code>, origem <code>luna/paginacao-pedidos-7f3a</code> em <code>origin</code>.</p>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="PR aberto.">Abrir PR</button></div></form></dialog>
 <dialog id="settings"><form method="dialog"><h2>Configurações</h2>
-  <p class="muted">Conexões</p>
+  <p class="muted">Abrir sessões como</p>
+  <div class="tabs openas" role="radiogroup" aria-label="Abrir sessões como"><button type="button" role="radio" data-as="chat" aria-checked="true" aria-selected="true">Chat</button><button type="button" role="radio" data-as="term" aria-checked="false" aria-selected="false">Terminal</button></div>
+  <small class="muted" id="openasHint">A conversa aparece na Luna, com aprovações e medidor de contexto. Vale para sessões novas.</small>
+  <p class="muted" style="margin-top:14px">Conexões</p>
   <div class="conn" id="claudeConn"><b>Claude<span class="state ok">Conectado</span></b><span></span>
     <small>Usa o login do claude na sua máquina.</small></div>
   <div class="conn"><b>Codex<span class="state no">Sem login</span></b><button type="button" id="connect">Conectar</button>
@@ -370,11 +379,17 @@ Abra o endereço no navegador para entrar…
 ▌</pre></div>
   <div class="conn"><b>OpenCode<span class="state">Não encontrado</span></b><button type="button">Escolher…</button>
     <small>Instale o OpenCode ou informe onde está o programa.</small></div>
+  <div class="conn"><b>Antigravity<span class="state no" id="agyState">Sem login</span></b><button type="button" id="agyConnect">Conectar</button>
+    <small>A Luna roda "agy login" aqui; o agy guarda a credencial da sua conta Google.</small>
+    <pre id="agyLogin" class="term" hidden>$ agy login
+Abrindo o navegador para entrar com a conta Google…
+▌</pre></div>
   <details><summary>Caminhos dos programas</summary>
     <div class="conn"><span>claude</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/claude, 2.1.353</small></div>
     <div class="conn"><span>claude-agent-acp</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/claude-agent-acp</small></div>
     <div class="conn"><span>codex</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/codex</small></div>
     <div class="conn"><span>codex-acp</span><button type="button">Escolher…</button><small>Não encontrado</small></div>
+    <div class="conn"><span>agy</span><button type="button">Escolher…</button><small>/home/voce/.local/bin/agy, 1.6.3</small></div>
     <div class="conn"><span>opencode</span><button type="button">Escolher…</button><small>Não encontrado</small></div>
   </details>
   <label>Editor externo<input value="code"></label>
@@ -411,7 +426,10 @@ const PROVIDERS = {
   codex:{name:'Codex',models:[['GPT-5.2 Codex',['Low','Medium','High','Xhigh']],['GPT-5.2 Codex Mini',['Low','Medium','High']]]},
   opencode:{name:'OpenCode',models:['Muse Ember 1.1 Free','Anthropic Claude Sonnet 5.6 (via OpenCode Zen, contexto longo)','Big Pickle','Qwen3 Coder 480B','Kimi K2.5','GLM 5.1','DeepSeek V4','Gemini 3 Pro','GPT-5.2','Grok Code Fast','MiniMax M3','Devstral 3'].map((m,i)=>[m,i%3?E.slice(0,3):null])}
 };
-const chosen = {claude:{m:0,e:'High'},codex:{m:0,e:'Medium'},opencode:{m:0,e:'Medium'}};
+PROVIDERS.antigravity={name:'Antigravity',models:[['Gemini Neon',['Low','Medium','High','Xhigh']],['Gemini Carbon',['Low','Medium','High']],['Claude Opus 5.5',['Low','Medium','High']],['Claude Sonnet 5.5',['Low','Medium','High']]]};
+const CLI={claude:'claude',codex:'codex',opencode:'opencode',antigravity:'agy'};
+let openAs='chat';
+const chosen = {antigravity:{m:0,e:'Medium'},claude:{m:0,e:'High'},codex:{m:0,e:'Medium'},opencode:{m:0,e:'Medium'}};
 let provider = 'claude', open = '', query = '';
 let side = 'diff', at = 0;
 const COMMANDS = [['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
@@ -468,14 +486,21 @@ function chat(s){
 function term(s){
   if(scene==='starting') return empty('Abrindo terminal…');
   if(scene==='exit') return empty('O processo terminou (código 1).','<button class="primary" data-toast="Reiniciando…">Reiniciar</button>');
+  if(scene==='termSession') return `$ ${CLI[provider]}\n  ${PROVIDERS[provider].name} (CLI original, com o seu login)\n\n> ▌`;
   return s.acp ? `$ git status --short\n M internal/orders/handler.go\n M internal/orders/repo.go\nA  internal/orders/page.go\n$ ▌`
     : `$ claude\n  Claude Code (CLI original, com o seu login)\n\n> ${s.t}\n▌`;
 }
 
+// Modo terminal: sem mensagem, modelo nem permissão; a CLI abre como na linha de comando.
+function newTerminal(project,copy){
+  return `<div class="newbox"><img class="sky" src="pantera.svg" alt=""><h2>Qual CLI abrir em ${project}?</h2>
+  <div class="card"><div class="bar">${menu('provider','CLI',PROVIDERS[provider].name,Object.entries(PROVIDERS).map(([k,v])=>({label:v.name,v:k})))}<code class="muted">${CLI[provider]}</code>${copy}<button class="primary" id="openTerm" style="margin-left:auto">Abrir terminal</button></div></div></div>`;
+}
 function newSession(project){
   const git = scene!=='nogit';
   const perm = `<span class="seg" role="radiogroup" aria-label="Permissões"><label title="Pedir permissão"><input type="radio" name="p" id="pAsk" aria-label="Pedir permissão" ${pick.all?'':'checked'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4"/></svg></label><label title="Permitir tudo"><input type="radio" name="p" id="pAll" aria-label="Permitir tudo" ${pick.all?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></label></span>`;
   const copy = `<label class="tree" title="${git?'Isolar numa cópia: o agente trabalha numa branch separada':'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.'}"><input type="checkbox" id="nCopy" aria-label="Isolar numa cópia" ${pick.copy&&git?'checked':''} ${git?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></label>`;
+  if(openAs==='term') return newTerminal(project,copy);
   return `<div class="newbox"><img class="sky" src="pantera.svg" alt=""><h2>O que vamos fazer em ${project}?</h2>
   <div class="card"><textarea id="first" aria-label="Primeira mensagem" placeholder="Descreva a tarefa. Enter cria a sessão e envia. @ usa skills."></textarea>
   <div class="bar">${selectors(false)}${perm}${copy}${sendBtn('create',scene==='nologin')}</div></div>
@@ -490,14 +515,14 @@ function render(){
       (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
       sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur&&!creating}"><span class="moon" aria-hidden="true"></span><span class="name">${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
   $('newBtn').disabled = first;
-  const fresh = !first && (creating || ['new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
+  const fresh = !first && (creating || ['termNew','agyNew','new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
   if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Abra a pasta de um projeto para começar.','<button class="primary" data-toast="Seletor de pasta do sistema.">Abrir pasta</button>'); }
   else if(fresh){ $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=true); $('view').className='scroll'; $('view').innerHTML=newSession(creating||'api-pedidos'); }
   else{
-    tab = s.acp?'chat':'term';
-    $('title').textContent=s.t;
-    $('meta').innerHTML=(s.acp?PROVIDERS[provider].name:'Claude Code, terminal')+(s.copy?', cópia isolada em '+s.b:', na pasta do projeto')+(s.all?', <span class="allowall">Permitir tudo</span>':'');
+    tab = scene==='termSession'?'term':s.acp?'chat':'term';
+    $('title').textContent=scene==='termSession'?PROVIDERS[provider].name+', 15:42':s.t;
+    $('meta').innerHTML=scene==='termSession'?PROVIDERS[provider].name+', terminal, na pasta do projeto':(s.acp?PROVIDERS[provider].name:'Claude Code, terminal')+(s.copy?', cópia isolada em '+s.b:', na pasta do projeto')+(s.all?', <span class="allowall">Permitir tudo</span>':'');
     $('view').className='scroll'+(tab==='term'?' term mono':'');
     $('view').innerHTML=tab==='chat'?chat(s):term(s);
     $('stop').disabled=['idle','exited','error'].includes(st);
@@ -606,7 +631,7 @@ function usage(scene){
     usageLoad:card('Claude','',note('Consultando…'))+card('Codex','',note('Consultando…'))+card('OpenCode','',note('Consultando…')),
     usageFail:card('Claude','',note('Sem login. Rode <code>claude auth login</code> no terminal.'))+card('Codex','Plus',line('5 horas',100,'às 18:05')+line('Semana',81,'qui, 31/12 às 17:15'))+card('OpenCode','',note('Não foi possível consultar o uso.')),
     usageNone:'<p class="muted">Nenhuma CLI instalada. Informe os caminhos em Configurações.</p>',
-  }[scene] ?? claude+card('Codex','Plus',line('5 horas',20,'às 18:36')+line('Semana',81,'qui, 31/12 às 17:15'))+open;
+  }[scene] ?? claude+card('Codex','Plus',line('5 horas',20,'às 18:36')+line('Semana',81,'qui, 31/12 às 17:15'))+open+card('Antigravity','',note('Modelos Gemini')+line('Semana',100,'dom, 27/12 às 03:30')+note('Claude e GPT')+line('Semana',100,'dom, 27/12 às 08:46')+note('O limite de 5 horas não se aplica enquanto a semana está esgotada.'));
 }
 // Janela de contexto da conversa: só quando o agente informa.
 function ctxMeter(){
@@ -634,9 +659,21 @@ function updates(scene){
   }[scene];
   $('updates').hidden=!html; $('updates').innerHTML=html||'';
 }
+function setAs(v){
+  openAs=v;
+  document.querySelectorAll('[data-as]').forEach(b=>{const on=b.dataset.as===v;b.setAttribute('aria-checked',on);b.setAttribute('aria-selected',on)});
+  $('openasHint').textContent=v==='chat'?'A conversa aparece na Luna, com aprovações e medidor de contexto. Vale para sessões novas.':'A CLI abre no terminal dentro da Luna, como na linha de comando. Permissões seguem a configuração da própria CLI. Vale para sessões novas.';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.as){setAs(b.dataset.as);render()}
+  if(b.id==='agyConnect')$('agyLogin').hidden=false;
+  if(b.id==='openTerm'){scene='termSession';$('scene').value=scene;creating='';render()}
+});
 $('scene').addEventListener('change',e=>{
   scene=e.target.value;creating='';open='';query='';cur=1;tab=scene==='exit'?'term':'chat';
-  provider=scene==='many'?'opencode':'claude';chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
+  provider=scene==='many'?'opencode':['agyNew','termNew','termSession'].includes(scene)?'antigravity':'claude';
+  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';setAs(openAs);$('agyLogin').hidden=true;chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
   pick.all=scene==='all';sessions[0].s='waiting_approval';answer='';if(scene==='exit')cur=4;
   if(scene==='many')open='model';
   if(scene==='noinstall')open='provider';
@@ -655,7 +692,8 @@ $('scene').addEventListener('change',e=>{
   if(scene==='convToCopy')$('toCopy').showModal();
   const word = {mention:'@',mentionNone:'@xyz'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
-  if(scene==='settings')$('settings').showModal();
+  if(['settings','settingsTerm','agyLoginScene'].includes(scene))$('settings').showModal();
+  if(scene==='agyLoginScene')$('agyLogin').hidden=false;
   if(scene.startsWith('usage')){$('usageBody').innerHTML=usage(scene);$('usage').showModal()}
 });
 render();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isTerminal } from './lib/view.ts';
   import { onMount } from 'svelte';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
   import type { Project, Session } from '../bindings/luna/internal/core';
@@ -39,7 +40,7 @@
   const project = $derived(
     selected ? undefined : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
   );
-  const chat = $derived(!!selected && selected.agentId !== 'claude-terminal');
+  const chat = $derived(!!selected && !isTerminal(selected.agentId));
   const stoppable = $derived(
     ['starting', 'running', 'waiting_approval'].includes(selected?.status ?? ''),
   );
@@ -84,7 +85,7 @@
   async function create(projectId: string, choice: Choice) {
     let id = '';
     await attempt(async () => {
-      const title = choice.message.split('\n')[0].slice(0, 60);
+      const title = choice.title ?? choice.message.split('\n')[0].slice(0, 60);
       const session = await Sessions.Create(
         projectId,
         choice.agentId,

@@ -26,9 +26,11 @@ type Connections struct {
 	Claude   string `json:"claude"`
 	Codex    string `json:"codex"`
 	OpenCode string `json:"openCode"`
+
+	Antigravity string `json:"antigravity"`
 }
 
-// Connections asks the three CLIs at once, as each takes a while to start.
+// Connections asks the CLIs at once, as each takes a while to start.
 func (p *Paths) Connections() Connections {
 	var c Connections
 	var wg sync.WaitGroup
@@ -36,6 +38,7 @@ func (p *Paths) Connections() Connections {
 	wg.Go(func() { c.Codex = p.connection(ProgramCodex, succeeded, "login", "status") })
 	// --standalone: no background service is left running.
 	wg.Go(func() { c.OpenCode = p.connection(ProgramOpenCode, openCodeLoggedIn, "auth", "list", "--standalone") })
+	wg.Go(func() { c.Antigravity = p.connection(ProgramAntigravity, succeeded, "login", "--status") })
 	wg.Wait()
 	return c
 }
