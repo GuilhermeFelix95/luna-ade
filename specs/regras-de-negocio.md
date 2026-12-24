@@ -124,3 +124,9 @@ A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou 
 
 - Um plugin ligado tem o mesmo poder que o usuário: as regras sobre aprovação e sobre o que a UI executa não o limitam (decisão do usuário, 2026-12-24).
 - Chega desligado, ligar pede confirmação, nada vem de dentro do projeto e `--no-plugins` abre sem eles. Ver [plugins.md](plugins.md).
+
+## Sessão sem projeto (aguardando aprovação)
+
+- Cada uma tem uma pasta vazia própria na pasta de dados da Luna, criada com a sessão. Excluir a sessão apaga a pasta; é o único caso em que a Luna apaga arquivos em que o agente trabalhou.
+- Não há cópia isolada (worktree). Diff e desfazer funcionam como numa pasta sem git.
+- A Luna só apaga a pasta que ela mesma criou, conferida dentro da pasta de dados.
