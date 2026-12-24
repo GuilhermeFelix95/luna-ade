@@ -194,7 +194,11 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 #updates span{flex:1;min-width:0}
 #updates button.primary{width:128px;white-space:nowrap}
 #settings{width:520px;max-height:90vh;overflow:auto}
-#usage{width:420px;max-height:90vh;overflow:auto}
+#usage{width:760px;max-width:92vw;max-height:90vh;overflow:auto}
+#usage::backdrop{backdrop-filter:none}
+#usageBody{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#usageBody>*{margin:0;align-content:start}
+#usageBody>p{grid-column:1/-1}
 #usage header{height:auto;justify-content:space-between}
 .use{background:var(--raise);border-radius:12px;padding:12px 14px;margin-top:8px;display:grid;gap:8px}
 .use b small{color:var(--muted);font-weight:400;margin-left:8px;font-size:12px}
