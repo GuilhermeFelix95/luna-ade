@@ -298,3 +298,16 @@ A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a 
 | Permissão | dois ícones num só grupo: escudo (Pedir permissão, padrão) e raio (Permitir tudo, vermelho quando escolhido) |
 | Cópia isolada | um ícone de branch que liga e desliga; ligado fica na cor de destaque; sem git fica apagado |
 | Texto | o nome aparece na dica ao passar o mouse e é lido por leitor de tela |
+
+## Cópia isolada dentro da conversa
+
+**Status: aguardando aprovação.** Cenários "Conversa: …" do [mockup](mockup/index.html).
+
+| Situação | Botão de branch, na barra da conversa |
+|---|---|
+| Na pasta, com git | clicável; abre a confirmação |
+| Na cópia | ligado, sem clique; a dica mostra a branch |
+| Pasta sem git ou sem commit | apagado; a dica diz por quê |
+| Agente respondendo | apagado até o turno terminar |
+
+Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em diante o agente trabalha numa branch nova, do último commit, e recebe o resumo da conversa (o mesmo da troca de modelo). O que já foi alterado continua na pasta e sai da lista de alterações. Não há volta.

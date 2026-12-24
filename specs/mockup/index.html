@@ -161,6 +161,9 @@ li.pad{padding:4px 8px}
 .tree input{position:absolute;opacity:0;width:1px}
 .tree:has(input:checked){background:var(--accent);color:var(--on-accent)}
 .tree:has(input:disabled){opacity:.45;cursor:default}
+button.tree{padding:0}
+button.tree[aria-disabled=true]:not(.on){opacity:.45;cursor:default}
+button.tree.on{background:var(--accent);color:var(--on-accent);cursor:default}
 .bar .send{margin-left:auto;width:34px;height:34px;border-radius:50%;padding:0}
 .newbox p{font-size:12px;text-align:center}
 
@@ -258,6 +261,10 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="diffload">Calculando diff</option>
       <option value="giterr">Erro do git e sem gh</option>
       <option value="nodir">Pasta do projeto sumiu</option>
+      <option value="convTree">Conversa: botão de worktree</option>
+      <option value="convToCopy">Conversa: confirmar a cópia</option>
+      <option value="convCopied">Conversa: já numa cópia</option>
+      <option value="convNoGit">Conversa: pasta sem git</option>
       <option value="usage">Uso das CLIs</option>
       <option value="usageLoad">Uso: carregando</option>
       <option value="usageFail">Uso: sem login, falha e limite atingido</option>
@@ -356,6 +363,10 @@ Abra o endereço no navegador para entrar…
   </details>
   <label>Editor externo<input value="code"></label>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Configurações salvas.">Salvar</button></div></form></dialog>
+<dialog id="toCopy"><form method="dialog"><h2>Levar esta conversa para uma cópia?</h2>
+  <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
+  <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
+  <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Conversa levada para a cópia.">Levar para a cópia</button></div></form></dialog>
 <dialog id="usage"><form method="dialog">
   <header><h2>Uso</h2><button type="button" class="quiet icon" data-toast="Consultando as CLIs de novo…" aria-label="Atualizar o uso" title="Atualizar o uso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg></button></header>
   <div id="usageBody"></div>
@@ -477,7 +488,7 @@ function render(){
   }
   $('composer').hidden = first || fresh || tab!=='chat' || scene==='archived' || scene==='starting';
   const draft = $('msgBox')?.value || '';
-  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${sendBtn('send',st!=='idle')}</div>`;
+  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${treeBtn(s,st)}${sendBtn('send',st!=='idle')}</div>`;
   if($('msgBox')) $('msgBox').value = draft;
   if(open && $('q')){ $('q').focus(); $('q').setSelectionRange(query.length,query.length); }
   const oldTerm = !s.acp;
@@ -581,6 +592,12 @@ function usage(scene){
     usageNone:'<p class="muted">Nenhuma CLI instalada. Informe os caminhos em Configurações.</p>',
   }[scene] ?? claude+card('Codex','Plus',line('5 horas',20,'às 18:36')+line('Semana',81,'qui, 31/12 às 17:15'))+open;
 }
+// Na conversa: leva para uma cópia, sem volta.
+function treeBtn(s,st){
+  const git=scene!=='convNoGit', on=!!s.copy;
+  const title=on?'Numa cópia isolada: '+s.b:!git?'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.':st!=='idle'?'Espere a resposta terminar para isolar numa cópia.':'Isolar numa cópia';
+  return `<button type="button" class="tree${on?' on':''}" ${!on&&git&&st==='idle'?'data-open="toCopy"':'aria-disabled="true"'} aria-pressed="${on}" aria-label="${title}" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></button>`;
+}
 function updates(scene){
   const row=(text,actions)=>`<div><span>${text}</span>${actions}</div>`;
   const later='<button class="quiet">Depois</button>', go='<button class="primary">Atualizar</button>';
@@ -606,8 +623,12 @@ $('scene').addEventListener('change',e=>{
   $('app').classList.toggle('collapsed',!['sideDiff','sideTerm','diffload','giterr'].includes(scene));
   side = scene==='sideTerm'?'term':'diff';
   if(scene==='switch') open='provider';
+  if(['convTree','convToCopy','convNoGit'].includes(scene)){cur=2;sessions[1].s='idle'}
+  if(scene==='convCopied'){cur=1;sessions[0].s='idle';answer='Paginação pronta.'}
+  $('toCopy').open&&$('toCopy').close();
   render();
   updates(scene);
+  if(scene==='convToCopy')$('toCopy').showModal();
   const word = {mention:'@',mentionNone:'@xyz'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
   if(scene==='settings')$('settings').showModal();
