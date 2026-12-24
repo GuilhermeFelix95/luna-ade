@@ -244,7 +244,7 @@
   }
   .seg {
     display: flex;
-    padding: 3px;
+    padding: 0;
     border: 0;
     background: var(--surface);
     border-radius: 999px;
@@ -259,8 +259,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 24px;
+    /* The whole pill is clickable: the gap around the highlight is border. */
+    width: 36px;
+    height: 30px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
     border-radius: 999px;
     color: var(--muted);
     cursor: pointer;
