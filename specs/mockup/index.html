@@ -424,6 +424,11 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="convToCopy">Conversa: confirmar a cópia</option>
       <option value="convCopied">Conversa: já numa cópia</option>
       <option value="convNoGit">Conversa: pasta sem git</option>
+      <option value="convNoCommit">Primeiro commit: botão disponível</option>
+      <option value="firstCommit">Primeiro commit: confirmar</option>
+      <option value="firstCommitSecret">Primeiro commit: arquivo com cara de segredo</option>
+      <option value="firstCommitIdentity">Primeiro commit: git sem nome e e-mail</option>
+      <option value="firstCommitNew">Primeiro commit: na nova sessão</option>
       <option value="projIcons">Projetos: ícones na barra aberta</option>
       <option value="projRail">Projetos: ícones na barra recolhida</option>
       <option value="queueStop">Fila: agente trabalhando (botão parar)</option>
@@ -526,6 +531,13 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
   <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
   <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Conversa levada para a cópia.">Levar para a cópia</button></div></form></dialog>
+<dialog id="firstCommit"><form method="dialog"><h2>Criar o primeiro commit?</h2>
+  <p>Uma cópia isolada é criada a partir de um commit, e este projeto ainda não tem nenhum. A Luna cria o commit "primeiro commit" na sua pasta com estes arquivos. Nada é enviado para fora.</p>
+  <pre id="fcFiles"></pre>
+  <p id="fcSecret" style="color:var(--del,#f87171)" hidden>.env parece guardar senhas ou chaves. Se continuar, ele entra no histórico do git. Para deixar de fora, cancele e ponha o nome no .gitignore.</p>
+  <p id="fcError" role="alert" style="color:var(--del,#f87171)" hidden>O git não sabe quem você é. Configure user.name e user.email e tente de novo.</p>
+  <p class="muted" id="fcNote"></p>
+  <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" id="fcOk" data-msg="Commit criado."></button></div></form></dialog>
 <dialog id="usage"><form method="dialog">
   <header><h2>Uso</h2><button type="button" class="quiet icon" data-toast="Consultando as CLIs de novo…" aria-label="Atualizar o uso" title="Atualizar o uso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg></button></header>
   <div id="usageBody"></div>
@@ -832,6 +844,8 @@ function ctxMeter(){
 // Na conversa: leva para uma cópia, sem volta.
 function treeBtn(s,st){
   const git=scene!=='convNoGit', on=!!s.copy;
+  const first=/^(convNoCommit|firstCommit)/.test(scene);
+  if(first&&!on) return `<button type="button" class="tree" data-open="firstCommit" aria-label="Isolar numa cópia: falta o primeiro commit" title="Isolar numa cópia: falta o primeiro commit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></button>`;
   const title=on?'Numa cópia isolada: '+s.b:!git?'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.':st!=='idle'?'Espere a resposta terminar para isolar numa cópia.':'Isolar numa cópia';
   return `<button type="button" class="tree${on?' on':''}" ${!on&&git&&st==='idle'?'data-open="toCopy"':'aria-disabled="true"'} aria-pressed="${on}" aria-label="${title}" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></button>`;
 }
@@ -954,12 +968,21 @@ $('scene').addEventListener('change',e=>{
   side = scene==='sideTerm'?'term':scene.startsWith('pluginPanel')&&scene!=='pluginPanelRail'?'p0':'diff';
   if(scene.startsWith('proj')) $('app').classList.toggle('noside',scene==='projRail');
   if(scene==='switch') open='provider';
-  if(['convTree','convToCopy','convNoGit'].includes(scene)){cur=2;sessions[1].s='idle'}
+  if(['convTree','convToCopy','convNoGit','convNoCommit','firstCommit','firstCommitSecret','firstCommitIdentity'].includes(scene)){cur=2;sessions[1].s='idle'}
   if(scene==='convCopied'){cur=1;sessions[0].s='idle';answer='Paginação pronta.'}
   $('toCopy').open&&$('toCopy').close();
+  $('firstCommit').open&&$('firstCommit').close();
   render();
   updates(scene);
   if(scene==='convToCopy')$('toCopy').showModal();
+  if(/^firstCommit/.test(scene)){
+    const secret=scene==='firstCommitSecret', fresh=scene==='firstCommitNew';
+    $('fcFiles').textContent=(secret?'.env\n':'')+'index.html\nscript.js\nstyles.css\nspecs/ui.md\nassets/favicon.svg\ne mais 4 arquivos';
+    $('fcSecret').hidden=!secret;$('fcError').hidden=scene!=='firstCommitIdentity';
+    $('fcNote').textContent='Arquivos do .gitignore ficam de fora.'+(fresh?'':' Depois a conversa vai para a cópia e não volta.');
+    $('fcOk').textContent=fresh?'Criar commit':'Criar commit e levar';
+    $('firstCommit').showModal();
+  }
   const word = {browserMenu:'@luna',mention:'@',mentionNone:'@xyz',pluginCommand:'@nota'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
   if(scene.startsWith('settings')||scene.startsWith('plugins')||scene==='pluginConfirm'||scene==='agyLoginScene'||/^(git(List|Busy|Error|Update|NoNews)|build|pluginConfirmGo)/.test(scene))$('settings').showModal();

@@ -312,6 +312,23 @@ A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a 
 
 Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em diante o agente trabalha numa branch nova, do último commit, e recebe o resumo da conversa (o mesmo da troca de modelo). O que já foi alterado continua na pasta e sai da lista de alterações. Não há volta.
 
+## Primeiro commit para isolar
+
+**Status: aguardando aprovação.** Cenários "Primeiro commit: …" do [mockup](mockup/index.html).
+
+Vale quando a pasta do projeto é a raiz de um repositório git sem nenhum commit. Sem git, o botão continua apagado.
+
+| Item | Regra |
+|---|---|
+| Botão na conversa e na nova sessão | disponível; dica "Isolar numa cópia: falta o primeiro commit" |
+| Quando pergunta | na conversa, ao clicar no botão; na nova sessão (chat ou terminal), ao criar com a cópia marcada |
+| Confirmação | "Criar o primeiro commit?", com os arquivos que entram (os primeiros e o total). Nada é enviado |
+| Arquivo com cara de segredo | `.env*`, `*.pem`, `*.key`, `id_rsa*`: aviso em vermelho com o nome |
+| git sem `user.name` ou `user.email` | "O git não sabe quem você é. Configure user.name e user.email e tente de novo." |
+| Pasta sem arquivos | o commit fica vazio e o texto diz isso |
+| Cancelar | nada muda; na nova sessão, a mensagem continua na caixa |
+| Botões | "Cancelar"; "Criar commit e levar" na conversa, "Criar commit" na nova sessão |
+
 ## Barras fluidas e medidor de contexto
 
 **Status: aprovado em 2026-12-24.** Mockup: `specs/mockup/index.html`, botões de recolher e cenários "Contexto …".
