@@ -2,14 +2,22 @@
   import { onMount } from 'svelte';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
   import type { Project, Session } from '../bindings/luna/internal/core';
-  import ChangesPanel from './lib/components/ChangesPanel.svelte';
+  import RightPanel from './lib/components/RightPanel.svelte';
   import Conversation from './lib/components/Conversation.svelte';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
-  import { app, attempt, listen, loadLayout, loadPreferences, reload } from './lib/state.svelte.ts';
+  import {
+    app,
+    attempt,
+    listen,
+    loadLayout,
+    loadPreferences,
+    reload,
+    showPanel,
+  } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
 
   interface Question {
@@ -32,9 +40,6 @@
   const stoppable = $derived(
     ['starting', 'running', 'waiting_approval'].includes(selected?.status ?? ''),
   );
-  // Each session opens on its conversation, unless its terminal was chosen.
-  let terminalOf = $state('');
-  const tab = $derived(terminalOf === app.selected ? 'term' : 'chat');
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
 
   onMount(() => {
@@ -167,23 +172,9 @@
       </button>
       <button class="quiet" onclick={() => remove(selected)}>{texts.delete}</button>
     </header>
-    {#if chat}
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'chat'} onclick={() => (terminalOf = '')}>
-          {texts.chat}
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === 'term'}
-          onclick={() => (terminalOf = selected.id)}
-        >
-          {texts.terminal}
-        </button>
-      </div>
-    {/if}
     {#key selected.id}
-      {#if chat && tab === 'chat'}
-        <Conversation session={selected} onterminal={() => (terminalOf = selected.id)} />
+      {#if chat}
+        <Conversation session={selected} onterminal={() => showPanel('term')} />
       {:else}
         <TerminalView session={selected} />
       {/if}
@@ -201,7 +192,7 @@
 </main>
 {#if selected}
   {#key selected.id}
-    <ChangesPanel session={selected} />
+    <RightPanel session={selected} />
   {/key}
 {/if}
 
@@ -256,25 +247,6 @@
   .meta {
     font-size: 11.5px;
     color: var(--muted);
-  }
-  .tabs {
-    display: flex;
-    gap: 2px;
-    align-self: flex-start;
-    flex: none;
-    margin: 10px 20px 0;
-    padding: 3px;
-    background: var(--raise);
-    border-radius: 10px;
-  }
-  .tabs button {
-    min-height: 24px;
-    background: none;
-    color: var(--muted);
-  }
-  .tabs button[aria-selected='true'] {
-    background: var(--surface);
-    color: var(--text);
   }
   .banner {
     display: flex;

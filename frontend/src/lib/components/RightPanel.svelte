@@ -1,0 +1,216 @@
+<script lang="ts">
+  import type { Session } from '../../../bindings/luna/internal/core';
+  import { app, saveLayout, showPanel } from '../state.svelte.ts';
+  import { texts } from '../texts.ts';
+  import { panelWidth } from '../view.ts';
+  import ChangesPanel from './ChangesPanel.svelte';
+  import Icon from './Icon.svelte';
+  import TerminalView from './TerminalView.svelte';
+
+  // The parent recreates this component for each session.
+  let { session }: { session: Session } = $props();
+
+  // A terminal session already has its terminal in the middle.
+  const hasShell = $derived(session.agentId !== 'claude-terminal');
+  const tab = $derived(hasShell ? app.panelTab : 'diff');
+  const open = $derived(!app.panelCollapsed);
+
+  let count = $state(0);
+  let changes = $state<ReturnType<typeof ChangesPanel>>();
+  let dragging = false;
+
+  const changed = $derived(count ? texts.changedFiles(count) : texts.changes);
+
+  function resize(width: number) {
+    app.panelWidth = panelWidth(width, window.innerWidth);
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    const step = { ArrowLeft: 20, ArrowRight: -20 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    resize(app.panelWidth + step);
+    saveLayout();
+  }
+</script>
+
+<aside style:width={open ? `${app.panelWidth}px` : '44px'} aria-label={texts.panel}>
+  {#if open}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div
+      class="resize"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={texts.panelWidth}
+      aria-valuenow={app.panelWidth}
+      tabindex="0"
+      {onkeydown}
+      onpointerdown={(e) => {
+        dragging = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onpointermove={(e) => dragging && resize(window.innerWidth - e.clientX)}
+      onpointerup={() => {
+        dragging = false;
+        saveLayout();
+      }}
+    ></div>
+    <header>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'diff'} onclick={() => showPanel('diff')}>
+          <Icon name="diff" />{texts.changes}
+        </button>
+        {#if hasShell}
+          <button role="tab" aria-selected={tab === 'term'} onclick={() => showPanel('term')}>
+            <Icon name="terminal" />{texts.terminal}
+          </button>
+        {/if}
+      </div>
+      {#if tab === 'diff'}
+        <button
+          class="quiet icon"
+          aria-label={texts.refresh}
+          title={texts.refresh}
+          onclick={() => changes?.refresh()}
+        >
+          <Icon name="refresh" />
+        </button>
+      {/if}
+      <button
+        class="quiet icon"
+        aria-label={texts.collapse}
+        title={texts.collapse}
+        onclick={() => {
+          app.panelCollapsed = true;
+          saveLayout();
+        }}
+      >
+        <Icon name="right" />
+      </button>
+    </header>
+  {:else}
+    <div class="rail">
+      <button
+        class="quiet icon"
+        aria-label={changed}
+        title={changed}
+        onclick={() => showPanel('diff')}
+      >
+        <Icon name="diff" />
+        {#if count}<span class="badge">{count}</span>{/if}
+      </button>
+      {#if hasShell}
+        <button
+          class="quiet icon"
+          aria-label={texts.terminal}
+          title={texts.terminal}
+          onclick={() => showPanel('term')}
+        >
+          <Icon name="terminal" />
+        </button>
+      {/if}
+    </div>
+  {/if}
+  <!-- Stays mounted when hidden: it counts the changed files. -->
+  <div class="pane" hidden={!open || tab !== 'diff'}>
+    <ChangesPanel
+      bind:this={changes}
+      {session}
+      visible={open && tab === 'diff'}
+      oncount={(n) => (count = n)}
+    />
+  </div>
+  {#if open && tab === 'term'}
+    <TerminalView {session} />
+  {/if}
+</aside>
+
+<style>
+  aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 8px 8px 0;
+  }
+  .resize {
+    position: absolute;
+    top: 8px;
+    bottom: 0;
+    left: -4px;
+    z-index: 2;
+    width: 8px;
+    border-radius: 4px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .resize:hover,
+  .resize:focus-visible {
+    background: var(--line);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    flex: none;
+  }
+  .tabs {
+    display: flex;
+    gap: 2px;
+    margin-right: auto;
+    padding: 3px;
+    background: var(--raise);
+    border-radius: 10px;
+  }
+  .tabs button {
+    min-height: 24px;
+    background: none;
+    color: var(--muted);
+  }
+  .tabs button[aria-selected='true'] {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0 -4px;
+    padding-top: 4px;
+  }
+  .rail button {
+    position: relative;
+    width: 32px;
+    min-height: 32px;
+  }
+  .badge {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 15px;
+    color: var(--on-accent);
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .pane[hidden] {
+    display: none;
+  }
+  /* The terminal brings its own margin for the middle of the window. */
+  aside > :global(.terminal) {
+    margin: 6px 0 8px;
+  }
+</style>

@@ -2,7 +2,7 @@ import { Events } from '@wailsio/runtime';
 import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
-import { errorText, withStatus } from './view.ts';
+import { errorText, panelWidth, withStatus } from './view.ts';
 
 export const app = $state({
   projects: [] as Project[],
@@ -17,8 +17,10 @@ export const app = $state({
   settingsOpen: false,
   // Connection state by CLI; empty while the CLIs are being asked.
   connections: {} as Record<string, string>,
-  panelCollapsed: false,
-  projectsCollapsed: false,
+  panelCollapsed: true,
+  projectsCollapsed: true,
+  panelWidth: 380,
+  panelTab: 'diff' as 'diff' | 'term',
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
   error: '',
@@ -51,10 +53,25 @@ export async function loadLayout() {
   const layout = await Window.Layout();
   app.projectsCollapsed = layout.left;
   app.panelCollapsed = layout.right;
+  app.panelWidth = panelWidth(layout.width || app.panelWidth, window.innerWidth);
+}
+
+export function showPanel(tab: 'diff' | 'term') {
+  app.panelTab = tab;
+  if (app.panelCollapsed) {
+    app.panelCollapsed = false;
+    saveLayout();
+  }
 }
 
 export function saveLayout() {
-  void attempt(() => Window.SetLayout({ left: app.projectsCollapsed, right: app.panelCollapsed }));
+  void attempt(() =>
+    Window.SetLayout({
+      left: app.projectsCollapsed,
+      right: app.panelCollapsed,
+      width: app.panelWidth,
+    }),
+  );
 }
 
 export function listen() {

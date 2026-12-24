@@ -15,6 +15,11 @@ export function blockedReason(agentId: string, preferences: Preferences | null):
   return preferences.adapter.path ? '' : texts.errors.adapter_not_found;
 }
 
+// Keeps the right panel usable and leaves room for the conversation.
+export function panelWidth(wanted: number, window: number): number {
+  return Math.round(Math.max(300, Math.min(wanted, window - 600)));
+}
+
 export function decodeBase64(data: string): Uint8Array {
   return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 }

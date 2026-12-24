@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { texts } from './texts.ts';
-import { decodeBase64, errorText, joiner, mergeItem, withStatus, diffLines } from './view.ts';
+import {
+  decodeBase64,
+  errorText,
+  joiner,
+  mergeItem,
+  withStatus,
+  diffLines,
+  panelWidth,
+} from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
   assert.deepEqual([...decodeBase64('w6E=')], [0xc3, 0xa1]);
@@ -69,4 +77,11 @@ test('a diff is shown without headers, with each line classified', () => {
   assert.equal(cut, false);
   assert.equal(diffLines(diff, 2).cut, true);
   assert.deepEqual(diffLines('Binary files differ\n', 10).lines, []);
+});
+
+test('the right panel keeps a usable width and leaves room for the conversation', () => {
+  assert.equal(panelWidth(380, 1280), 380);
+  assert.equal(panelWidth(100, 1280), 300);
+  assert.equal(panelWidth(900, 1280), 680);
+  assert.equal(panelWidth(900, 500), 300);
 });
