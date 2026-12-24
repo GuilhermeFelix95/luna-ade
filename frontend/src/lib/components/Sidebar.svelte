@@ -185,12 +185,6 @@
       {/each}
     {/each}
   </div>
-  {#if !app.projectsCollapsed}
-    <label class="archive muted">
-      <input type="checkbox" bind:checked={app.showArchived} />
-      {texts.showArchived}
-    </label>
-  {/if}
   <div class="foot">
     <button
       class="quiet open"
@@ -208,6 +202,15 @@
       onclick={() => (app.usageOpen = true)}
     >
       <Icon name="gauge" />
+    </button>
+    <button
+      class="quiet icon archive"
+      aria-pressed={app.showArchived}
+      title={texts.showArchived}
+      aria-label={texts.showArchived}
+      onclick={() => (app.showArchived = !app.showArchived)}
+    >
+      <Icon name="archive" />
     </button>
     <button
       class="quiet icon"
@@ -397,12 +400,9 @@
   .collapsed .mark {
     margin-top: 0;
   }
-  .archive {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 0 8px;
-    font-size: 12px;
+  .archive[aria-pressed='true'] {
+    background: var(--raise);
+    color: var(--accent);
   }
   .foot {
     display: flex;
