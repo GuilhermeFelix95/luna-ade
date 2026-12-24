@@ -240,7 +240,7 @@ Diferenças em relação ao mockup:
 |---|---|
 | Barras laterais | começam recolhidas; a Luna lembra se forem abertas (o estado salvo antes desta versão é descartado uma vez) |
 | Abas do topo | "Conversa" e "Terminal" saem |
-| Barra direita recolhida | ícone "Alterações" com o número de arquivos e ícone "Terminal"; não abre sozinha |
+| Barra direita recolhida | botão "Abrir painel" (seta, como na barra esquerda), ícone "Alterações" com o número de arquivos e ícone "Terminal"; não abre sozinha |
 | Barra direita aberta | abas "Alterações" e "Terminal", botão "Recolher painel"; 380 px, ajustável por arraste ou setas (mínimo 300), lembrada |
 | Sessão antiga de terminal | terminal no centro; a barra direita só tem "Alterações" |
 | Menu @ | ao digitar `@`: skills e comandos do provedor, com nome e descrição; filtra ao digitar; setas, Enter ou Tab escolhem, Esc fecha; vazio: "Nenhuma skill ou comando com esse nome." |

@@ -93,6 +93,14 @@
     <div class="rail">
       <button
         class="quiet icon"
+        aria-label={texts.expand}
+        title={texts.expand}
+        onclick={() => showPanel(tab)}
+      >
+        <Icon name="left" />
+      </button>
+      <button
+        class="quiet icon"
         aria-label={changed}
         title={changed}
         onclick={() => showPanel('diff')}

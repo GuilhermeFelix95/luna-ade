@@ -32,6 +32,7 @@ export const texts = {
   commands: 'Skills e comandos',
   noCommand: 'Nenhuma skill ou comando com esse nome.',
   loadingCommands: 'Carregando skills…',
+  expand: 'Abrir painel',
   changes: 'Alterações',
   changedFiles: (n: number) => `Alterações, ${n} ${n === 1 ? 'arquivo' : 'arquivos'}`,
   panel: 'Alterações e terminal',

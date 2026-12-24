@@ -102,3 +102,7 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 - Raciocínio e saída bruta de ferramentas não vão. O que ficou de fora não pode ser buscado pelo agente.
 - O recorte não aparece na conversa. Effort troca sem recorte.
 
+
+## Modelos do OpenCode
+
+A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou `.jsonc`) global do usuário. Sem nenhum declarado, ou se o usuário já usa `enabled_providers`, mostra o que o OpenCode oferecer. A Luna lê apenas os nomes dos provedores.
