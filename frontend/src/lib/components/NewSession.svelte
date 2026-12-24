@@ -269,11 +269,11 @@
     cursor: pointer;
   }
   .seg label:has(input:checked) {
-    background: var(--raise);
+    background-color: var(--raise);
     color: var(--text);
   }
   .seg label.all:has(input:checked) {
-    background: var(--del-bg);
+    background-color: var(--del-bg);
     color: var(--error);
   }
   .seg label:has(:focus-visible),

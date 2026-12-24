@@ -145,6 +145,12 @@ export const texts = {
   whatToDo: (name: string) => `O que vamos fazer em ${name}?`,
   describeHere: 'Descreva a tarefa. Enter cria a sessão e envia. @ usa skills.',
   isolate: 'Isolar numa cópia',
+  inCopyHint: (branch: string) => `Numa cópia isolada: ${branch}`,
+  isolateWait: 'Espere a resposta terminar para isolar numa cópia.',
+  moveTitle: 'Levar esta conversa para uma cópia?',
+  moveBody:
+    'Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa. O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.',
+  moveConfirm: 'Levar para a cópia',
   openTerminal: 'Abrir terminal',
   newSessionIn: (name: string) => `Nova sessão em ${name}`,
   copyHint: 'Isolar numa cópia: o agente trabalha numa branch separada, a partir do último commit',

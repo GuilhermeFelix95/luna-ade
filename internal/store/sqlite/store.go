@@ -197,6 +197,12 @@ func (s *Store) AddSession(v core.Session) error {
 	return err
 }
 
+// SetCopy records that the session now works in a worktree of its own.
+func (s *Store) SetCopy(id, branch, base, worktree string) error {
+	return one(s.db.Exec("UPDATE sessions SET branch = ?, base_commit = ?, worktree = ? WHERE id = ?",
+		branch, base, worktree, id))
+}
+
 // SetStatus updates a session's status.
 func (s *Store) SetStatus(id, status string, at int64) error {
 	return one(s.db.Exec("UPDATE sessions SET status = ?, updated_at = ? WHERE id = ?", status, at, id))

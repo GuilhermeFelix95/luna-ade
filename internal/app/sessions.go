@@ -81,6 +81,9 @@ func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
 // Switch changes the provider of a conversation.
 func (s *Sessions) Switch(id, agentID string) error { return s.service.Switch(id, agentID) }
 
+// Isolate moves a conversation to a copy of its own; it does not come back.
+func (s *Sessions) Isolate(id string) error { return s.service.Isolate(id) }
+
 // Cancel ends the current turn.
 func (s *Sessions) Cancel(id string) error { return s.service.Cancel(id) }
 
