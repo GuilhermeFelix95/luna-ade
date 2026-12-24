@@ -72,6 +72,12 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 	return s.service.Choose(agentID, sessionID, kind, value)
 }
 
+// Commands returns the skills and commands of an agent; sessionID is empty
+// while the session does not exist yet.
+func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
+	return s.service.Commands(agentID, sessionID)
+}
+
 // Cancel ends the current turn.
 func (s *Sessions) Cancel(id string) error { return s.service.Cancel(id) }
 

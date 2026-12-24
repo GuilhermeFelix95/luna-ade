@@ -6,6 +6,7 @@
   import { app, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { blockedReason } from '../view.ts';
+  import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import Picker from './Picker.svelte';
@@ -44,6 +45,8 @@
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
   let failure = $state('');
+  let field = $state<HTMLTextAreaElement>();
+  let menu = $state<ReturnType<typeof CommandMenu>>();
 
   const blocked = $derived(blockedReason(agentId, app.preferences));
   // OpenCode also runs providers that need no login of its own.
@@ -77,6 +80,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
+    if (menu?.key(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       void create();
@@ -90,8 +94,12 @@
     <h2>{texts.whatToDo(project.name)}</h2>
     {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
     <div class="card">
+      {#if !blocked}
+        <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[project.id]} />
+      {/if}
       <!-- svelte-ignore a11y_autofocus -->
       <textarea
+        bind:this={field}
         autofocus
         aria-label={texts.message}
         placeholder={texts.describeHere}
@@ -198,6 +206,7 @@
     overflow-wrap: anywhere;
   }
   .card {
+    position: relative;
     padding: 10px;
     text-align: left;
     background: var(--raise);

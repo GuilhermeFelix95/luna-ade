@@ -116,3 +116,10 @@ type ModelOptions struct {
 	Effort  string   `json:"effort"`
 	Efforts []Choice `json:"efforts"`
 }
+
+// Command is a skill or command of an agent, typed as "@name" in a message.
+type Command struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Call        string `json:"-"` // how the agent takes it
+}

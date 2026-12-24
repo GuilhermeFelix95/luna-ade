@@ -78,6 +78,7 @@ func (d Driver) spawn(dir string) (*conversation, error) {
 		events:  make(chan drivers.Event, 64),
 		stopped: make(chan struct{}),
 		exited:  make(chan struct{}),
+		listed:  make(chan struct{}),
 		pending: map[string]pending{},
 	}
 	c.conn = sdk.NewClientSideConnection(c, inWrite, outRead)

@@ -36,7 +36,7 @@ type Sessions struct {
 	chats map[string]*chat
 
 	probing sync.Mutex // guards probed
-	probed  map[string]core.ModelOptions
+	probed  map[string]probed
 }
 
 // Agents are the processes a session can run.
@@ -59,7 +59,7 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		backups:   filepath.Join(filepath.Dir(worktrees), "backups"),
 		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
 		liv:       map[string]*live{}, chats: map[string]*chat{},
-		probed: map[string]core.ModelOptions{}}, nil
+		probed: map[string]probed{}}, nil
 }
 
 // List returns all sessions, archived ones included.

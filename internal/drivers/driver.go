@@ -63,6 +63,8 @@ type Conversation interface {
 	Cancel() error
 	Respond(requestID, optionID string) error
 	Options() core.ModelOptions
+	// Commands waits, until ctx ends, for the agent to publish its commands.
+	Commands(ctx context.Context) []core.Command
 	// SetOption changes the model or the effort for the next turns. A value the
 	// agent does not offer is core.ErrNotFound.
 	SetOption(ctx context.Context, kind, value string) error

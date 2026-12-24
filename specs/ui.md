@@ -234,7 +234,7 @@ Diferenças em relação ao mockup:
 
 ## Barra direita, menu @, troca de provedor e pantera
 
-**Status: aguardando aprovação.** Ver o mockup.
+**Status: aprovado em 2026-12-24.** Ver o mockup.
 
 | Onde | O quê |
 |---|---|

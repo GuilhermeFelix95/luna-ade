@@ -37,10 +37,14 @@ type conversation struct {
 
 	mode sdk.SessionModeId // permission mode to keep; "" when set by the environment
 
-	mu      sync.Mutex
-	config  []sdk.SessionConfigOption
-	pending map[string]pending
-	last    int // request counter
+	listed  chan struct{} // closed when the commands arrive
+	listing sync.Once
+
+	mu       sync.Mutex
+	commands []core.Command
+	config   []sdk.SessionConfigOption
+	pending  map[string]pending
+	last     int // request counter
 }
 
 func (c *conversation) Events() <-chan drivers.Event { return c.events }
@@ -185,6 +189,8 @@ func (c *conversation) RequestPermission(ctx context.Context, req sdk.RequestPer
 // SessionUpdate implements sdk.Client.
 func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotification) error {
 	switch u := n.Update; {
+	case u.AvailableCommandsUpdate != nil:
+		c.setCommands(u.AvailableCommandsUpdate.AvailableCommands)
 	case u.ConfigOptionUpdate != nil:
 		c.setConfig(u.ConfigOptionUpdate.ConfigOptions)
 	case u.AgentMessageChunk != nil:

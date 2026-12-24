@@ -9,6 +9,9 @@ import {
   withStatus,
   diffLines,
   panelWidth,
+  mentionAt,
+  findCommands,
+  insertCommand,
 } from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
@@ -84,4 +87,19 @@ test('the right panel keeps a usable width and leaves room for the conversation'
   assert.equal(panelWidth(100, 1280), 300);
   assert.equal(panelWidth(900, 1280), 680);
   assert.equal(panelWidth(900, 500), 300);
+});
+
+test('@ opens the commands where the caret is, and inserts the chosen one', () => {
+  assert.deepEqual(mentionAt('use @cra', 8), { start: 4, query: 'cra' });
+  assert.equal(mentionAt('mail a@b', 8), null);
+  assert.equal(mentionAt('@craft tela', 11), null);
+  const commands = [{ name: 'code-review' }, { name: 'review' }, { name: 'tdd' }];
+  assert.deepEqual(
+    findCommands(commands, 'rev').map((c) => c.name),
+    ['review', 'code-review'],
+  );
+  assert.deepEqual(insertCommand('use @cra agora', 4, 8, 'craft'), {
+    text: 'use @craft agora',
+    caret: 11,
+  });
 });

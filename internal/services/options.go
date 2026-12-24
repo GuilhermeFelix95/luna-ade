@@ -45,41 +45,50 @@ func (s *Sessions) Options(agentID, sessionID string) (core.ModelOptions, error)
 	if conv := s.openConv(sessionID); conv != nil {
 		return conv.Options(), nil
 	}
-	return s.probe(agentID)
+	p, err := s.probe(agentID)
+	return p.options, err
+}
+
+// probed is what an agent offers before a session runs it.
+type probed struct {
+	options  core.ModelOptions
+	commands []core.Command
 }
 
 // probe opens the agent in an empty folder, only to read its lists, and keeps
 // the answer while Luna runs. No prompt is sent.
-func (s *Sessions) probe(agentID string) (core.ModelOptions, error) {
+func (s *Sessions) probe(agentID string) (probed, error) {
 	agent := s.agents.Chats[agentID]
 	if agent == nil {
-		return core.ModelOptions{}, core.ErrAgentNotFound
+		return probed{}, core.ErrAgentNotFound
 	}
 	s.probing.Lock() // one agent at a time: each one is a whole process
 	defer s.probing.Unlock()
 	// The model decides which effort levels exist.
 	key := agentID + " " + s.remembered(agentID, core.KindModel)
-	o, ok := s.probed[key]
+	p, ok := s.probed[key]
 	if !ok {
 		var err error
-		if o, err = s.ask(agentID, agent); err != nil {
-			return o, err
+		if p, err = s.ask(agentID, agent); err != nil {
+			return p, err
 		}
-		s.probed[key] = o
+		s.probed[key] = p
 	}
+	o := p.options
 	effort := s.remembered(agentID, core.KindEffort)
 	for _, e := range o.Efforts {
 		if e.ID == effort {
 			o.Effort = effort
 		}
 	}
-	return o, nil
+	p.options = o
+	return p, nil
 }
 
-func (s *Sessions) ask(agentID string, agent drivers.Converser) (core.ModelOptions, error) {
+func (s *Sessions) ask(agentID string, agent drivers.Converser) (probed, error) {
 	dir, err := os.MkdirTemp("", "luna-options-")
 	if err != nil {
-		return core.ModelOptions{}, err
+		return probed{}, err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	ctx := context.Background()
@@ -88,13 +97,13 @@ func (s *Sessions) ask(agentID string, agent drivers.Converser) (core.ModelOptio
 		err = core.ErrLoginRequired
 	}
 	if err != nil {
-		return core.ModelOptions{}, err
+		return probed{}, err
 	}
 	defer func() { _ = conv.Stop() }()
 	ctx, cancel := context.WithTimeout(ctx, setTimeout)
 	defer cancel()
 	s.restore(ctx, agentID, conv)
-	return conv.Options(), nil
+	return probed{conv.Options(), commandsOf(conv)}, nil
 }
 
 // Choose changes the model or the effort, of the running conversation too, and
@@ -121,5 +130,6 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 	if conv != nil {
 		return conv.Options(), nil
 	}
-	return s.probe(agentID)
+	p, err := s.probe(agentID)
+	return p.options, err
 }

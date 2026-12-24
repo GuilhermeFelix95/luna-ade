@@ -95,7 +95,7 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 - Acima de 20 mil arquivos ou 500 MB (sem contar ignorados), ou se o git não conseguir ler a pasta, a sessão é criada sem diff e sem desfazer.
 - O retrato é da pasta inteira: mudanças feitas por você ou por outra sessão também aparecem. Repositórios dentro da pasta não são revisados arquivo a arquivo.
 
-## Troca de modelo ou provedor no meio da conversa (aguardando aprovação)
+## Troca de modelo ou provedor no meio da conversa (aprovado em 2026-12-24)
 
 - A próxima mensagem abre uma conversa nova no agente escolhido, com um recorte do histórico que a Luna guarda: pedido original, mensagens recentes e ferramentas usadas, até cerca de 16 mil tokens. Conversa curta vai inteira. A mensagem nova nunca é cortada.
 - Nenhum modelo é chamado para resumir e o agente anterior não é usado, então funciona sem cota nele.

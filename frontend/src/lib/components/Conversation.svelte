@@ -7,6 +7,7 @@
   import { texts } from '../texts.ts';
   import { blockedReason, errorText, mergeItem } from '../view.ts';
   import Approval from './Approval.svelte';
+  import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
 
@@ -15,6 +16,8 @@
 
   let items = $state.raw<Item[]>([]);
   let thread: HTMLDivElement;
+  let field = $state<HTMLTextAreaElement>();
+  let menu = $state<ReturnType<typeof CommandMenu>>();
   let failure = $state('');
   let sending = $state(false);
 
@@ -58,6 +61,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
+    if (menu?.key(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       void send();
@@ -119,7 +123,15 @@
 {#if failure}<p class="failure bar" role="alert">{failure}</p>{/if}
 {#if !blocked && !session.archivedAt}
   <div class="composer">
+    <CommandMenu
+      bind:this={menu}
+      agentId={session.agentId}
+      sessionId={session.id}
+      {field}
+      bind:text={app.drafts[session.id]}
+    />
     <textarea
+      bind:this={field}
       rows="2"
       aria-label={texts.message}
       placeholder={texts.message}
@@ -211,6 +223,7 @@
     padding: 6px 14px;
   }
   .composer {
+    position: relative;
     flex: none;
     width: calc(100% - 40px);
     max-width: 700px;

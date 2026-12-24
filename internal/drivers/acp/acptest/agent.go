@@ -47,11 +47,24 @@ func modes() *sdk.SessionModeState {
 	}}
 }
 
-func (a *agent) NewSession(context.Context, sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+// list publishes the commands, one of them a skill as codex-acp names it.
+func (a *agent) list(ctx context.Context) {
+	_ = a.conn.SessionUpdate(ctx, sdk.SessionNotification{SessionId: "conversation-1", Update: sdk.SessionUpdate{
+		AvailableCommandsUpdate: &sdk.SessionAvailableCommandsUpdate{AvailableCommands: []sdk.AvailableCommand{
+			{Name: "craft", Description: "Desenhar telas"},
+			{Name: "compact", Description: "Resumir a conversa"},
+			{Name: "$review-skill", Description: "Revisar"},
+		}},
+	}})
+}
+
+func (a *agent) NewSession(ctx context.Context, _ sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+	a.list(ctx)
 	return sdk.NewSessionResponse{SessionId: "conversation-1", Modes: modes(), ConfigOptions: a.config()}, nil
 }
 
-func (a *agent) ResumeSession(context.Context, sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+func (a *agent) ResumeSession(ctx context.Context, _ sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+	a.list(ctx)
 	return sdk.ResumeSessionResponse{Modes: modes(), ConfigOptions: a.config()}, nil
 }
 

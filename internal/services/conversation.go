@@ -101,12 +101,13 @@ func (s *Sessions) Prompt(id, text string) error {
 		}
 	}
 
+	sent := expand(text, conv) // may wait for the agent's commands
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text}))
 	c.busy = true
 	s.setStatus(id, core.StatusRunning, 0)
-	conv.Prompt(text)
+	conv.Prompt(sent)
 	return nil
 }
 
