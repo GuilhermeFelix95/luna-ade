@@ -45,6 +45,15 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 @keyframes appear{from{opacity:0}}
 @keyframes appear-rail{from{opacity:0}}
 .openas{margin:6px 0!important;align-self:start;width:max-content}
+/* Resposta formatada */
+.md h3{font-size:15px;font-weight:600}
+.md ol,.md ul{margin:0;padding-left:22px}
+.md code{background:var(--raise);border-radius:5px;padding:1px 5px;font-size:.92em}
+.md pre{background:var(--raise);border-radius:10px;padding:10px 12px;overflow:auto}
+.md pre code{background:none;padding:0}
+.md blockquote{margin:0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+.md table{border-collapse:collapse}
+.md th,.md td{border:1px solid var(--line);padding:4px 10px;text-align:left}
 /* Medidor de contexto */
 .ctx{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ctx i{width:48px;height:4px;border-radius:999px;background:var(--line);overflow:hidden}
@@ -287,6 +296,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="convToCopy">Conversa: confirmar a cópia</option>
       <option value="convCopied">Conversa: já numa cópia</option>
       <option value="convNoGit">Conversa: pasta sem git</option>
+      <option value="markdown">Conversa: resposta formatada</option>
       <option value="usage">Uso das CLIs</option>
       <option value="usageLoad">Uso: carregando</option>
       <option value="usageFail">Uso: sem login, falha e limite atingido</option>
@@ -471,6 +481,17 @@ const empty = (text,btn='') => `<div class="empty"><p>${text}</p>${btn}</div>`;
 
 function chat(s){
   if(scene==='starting') return empty('Iniciando o agente…');
+  if(scene==='markdown') return `<div class="thread md">
+  <p class="user">me retorna um texto em **negrito**</p>
+  <p><strong>Aqui está o seu texto em negrito!</strong></p>
+  <p class="user">explica a paginação</p>
+  <h3>Paginação em /pedidos</h3>
+  <p>A consulta agora usa <strong>cursor</strong>, não <em>offset</em>. O tipo é <code>Page</code> e o <del>limite fixo</del> saiu.</p>
+  <ol><li>Lê o cursor da URL</li><li>Busca <code>limit + 1</code> linhas<ul><li>a linha extra diz se há próxima página</li></ul></li></ol>
+  <pre><code>func (r *Repo) List(ctx context.Context, after string, limit int) (Page, error)</code></pre>
+  <blockquote>Clientes antigos continuam funcionando sem o parâmetro.</blockquote>
+  <table><tr><th>Parâmetro</th><th>Padrão</th></tr><tr><td><code>limit</code></td><td>20</td></tr><tr><td><code>cursor</code></td><td>vazio</td></tr></table>
+  <p>Detalhes na <a href="#">documentação</a>. Texto como &lt;script&gt; aparece escrito, sem ser executado.</p></div>`;
   const pending = s.s==='waiting_approval';
   return `<div class="thread">
   <p class="user">Adicione paginação na listagem de pedidos.</p>
