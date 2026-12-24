@@ -377,6 +377,22 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 .fbar p{margin:0;white-space:normal;overflow-wrap:anywhere}
 .fbar .row{display:flex;gap:6px;flex-wrap:wrap}
 .ftree button .dirty{margin-left:auto}
+.frow{display:flex;align-items:center;border-radius:8px;position:relative;flex:none}
+.frow:hover,.frow.on{background:var(--raise)}
+.ftree .frow>button:first-child{flex:1;min-width:0}
+.ftree .frow>button:hover{background:none}
+.ftree .frow>.more{width:26px;flex:none;justify-content:center;opacity:0;color:var(--muted)}
+.frow:hover>.more,.frow>.more:focus-visible,.frow.on>.more{opacity:1!important}
+.frow.drop{box-shadow:inset 0 0 0 1px var(--accent);background:var(--raise)}
+.frow.dragging{opacity:.4}
+.frow input{height:24px;flex:1;min-width:0;margin-right:4px}
+.fmenu{position:absolute;right:4px;top:28px;z-index:5;min-width:190px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.ftree .fmenu button{justify-content:space-between;font-weight:400}
+.fmenu small{color:var(--muted)}
+.ferr{color:var(--del);margin:2px 0 4px;padding-left:28px;font-size:12px;white-space:normal}
+#moveDlg .list{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow:auto;margin:8px 0}
+#moveDlg .list button{justify-content:flex-start;background:none}
+#moveDlg .list button[aria-pressed=true]{background:var(--raise);color:var(--text)}
 </style>
 </head>
 <body>
@@ -473,6 +489,18 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="fileImage">Arquivos: imagem</option>
       <option value="fileBinary">Arquivos: grande ou binário</option>
       <option value="fileGone">Arquivos: arquivo que sumiu</option>
+      <option value="orgTree">Organizar: árvore</option>
+      <option value="orgMenu">Organizar: menu de um arquivo</option>
+      <option value="orgMenuFolder">Organizar: menu de uma pasta</option>
+      <option value="orgNew">Organizar: novo arquivo</option>
+      <option value="orgNewError">Organizar: nome já existe</option>
+      <option value="orgRename">Organizar: renomear</option>
+      <option value="orgDrag">Organizar: arrastar para uma pasta</option>
+      <option value="orgMove">Organizar: mover para…</option>
+      <option value="orgDelete">Organizar: excluir arquivo</option>
+      <option value="orgDeleteFolder">Organizar: excluir pasta com não salvo</option>
+      <option value="orgDeleteAgent">Organizar: excluir com o agente ativo</option>
+      <option value="orgFail">Organizar: lixeira indisponível</option>
       <option value="editClean">Editor: arquivo aberto</option>
       <option value="editDirty">Editor: alteração não salva</option>
       <option value="editSaving">Editor: salvando</option>
@@ -583,6 +611,8 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
   <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
   <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Conversa levada para a cópia.">Levar para a cópia</button></div></form></dialog>
+<dialog id="trash"><form method="dialog"><h2 id="trashTitle"></h2><p id="trashBody"></p><p class="warn" id="trashUnsaved">Há alterações não salvas, que se perdem.</p><p class="warn" id="trashAgent">O agente está trabalhando nesta pasta.</p><div class="actions"><button>Cancelar</button><button class="primary" id="trashOk">Mover para a lixeira</button></div></form></dialog>
+<dialog id="moveDlg"><form method="dialog"><h2 id="moveTitle"></h2><div class="list" id="moveList"></div><div class="actions"><button>Cancelar</button><button class="primary" id="moveOk">Mover</button></div></form></dialog>
 <dialog id="quit"><form method="dialog"><h2>Fechar sem salvar?</h2><p>Há alterações não salvas em <code>internal/orders/page.go</code>. Se fechar, elas se perdem.</p><div class="actions"><button>Cancelar</button><button class="primary">Fechar sem salvar</button></div></form></dialog>
 <dialog id="firstCommit"><form method="dialog"><h2>Criar o primeiro commit?</h2>
   <p>Uma cópia isolada é criada a partir de um commit, e este projeto ainda não tem nenhum. A Luna cria o commit "primeiro commit" na sua pasta com estes arquivos. Nada é enviado para fora.</p>
@@ -649,13 +679,105 @@ function head(){
   const saving=scene==='editSaving';
   h.innerHTML=dirty.has(opened)?`<span class="dirty" title="Alterações não salvas"></span><button class="primary save" data-save ${saving?'disabled':''}>${saving?'Salvando…':'Salvar'}</button>`:'';
 }
+// Organizar: a árvore do mockup é uma lista de caminhos; pastas terminam em '/'.
+const START=['docs/','docs/plano.md','internal/','internal/page.go','node_modules/','.git/','.gitignore','logo.png','README.md','.env','dados.sqlite'];
+const ignored=['node_modules/','.git/','.env'];
+let entries=[...START], rowMenu='', naming=null, dragged='';
+const isDir=n=>n.endsWith('/'), base=n=>n.replace(/\/$/,'').split('/').pop(), parent=n=>n.replace(/[^/]+\/?$/,'');
+function field(depth){
+  return `<div class="frow" style="padding-left:${8+depth*20}px">${naming.dir?FOLDER:DOC}<input class="fname" aria-label="Nome" value="${naming.value}"></div>`+
+    (naming.error?`<p class="ferr" role="alert">${naming.error}</p>`:'');
+}
+function treeRow(n){
+  const depth=n.replace(/\/$/,'').split('/').length-1;
+  let out='';
+  if(naming&&!naming.new&&naming.at===n) out=field(depth);
+  else{
+    const items=[...(isDir(n)?[['newfile','Novo arquivo aqui'],['newdir','Nova pasta aqui']]:[]),...(n==='.git/'?[]:[['rename','Renomear','F2'],['move','Mover para…'],['delete','Excluir','Del']])];
+    out=`<div class="frow${rowMenu===n?' on':''}${scene==='orgDrag'&&n==='docs/'?' drop':''}${scene==='orgDrag'&&n==='README.md'?' dragging':''}" data-row="${n}" draggable="${n!=='.git/'}">`+
+      `<button class="${ignored.includes(n)?'dim':''}" style="padding-left:${8+depth*20}px" ${isDir(n)?'':`data-open-file="${n}"`} title="${n}">${isDir(n)?FOLDER:DOC}${base(n)}${dirty.has(n)?'<span class="dirty" title="Alterações não salvas"></span>':''}</button>`+
+      `<button class="more" data-more="${n}" aria-label="Ações de ${base(n)}" aria-haspopup="rowMenu">⋯</button>`+
+      (rowMenu===n&&items.length?`<div class="fmenu" role="rowMenu">${items.map(([k,t,key])=>`<button role="menuitem" data-act="${k}" data-on="${n}">${t}<small>${key||''}</small></button>`).join('')}</div>`:'')+`</div>`;
+  }
+  if(naming&&naming.new&&naming.at===n) out+=field(depth+1);
+  return out;
+}
+function ask(n){
+  const dir=isDir(n), unsaved=[...dirty].some(d=>d===n||dir&&d.startsWith(n));
+  $('trashTitle').textContent=`Mover ${base(n)} para a lixeira?`;
+  $('trashBody').textContent=(dir?'A pasta vai com tudo o que tem dentro. ':'')+'Dá para recuperar pela lixeira do sistema.';
+  $('trashUnsaved').hidden=!unsaved; $('trashAgent').hidden=scene!=='orgDeleteAgent';
+  $('trashOk').dataset.on=n; $('trash').showModal();
+}
+function moveTo(n){
+  const dirs=['',...entries.filter(d=>isDir(d)&&!ignored.includes(d)&&d!==n&&d!==parent(n)&&!d.startsWith(n))];
+  $('moveTitle').textContent=`Mover ${base(n)} para…`;
+  $('moveList').innerHTML=dirs.map((d,i)=>`<button type="button" data-to="${d}" aria-pressed="${!i}">${FOLDER}${d||'api-pedidos (raiz)'}</button>`).join('');
+  $('moveOk').dataset.on=n; $('moveDlg').showModal();
+}
+function relocate(from,to){
+  entries=entries.map(e=>e===from?to:isDir(from)&&e.startsWith(from)?to+e.slice(from.length):e);
+}
+function commitName(input){
+  if(!naming)return;
+  const name=input.value.trim();
+  if(!name){naming=null;return render()}
+  const folder=naming.new?naming.at:parent(naming.at), path=folder+name+(naming.dir?'/':'');
+  if(/[/\\]/.test(name)||name==='.'||name==='..') naming.error='Nome inválido.';
+  else if(path!==naming.at&&entries.includes(path)) naming.error='Já existe um item com esse nome.';
+  else{
+    if(naming.new) entries.splice(naming.at?entries.indexOf(naming.at)+1:0,0,path); else relocate(naming.at,path);
+    naming=null; return render();
+  }
+  naming.value=name; render();
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('.frow input')){
+    if(e.key==='Enter')commitName(e.target);
+    if(e.key==='Escape'){naming=null;render()}
+    return;
+  }
+  const r=e.target.closest?.('[data-row]');
+  if(r&&e.key==='F2'){naming={at:r.dataset.row,dir:isDir(r.dataset.row),value:base(r.dataset.row)};render()}
+  if(r&&e.key==='Delete')ask(r.dataset.row);
+  if(e.key==='Escape'&&rowMenu){rowMenu='';render()}
+});
+document.addEventListener('contextmenu',e=>{const r=e.target.closest('[data-row]');if(r){e.preventDefault();rowMenu=r.dataset.row;render()}});
+document.addEventListener('dragstart',e=>{dragged=e.target.closest?.('[data-row]')?.dataset.row||''});
+document.addEventListener('dragover',e=>{const r=e.target.closest?.('[data-row]');if(dragged&&r&&isDir(r.dataset.row)){e.preventDefault();r.classList.add('drop')}});
+document.addEventListener('dragleave',e=>e.target.closest?.('[data-row]')?.classList.remove('drop'));
+document.addEventListener('drop',e=>{
+  const r=e.target.closest?.('[data-row]');if(!dragged||!r||!isDir(r.dataset.row))return;
+  e.preventDefault(); const to=r.dataset.row+base(dragged)+(isDir(dragged)?'/':'');
+  if(!to.startsWith(dragged)||!isDir(dragged)){relocate(dragged,to);toast('Movido para '+r.dataset.row)}
+  dragged='';render();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(rowMenu&&!(b&&('more' in b.dataset))){rowMenu='';if(!b||!b.dataset.act){render();return}}
+  if(!b)return;
+  if('more' in b.dataset){rowMenu=rowMenu===b.dataset.more?'':b.dataset.more;render()}
+  else if(b.dataset.new){naming={new:true,at:'',dir:b.dataset.new==='dir',value:''};render()}
+  else if(b.dataset.act){
+    const n=b.dataset.on, a=b.dataset.act;
+    if(a==='delete'){render();ask(n)}
+    else if(a==='move'){render();moveTo(n)}
+    else{naming=a==='rename'?{at:n,dir:isDir(n),value:base(n)}:{new:true,at:n,dir:a==='newdir',value:''};render()}
+  }
+  else if(b.dataset.to!==undefined) $('moveList').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  else if(b.id==='trashOk'){const n=b.dataset.on;entries=entries.filter(x=>x!==n&&!(isDir(n)&&x.startsWith(n)));dirty.delete(n);render();toast('Movido para a lixeira.')}
+  else if(b.id==='moveOk'){const n=b.dataset.on,to=$('moveList').querySelector('[aria-pressed=true]').dataset.to;relocate(n,to+base(n)+(isDir(n)?'/':''));render();toast('Movido.')}
+},true);
 function filesPane(on){
   const p=$('filesPane');p.hidden=!on;if(!on)return;
   const open=(n,cls='')=>`<button class="${cls}" data-open-file="${n}" title="${n}">${DOC}${n.split('/').pop()}${dirty.has(n)?'<span class="dirty" title="Alterações não salvas"></span>':''}</button>`;
   if(!opened){
+    const list=entries.filter(n=>showAll||!ignored.includes(n));
     const tree=scene==='fileEmpty'?'<div class="fnote">A pasta está vazia.</div>':
-      `<button>${FOLDER}docs</button>${open('docs/plano.md','deep')}<button>${FOLDER}internal</button>${open('internal/orders/page.go','deep')}${showAll?`<button class="dim">${FOLDER}node_modules</button><button class="dim">${FOLDER}.git</button>`:''}${open('.gitignore')}${open('logo.png')}${open('README.md')}${showAll?open('.env','dim'):''}${open('dados.sqlite')}`;
-    p.innerHTML=`<div class="fhead"><span class="name">api-pedidos</span><button class="quiet icon" data-all aria-pressed="${showAll}" title="Mostrar ignorados" aria-label="Mostrar ignorados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button><button class="quiet icon" data-toast="Lista atualizada." title="Atualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg></button></div><div class="ftree">${tree}</div>`;
+      (naming&&naming.at===''&&naming.new?field(0):'')+list.map(n=>treeRow(n)).join('')+
+      (scene==='orgFail'?'<p class="ferr" role="alert">Não foi possível mover para a lixeira. Nada foi apagado.</p>':'');
+    p.innerHTML=`<div class="fhead"><span class="name">api-pedidos</span><button class="quiet icon" data-new="file" title="Novo arquivo" aria-label="Novo arquivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 11v6M9 14h6"/></svg></button><button class="quiet icon" data-new="dir" title="Nova pasta" aria-label="Nova pasta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></svg></button><button class="quiet icon" data-all aria-pressed="${showAll}" title="Mostrar ignorados" aria-label="Mostrar ignorados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button><button class="quiet icon" data-toast="Lista atualizada." title="Atualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg></button></div><div class="ftree">${tree}</div>`;
+    setTimeout(focusName);
     return;
   }
   const md=opened.endsWith('.md'), name=opened.split('/').pop(), dir=opened.slice(0,-name.length);
@@ -667,6 +789,7 @@ function filesPane(on){
   p.innerHTML=`<div class="fhead"><button class="quiet icon" data-back title="Voltar para a árvore" aria-label="Voltar para a árvore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="name" title="${opened}"><small>${dir}</small>${name}</span><span class="state" style="display:flex;align-items:center;gap:6px"></span>${md&&scene!=='fileGone'?`<button class="quiet icon" data-raw aria-pressed="${asText}" title="Ver como texto" aria-label="Ver como texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>`:''}<button class="quiet icon" data-toast="Aberto no editor externo." title="Abrir no editor" aria-label="Abrir no editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></button></div>${body}`;
   head();
 }
+function focusName(){const i=$('filesPane').querySelector('.frow input');if(i){i.focus();i.setSelectionRange(0,i.value.lastIndexOf('.')>0?i.value.lastIndexOf('.'):i.value.length)}}
 function bar(){
   if(scene==='editFailed')return '<div class="fbar" role="alert"><p class="warn">Não foi possível salvar: sem permissão para gravar o arquivo.</p></div>';
   if(scene==='editConflict')return '<div class="fbar" role="alert"><p>Este arquivo mudou no disco depois que você começou a editar.</p><div class="row"><button data-reload>Descartar a minha e recarregar</button><button data-save>Salvar a minha por cima</button></div></div>';
@@ -1077,6 +1200,16 @@ $('scene').addEventListener('change',e=>{
   if($('msgBox')) $('msgBox').value='';
   document.querySelector('.at')?.remove();
   $('app').classList.toggle('wall',scene==='wallpaper');
+  rowMenu='';naming=null;entries=[...START];
+  if(scene.startsWith('org')){
+    opened='';showAll=false;cur=2;sessions[1].s=scene==='orgDeleteAgent'?'running':'idle';
+    dirty=new Set(scene==='orgDeleteFolder'?['internal/page.go']:[]);
+    if(scene==='orgMenu')rowMenu='README.md';
+    if(scene==='orgMenuFolder')rowMenu='docs/';
+    if(scene==='orgNew')naming={new:true,at:'docs/',value:''};
+    if(scene==='orgNewError')naming={new:true,at:'docs/',value:'plano.md',error:'Já existe um item com esse nome.'};
+    if(scene==='orgRename')naming={at:'README.md',value:'README.md'};
+  }
   if(scene.startsWith('edit')){
     opened=scene==='editTree'?'':'internal/orders/page.go';asText=false;cur=2;sessions[1].s='idle';
     edited={};dirty=new Set(['editClean'].includes(scene)?[]:['internal/orders/page.go']);
@@ -1086,8 +1219,8 @@ $('scene').addEventListener('change',e=>{
     opened={fileMd:'docs/plano.md',fileRaw:'docs/plano.md',fileCode:'internal/orders/page.go',fileImage:'logo.png',fileBinary:'dados.sqlite',fileGone:'docs/antigo.md'}[scene]||'';
     asText=scene==='fileRaw';showAll=scene==='fileTreeAll';cur=2;sessions[1].s='idle';
   }
-  $('app').classList.toggle('collapsed',!(scene.startsWith('edit')||scene.startsWith('file')&&scene!=='fileChat')&&!['sideDiff','sideTerm','diffload','giterr','pluginPanel','pluginPanelError','pluginPanelMany'].includes(scene));
-  side = scene.startsWith('edit')||scene.startsWith('file')&&scene!=='fileChat'?'files':scene==='sideTerm'?'term':scene.startsWith('pluginPanel')&&scene!=='pluginPanelRail'?'p0':'diff';
+  $('app').classList.toggle('collapsed',!(scene.startsWith('org')||scene.startsWith('edit')||scene.startsWith('file')&&scene!=='fileChat')&&!['sideDiff','sideTerm','diffload','giterr','pluginPanel','pluginPanelError','pluginPanelMany'].includes(scene));
+  side = scene.startsWith('org')||scene.startsWith('edit')||scene.startsWith('file')&&scene!=='fileChat'?'files':scene==='sideTerm'?'term':scene.startsWith('pluginPanel')&&scene!=='pluginPanelRail'?'p0':'diff';
   if(scene.startsWith('proj')) $('app').classList.toggle('noside',scene==='projRail');
   if(scene==='switch') open='provider';
   if(['convTree','convToCopy','convNoGit','convNoCommit','firstCommit','firstCommitSecret','firstCommitIdentity'].includes(scene)){cur=2;sessions[1].s='idle'}
@@ -1097,7 +1230,11 @@ $('scene').addEventListener('change',e=>{
   render();
   updates(scene);
   if(scene==='fileChat') ($('view').querySelector('.thread')||$('view')).insertAdjacentHTML('beforeend','<p class="user">cria um plano da paginação em markdown</p><details class="steps" open><summary>1 ação</summary><details class="act"><summary>Criar <button class="flink" data-open-file="docs/plano.md">docs/plano.md</button></summary></details></details><p>Pronto. O plano está em <button class="flink" data-open-file="docs/plano.md">docs/plano.md</button>.</p>');
+  for(const d of ['trash','moveDlg'])$(d).open&&$(d).close();
   if(scene==='editQuit')$('quit').showModal();
+  if(scene==='orgMove')moveTo('README.md');
+  if(scene==='orgDelete'||scene==='orgDeleteAgent')ask('README.md');
+  if(scene==='orgDeleteFolder')ask('internal/');
   if(scene==='convToCopy')$('toCopy').showModal();
   if(/^firstCommit/.test(scene)){
     const secret=scene==='firstCommitSecret', fresh=scene==='firstCommitNew';

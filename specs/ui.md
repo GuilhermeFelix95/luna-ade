@@ -504,3 +504,21 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Falha | "Não foi possível salvar: {motivo}."; o texto continua no editor |
 | Não editável | binário ou acima de 1 MB, como na etapa 1; imagem só é vista |
 | Segurança | grava só dentro da pasta da sessão, sem seguir atalho para fora, e mantém as permissões do arquivo. Salvar é ação sua: não passa por aprovação |
+
+## Arquivos, etapa 3: organizar
+
+**Status: aguardando aprovação.** Cenários "Organizar: …" no mockup.
+
+| Item | Regra |
+|---|---|
+| Criar | botões "Novo arquivo" e "Nova pasta" no topo da árvore (na raiz); no menu de uma pasta, "Novo arquivo aqui" e "Nova pasta aqui". O nome é digitado na própria árvore: Enter cria, Esc cancela. Arquivo novo abre no editor |
+| Menu | botão "⋯" na linha ou botão direito: "Renomear" (F2), "Mover para…", "Excluir" (Del) |
+| Renomear | na própria árvore, com o nome selecionado sem a extensão |
+| Mover | arrastar para uma pasta, ou "Mover para…" com a lista de pastas (funciona pelo teclado) |
+| Nunca sobrescreve | "Já existe um item com esse nome." · "Nome inválido." (barra, "." ou "..") |
+| Excluir | confirmação "Mover {nome} para a lixeira?" · pasta: "A pasta vai com tudo o que tem dentro." · "Dá para recuperar pela lixeira do sistema." · Cancelar · Mover para a lixeira |
+| Avisos na confirmação | "Há alterações não salvas, que se perdem." e "O agente está trabalhando nesta pasta." |
+| Sem lixeira | "Não foi possível mover para a lixeira. Nada foi apagado." A Luna nunca apaga de vez |
+| Depois | arquivo aberto e alterações não salvas acompanham o novo caminho; excluído, a aba volta para a árvore |
+| Protegido | `.git` e o que está dentro não é criado, renomeado, movido nem excluído pela Luna |
+| Segurança | só dentro da pasta da sessão, sem seguir atalho para fora; um atalho é renomeado ou excluído como atalho, nunca o alvo |
