@@ -29,20 +29,24 @@ func (s *Sessions) restore(ctx context.Context, agentID string, conv drivers.Con
 	}
 }
 
-func (s *Sessions) openConv(sessionID string) drivers.Conversation {
+// openConv is the session's running conversation with that agent, if any.
+func (s *Sessions) openConv(agentID, sessionID string) drivers.Conversation {
 	if sessionID == "" {
 		return nil
 	}
 	c := s.chat(sessionID)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.agent != agentID {
+		return nil // the provider changed and the old one has not stopped yet
+	}
 	return c.conv
 }
 
 // Options returns what the agent offers. With the session's agent running, it is
 // what that conversation uses; otherwise, what the next one would use.
 func (s *Sessions) Options(agentID, sessionID string) (core.ModelOptions, error) {
-	if conv := s.openConv(sessionID); conv != nil {
+	if conv := s.openConv(agentID, sessionID); conv != nil {
 		return conv.Options(), nil
 	}
 	p, err := s.probe(agentID)
@@ -112,8 +116,16 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 	if kind != core.KindModel && kind != core.KindEffort {
 		return core.ModelOptions{}, core.ErrNotFound
 	}
-	conv := s.openConv(sessionID)
+	var c *chat
+	if sessionID != "" {
+		c = s.chat(sessionID)
+		c.open.Lock() // not while the agent is opening
+		defer c.open.Unlock()
+	}
+	conv := s.openConv(agentID, sessionID)
+	current := s.remembered(agentID, core.KindModel)
 	if conv != nil {
+		current = conv.Options().Model
 		ctx, cancel := context.WithTimeout(context.Background(), setTimeout)
 		defer cancel()
 		if err := conv.SetOption(ctx, kind, value); err != nil {
@@ -126,6 +138,12 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 	}
 	if err := s.store.SetSetting(agentID+"_"+kind, value); err != nil {
 		return core.ModelOptions{}, err
+	}
+	// Another model gets a new conversation, not the whole history again.
+	if c != nil && kind == core.KindModel && value != current {
+		if err := s.forget(sessionID, c); err != nil {
+			return core.ModelOptions{}, err
+		}
 	}
 	if conv != nil {
 		return conv.Options(), nil

@@ -24,6 +24,8 @@ type chat struct {
 
 	mu      sync.Mutex // guards the fields below
 	conv    drivers.Conversation
+	agent   string             // provider of conv
+	stale   bool               // conv is replaced before the next message
 	done    chan struct{}      // closed when the consumer returns
 	opening context.CancelFunc // cancels an opening in progress
 	busy    bool               // a turn is running
@@ -90,12 +92,21 @@ func (s *Sessions) Prompt(id, text string) error {
 	}
 
 	c.mu.Lock()
-	conv, busy := c.conv, c.busy
+	conv, busy, stale, done := c.conv, c.busy, c.stale, c.done
 	c.mu.Unlock()
 	if busy {
 		return core.ErrBusy
 	}
+	if conv != nil && stale {
+		_ = conv.Stop()
+		<-done
+		conv = nil
+	}
+	var past []string
 	if conv == nil {
+		if past, err = s.past(id); err != nil {
+			return err
+		}
 		if conv, err = s.openAgent(v, c); err != nil || conv == nil {
 			return err
 		}
@@ -107,8 +118,22 @@ func (s *Sessions) Prompt(id, text string) error {
 	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text}))
 	c.busy = true
 	s.setStatus(id, core.StatusRunning, 0)
-	conv.Prompt(sent)
+	conv.Prompt(sent, past...)
 	return nil
+}
+
+// past is the history a new agent conversation needs: none when the previous
+// one is resumed, or nothing was said yet.
+func (s *Sessions) past(id string) ([]string, error) {
+	ref, err := s.store.AgentRef(id)
+	if err != nil || ref != "" {
+		return nil, err
+	}
+	items, err := s.store.Items(id)
+	if text := handoff(items); err == nil && text != "" {
+		return []string{text}, nil
+	}
+	return nil, err
 }
 
 // openAgent must be called with c.open held. A nil conversation and no error
@@ -165,6 +190,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
+	c.agent, c.stale = v.AgentID, false
 	go s.consume(v, c, conv, c.done)
 	return conv, nil
 }

@@ -17,7 +17,7 @@ var mention = regexp.MustCompile(`(^|\s)@([\w:.-]+)`)
 // Commands returns the skills and commands of the session's agent: the running
 // one, which knows the project's, or else what a new one offers anywhere.
 func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
-	if conv := s.openConv(sessionID); conv != nil {
+	if conv := s.openConv(agentID, sessionID); conv != nil {
 		return commandsOf(conv), nil
 	}
 	p, err := s.probe(agentID)

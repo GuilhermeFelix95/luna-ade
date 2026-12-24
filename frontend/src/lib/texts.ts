@@ -81,7 +81,6 @@ export const texts = {
     'codex-acp': 'Codex',
     'opencode-acp': 'OpenCode',
   },
-  fixedAgent: 'O provedor não muda depois de aberta a sessão',
   model: 'Modelo',
   effort: 'Effort',
   searchModel: 'Buscar modelo',

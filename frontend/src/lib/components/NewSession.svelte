@@ -5,7 +5,7 @@
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { blockedReason } from '../view.ts';
+  import { blockedReason, providerEntries, providerIds, type Provider } from '../view.ts';
   import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
@@ -27,8 +27,6 @@
     oncreate: (choice: Choice) => Promise<void>;
   } = $props();
 
-  type Provider = keyof typeof texts.providers;
-  const providers = Object.keys(texts.providers) as Provider[];
   const installed = (id: string) => !blockedReason(id, app.preferences);
 
   // The provider of the last session is proposed, if it can still be used.
@@ -36,10 +34,10 @@
   let picked = $state(
     untrack(() => {
       const last = app.sessions.at(-1)?.agentId;
-      return providers.find((id) => id === last) ?? 'claude-acp';
+      return providerIds.find((id) => id === last) ?? 'claude-acp';
     }),
   );
-  const agentId = $derived(installed(picked) ? picked : (providers.find(installed) ?? picked));
+  const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
   let permission = $state('ask');
   let isolate = $state(false);
   let folder = $state.raw<Folder | null>(null);
@@ -112,11 +110,7 @@
             label={texts.agent}
             value={agentId}
             shown={texts.providers[agentId]}
-            entries={providers.map((id) => ({
-              id,
-              name: texts.providers[id],
-              off: !installed(id),
-            }))}
+            entries={providerEntries(app.preferences)}
             onpick={(id) => {
               picked = id as Provider;
               failure = '';

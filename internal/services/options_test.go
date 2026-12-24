@@ -47,7 +47,8 @@ func TestModelAndEffortAreChosenAndRemembered(t *testing.T) {
 	if o = choose(v.ID, core.KindModel, "small"); o.Model != "small" || len(o.Efforts) != 0 {
 		t.Fatalf("options %+v", o)
 	}
-	answer("small high")
+	// The new model gets a new conversation, and this one has no effort levels.
+	answer("small low")
 
 	// A refused change keeps the previous model, also for the next agent.
 	if _, err := f.sessions.Choose(v.AgentID, v.ID, core.KindModel, "broken"); err == nil {

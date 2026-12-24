@@ -15,6 +15,18 @@ export function blockedReason(agentId: string, preferences: Preferences | null):
   return preferences.adapter.path ? '' : texts.errors.adapter_not_found;
 }
 
+export type Provider = keyof typeof texts.providers;
+export const providerIds = Object.keys(texts.providers) as Provider[];
+
+// The providers to list; the ones that cannot be used yet offer their setup.
+export function providerEntries(preferences: Preferences | null) {
+  return providerIds.map((id) => ({
+    id,
+    name: texts.providers[id],
+    off: !!blockedReason(id, preferences),
+  }));
+}
+
 // Keeps the right panel usable and leaves room for the conversation.
 export function panelWidth(wanted: number, window: number): number {
   return Math.round(Math.max(300, Math.min(wanted, window - 600)));

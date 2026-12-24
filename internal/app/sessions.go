@@ -78,6 +78,9 @@ func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
 	return s.service.Commands(agentID, sessionID)
 }
 
+// Switch changes the provider of a conversation.
+func (s *Sessions) Switch(id, agentID string) error { return s.service.Switch(id, agentID) }
+
 // Cancel ends the current turn.
 func (s *Sessions) Cancel(id string) error { return s.service.Cancel(id) }
 

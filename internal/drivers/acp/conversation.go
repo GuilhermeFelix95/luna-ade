@@ -105,11 +105,16 @@ func (c *conversation) Stop() error {
 }
 
 // Prompt implements drivers.Conversation.
-func (c *conversation) Prompt(text string) {
+func (c *conversation) Prompt(text string, more ...string) {
+	// The message goes first: agents read a command at the start of it.
+	blocks := []sdk.ContentBlock{sdk.TextBlock(text)}
+	for _, m := range more {
+		blocks = append(blocks, sdk.TextBlock(m))
+	}
 	go func() {
 		// The SDK returns only after the updates sent before the response.
 		_, err := c.conn.Prompt(context.Background(), sdk.PromptRequest{
-			SessionId: c.id, Prompt: []sdk.ContentBlock{sdk.TextBlock(text)},
+			SessionId: c.id, Prompt: blocks,
 		})
 		// Some agents answer a cancelled turn with an error, not a stop reason.
 		var rpc *sdk.RequestError

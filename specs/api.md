@@ -24,7 +24,7 @@ type Converser interface {
 }
 type Conversation interface {
     Events() <-chan Event
-    Prompt(text string) // assíncrono; TurnEnd avisa o fim
+    Prompt(text string, more ...string) // assíncrono; TurnEnd avisa o fim
     Cancel() error
     Respond(requestID, optionID string) error // só aceita opção oferecida
     Options() core.ModelOptions // modelos e effort oferecidos e em uso
@@ -73,7 +73,7 @@ Chamadas (bindings Wails):
 | Serviço | Métodos |
 |---|---|
 | Projects | `List`, `Add()` (devolve o id, vazio se cancelado), `Remove(id)` |
-| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)`, `Commands(agentID, sessionID)` |
+| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)`, `Commands(agentID, sessionID)`, `Switch(id, agentID)` |
 | Diffs (em Sessions) | `Files(id)`, `FileDiff(id, path)`, `Accept(id, path, fingerprint)`, `Reject(id, path, fingerprint)`, `Edit(id, path)` |
 | Git (em Sessions) | `Publication(id)`, `Commit(id, message)`, `Push(id, head, url)`, `CreatePR(id, title, body)` (devolve a URL do PR) |
 | Settings | `Get()` (caminhos e versões), `PickPath(programa)` (seletor nativo) |
