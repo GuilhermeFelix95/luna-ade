@@ -168,3 +168,9 @@ test('the panel shows a tab that exists, or the changes', () => {
   assert.equal(panelTab('term', [], true), 'term');
   assert.equal(panelTab('term', [], false), 'diff'); // terminal sessions have no second one
 });
+
+test("Luna's own command opens the list", () => {
+  const list = [{ name: 'compact' }, { name: 'luna-plugin' }];
+  assert.equal(findCommands(list, '')[0].name, 'luna-plugin');
+  assert.equal(findCommands(list, 'com')[0].name, 'compact');
+});

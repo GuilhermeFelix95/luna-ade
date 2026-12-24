@@ -69,7 +69,7 @@ Um arquivo CSS que redefine as variáveis de cor (`--canvas`, `--surface`, `--ra
 - A tela nunca manda caminho: identifica o arquivo pelo plugin e pela posição na lista recebida.
 - Só arquivos regulares dentro da pasta do plugin; atalhos para fora são ignorados.
 - A CSP ganha `'wasm-unsafe-eval'`, só para o compilador.
-- Só a sintaxe que se remove sem transformar (`enum` e `namespace` não). Componentes `.svelte` vêm compilados.
+- Só a sintaxe que se remove sem transformar (`enum` e `namespace` não). A Luna não compila `.svelte`.
 - Sem plugin ligado, nada muda no tempo de abrir nem na memória.
 
 ### Telas
@@ -107,7 +107,7 @@ luna.panel({
 
 ## Criar um plugin: `@luna-plugin`
 
-**Status: aguardando aprovação.** Cenário "Menu @: skills e comandos" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24 e implementado.** Cenário "Menu @: skills e comandos" do [mockup](mockup/index.html).
 
 É o jeito de criar e alterar plugins: o usuário escreve `@luna-plugin quero um painel de tarefas` numa sessão de chat.
 

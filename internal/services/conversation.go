@@ -138,7 +138,7 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 		}
 	}
 
-	sent := expand(text, conv) // may wait for the agent's commands
+	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text}))

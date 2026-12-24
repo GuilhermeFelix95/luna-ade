@@ -131,6 +131,7 @@ Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit
 
 - Modelos, effort e a lista vêm salvos do banco e são conferidos em segundo plano, uma vez por abertura (evento `agent.catalog` se mudarem).
 - A lista vem de `available_commands_update`. Com a sessão rodando, inclui o que é do projeto; antes disso vem de um agente aberto numa pasta vazia (só o que vale em qualquer pasta), para não carregar configuração do projeto sem uma sessão.
+- `@luna-plugin` é da própria Luna e vem primeiro: a mensagem segue com o guia de plugins ([plugins.md](plugins.md)); o histórico guarda só o digitado.
 - No envio, `@nome` conhecido vira `/nome` (ou `$nome`, nas skills do Codex). O histórico guarda o que foi digitado. Outros `@` ficam como estão.
 
 ## Sessões no terminal

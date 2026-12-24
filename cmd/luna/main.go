@@ -78,6 +78,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	sessions.PluginDir = filepath.Join(data, "plugins")
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
