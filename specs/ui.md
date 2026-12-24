@@ -269,7 +269,7 @@ Diferenças em relação ao mockup:
 | Onde | O quê |
 |---|---|
 | Entrada | ícone no rodapé da barra esquerda, "Uso das CLIs", recolhida ou aberta |
-| Modal | "Uso", botão de consultar de novo, um bloco por CLI instalada, "Fechar" |
+| Modal | "Uso", botão de consultar de novo, um bloco por CLI instalada numa grade de duas colunas (760 px), "Fechar"; o fundo escurece sem desfocar (grade aprovada em 2026-12-24) |
 | Claude e Codex | plano; barras "5 horas" e "Semana" com % usado e "Zera …"; a partir de 80% muda de cor, em 100% fica vermelha |
 | OpenCode | tokens de hoje e dos últimos 7 dias (entrada, saída e raciocínio, sem cache), contados neste computador; sem limite |
 | Quando | consulta ao abrir a Luna, ao abrir o modal (por trás) e no botão; o modal abre já preenchido com a última resposta e troca os valores quando todas chegam |
