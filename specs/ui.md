@@ -86,7 +86,7 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 
 ## Acréscimos do M2
 
-**Status: aguardando aprovação.** Não estavam no mockup aprovado.
+**Status: aprovado em 2026-12-23.**
 
 | Onde | O quê |
 |---|---|

@@ -43,7 +43,7 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [x] Medir o orçamento de leveza (M1): ver [arquitetura.md](arquitetura.md).
 - [x] Orçamento de RAM elevado para 250 MB (medido ~210 MB).
 - [x] M2: projetos, sessões e worktrees paralelos (2026-12-23).
-- [ ] Aprovar os acréscimos do M2 na interface ([ui.md](ui.md#acréscimos-do-m2)).
+- [x] Acréscimos do M2 na interface aprovados ([ui.md](ui.md#acréscimos-do-m2)).
 - [ ] Retomar a conversa do Claude ao reiniciar uma sessão de terminal.
 - [ ] Confirmar no M3 como o adaptador do Claude recebe a chave de API e quais modos de permissão expõe.
 - [ ] Verificar o nome "Luna" antes de publicar.
