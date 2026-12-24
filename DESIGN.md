@@ -30,7 +30,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 
 - Wails com WebKitGTK; janela de desktop, sem versão de celular.
 - Instalador até 30 MB, memória parada até 250 MB, abertura abaixo de 1 s: nenhuma fonte ou biblioteca de interface nova.
-- Saída de agente é sempre texto puro.
+- Saída de agente nunca vira HTML: o Markdown é montado em elementos, sem recursos remotos.
 - Foco visível pelo teclado e movimento reduzido respeitado.
 
 ## Decisions log

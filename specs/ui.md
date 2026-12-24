@@ -366,7 +366,7 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 
 ## Resposta formatada
 
-**Status: aguardando aprovação.** Cenário "Conversa: resposta formatada" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenário "Conversa: resposta formatada" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|
