@@ -256,7 +256,7 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 #full button{position:fixed;top:16px;right:16px}
 .gitbar{display:flex;gap:8px;margin:12px 0}
 .gitbar input{flex:1;min-width:0;background:var(--raise);border:0;border-radius:8px;padding:8px 10px}
-.plug .acts{grid-column:1;margin-top:6px;display:flex;gap:8px;align-items:center}
+.plug .gitacts{grid-column:1;margin-top:6px;display:flex;gap:8px;align-items:center}
 #app.wall main{position:relative;isolation:isolate}
 #app.wall main::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'%3E%3Cg fill='%23fbd000'%3E%3Crect x='140' y='80' width='40' height='40' rx='4'/%3E%3Ccircle cx='110' cy='70' r='10'/%3E%3Ccircle cx='160' cy='45' r='10'/%3E%3Ccircle cx='210' cy='70' r='10'/%3E%3C/g%3E%3Crect x='225' y='115' width='34' height='45' fill='%2327a83c'/%3E%3Crect x='70' y='160' width='200' height='14' fill='%2343b047'/%3E%3Crect x='70' y='174' width='200' height='16' fill='%23a0522d'/%3E%3C/svg%3E") center/cover no-repeat;opacity:.25;pointer-events:none}
 .plug{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
@@ -859,7 +859,7 @@ function settings(){
       const on=!['gitList','pluginConfirmGo'].includes(scene);
       const err={buildError:'Não compilou: main.go:12:5: undefined: horaLocal',buildNoGo:'Precisa do Go instalado para compilar este plugin.'}[scene];
       const note=scene==='buildBusy'?'Compilando o programa em Go…':err||'Mostra a hora de outros fusos · programa em Go · github.com/ana/luna-relogio';
-      return `<div class="plug"><b>Relógio <span class="muted">1.2.0</span></b><small class="${err?'err':''}">${note}</small><button role="switch" aria-checked="${on}" aria-label="Ligar Relógio" data-plug="Relógio"></button><span class="acts"><button data-pull>Atualizar</button>${scene==='gitNoNews'?'<span class="muted">Já está na última versão.</span>':''}</span></div>`;
+      return `<div class="plug"><b>Relógio <span class="muted">1.2.0</span></b><small class="${err?'err':''}">${note}</small><button role="switch" aria-checked="${on}" aria-label="Ligar Relógio" data-plug="Relógio"></button><span class="gitacts"><button data-pull>Atualizar</button>${scene==='gitNoNews'?'<span class="muted">Já está na última versão.</span>':''}</span></div>`;
     };
     $('setTitle').textContent='Plugins';$('setState').textContent='';
     const plug=(name,ver,desc,on,err)=>`<div class="plug"><b>${name} <span class="muted">${ver}</span></b><small class="${err?'err':''}">${err||desc}</small><button role="switch" aria-checked="${on}" aria-label="Ligar ${name}" data-plug="${name}"></button></div>`;
