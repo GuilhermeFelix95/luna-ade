@@ -108,7 +108,7 @@ O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. 
 | Configurações, caminhos | campos de texto | caminho e versão em texto + "Escolher…" (seletor nativo), para a UI não definir o que a Luna executa |
 | Configurações, chave | só o campo | também "Remover chave" |
 | Cartão de aprovação | "O agente quer executar um comando" | "O agente pede permissão: {ação}" (vale para edições também); depois de respondido, "Resposta: {opção}" ou "Aprovação cancelada." |
-| Raciocínio do agente | não previsto | bloco recolhido "Raciocínio" |
+| Raciocínio e comandos do agente | não previsto | os que vêm seguidos viram um bloco só, fechado: "Raciocínio · 6 ações"; avisa quantas falharam, mostra o comando em andamento numa linha e abre ao clicar (aprovado em 2026-12-24). Pedidos de aprovação e o plano ficam sempre à vista |
 | Resposta do agente | parágrafos | Markdown, ver "Resposta formatada" |
 
 Enter envia, Shift+Enter quebra a linha.

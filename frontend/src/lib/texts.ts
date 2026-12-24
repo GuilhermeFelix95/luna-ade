@@ -19,6 +19,8 @@ export const texts = {
   describeTask: 'Descreva a tarefa para o agente.',
   startingAgent: 'Iniciando o agente…',
   thought: 'Raciocínio',
+  actions: (count: number) => (count === 1 ? '1 ação' : `${count} ações`),
+  failedActions: (count: number) => (count === 1 ? '1 falhou' : `${count} falharam`),
   wantsCommand: 'O agente pede permissão',
   inWorktree: 'Pasta: worktree desta sessão',
   cancelledApproval: 'Aprovação cancelada.',

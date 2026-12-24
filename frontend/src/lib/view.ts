@@ -135,6 +135,19 @@ export function mergeItem<T extends { seq: number; rev: number }>(items: T[], it
   return items[at].rev > item.rev ? items : items.toSpliced(at, 1, item);
 }
 
+// The thread as it is drawn: reasoning and commands in a row are one block,
+// closed until clicked; anything else stands alone.
+export function blocks<T extends { seq: number; type: string }>(items: T[]) {
+  const out: { seq: number; item: T; steps: T[] | null }[] = [];
+  for (const item of items) {
+    const step = item.type === 'thought' || item.type === 'tool';
+    const open = out.at(-1)?.steps;
+    if (step && open) open.push(item);
+    else out.push({ seq: item.seq, item, steps: step ? [item] : null });
+  }
+  return out;
+}
+
 // Turns a unified diff into lines to show, without git's header lines.
 export function diffLines(diff: string, limit: number) {
   const all = diff.split('\n');
