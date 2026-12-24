@@ -246,6 +246,9 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .act pre{margin:6px 0 0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .shot{display:block;height:auto;padding:0;border:0;background:none;width:min(420px,100%);justify-self:start}
 .shot svg{display:block;width:100%;height:auto;stroke:none;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.tree.busy{animation:blink 1s ease-in-out infinite alternate}
+@keyframes blink{to{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tree.busy{animation:none}}
 .pic{justify-self:start;width:min(420px,100%)}
 .pic .shot{width:100%;cursor:zoom-in}
 .pic summary{cursor:pointer;color:var(--muted);margin-bottom:6px}
@@ -371,6 +374,15 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="pluginsError">Plugins: com erro</option>
       <option value="pluginConfirm">Plugins: confirmar ao ligar</option>
       <option value="pluginCommand">Plugins: comando no @</option>
+      <option value="browserMenu">Navegador: comando no @</option>
+      <option value="browserOpening">Navegador: abrindo</option>
+      <option value="browserOn">Navegador: ligado e agindo</option>
+      <option value="browserAsk">Navegador: pedindo permissão</option>
+      <option value="browserMissing">Navegador: não instalado</option>
+      <option value="browserFail">Navegador: não respondeu</option>
+      <option value="browserGlobal">Navegador: já na configuração da CLI</option>
+      <option value="settingsBrowser">Navegador: configurações</option>
+      <option value="settingsBrowserMissing">Navegador: configurações, não encontrado</option>
       <option value="pluginButton">Plugins: botão na sessão</option>
       <option value="pluginTheme">Plugins: tema ligado</option>
       <option value="pluginPanel">Plugins: painel na barra direita</option>
@@ -548,7 +560,7 @@ let openAs='chat';
 const chosen = {antigravity:{m:0,e:'Medium'},claude:{m:0,e:'High'},codex:{m:0,e:'Medium'},opencode:{m:0,e:'Medium'}};
 let provider = 'claude', open = '', query = '';
 let side = 'diff', at = 0;
-const COMMANDS = [['luna-plugin','Criar um plugin para a Luna'],['nota','Anota a data (plugin Notas)'],['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
+const COMMANDS = [['luna-plugin','Criar um plugin para a Luna'],['luna-browser','Controlar o seu navegador'],['nota','Anota a data (plugin Notas)'],['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
 function mention(ta){
   ta.parentElement.querySelector('.at')?.remove();
   const m = ta.value.slice(0,ta.selectionStart).match(/(^|\s)@([\w-]*)$/);
@@ -595,6 +607,7 @@ document.addEventListener('click',e=>{
   else if($('full').open&&e.target.closest('#full'))$('full').close();
 });
 function chat(s){
+  if(/^browser(On|Opening|Missing|Fail|Ask|Global)$/.test(scene)) return browserChat();
   if(scene==='starting') return empty('Iniciando o agente…');
   if(['actions','imageFull','imageClosed'].includes(scene)) return `<div class="thread">
   <p class="user">@luna-plugin cria um tema amoled do mario</p>
@@ -691,7 +704,7 @@ function render(){
   busyNow = ['running','waiting_approval','starting'].includes(st);
   const draft = $('msgBox')?.value || seed; seed='';
   const action = busyNow && !draft.trim() ? stopBtn() : sendBtn('send',false);
-  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}${queueList()}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${treeBtn(s,st)}${ctxMeter()}${action}</div>`;
+  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}${queueList()}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${treeBtn(s,st)}${browserBtn()}${ctxMeter()}${action}</div>`;
   if($('msgBox')) $('msgBox').value = draft;
   if(open && $('q')){ $('q').focus(); $('q').setSelectionRange(query.length,query.length); }
   const oldTerm = !s.acp;
@@ -822,6 +835,30 @@ function treeBtn(s,st){
   const title=on?'Numa cópia isolada: '+s.b:!git?'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.':st!=='idle'?'Espere a resposta terminar para isolar numa cópia.':'Isolar numa cópia';
   return `<button type="button" class="tree${on?' on':''}" ${!on&&git&&st==='idle'?'data-open="toCopy"':'aria-disabled="true"'} aria-pressed="${on}" aria-label="${title}" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></button>`;
 }
+// Navegador ligado nesta conversa: clicar desliga.
+function browserBtn(){
+  if(!/^browser(On|Opening|Ask|Global)$/.test(scene)) return '';
+  const busy=scene==='browserOpening';
+  const title=busy?'Abrindo o BrowserOS neo…':'Navegador ligado nesta conversa. Clique para desligar.';
+  return `<button type="button" class="tree on${busy?' busy':''}" data-toast="Navegador desligado nesta conversa." aria-pressed="true" aria-label="${title}" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>`;
+}
+function browserChat(){
+  const ask='<p class="user">@luna-browser procura o preço do Raspberry Pi 6 em três lojas</p>';
+  const note=(text,actions)=>`<section class="approval" role="alert"><b>${text[0]}</b><p class="muted">${text[1]}</p><div class="row">${actions}</div></section>`;
+  if(scene==='browserOpening') return `<div class="thread">${ask}<p class="muted" role="status">Abrindo o BrowserOS neo…</p></div>`;
+  if(scene==='browserMissing') return `<div class="thread">${ask}${note(['BrowserOS neo não encontrado.','Instale em browseros.com e envie de novo. A mensagem continua na caixa.'],'<button data-toast="Endereço copiado.">Copiar endereço</button>')}</div>`;
+  if(scene==='browserFail') return `<div class="thread">${ask}${note(['Não consegui falar com o navegador.','O BrowserOS neo está aberto, mas não respondeu em http://127.0.0.1:9010. A mensagem não foi enviada.'],'<button class="primary" data-toast="Tentando de novo…">Tentar de novo</button>')}</div>`;
+  if(scene==='browserAsk') return `<div class="thread">${ask}<p>Vou abrir uma aba nova para pesquisar.</p>
+  <section class="approval" aria-label="Aprovação pendente"><b>O agente pede permissão: usar o navegador</b><pre>await neo.open('https://www.kabum.com.br')</pre>
+  <div class="row"><button class="primary" data-answer="Permitido uma vez.">Permitir uma vez</button><button data-answer="Permitido sempre.">Permitir sempre</button><button data-answer="Negado.">Negar</button></div></section></div>`;
+  return `<div class="thread">${ask}
+  <details class="steps" open><summary>Raciocínio · 3 ações</summary>
+   <details class="act"><summary>Navegador: abrir aba e pesquisar</summary><pre>await neo.open('https://www.kabum.com.br')</pre></details>
+   <details class="act"><summary>Navegador: ler a página</summary><pre>await neo.snapshot()</pre></details>
+   <details class="act"><summary>Navegador: capturar a tela</summary><pre>await neo.screenshot()</pre></details></details>
+  ${SHOT()}
+  <p>Encontrei três preços. O menor é R$ 589,00. A aba continua aberta se quiser conferir.</p>${scene==='browserGlobal'?'<p class="muted">O BrowserOS neo também está registrado na configuração desta CLI: desligar o ícone não o remove de lá.</p>':''}</div>`;
+}
 function updates(scene){
   const row=(text,actions)=>`<div><span>${text}</span>${actions}</div>`;
   const later='<button class="quiet">Depois</button>', go='<button class="primary">Atualizar</button>';
@@ -847,8 +884,16 @@ const row=(title,detail,action)=>`<div class="set"><b>${title}</b><small>${detai
 function settings(){
   const state=id=>scene==='settingsMissing'&&id==='opencode'?'missing':SETUP[id].state;
   const item=(id,name,dot)=>`<button data-section="${id}" aria-current="${id===section}" ${dot?`title="${name}: ${STATE[dot]}"`:''}>${name}${dot?`<span class="dot ${dot}"></span>`:''}</button>`;
-  $('setNav').innerHTML=item('general','Geral')+item('plugins','Plugins')+'<p>CLIs</p>'+Object.keys(SETUP).map(id=>item(id,SETUP[id].name,state(id))).join('');
+  $('setNav').innerHTML=item('general','Geral')+item('plugins','Plugins')+item('browser','Navegador')+'<p>CLIs</p>'+Object.keys(SETUP).map(id=>item(id,SETUP[id].name,state(id))).join('');
   const c=SETUP[section], st=c&&state(section);
+  if(section==='browser'){
+    const gone=scene==='settingsBrowserMissing';
+    $('setTitle').textContent='Navegador';$('setState').textContent=gone?'Não encontrado':'Pronto';$('setState').className='state '+(gone?'missing':'ok');
+    $('setBody').innerHTML=`<div class="group">${row('BrowserOS neo',gone?'Não encontrado. Instale em browseros.com.':'/usr/bin/browserclaw',gone?'<span></span>':'<button data-toast="Abrindo o BrowserOS neo…">Abrir</button>')}</div>
+      <div class="group">${row('Endereço',gone?'Sem endereço: abra o navegador uma vez.':'Lido do navegador. Só endereços desta máquina.','<input aria-label="Endereço do navegador" placeholder="'+(gone?'http://127.0.0.1:9010':'http://127.0.0.1:9010 (automático)')+'">')}</div>
+      <p class="muted">Use @luna-browser numa conversa. O agente age com os logins que você fez nesse navegador e, em Permitir tudo, sem perguntar.</p>`;
+    return;
+  }
   if(section==='plugins'){
     const gitBar=()=>{
       const busy=scene==='gitBusy', err=scene==='gitError';
@@ -895,7 +940,7 @@ document.addEventListener('click',e=>{
 $('scene').addEventListener('change',e=>{
   scene=e.target.value;creating='';open='';query='';cur=1;tab=scene==='exit'?'term':'chat';
   provider=scene==='many'?'opencode':['agyNew','termNew','termSession'].includes(scene)?'antigravity':'claude';
-  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';section={settingsClaude:'claude',settingsCodex:'codex',settingsOpenCode:'opencode',settingsMissing:'opencode',agyLoginScene:'agy',plugins:'plugins',gitList:'plugins',gitBusy:'plugins',gitError:'plugins',buildBusy:'plugins',buildError:'plugins',buildNoGo:'plugins',gitUpdate:'plugins',gitNoNews:'plugins',pluginConfirmGo:'plugins',pluginsEmpty:'plugins',pluginsError:'plugins',pluginConfirm:'plugins'}[scene]||'general';logging=scene==='agyLoginScene';setAs(openAs);chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
+  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';section={settingsClaude:'claude',settingsCodex:'codex',settingsOpenCode:'opencode',settingsMissing:'opencode',agyLoginScene:'agy',plugins:'plugins',settingsBrowser:'browser',settingsBrowserMissing:'browser',gitList:'plugins',gitBusy:'plugins',gitError:'plugins',buildBusy:'plugins',buildError:'plugins',buildNoGo:'plugins',gitUpdate:'plugins',gitNoNews:'plugins',pluginConfirmGo:'plugins',pluginsEmpty:'plugins',pluginsError:'plugins',pluginConfirm:'plugins'}[scene]||'general';logging=scene==='agyLoginScene';setAs(openAs);chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
   pick.all=scene==='all';sessions[0].s='waiting_approval';answer='';if(scene==='exit')cur=4;
   preset();
   if(scene==='many')open='model';
@@ -915,7 +960,7 @@ $('scene').addEventListener('change',e=>{
   render();
   updates(scene);
   if(scene==='convToCopy')$('toCopy').showModal();
-  const word = {mention:'@',mentionNone:'@xyz',pluginCommand:'@nota'}[scene];
+  const word = {browserMenu:'@luna',mention:'@',mentionNone:'@xyz',pluginCommand:'@nota'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
   if(scene.startsWith('settings')||scene.startsWith('plugins')||scene==='pluginConfirm'||scene==='agyLoginScene'||/^(git(List|Busy|Error|Update|NoNews)|build|pluginConfirmGo)/.test(scene))$('settings').showModal();
   $('update').open&&$('update').close(); if(scene==='gitUpdate')$('update').showModal();
