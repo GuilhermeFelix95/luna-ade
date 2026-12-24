@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -91,6 +94,7 @@ func (u *Updates) Run(program string) (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), updateTimeout)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, path, "update")
+		cmd.Env = updateEnv(path)
 		// An updater starts installers: a timeout ends the whole group.
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
@@ -110,6 +114,19 @@ func (u *Updates) Run(program string) (string, error) {
 		return after, nil
 	}
 	return "", core.ErrNotFound
+}
+
+// updateEnv puts the program's folder first in PATH: apps opened from the
+// desktop menu do not always have it. An npm install also names its own prefix,
+// or the system's npm would write where the user cannot.
+func updateEnv(path string) []string {
+	env := append(os.Environ(), "PATH="+filepath.Dir(path)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		if prefix, _, found := strings.Cut(real, "/lib/node_modules/"); found {
+			env = append(env, "npm_config_prefix="+prefix)
+		}
+	}
+	return env
 }
 
 func (u *Updates) latest(pkg string) string {

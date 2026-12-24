@@ -111,4 +111,5 @@ A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou 
 
 - Ao abrir, a Luna consulta `registry.npmjs.org` (só o nome do pacote). É a única conexão que ela faz por conta própria.
 - Nada é instalado sem o clique em "Atualizar". O atualizador é o do próprio programa (`claude update`, `codex update`), com limite de 5 minutos.
+- O atualizador roda com a pasta do programa no início do `PATH`; instalado por npm, atualiza no mesmo prefixo (`npm_config_prefix`), nunca na pasta do sistema.
 - Depois de atualizar, a conversa em andamento é retomada no programa novo na próxima mensagem.
