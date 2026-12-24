@@ -141,11 +141,23 @@
 <style>
   nav {
     width: 232px;
+    overflow: hidden;
+    transition: width var(--slide);
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-height: 0;
     padding: 8px 10px 0;
+  }
+  /* The contents keep their final width while the bar moves: nothing rewraps. */
+  nav > * {
+    animation: appear var(--slide);
+  }
+  nav:not(.collapsed) > * {
+    min-width: 212px;
+  }
+  .collapsed > * {
+    animation-name: appear-again;
   }
   .brand {
     display: flex;

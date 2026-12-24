@@ -50,6 +50,8 @@ func (r *recorder) ShellExit(id string, code int) {
 	r.shell[id] = code
 }
 
+func (r *recorder) Context(string, core.ContextUsage) {}
+
 func (r *recorder) Item(id string, item core.Item) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

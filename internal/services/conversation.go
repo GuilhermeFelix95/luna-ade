@@ -35,6 +35,7 @@ type chat struct {
 	plan    *core.Item
 	tools   map[string]*core.Item
 	pending map[string]*core.Item // approvals by request id
+	context core.ContextUsage     // as last reported; not stored
 }
 
 func (s *Sessions) chat(id string) *chat {
@@ -240,6 +241,11 @@ func (s *Sessions) consume(v core.Session, c *chat, conv drivers.Conversation, d
 // apply must be called with c.mu held.
 func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 	switch e := ev.(type) {
+	case drivers.Context:
+		// A conversation about to be replaced no longer describes the session.
+		if !c.stale && e.Usage.Size > 0 {
+			s.setContext(id, c, e.Usage)
+		}
 	case drivers.Text:
 		kind := core.ItemMessage
 		if e.Thought {
@@ -286,6 +292,22 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		}
 		s.setStatus(id, core.StatusIdle, 0)
 	}
+}
+
+// setContext must be called with c.mu held.
+func (s *Sessions) setContext(id string, c *chat, usage core.ContextUsage) {
+	if c.context != usage {
+		c.context = usage
+		s.sink.Context(id, usage)
+	}
+}
+
+// Context returns how full the session's context window is.
+func (s *Sessions) Context(id string) core.ContextUsage {
+	c := s.chat(id)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.context
 }
 
 // ended records that the agent process is gone. c.mu must be held.

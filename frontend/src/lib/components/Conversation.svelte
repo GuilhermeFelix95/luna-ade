@@ -8,6 +8,7 @@
   import { blockedReason, errorText, mergeItem, providerEntries } from '../view.ts';
   import Approval from './Approval.svelte';
   import CommandMenu from './CommandMenu.svelte';
+  import ContextMeter from './ContextMeter.svelte';
   import Icon from './Icon.svelte';
   import IsolateButton from './IsolateButton.svelte';
   import ModelPicker from './ModelPicker.svelte';
@@ -167,6 +168,7 @@
         onfail={(text) => (failure = text)}
       />
       <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
+      <ContextMeter sessionId={session.id} />
       <button
         class="primary send"
         aria-label={texts.send}

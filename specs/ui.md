@@ -311,3 +311,27 @@ A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a 
 | Agente respondendo | apagado até o turno terminar |
 
 Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em diante o agente trabalha numa branch nova, do último commit, e recebe o resumo da conversa (o mesmo da troca de modelo). O que já foi alterado continua na pasta e sai da lista de alterações. Não há volta.
+
+## Barras fluidas e medidor de contexto
+
+**Status: aprovado em 2026-12-24.** Mockup: `specs/mockup/index.html`, botões de recolher e cenários "Contexto …".
+
+### Barras da esquerda e da direita
+
+| Item | Regra |
+|---|---|
+| Abrir e recolher | a largura anima em 220 ms; a conversa acompanha |
+| Conteúdo | o que aparece entra com esmaecimento; nada quebra linha durante o movimento |
+| Terminal aberto | só se reajusta ao fim do movimento |
+| Arrastar a largura | sem animação: segue o ponteiro |
+| "Reduzir movimento" no sistema | troca imediata, como hoje |
+
+### Medidor de contexto
+
+| Item | Regra |
+|---|---|
+| Onde | barra do compositor da conversa, à esquerda do botão de enviar |
+| O que mostra | traço preenchido e `110K/272K`; dica "Contexto: 110K de 272K tokens (40%)" |
+| Cores | cor de destaque; âmbar a partir de 80%; vermelho em 100% |
+| Fonte | o que o próprio agente informa pelo protocolo (ACP `usage_update`); a Luna não estima |
+| Sem informação | o medidor não aparece (sessão recém-aberta, depois de trocar de modelo ou provedor, ou agente que não informa) |

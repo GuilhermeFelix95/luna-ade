@@ -92,6 +92,9 @@ func (s *Sessions) Respond(id, requestID, optionID string) error {
 	return s.service.Respond(id, requestID, optionID)
 }
 
+// Context returns how full the session's context window is.
+func (s *Sessions) Context(id string) core.ContextUsage { return s.service.Context(id) }
+
 // History returns the session's conversation.
 func (s *Sessions) History(id string) ([]core.Item, error) { return s.service.History(id) }
 

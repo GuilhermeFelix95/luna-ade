@@ -222,6 +222,8 @@ func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotificatio
 		title, _ := u.ToolCallUpdate.Title.Value()
 		status, _ := u.ToolCallUpdate.Status.Value()
 		c.emit(drivers.ToolCall{ID: string(u.ToolCallUpdate.ToolCallId), Title: title, Status: string(status)})
+	case u.UsageUpdate != nil:
+		c.emit(drivers.Context{Usage: core.ContextUsage{Used: u.UsageUpdate.Used, Size: u.UsageUpdate.Size}})
 	case u.Plan != nil:
 		entries := make([]core.PlanEntry, len(u.Plan.Entries))
 		for i, e := range u.Plan.Entries {

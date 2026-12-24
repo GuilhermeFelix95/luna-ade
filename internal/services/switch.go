@@ -11,6 +11,7 @@ func (s *Sessions) forget(id string, c *chat) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.stale = c.conv != nil
+	s.setContext(id, c, core.ContextUsage{}) // the next conversation starts empty
 	return nil
 }
 
