@@ -241,6 +241,12 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 #plugPane h4{margin-bottom:8px}
 #plugPane li{margin-left:16px}
 #plugPane textarea{width:100%;margin:10px 0;background:var(--raise);border:0;border-radius:8px;padding:8px}
+.act{border-left:2px solid var(--line);padding-left:10px;margin-top:8px}
+.act>summary{cursor:pointer;font-weight:600}
+.act pre{margin:6px 0 0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.shot{display:block;height:auto;padding:0;border:0;background:none;width:min(420px,100%);justify-self:start}
+.shot svg{display:block;width:100%;height:auto;stroke:none;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.shot.big{width:min(760px,100%)}
 .plug{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .plug small{color:var(--muted);grid-column:1}
 .plug small.err{color:var(--del)}
@@ -359,6 +365,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="pluginPanelRail">Plugins: painel com a barra recolhida</option>
       <option value="pluginPanelMany">Plugins: vários painéis</option>
       <option value="pluginPanelError">Plugins: erro no painel</option>
+      <option value="actions">Conversa: ações abertas e imagem gerada</option>
       <option value="settingsTerm">Configurações: abrir como Terminal</option>
       <option value="agyLoginScene">Antigravity: conectar conta</option>
       <option value="agyNew">Antigravity: nova sessão (chat)</option>
@@ -549,8 +556,21 @@ const loginNotice = () => scene==='nologin'?'<p class="warn">Claude sem login. R
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.x);toast.x=setTimeout(()=>t.hidden=true,2500)}
 const empty = (text,btn='') => `<div class="empty"><p>${text}</p>${btn}</div>`;
 
+const SHOT=cls=>`<button class="shot ${cls}" data-shot aria-label="Ampliar imagem"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#000"/><rect x="10" y="10" width="70" height="160" rx="6" fill="#111"/><rect x="92" y="10" width="218" height="120" rx="6" fill="#0b0b0b"/><rect x="92" y="140" width="218" height="30" rx="6" fill="#141414"/><circle cx="292" cy="155" r="9" fill="#e52521"/><rect x="104" y="24" width="90" height="8" rx="4" fill="#fbd000"/><rect x="104" y="42" width="180" height="6" rx="3" fill="#444"/><rect x="104" y="56" width="140" height="6" rx="3" fill="#444"/></svg></button>`;
+let bigShot=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shot]');if(b){bigShot=b.classList.toggle('big')}});
 function chat(s){
   if(scene==='starting') return empty('Iniciando o agente…');
+  if(scene==='actions') return `<div class="thread">
+  <p class="user">@luna-plugin cria um tema amoled do mario</p>
+  <p>Vou preparar um mockup do tema antes de implementar o plugin.</p>
+  <details class="steps" open><summary>Raciocínio · 2 ações</summary>
+   <p class="muted">O tema só precisa das variáveis de cor; um arquivo CSS basta.</p>
+   <details class="act"><summary>Gerar imagem</summary><pre>Pedido: tema AMOLED do Mario, fundo preto, vermelho e amarelo</pre></details>
+   <details class="act" open><summary>Listar arquivos em 'plugins'</summary><pre>$ ls ~/.local/share/luna/plugins\nnotas</pre></details>
+  </details>
+  ${SHOT('')}
+  <p>Você aprova o mockup para eu criar o tema?</p></div>`;
   if(scene==='markdown') return `<div class="thread md">
   <p class="user">me retorna um texto em **negrito**</p>
   <p><strong>Aqui está o seu texto em negrito!</strong></p>

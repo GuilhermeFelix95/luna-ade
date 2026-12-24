@@ -423,3 +423,17 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Onde abre | em "Geral"; trocar de seção encerra o login em andamento |
 
 Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
+
+## Detalhes das ações e imagens
+
+**Status: aprovado em 2026-12-24 e implementado.** Cenário "Conversa: ações abertas e imagem gerada" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Bloco aberto | cada ação mostra o título inteiro e, quando o agente enviar, abre com o que foi pedido e o que voltou |
+| Texto longo | rola dentro da ação; guardado até 8 KB por ação, com aviso de corte |
+| Imagem de uma ação | aparece na conversa, fora do bloco recolhido; clicar amplia |
+| Origem | só os dados que o agente envia; a Luna não abre caminho nem endereço citado por ele. PNG, JPEG, GIF ou WebP, até 10 MB |
+| Onde fica | arquivo na pasta de dados da Luna, apagado junto com a sessão |
+| Raciocínio | aparece o que o agente enviar; há modelos que não enviam nenhum |
+| Conversas antigas | o que não foi guardado não volta |

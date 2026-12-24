@@ -50,6 +50,8 @@ type Sessions struct {
 	OnCatalog func(agentID string)
 	// PluginDir is where @luna-plugin tells the agent to write.
 	PluginDir string
+	// ImageDir keeps the pictures the agents send; empty: they are dropped.
+	ImageDir string
 }
 
 // Agents are the processes a session can run.
@@ -289,6 +291,11 @@ func (s *Sessions) Delete(id string) error {
 	s.mu.Lock()
 	delete(s.liv, id)
 	s.mu.Unlock()
+	if s.ImageDir != "" {
+		if err := os.RemoveAll(filepath.Join(s.ImageDir, v.ID)); err != nil {
+			return err
+		}
+	}
 	return s.store.DeleteSession(id)
 }
 

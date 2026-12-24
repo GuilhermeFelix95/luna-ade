@@ -79,10 +79,21 @@ type Conversation interface {
 type Text struct {
 	Text    string
 	Thought bool
+	ID      string // the message it belongs to, when the agent says
 }
 
 // ToolCall reports a tool use. Empty fields keep their previous value.
-type ToolCall struct{ ID, Title, Status string }
+type ToolCall struct {
+	ID, Title, Status string
+	Input, Output     string
+	Images            []Image
+}
+
+// Image is a picture a tool returned.
+type Image struct {
+	Mime string
+	Data []byte
+}
 
 // Context is how full the agent's context window is, as the agent reports it.
 type Context struct{ Usage core.ContextUsage }

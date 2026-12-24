@@ -208,20 +208,29 @@ func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotificatio
 		c.setConfig(u.ConfigOptionUpdate.ConfigOptions)
 	case u.AgentMessageChunk != nil:
 		if t := u.AgentMessageChunk.Content.Text; t != nil {
-			c.emit(drivers.Text{Text: t.Text})
+			c.emit(drivers.Text{Text: t.Text, ID: messageID(u.AgentMessageChunk.MessageId)})
 		}
 	case u.AgentThoughtChunk != nil:
 		if t := u.AgentThoughtChunk.Content.Text; t != nil {
-			c.emit(drivers.Text{Text: t.Text, Thought: true})
+			c.emit(drivers.Text{Text: t.Text, Thought: true, ID: messageID(u.AgentThoughtChunk.MessageId)})
 		}
 	case u.ToolCall != nil:
-		c.emit(drivers.ToolCall{
+		call := drivers.ToolCall{
 			ID: string(u.ToolCall.ToolCallId), Title: u.ToolCall.Title, Status: string(u.ToolCall.Status),
-		})
+			Input: toolInput(u.ToolCall.RawInput),
+		}
+		call.Output, call.Images = toolResult(u.ToolCall.Content, u.ToolCall.RawOutput)
+		c.emit(call)
 	case u.ToolCallUpdate != nil:
 		title, _ := u.ToolCallUpdate.Title.Value()
 		status, _ := u.ToolCallUpdate.Status.Value()
-		c.emit(drivers.ToolCall{ID: string(u.ToolCallUpdate.ToolCallId), Title: title, Status: string(status)})
+		input, _ := u.ToolCallUpdate.RawInput.Value()
+		content, _ := u.ToolCallUpdate.Content.Value()
+		output, _ := u.ToolCallUpdate.RawOutput.Value()
+		call := drivers.ToolCall{ID: string(u.ToolCallUpdate.ToolCallId), Title: title, Status: string(status),
+			Input: toolInput(input)}
+		call.Output, call.Images = toolResult(content, output)
+		c.emit(call)
 	case u.UsageUpdate != nil:
 		c.emit(drivers.Context{Usage: core.ContextUsage{Used: u.UsageUpdate.Used, Size: u.UsageUpdate.Size}})
 	case u.Plan != nil:
@@ -232,4 +241,11 @@ func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotificatio
 		c.emit(drivers.Plan{Entries: entries})
 	}
 	return nil
+}
+
+func messageID(id *sdk.MessageId) string {
+	if id == nil {
+		return ""
+	}
+	return string(*id)
 }

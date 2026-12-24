@@ -2,6 +2,7 @@
   import type { Item } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
   import Markdown from './Markdown.svelte';
+  import Shot from './Shot.svelte';
 
   // What the agent thought and did between two messages.
   let { steps }: { steps: Item[] } = $props();
@@ -9,6 +10,10 @@
   let open = $state(false); // the content is only built once it is asked for
   const tools = $derived(steps.filter((s) => s.type === 'tool'));
   const failed = $derived(tools.filter((s) => s.status === 'failed').length);
+  const images = $derived(tools.flatMap((s) => s.images ?? [])); // never hidden
+  // What a tool has to show beyond its title.
+  const details = (step: Item) =>
+    [step.input === step.title ? '' : step.input, step.output].filter(Boolean).join('\n\n');
   // The command under way stays in sight while the block is closed.
   const running = $derived(
     tools.findLast((s) => s.status === 'pending' || s.status === 'in_progress'),
@@ -24,7 +29,7 @@
 </script>
 
 <details bind:open>
-  <summary>
+  <summary class="head">
     {label}
     {#if failed}<span class="failed">· {texts.failedActions(failed)}</span>{/if}
     {#if running}<span class="running" title={running.title}>{running.title}</span>{/if}
@@ -32,7 +37,13 @@
   {#if open}
     <div class="steps">
       {#each steps as step (step.seq)}
-        {#if step.type === 'tool'}
+        {#if step.type === 'tool' && details(step)}
+          <details class={['tool', step.status]}>
+            <summary>{step.title}</summary>
+            <!-- What the agent sent: shown as text only. -->
+            <pre>{details(step)}</pre>
+          </details>
+        {:else if step.type === 'tool'}
           <p class={['tool', step.status]}>{step.title}</p>
         {:else}
           <div class="muted"><Markdown text={step.text ?? ''} /></div>
@@ -41,13 +52,26 @@
     </div>
   {/if}
 </details>
+{#each images as name (name)}
+  <Shot {name} />
+{/each}
 
 <style>
   summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .head {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    cursor: pointer;
+  }
+  pre {
+    max-height: 220px;
+    margin-top: 6px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .failed,
   .tool.failed {

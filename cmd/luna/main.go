@@ -4,6 +4,7 @@ package main
 import (
 	"log"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,6 +23,7 @@ import (
 func main() {
 	var window *application.WebviewWindow
 	var plugins *services.Plugins
+	var images string // where the pictures sent by the agents are kept
 	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
 		Name: "Luna",
@@ -31,12 +33,15 @@ func main() {
 		LogLevel: slog.LevelInfo,
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(frontend.Assets),
-			Middleware: app.ServePlugins(func(address string) ([]byte, bool) {
-				if plugins == nil {
-					return nil, false
-				}
-				return plugins.Served(address)
-			}),
+			Middleware: func(next http.Handler) http.Handler {
+				withPlugins := app.ServePlugins(func(address string) ([]byte, bool) {
+					if plugins == nil {
+						return nil, false
+					}
+					return plugins.Served(address)
+				})(next)
+				return app.ServeImages(func() string { return images })(withPlugins)
+			},
 		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "dev.luna.app",
@@ -58,6 +63,7 @@ func main() {
 	}
 	defer func() { _ = store.Close() }()
 	paths := services.NewPaths(store)
+	images = filepath.Join(data, "images")
 	plugins = services.NewPlugins(store, filepath.Join(data, "plugins"), slices.Contains(os.Args[1:], "--no-plugins"))
 	sessions, err := services.NewSessions(store, services.Agents{
 		CLIs: map[string]drivers.Driver{
@@ -79,6 +85,7 @@ func main() {
 		log.Fatal(err)
 	}
 	sessions.PluginDir = filepath.Join(data, "plugins")
+	sessions.ImageDir = images
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))

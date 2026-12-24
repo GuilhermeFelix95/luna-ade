@@ -72,6 +72,9 @@ type Item struct {
 	Title   string      `json:"title,omitempty"`
 	Status  string      `json:"status,omitempty"` // tool status
 	ToolID  string      `json:"toolId,omitempty"`
+	Input   string      `json:"input,omitempty"`  // what the tool was asked
+	Output  string      `json:"output,omitempty"` // what it answered
+	Images  []string    `json:"images,omitempty"` // names of the pictures it returned
 	Entries []PlanEntry `json:"entries,omitempty"`
 
 	RequestID string   `json:"requestId,omitempty"`
