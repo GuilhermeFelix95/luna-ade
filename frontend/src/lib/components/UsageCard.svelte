@@ -60,8 +60,8 @@
 <style>
   section {
     display: grid;
+    align-content: start;
     gap: 8px;
-    margin-top: 8px;
     padding: 12px 14px;
     background: var(--raise);
     border-radius: 12px;

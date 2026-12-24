@@ -56,6 +56,6 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [ ] Erro do agente aparece como JSON bruto na conversa (ex.: falta de créditos no OpenCode).
 - [x] Conexões nas Configurações e barras recolhíveis (2026-12-23). Falta ver um login real de Codex e OpenCode pela tela.
 - [x] Fluxo simples e visual novo (2026-12-24): sessão na pasta com desfazer, sem confiança nem `git init`.
-- [ ] Renderizar Markdown nas respostas (hoje é texto puro).
+- [x] Renderizar Markdown nas respostas.
 - [ ] Verificar o nome "Luna" antes de publicar.
 - [x] Provedor, modelo e effort: teste na janela com o Claude pela assinatura (2026-12-24). Codex e OpenCode conferidos só nas listas, sem enviar mensagem.

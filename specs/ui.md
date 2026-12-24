@@ -109,7 +109,7 @@ O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. 
 | Configurações, chave | só o campo | também "Remover chave" |
 | Cartão de aprovação | "O agente quer executar um comando" | "O agente pede permissão: {ação}" (vale para edições também); depois de respondido, "Resposta: {opção}" ou "Aprovação cancelada." |
 | Raciocínio do agente | não previsto | bloco recolhido "Raciocínio" |
-| Resposta do agente | parágrafos | texto puro, sem Markdown |
+| Resposta do agente | parágrafos | Markdown, ver "Resposta formatada" |
 
 Enter envia, Shift+Enter quebra a linha.
 
@@ -269,7 +269,7 @@ Diferenças em relação ao mockup:
 | Onde | O quê |
 |---|---|
 | Entrada | ícone no rodapé da barra esquerda, "Uso das CLIs", recolhida ou aberta |
-| Modal | "Uso", botão de consultar de novo, um bloco por CLI instalada, "Fechar" |
+| Modal | "Uso", botão de consultar de novo, um bloco por CLI instalada numa grade de duas colunas (760 px), "Fechar"; o fundo escurece sem desfocar (grade aprovada em 2026-12-24) |
 | Claude e Codex | plano; barras "5 horas" e "Semana" com % usado e "Zera …"; a partir de 80% muda de cor, em 100% fica vermelha |
 | OpenCode | tokens de hoje e dos últimos 7 dias (entrada, saída e raciocínio, sem cache), contados neste computador; sem limite |
 | Quando | consulta ao abrir a Luna, ao abrir o modal (por trás) e no botão; o modal abre já preenchido com a última resposta e troca os valores quando todas chegam |
@@ -363,3 +363,16 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 ## Links nos terminais
 
 Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado em várias linhas, abre no navegador ao clicar. Outros esquemas ficam como texto.
+
+## Resposta formatada
+
+**Status: aprovado em 2026-12-24.** Cenário "Conversa: resposta formatada" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Onde | respostas e raciocínio do agente; a mensagem do usuário e os erros ficam como texto puro |
+| Formata | negrito, itálico, tachado, títulos, listas (também aninhadas), código na linha e em bloco, citação, tabela, links |
+| Segurança | o texto vira elementos montados pela Luna, nunca HTML; HTML escrito pelo agente aparece como texto; imagens não são carregadas (mostram o texto alternativo) |
+| Links | só `https://` é clicável e abre no navegador; o endereço aparece ao passar o mouse |
+| Durante a escrita | o que ainda não fechou (ex.: `**`) fica como texto até fechar; bloco de código já aparece como bloco |
+| Dependência | nenhuma: interpretador próprio |

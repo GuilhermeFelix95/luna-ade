@@ -29,9 +29,11 @@
       <Icon name="refresh" />
     </button>
   </header>
-  {#each usage.programs ?? [] as program (program)}
-    <UsageCard {program} report={usage.reports[program]} />
-  {/each}
+  <div class="grid">
+    {#each usage.programs ?? [] as program (program)}
+      <UsageCard {program} report={usage.reports[program]} />
+    {/each}
+  </div>
   {#if usage.programs && !usage.programs.length && !usage.error}
     <p class="detail">{texts.usageNone}</p>
   {/if}
@@ -43,9 +45,19 @@
 
 <style>
   .usage {
-    width: 420px;
+    width: 760px;
+    max-width: 92vw;
     max-height: 90vh;
     overflow: auto;
+  }
+  .usage::backdrop {
+    backdrop-filter: none;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
   }
   header {
     display: flex;

@@ -6,6 +6,7 @@
   import { app, attempt, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { blockedReason, errorText, mergeItem, providerEntries } from '../view.ts';
+  import Markdown from './Markdown.svelte';
   import Approval from './Approval.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import ContextMeter from './ContextMeter.svelte';
@@ -89,11 +90,11 @@
       {#if item.type === 'user'}
         <p class="user">{item.text}</p>
       {:else if item.type === 'message'}
-        <p class="text">{item.text}</p>
+        <Markdown text={item.text ?? ''} />
       {:else if item.type === 'thought'}
         <details>
           <summary>{texts.thought}</summary>
-          <p class="text muted">{item.text}</p>
+          <div class="muted"><Markdown text={item.text ?? ''} /></div>
         </details>
       {:else if item.type === 'tool'}
         <p class={['tool', item.status]}>{item.title}</p>
