@@ -30,7 +30,7 @@ type chat struct {
 	done    chan struct{}      // closed when the consumer returns
 	opening context.CancelFunc // cancels an opening in progress
 	busy    bool               // a turn is running
-	queue   []string           // messages waiting for the turn to end
+	queue   []core.Message     // waiting for the turn to end
 	next    int                // seq of the next item
 	stream  *core.Item         // message or thought still growing
 	msgID   string             // message of the agent stream belongs to
@@ -77,16 +77,21 @@ func (s *Sessions) flush(id string, c *chat) {
 
 // Prompt sends the user's message, opening the agent first if needed. While a
 // turn runs the message waits for its end.
-func (s *Sessions) Prompt(id, text string) error {
+func (s *Sessions) Prompt(id, text string, files ...core.Attached) error {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return nil
 	}
+	found, err := s.attached(id, text, files)
+	if err != nil {
+		return err
+	}
+	m := core.Message{Text: text, Files: found}
 	c := s.chat(id)
 	// Before c.open, which an opening agent holds for a while.
 	c.mu.Lock()
 	if c.busy || c.opening != nil || len(c.queue) > 0 {
-		s.enqueue(id, c, text)
+		s.enqueue(id, c, m)
 		c.mu.Unlock()
 		return nil
 	}
@@ -95,16 +100,17 @@ func (s *Sessions) Prompt(id, text string) error {
 	defer c.open.Unlock()
 	c.mu.Lock()
 	if c.busy || len(c.queue) > 0 {
-		s.enqueue(id, c, text)
+		s.enqueue(id, c, m)
 		c.mu.Unlock()
 		return nil
 	}
 	c.mu.Unlock()
-	return s.deliver(id, c, text)
+	return s.deliver(id, c, m)
 }
 
-// deliver starts a turn with text. c.open must be held and no turn running.
-func (s *Sessions) deliver(id string, c *chat, text string) error {
+// deliver starts a turn with a message. c.open must be held and no turn running.
+func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
+	text := m.Text
 	v, p, err := s.load(id)
 	if err != nil {
 		return err
@@ -117,7 +123,7 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 	}
 
 	// Before the agent is touched: a browser that fails leaves it as it was.
-	browser, cancelled, err := s.browserFor(id, c, text)
+	browser, cancelled, err := s.browserFor(id, c, m)
 	if err != nil || cancelled {
 		return err
 	}
@@ -140,7 +146,7 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 		if conv == nil { // cancelled while opening: nothing was sent
 			c.mu.Lock()
 			defer c.mu.Unlock()
-			s.giveBack(id, c, text)
+			s.giveBack(id, c, m)
 			return nil
 		}
 	}
@@ -150,24 +156,28 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 			return err
 		}
 	}
+	files, err := s.adopt(id, m.Files)
+	if err != nil {
+		return err
+	}
 	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text}))
+	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text, Files: m.Files}))
 	c.busy = true
 	s.setStatus(id, core.StatusRunning, 0)
-	conv.Prompt(sent, past...)
+	conv.Prompt(sent, files, past...)
 	return nil
 }
 
 // browserFor returns the address of the browser this message's agent gets, or
 // "". Cancelled: the user stopped while it was opening, and has the message back.
-func (s *Sessions) browserFor(id string, c *chat, text string) (address string, cancelled bool, err error) {
+func (s *Sessions) browserFor(id string, c *chat, m core.Message) (address string, cancelled bool, err error) {
 	if s.Browser == nil {
 		return "", false, nil
 	}
 	on, err := s.BrowserOn(id)
-	if err != nil || (!on && !mentions(text, browserCommand)) {
+	if err != nil || (!on && !mentions(m.Text, browserCommand)) {
 		return "", false, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -180,7 +190,7 @@ func (s *Sessions) browserFor(id string, c *chat, text string) (address string, 
 	defer c.mu.Unlock()
 	c.opening = nil
 	if errors.Is(ctx.Err(), context.Canceled) {
-		s.giveBack(id, c, text)
+		s.giveBack(id, c, m)
 		return "", true, nil
 	}
 	return address, false, err

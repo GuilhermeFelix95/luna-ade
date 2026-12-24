@@ -10,20 +10,28 @@ import (
 // per turn. When a turn fails they are handed back to the user instead.
 
 // enqueue must be called with c.mu held.
-func (s *Sessions) enqueue(id string, c *chat, text string) {
-	c.queue = append(c.queue, text)
-	s.sink.Queue(id, slices.Clone(c.queue))
+func (s *Sessions) enqueue(id string, c *chat, m core.Message) {
+	c.queue = append(c.queue, m)
+	s.sink.Queue(id, texts(c.queue))
+}
+
+func texts(queue []core.Message) []string {
+	all := []string{}
+	for _, m := range queue {
+		all = append(all, m.Text)
+	}
+	return all
 }
 
 // giveBack returns unsent messages to the message box. c.mu must be held.
-func (s *Sessions) giveBack(id string, c *chat, first ...string) {
-	texts := append(first, c.queue...)
-	if len(texts) == 0 {
+func (s *Sessions) giveBack(id string, c *chat, first ...core.Message) {
+	unsent := append(first, c.queue...)
+	if len(unsent) == 0 {
 		return
 	}
 	c.queue = nil
 	s.sink.Queue(id, []string{})
-	s.sink.Returned(id, texts)
+	s.sink.Returned(id, unsent)
 }
 
 // next sends the oldest queued message, after a turn that ended well.
@@ -35,16 +43,16 @@ func (s *Sessions) next(id string, c *chat) {
 		c.mu.Unlock()
 		return
 	}
-	text := c.queue[0]
+	m := c.queue[0]
 	c.queue = c.queue[1:]
-	s.sink.Queue(id, slices.Clone(c.queue))
+	s.sink.Queue(id, texts(c.queue))
 	c.mu.Unlock()
 
-	if err := s.deliver(id, c, text); err != nil {
+	if err := s.deliver(id, c, m); err != nil {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		s.save(id, c.add(core.Item{Type: core.ItemError, Text: err.Error()}))
-		s.giveBack(id, c, text)
+		s.giveBack(id, c, m)
 	}
 }
 
@@ -53,7 +61,7 @@ func (s *Sessions) Queue(id string) []string {
 	c := s.chat(id)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return append([]string{}, c.queue...)
+	return texts(c.queue)
 }
 
 // Unqueue drops a waiting message. The text must match: the queue may have
@@ -62,9 +70,12 @@ func (s *Sessions) Unqueue(id string, index int, text string) {
 	c := s.chat(id)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if index < 0 || index >= len(c.queue) || c.queue[index] != text {
+	if index < 0 || index >= len(c.queue) || c.queue[index].Text != text {
 		return
 	}
+	for _, f := range c.queue[index].Files {
+		_ = s.Detach(f.ID) // one already sent stays with the session
+	}
 	c.queue = slices.Delete(c.queue, index, index+1)
-	s.sink.Queue(id, slices.Clone(c.queue))
+	s.sink.Queue(id, texts(c.queue))
 }

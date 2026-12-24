@@ -522,3 +522,20 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Depois | arquivo aberto e alterações não salvas acompanham o novo caminho; excluído, a aba volta para a árvore |
 | Protegido | `.git` e o que está dentro não é criado, renomeado, movido nem excluído pela Luna |
 | Segurança | só dentro da pasta da sessão, sem seguir atalho para fora; um atalho é renomeado ou excluído como atalho, nunca o alvo |
+
+## Anexos na mensagem
+
+**Status: aprovado em 2026-12-24 e implementado.** Arrastar um arquivo de fora ainda precisa ser conferido numa sessão gráfica real (a janela de teste não permite). Cenários "Anexos: …" no mockup. Vale para o chat e para a nova sessão; a CLI no terminal fica para depois.
+
+| Item | Regra |
+|---|---|
+| Entrada | botão de clipe "Anexar arquivo" (seletor do sistema), arrastar para a caixa ("Solte para anexar") e `Ctrl+V` de imagem |
+| Posição | o marcador `[img1]` (imagem) ou `[arq1]` (outro arquivo) entra onde está o cursor |
+| Acima da caixa | miniatura numerada da imagem ou nome do arquivo, cada um com "Remover {nome}"; clicar na miniatura abre em tela cheia |
+| Sincronia | remover a miniatura tira o marcador; apagar o marcador tira o anexo |
+| Limite | até 10 por mensagem, 10 MB cada. "{nome} tem mais de 10 MB e não foi anexado." · "No máximo 10 anexos por mensagem." |
+| Ao agente | texto e anexos na ordem montada. Imagem (PNG, JPEG, GIF, WebP) vai como imagem; o resto, e imagem quando o agente não aceita, vai como referência à cópia |
+| Enviada | texto e imagem na mesma ordem; outro arquivo aparece como etiqueta com o nome; clicar na imagem abre em tela cheia |
+| Fila | a mensagem na fila leva os anexos; tirar da fila os apaga |
+| Guarda | cópia na pasta de dados da Luna, por sessão; o original não é alterado; excluir a sessão apaga as cópias |
+| Segurança | o tipo de imagem é conferido pelo conteúdo, não pela extensão; o nome é saneado; a interface não envia caminho de arquivo, e a imagem é mostrada só como imagem |

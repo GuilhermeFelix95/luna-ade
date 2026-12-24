@@ -2,6 +2,8 @@ import { Events } from '@wailsio/runtime';
 import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
+import type { Attached } from '../../bindings/luna/internal/core';
+import { giveBack } from './attachments.ts';
 import type { Draft } from './edits.ts';
 import { errorText, panelWidth, withStatus } from './view.ts';
 
@@ -30,6 +32,7 @@ export const app = $state({
   edits: {} as Record<string, Draft>, // files edited and not saved
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
+  attached: {} as Record<string, Attached[]>, // files of the drafts
   queues: {} as Record<string, string[]>, // messages waiting for their turn
   error: '',
 });
@@ -120,8 +123,10 @@ export function listen() {
   });
   // Messages that were not sent go back to the box, after what is there.
   const offReturned = Events.On('session.returned', ({ data }) => {
-    const draft = app.drafts[data.sessionId];
-    app.drafts[data.sessionId] = [...(draft ? [draft] : []), ...(data.texts ?? [])].join('\n\n');
+    const id = data.sessionId;
+    const back = giveBack(app.drafts[id] ?? '', app.attached[id] ?? [], data.messages ?? []);
+    app.drafts[id] = back.text;
+    app.attached[id] = back.files;
   });
   const offCatalog = Events.On('agent.catalog', () => {
     app.updates++; // the lists on screen are read again

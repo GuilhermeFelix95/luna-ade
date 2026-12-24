@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import panther from '../pantera.svg';
   import { Sessions } from '../../../bindings/luna/internal/app';
-  import type { Project } from '../../../bindings/luna/internal/core';
+  import type { Attached, Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, choose, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
@@ -14,6 +14,8 @@
     providerIds,
     terminalAgent,
   } from '../view.ts';
+  import { marked } from '../attachments.ts';
+  import Attachments from './Attachments.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import FirstCommitDialog from './FirstCommitDialog.svelte';
   import Icon from './Icon.svelte';
@@ -23,6 +25,7 @@
   export interface Choice {
     agentId: string;
     message: string;
+    files?: Attached[];
     allowAll: boolean;
     isolate: boolean;
     title?: string; // a terminal session has no message to take it from
@@ -55,6 +58,7 @@
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
   let failure = $state('');
+  let attachments = $state<ReturnType<typeof Attachments>>();
   let field = $state<HTMLTextAreaElement>();
   let menu = $state<ReturnType<typeof CommandMenu>>();
 
@@ -98,6 +102,7 @@
     await oncreate({
       agentId,
       message,
+      files: marked(message, app.attached[project.id] ?? []),
       allowAll: permission === 'all',
       isolate: isolate && !!folder?.canIsolate,
     });
@@ -174,13 +179,22 @@
         </div>
       </div>
     {:else}
-      <div class="card">
+      <div
+        class="card"
+        id={`attach-${project.id}`}
+        data-file-drop-target
+        data-drop={texts.dropToAttach}
+      >
         {#if !blocked}
           <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[project.id]} />
         {/if}
+        {#key project.id}
+          <Attachments bind:this={attachments} draft={project.id} {field} />
+        {/key}
         <!-- svelte-ignore a11y_autofocus -->
         <textarea
           bind:this={field}
+          onpaste={(event) => attachments?.paste(event)}
           autofocus
           aria-label={texts.message}
           placeholder={texts.describeHere}
@@ -189,6 +203,14 @@
         ></textarea>
         <div class="bar">
           <div class="controls">
+            <button
+              class="quiet icon"
+              aria-label={texts.attach}
+              title={texts.attach}
+              onclick={() => attachments?.pick()}
+            >
+              <Icon name="clip" />
+            </button>
             <Picker
               label={texts.agent}
               value={agentId}

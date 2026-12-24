@@ -32,6 +32,9 @@ func (s *Sessions) keepImages(id string, seq int, images []drivers.Image) []stri
 
 // ReadImage returns a picture kept under dir.
 func ReadImage(dir, name string) ([]byte, bool) {
+	if attachmentName.MatchString(name) {
+		return readAttachment(dir, name)
+	}
 	if !imageName.MatchString(name) {
 		return nil, false
 	}

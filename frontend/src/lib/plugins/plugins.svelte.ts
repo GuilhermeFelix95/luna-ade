@@ -1,5 +1,6 @@
 // Loads the plugins the user turned on. Their code runs in this window, with
 // all the access Luna's own has (specs/plugins.md).
+import type { Attached } from '../../../bindings/luna/internal/core';
 import { Events } from '@wailsio/runtime';
 import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
 import type { Plugin as Found } from '../../../bindings/luna/internal/services';
@@ -43,7 +44,7 @@ const chatSession = (id: string) => {
 };
 
 // Sends a chat message, changed by the plugins that ask to.
-export async function sendMessage(id: string, text: string): Promise<void> {
+export async function sendMessage(id: string, text: string, files: Attached[] = []): Promise<void> {
   const session = chatSession(id);
   if (session && listeners.length) {
     changing++;
@@ -55,7 +56,7 @@ export async function sendMessage(id: string, text: string): Promise<void> {
       changing--;
     }
   }
-  await Sessions.Prompt(id, text);
+  await Sessions.Prompt(id, text, files);
 }
 
 function tell<E extends 'reply' | 'approval'>(event: E, data: PluginEvents[E]) {
@@ -149,7 +150,7 @@ function api(plugin: Found, mine: number): Luna {
       const open = session();
       if (!open) throw new Error('nenhuma sessão aberta');
       // A listener that sends would otherwise be asked about its own message.
-      if (changing) await Sessions.Prompt(open.id, String(text));
+      if (changing) await Sessions.Prompt(open.id, String(text), []);
       else await sendMessage(open.id, String(text));
     },
     session() {

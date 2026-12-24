@@ -41,7 +41,8 @@ func init() {
 	application.RegisterEvent[LoginOutput]("login.output")
 	application.RegisterEvent[ShellExit]("shell.exit")
 	application.RegisterEvent[Messages]("session.queue")
-	application.RegisterEvent[Messages]("session.returned")
+	application.RegisterEvent[Attachments]("attachments.dropped")
+	application.RegisterEvent[Returned]("session.returned")
 	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
 	application.RegisterEvent[Context]("session.context")
@@ -56,14 +57,20 @@ type Messages struct {
 	Texts     []string `json:"texts"`
 }
 
+// Returned are messages handed back to the box, with what they attached.
+type Returned struct {
+	SessionID string         `json:"sessionId"`
+	Messages  []core.Message `json:"messages"`
+}
+
 // Queue implements services.Sink.
 func (Events) Queue(sessionID string, texts []string) {
 	application.Get().Event.Emit("session.queue", Messages{sessionID, texts})
 }
 
 // Returned implements services.Sink.
-func (Events) Returned(sessionID string, texts []string) {
-	application.Get().Event.Emit("session.returned", Messages{sessionID, texts})
+func (Events) Returned(sessionID string, messages []core.Message) {
+	application.Get().Event.Emit("session.returned", Returned{sessionID, messages})
 }
 
 // Catalog says an agent's models or commands changed.

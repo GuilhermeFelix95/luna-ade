@@ -239,3 +239,18 @@ dialog .actions {
     --slide: 0s;
   }
 }
+
+/* A box being dragged over, marked by the runtime. */
+.file-drop-target-active::after {
+  content: attr(data-drop);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 2px dashed var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+}

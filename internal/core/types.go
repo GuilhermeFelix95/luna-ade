@@ -62,6 +62,20 @@ const (
 	ItemError    = "error"
 )
 
+// Attached is a file the user sent with a message, at [Mark] in its text.
+type Attached struct {
+	Mark  string `json:"mark,omitempty"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Image bool   `json:"image,omitempty"`
+}
+
+// Message is what the user wrote and attached.
+type Message struct {
+	Text  string     `json:"text"`
+	Files []Attached `json:"files,omitempty"`
+}
+
 // Item is one entry of a conversation. An item changes while it streams: Rev
 // grows with each change, so a viewer keeps the newest.
 type Item struct {
@@ -75,6 +89,7 @@ type Item struct {
 	Input   string      `json:"input,omitempty"`  // what the tool was asked
 	Output  string      `json:"output,omitempty"` // what it answered
 	Images  []string    `json:"images,omitempty"` // names of the pictures it returned
+	Files   []Attached  `json:"files,omitempty"`  // what the user attached
 	Entries []PlanEntry `json:"entries,omitempty"`
 
 	RequestID string   `json:"requestId,omitempty"`

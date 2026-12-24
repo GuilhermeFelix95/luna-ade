@@ -36,6 +36,7 @@ func (a *agent) Initialize(context.Context, sdk.InitializeRequest) (sdk.Initiali
 	return sdk.InitializeResponse{
 		ProtocolVersion: sdk.ProtocolVersionNumber,
 		AgentCapabilities: sdk.AgentCapabilities{
+			PromptCapabilities:  sdk.PromptCapabilities{Image: true},
 			SessionCapabilities: sdk.SessionCapabilities{Resume: &sdk.SessionResumeCapabilities{}},
 			McpCapabilities:     sdk.McpCapabilities{Http: os.Getenv("LUNA_FAKE_NO_MCP") == ""},
 		},
@@ -110,6 +111,17 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		return done, sdk.NewAuthRequired(nil)
 	case strings.HasPrefix(text, "env "):
 		say(os.Getenv(text[4:]))
+	case strings.HasPrefix(text, "blocks"): // what the prompt was made of
+		for _, b := range r.Prompt {
+			switch {
+			case b.Image != nil:
+				say("(picture " + b.Image.MimeType + ")")
+			case b.ResourceLink != nil:
+				say("(link " + b.ResourceLink.Name + ")")
+			default:
+				say("(" + b.Text.Text + ")")
+			}
+		}
 	case text == "context":
 		for _, b := range r.Prompt[1:] {
 			say(b.Text.Text)

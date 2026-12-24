@@ -39,6 +39,8 @@ var (
 	ErrUpdateFailed  = errors.New("update_failed")
 	ErrNoPermission  = errors.New("no_permission")
 	ErrExists        = errors.New("already_exists")
+	ErrTooBig        = errors.New("file_too_big")
+	ErrTooMany       = errors.New("too_many_files")
 	ErrBadName       = errors.New("bad_name")
 	ErrProtected     = errors.New("protected_path")
 	ErrNoTrash       = errors.New("trash_failed")

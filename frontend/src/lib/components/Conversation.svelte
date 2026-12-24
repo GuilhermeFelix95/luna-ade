@@ -10,7 +10,10 @@
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
   import BrowserButton from './BrowserButton.svelte';
+  import { marked } from '../attachments.ts';
   import Approval from './Approval.svelte';
+  import Attachments from './Attachments.svelte';
+  import UserMessage from './UserMessage.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import ContextMeter from './ContextMeter.svelte';
   import Icon from './Icon.svelte';
@@ -28,6 +31,7 @@
   let field = $state<HTMLTextAreaElement>();
   let menu = $state<ReturnType<typeof CommandMenu>>();
   let failure = $state('');
+  let attachments = $state<ReturnType<typeof Attachments>>();
   let sending = $state(false);
 
   const provider = $derived(session.agentId as keyof typeof texts.providers);
@@ -129,12 +133,16 @@
     sending = true;
     opening = asksBrowser(text);
     failure = '';
+    const files = marked(text, app.attached[session.id] ?? []);
+    const kept = app.attached[session.id];
     // Emptied first: a message handed back must not be wiped afterwards.
     app.drafts[session.id] = '';
+    app.attached[session.id] = [];
     try {
-      await sendMessage(session.id, text); // waits in the queue while busy
+      await sendMessage(session.id, text, files); // waits in the queue while busy
     } catch (error) {
       app.drafts[session.id] = draft;
+      app.attached[session.id] = kept;
       failure = opening ? errorText(error, (message) => message) : errorText(error);
     }
     sending = false;
@@ -156,7 +164,7 @@
       {#if steps}
         <Steps {steps} folder={session.worktree} />
       {:else if item.type === 'user'}
-        <div class="user"><Markdown text={item.text ?? ''} plain /></div>
+        <UserMessage {item} sessionId={session.id} />
       {:else if item.type === 'message'}
         <Markdown text={item.text ?? ''} />
       {:else if item.type === 'plan'}
@@ -212,7 +220,13 @@
   </p>
 {/if}
 {#if !blocked && !session.archivedAt}
-  <div data-luna="composer" class="composer">
+  <div
+    data-luna="composer"
+    class="composer"
+    id={`attach-${session.id}`}
+    data-file-drop-target
+    data-drop={texts.dropToAttach}
+  >
     <CommandMenu
       bind:this={menu}
       agentId={session.agentId}
@@ -238,8 +252,10 @@
         {/each}
       </ul>
     {/if}
+    <Attachments bind:this={attachments} draft={session.id} {field} />
     <textarea
       bind:this={field}
+      onpaste={(event) => attachments?.paste(event)}
       rows="2"
       aria-label={texts.message}
       placeholder={texts.message}
@@ -247,6 +263,14 @@
       {onkeydown}
     ></textarea>
     <div class="controls">
+      <button
+        class="quiet icon"
+        aria-label={texts.attach}
+        title={texts.attach}
+        onclick={() => attachments?.pick()}
+      >
+        <Icon name="clip" />
+      </button>
       <Picker
         label={texts.agent}
         value={session.agentId}
@@ -297,14 +321,6 @@
     flex: none;
     content-visibility: auto;
     contain-intrinsic-height: auto 40px;
-  }
-  .user {
-    width: fit-content;
-    max-width: 80%;
-    margin-left: auto;
-    padding: 9px 14px;
-    background: var(--raise);
-    border-radius: 14px 14px 4px 14px;
   }
   .failure {
     color: var(--error);

@@ -26,7 +26,7 @@ type Converser interface {
 }
 type Conversation interface {
     Events() <-chan Event
-    Prompt(text string, more ...string) // assíncrono; TurnEnd avisa o fim
+    Prompt(text string, files []File, more ...string) // assíncrono; TurnEnd avisa o fim
     Cancel() error
     Respond(requestID, optionID string) error // só aceita opção oferecida
     Options() core.ModelOptions // modelos e effort oferecidos e em uso
@@ -77,7 +77,7 @@ Chamadas (bindings Wails):
 | Serviço | Métodos |
 |---|---|
 | Projects | `List`, `Add()` (devolve o id, vazio se cancelado), `Remove(id)` |
-| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Context(id)` (tokens usados e tamanho da janela; zero se o agente não informou; evento `session.context`), `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)`, `Commands(agentID, sessionID)`, `Switch(id, agentID)`, `Isolate(id)` (leva uma conversa da pasta para uma cópia, sem volta; `busy` durante um turno) |
+| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text, files)`, `PickAttachments()`, `AttachPasted(name, base64)`, `Detach(fileID)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Context(id)` (tokens usados e tamanho da janela; zero se o agente não informou; evento `session.context`), `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)`, `Commands(agentID, sessionID)`, `Switch(id, agentID)`, `Isolate(id)` (leva uma conversa da pasta para uma cópia, sem volta; `busy` durante um turno) |
 | Diffs (em Sessions) | `Files(id)`, `FileDiff(id, path)`, `Accept(id, path, fingerprint)`, `Reject(id, path, fingerprint)`, `Edit(id, path)` |
 | Git (em Sessions) | `Publication(id)`, `Commit(id, message)`, `Push(id, head, url)`, `CreatePR(id, title, body)` (devolve a URL do PR) |
 | Settings | `Get()` (caminhos e versões), `PickPath(programa)` (seletor nativo) |
@@ -178,3 +178,11 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 ## Organizar arquivos
 
 `Sessions.NewEntry(id, caminho, pasta)`, `Sessions.Move(id, de, para)` e `Sessions.Trash(id, caminho)` recebem caminhos relativos à pasta da sessão. `Sessions.Folders(id)` lista até 500 pastas não ignoradas, como destinos de "Mover para…". Erros: `already_exists`, `bad_name`, `protected_path` (`.git`), `path_outside_worktree`, `not_found`, `no_permission`, `trash_failed`. A lixeira é a do sistema, via `gio trash --`; a Luna nunca apaga de vez.
+
+## Anexos
+
+- `PickAttachments()` abre o seletor do sistema e devolve `{files, tooBig}`. Arrastar e soltar chega pelo evento `attachments.dropped` (`target` é o `id` da caixa marcada com `data-file-drop-target`). `AttachPasted(name, base64)` recebe os bytes do que foi colado. Nenhum método recebe caminho da interface.
+- Cada arquivo é `{mark, id, name, image}`: `mark` é o marcador no texto (`img1`, `arq1`). Antes do envio a cópia fica em `images/staging/<id>/` (limpa ao abrir o app); no envio passa para `images/<sessão>/<id>/` e é apagada com a sessão. O núcleo relê nome e tipo da cópia, não confia no que a interface devolve.
+- O driver ACP parte o texto depois de cada marcador: imagem vira bloco `image` se o agente anuncia `promptCapabilities.image`; o resto vira `resource_link` `file://` para a cópia.
+- A fila guarda `{text, files}`; `Unqueue` apaga as cópias; `session.returned` devolve `messages`.
+- A imagem é servida em `/session-images/<sessão ou staging>/<id>`.

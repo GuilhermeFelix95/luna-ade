@@ -393,6 +393,21 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 #moveDlg .list{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow:auto;margin:8px 0}
 #moveDlg .list button{justify-content:flex-start;background:none}
 #moveDlg .list button[aria-pressed=true]{background:var(--raise);color:var(--text)}
+.atts{display:flex;flex-wrap:wrap;gap:8px;padding:4px 4px 8px}
+.att{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:visible;background:var(--surface)}
+.att>button.see{display:flex;align-items:center;gap:8px;height:100%;padding:0;background:none;border:0;border-radius:10px}
+.att .see>svg{width:76px;height:46px;stroke:none;border-radius:9px}
+.att .see.doc{padding:0 12px}
+.att .see.doc>svg{width:16px;height:16px;stroke:currentColor}
+.att b{position:absolute;left:4px;bottom:3px;padding:0 4px;border-radius:5px;background:#000b;color:#fff;font-size:10px;font-weight:600}
+.att .see.doc b{position:static;background:var(--raise);color:var(--muted)}
+.att .drop1{position:absolute;top:-7px;right:-7px;width:18px;height:18px;min-height:0;padding:0;border-radius:50%;background:var(--raise);border:1px solid var(--line);font-size:10px;line-height:1}
+.dropzone{position:absolute;inset:0;z-index:4;display:grid;place-items:center;border:2px dashed var(--accent);border-radius:inherit;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);font-weight:600}
+.atterr{color:var(--del);font-size:12px;padding:0 8px 6px}
+.user .inl{display:block;height:auto;min-height:0;width:220px;max-width:100%;margin:6px 0;padding:0;border:0;background:none;cursor:zoom-in}
+.user .inl svg{display:block;width:100%;height:auto;stroke:none;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+.user .filechip{display:inline-flex;align-items:center;gap:6px;margin:0 2px;padding:1px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+.user .filechip svg{width:13px;height:13px}
 </style>
 </head>
 <body>
@@ -489,6 +504,13 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="fileImage">Arquivos: imagem</option>
       <option value="fileBinary">Arquivos: grande ou binário</option>
       <option value="fileGone">Arquivos: arquivo que sumiu</option>
+      <option value="attEmpty">Anexos: botão na caixa</option>
+      <option value="attMany">Anexos: texto com imagens e arquivo</option>
+      <option value="attDrag">Anexos: arrastando sobre a caixa</option>
+      <option value="attBig">Anexos: arquivo grande demais</option>
+      <option value="attLimit">Anexos: mais de 10</option>
+      <option value="attNew">Anexos: nova sessão</option>
+      <option value="attSent">Anexos: mensagem enviada</option>
       <option value="orgTree">Organizar: árvore</option>
       <option value="orgMenu">Organizar: menu de um arquivo</option>
       <option value="orgMenuFolder">Organizar: menu de uma pasta</option>
@@ -902,18 +924,51 @@ function newTerminal(project,copy){
   return `<div class="newbox"><img class="sky" src="pantera.svg" alt=""><h2>Qual CLI abrir em ${project}?</h2>
   <div class="card"><div class="bar">${menu('provider','CLI',PROVIDERS[provider].name,Object.entries(PROVIDERS).map(([k,v])=>({label:v.name,v:k})))}<code class="muted">${CLI[provider]}</code>${copy}<button class="primary" id="openTerm" style="margin-left:auto">Abrir terminal</button></div></div></div>`;
 }
+const DOCICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>';
+const clipBtn='<button class="quiet icon" data-attach title="Anexar arquivo" aria-label="Anexar arquivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L14.500 7"/></svg></button>';
+let atts=[];
+const isImg=a=>/\.(png|jpe?g|gif|webp)$/i.test(a.name);
+const mark=a=>`[${isImg(a)?'img':'arq'}${a.n}]`;
+function attStrip(){
+  const err={attBig:'video.mp4 tem mais de 10 MB e não foi anexado.',attLimit:'No máximo 10 anexos por mensagem.'}[scene];
+  return (err?`<p class="atterr" role="alert">${err}</p>`:'')+(atts.length?`<div class="atts">${atts.map((a,i)=>`<div class="att">${isImg(a)?`<button class="see" data-shot title="${a.name}">${PIC}<b>img${a.n}</b></button>`:`<button class="see doc" title="${a.name}">${DOCICON}${a.name}<b>arq${a.n}</b></button>`}<button class="drop1" data-unattach="${i}" aria-label="Remover ${a.name}">✕</button></div>`).join('')}</div>`:'');
+}
+function addAtt(name){
+  const box=$('msgBox')&&!$('composer').hidden?$('msgBox'):$('first');
+  const a={name,n:atts.filter(x=>isImg(x)===isImg({name})).reduce((m,x)=>Math.max(m,x.n),0)+1};
+  atts.push(a);
+  const at=box.selectionStart, value=box.value.slice(0,at)+mark(a)+box.value.slice(box.selectionEnd);
+  redraw(value); const b=$('msgBox')&&!$('composer').hidden?$('msgBox'):$('first'); b.focus(); b.selectionStart=b.selectionEnd=at+mark(a).length;
+}
+function redraw(value){
+  if($('msgBox')&&!$('composer').hidden){$('msgBox').value=value;render()}
+  else{render();if($('first'))$('first').value=value}
+}
+const attBox=()=>$('msgBox')&&!$('composer').hidden?$('msgBox'):$('first');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if('attach' in b.dataset) addAtt(atts.some(isImg)?'relatorio.log':'print.png');
+  if(b.dataset.unattach!==undefined){const a=atts.splice(+b.dataset.unattach,1)[0];redraw(attBox().value.replace(mark(a),''))}
+});
+document.addEventListener('input',e=>{
+  if(e.target!==$('msgBox')&&e.target!==$('first'))return;
+  const value=e.target.value, at=e.target.selectionStart, left=atts.filter(a=>value.includes(mark(a)));
+  if(left.length!==atts.length)setTimeout(()=>{atts=left;redraw(value);const b=attBox();b.focus();b.selectionStart=b.selectionEnd=at});
+});
+const SENT=()=>`<div class="thread"><div class="user">o botão está torto aqui:<button class="inl" data-shot aria-label="Ver img1 em tela cheia">${PIC}</button>e deveria ficar igual a este:<button class="inl" data-shot aria-label="Ver img2 em tela cheia">${PIC}</button>o erro do log está em <span class="filechip">${DOCICON}relatorio.log</span></div><p>Entendi: na primeira imagem o botão está 8 px abaixo do alinhamento da segunda. Vou corrigir.</p></div>`;
 function newSession(project){
   const git = scene!=='nogit';
   const perm = `<span class="seg" role="radiogroup" aria-label="Permissões"><label title="Pedir permissão"><input type="radio" name="p" id="pAsk" aria-label="Pedir permissão" ${pick.all?'':'checked'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4"/></svg></label><label title="Permitir tudo"><input type="radio" name="p" id="pAll" aria-label="Permitir tudo" ${pick.all?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></label></span>`;
   const copy = `<label class="tree" title="${git?'Isolar numa cópia: o agente trabalha numa branch separada':'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.'}"><input type="checkbox" id="nCopy" aria-label="Isolar numa cópia" ${pick.copy&&git?'checked':''} ${git?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></label>`;
   if(openAs==='term') return newTerminal(project,copy);
   return `<div class="newbox"><img class="sky" src="pantera.svg" alt=""><h2>O que vamos fazer em ${project}?</h2>
-  <div class="card"><textarea id="first" aria-label="Primeira mensagem" placeholder="Descreva a tarefa. Enter cria a sessão e envia. @ usa skills."></textarea>
-  <div class="bar">${selectors(false)}${perm}${copy}${sendBtn('create',scene==='nologin')}</div></div>
+  <div class="card">${attStrip()}<textarea id="first" aria-label="Primeira mensagem" placeholder="Descreva a tarefa. Enter cria a sessão e envia. @ usa skills."></textarea>
+  <div class="bar">${clipBtn}${selectors(false)}${perm}${copy}${sendBtn('create',scene==='nologin')}</div></div>
   ${loginNotice()}</div>`;
 }
 
 function preset(){
+  atts={attMany:[{name:'print.png',n:1},{name:'referencia.png',n:2},{name:'relatorio.log',n:1}],attDrag:[{name:'print.png',n:1}],attBig:[{name:'print.png',n:1}],attNew:[{name:'print.png',n:1}],attLimit:[1,2,3,4,5,6,7,8,9,10].map(n=>({name:`print${n}.png`,n}))}[scene]?.slice()??[];
   queue = scene==='queue'?['rode o lint também','depois atualize a spec da API com o parâmetro cursor']:[];
   renaming = scene==='sideRename'?cur:0;
   if(scene.startsWith('queue')||scene.startsWith('side')){ cur=1; sessions[0].s='running'; creating=''; tab='chat'; }
@@ -936,7 +991,7 @@ function render(){
         const acts=`<span class="acts"><button class="quiet" data-rename="${x.id}" aria-label="Renomear" title="Renomear">${ico('M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16z')}</button><button class="quiet" data-toast="Sessão ${arch==='Arquivar'?'arquivada':'desarquivada'}." aria-label="${arch}" title="${arch}">${ico('M3 7h18M5 7v12h14V7M3 3h18v4H3zM10 12h4')}</button><button class="quiet" data-open="delete" aria-label="Excluir" title="Excluir">${ico('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button></span>`;
         return `<div class="item ${scene==='sideActions'&&x.id===cur?'shown':''}"><button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur&&!creating}">${picon(p)}<span class="name">${esc(x.t)}<small>${LABEL[v]}</small></span></button>${acts}</div>`}).join(''))).join('');
   $('newBtn').disabled = first;
-  const fresh = !first && (creating || ['termNew','agyNew','new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
+  const fresh = !first && (creating || ['attNew','termNew','agyNew','new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
   if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Abra a pasta de um projeto para começar.','<button class="primary" data-toast="Seletor de pasta do sistema.">Abrir pasta</button>'); }
   else if(fresh){ $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=true); $('view').className='scroll'; $('view').innerHTML=newSession(creating||'api-pedidos'); }
@@ -951,7 +1006,7 @@ function render(){
   busyNow = ['running','waiting_approval','starting'].includes(st);
   const draft = $('msgBox')?.value || seed; seed='';
   const action = busyNow && !draft.trim() ? stopBtn() : sendBtn('send',false);
-  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}${queueList()}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${treeBtn(s,st)}${browserBtn()}${ctxMeter()}${action}</div>`;
+  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}${queueList()}${attStrip()}${scene==='attDrag'?'<div class="dropzone">Solte para anexar</div>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${clipBtn}${selectors(false)}${treeBtn(s,st)}${browserBtn()}${ctxMeter()}${action}</div>`;
   if($('msgBox')) $('msgBox').value = draft;
   if(open && $('q')){ $('q').focus(); $('q').setSelectionRange(query.length,query.length); }
   const oldTerm = !s.acp;
@@ -1227,8 +1282,12 @@ $('scene').addEventListener('change',e=>{
   if(scene==='convCopied'){cur=1;sessions[0].s='idle';answer='Paginação pronta.'}
   $('toCopy').open&&$('toCopy').close();
   $('firstCommit').open&&$('firstCommit').close();
+  if(scene.startsWith('att')){cur=2;sessions[1].s='idle';if($('msgBox'))$('msgBox').value=''}
   render();
   updates(scene);
+  const typed={attMany:'o botão está torto aqui: [img1] e deveria ficar igual a este [img2], o erro está em [arq1]',attDrag:'olha isso [img1] ',attBig:'olha isso [img1] ',attLimit:atts.map(mark).join(' '),attNew:'refaça esta tela [img1] em modo escuro'}[scene];
+  if(typed){const b=attBox();if(b)b.value=typed}
+  if(scene==='attSent')$('view').innerHTML=SENT();
   if(scene==='fileChat') ($('view').querySelector('.thread')||$('view')).insertAdjacentHTML('beforeend','<p class="user">cria um plano da paginação em markdown</p><details class="steps" open><summary>1 ação</summary><details class="act"><summary>Criar <button class="flink" data-open-file="docs/plano.md">docs/plano.md</button></summary></details></details><p>Pronto. O plano está em <button class="flink" data-open-file="docs/plano.md">docs/plano.md</button>.</p>');
   for(const d of ['trash','moveDlg'])$(d).open&&$(d).close();
   if(scene==='editQuit')$('quit').showModal();

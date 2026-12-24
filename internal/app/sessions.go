@@ -69,7 +69,9 @@ func (s *Sessions) Resize(id string, cols, rows uint16) error {
 }
 
 // Prompt sends a message to the session's agent.
-func (s *Sessions) Prompt(id, text string) error { return s.service.Prompt(id, text) }
+func (s *Sessions) Prompt(id, text string, files []core.Attached) error {
+	return s.service.Prompt(id, text, files...)
+}
 
 // BrowserOn says the session's agent has the user's browser.
 func (s *Sessions) BrowserOn(id string) (bool, error) { return s.service.BrowserOn(id) }
