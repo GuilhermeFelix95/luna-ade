@@ -890,7 +890,7 @@ function settings(){
     const gone=scene==='settingsBrowserMissing';
     $('setTitle').textContent='Navegador';$('setState').textContent=gone?'Não encontrado':'Pronto';$('setState').className='state '+(gone?'missing':'ok');
     $('setBody').innerHTML=`<div class="group">${row('BrowserOS neo',gone?'Não encontrado. Instale em browseros.com.':'/usr/bin/browserclaw',gone?'<span></span>':'<button data-toast="Abrindo o BrowserOS neo…">Abrir</button>')}</div>
-      <div class="group">${row('Endereço',gone?'Sem endereço: abra o navegador uma vez.':'Lido do navegador. Só endereços desta máquina.','<input aria-label="Endereço do navegador" placeholder="'+(gone?'http://127.0.0.1:9010':'http://127.0.0.1:9010 (automático)')+'">')}</div>
+      <div class="group">${row('Endereço',gone?'Sem endereço: abra o navegador uma vez.':'Lido do navegador. Só endereços desta máquina.','<input aria-label="Endereço do navegador" placeholder="'+(gone?'http://127.0.0.1:9010':'Automático, porta 9010')+'">')}</div>
       <p class="muted">Use @luna-browser numa conversa. O agente age com os logins que você fez nesse navegador e, em Permitir tudo, sem perguntar.</p>`;
     return;
   }
