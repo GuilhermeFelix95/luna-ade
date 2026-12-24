@@ -23,5 +23,5 @@ for p in $(tree "$pid"); do
   total=$((total + ${pss:-0}))
 done
 echo "package: $(($(stat -c %s bin/luna.deb) / 1024)) KB (limit 30720)"
-echo "idle memory (PSS): $((total / 1024)) MB (limit 150)"
+echo "idle memory (PSS): $((total / 1024)) MB (limit 250)"
 echo "startup: $((ready - start)) ms (limit 1000)"

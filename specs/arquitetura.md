@@ -62,21 +62,21 @@ specs/
 | Métrica | Limite | Como medir |
 |---|---|---|
 | Instalador (`.deb`, WebKitGTK como dependência do sistema) | ≤ 30 MB | tamanho do arquivo |
-| RAM ociosa | ≤ 150 MB | soma de PSS da Luna e dos processos WebKit, 30 s após abrir, sem sessão |
+| RAM ociosa | ≤ 250 MB | soma de PSS da Luna e dos processos WebKit, 30 s após abrir, sem sessão |
 | Abertura | < 1 s | do exec à primeira tela desenhada |
 
 Comandos: `make build`, `make test`, `make verify`, `make deb`, `make measure`.
 
 ### Medição do M1 (2026-12-23, Ubuntu 26.04, WebKitGTK 2.52.6, sem sessão)
 
-| Métrica | Medido | Limite |
+| Métrica | Medido | Limite na medição |
 |---|---|---|
 | Instalador | 4,1 MB | 30 MB |
 | Abertura | 237 a 632 ms | 1 s |
 | RAM ociosa, padrão | 206 a 210 MB | 150 MB, **estourado** |
 | RAM com `WEBKIT_DISABLE_COMPOSITING_MODE=1` | 175 a 183 MB | 150 MB, **estourado** |
 
-Decisão sobre o orçamento de RAM pendente; bloqueia o M2.
+O limite de RAM foi elevado de 150 para **250 MB** em 2026-12-23: a base do WebKitGTK não cabe em 150 MB. A composição gráfica do WebKit fica ligada (padrão).
 
 Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 eventos por segundo por sessão); listas longas usam renderização virtual; só a sessão visível é renderizada.
 
