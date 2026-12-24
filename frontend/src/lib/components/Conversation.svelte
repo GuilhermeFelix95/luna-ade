@@ -7,6 +7,8 @@
   import { texts } from '../texts.ts';
   import { blockedReason, errorText, mergeItem } from '../view.ts';
   import Approval from './Approval.svelte';
+  import Icon from './Icon.svelte';
+  import ModelPicker from './ModelPicker.svelte';
 
   // The parent recreates this component for each session.
   let { session, onterminal }: { session: Session; onterminal: () => void } = $props();
@@ -16,6 +18,7 @@
   let failure = $state('');
   let sending = $state(false);
 
+  const provider = $derived(session.agentId as keyof typeof texts.agentKind);
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
 
@@ -105,7 +108,7 @@
       <p>{blocked}</p>
       <div class="buttons">
         <button class="primary" onclick={() => (app.settingsOpen = true)}>
-          {blocked === texts.needKey ? texts.addKey : texts.openSettings}
+          {texts.openSettings}
         </button>
         <button onclick={onterminal}>{texts.goTerminal}</button>
       </div>
@@ -123,7 +126,24 @@
       bind:value={app.drafts[session.id]}
       {onkeydown}
     ></textarea>
-    <button class="primary" disabled={busy || sending} onclick={send}>{texts.send}</button>
+    <div class="controls">
+      <span class="fixed" title={texts.fixedAgent}>{texts.agentKind[provider]}</span>
+      <ModelPicker
+        agentId={session.agentId}
+        sessionId={session.id}
+        status={session.status}
+        onfail={(text) => (failure = text)}
+      />
+      <button
+        class="primary send"
+        aria-label={texts.send}
+        title={texts.send}
+        disabled={busy || sending}
+        onclick={send}
+      >
+        <Icon name="up" />
+      </button>
+    </div>
   </div>
 {/if}
 
@@ -191,14 +211,11 @@
     padding: 6px 14px;
   }
   .composer {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
     flex: none;
     width: calc(100% - 40px);
     max-width: 700px;
     margin: 0 auto 16px;
-    padding: 8px 8px 8px 6px;
+    padding: 8px;
     background: var(--raise);
     border-radius: 14px;
   }
@@ -206,13 +223,36 @@
     box-shadow: 0 0 0 1px var(--accent);
   }
   textarea {
-    flex: 1;
+    display: block;
+    width: 100%;
     resize: none;
     font: inherit;
     color: inherit;
     background: none;
     border: 0;
     outline: 0;
-    padding: 6px 10px;
+    padding: 6px 8px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .fixed {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    color: var(--muted);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .send {
+    width: 34px;
+    height: 34px;
+    margin-left: auto;
+    padding: 0;
+    border-radius: 50%;
   }
 </style>

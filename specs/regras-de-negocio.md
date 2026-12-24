@@ -44,8 +44,8 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 ## Autenticação
 
 13. A Luna não oferece login do claude.ai, não lê, guarda nem repassa tokens de assinatura.
-14. A conversa ACP do Claude usa a chave de API do próprio usuário, guardada no keyring e entregue só ao processo do adaptador, que roda com `--hide-claude-auth` e remove credenciais do ambiente dos comandos que executa (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`). Efeito colateral: comandos do agente também não veem outras variáveis com cara de credencial (ex.: `NPM_TOKEN`), e `ps`/`kill` não enxergam processos de fora. Trocar ou remover a chave encerra os agentes abertos.
-15. A chave guardada na Luna **não** é injetada no terminal, para não cobrar por API quem usa assinatura.
+14. A conversa ACP do Claude usa o `claude` instalado, com o login que o próprio usuário fez nele. A Luna remove `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` e `CLAUDE_CODE_OAUTH_TOKEN` do ambiente do adaptador e não guarda chave nenhuma.
+15. Risco aceito pelo usuário (2026-12-24): a página de termos da Anthropic restringe apps de terceiros a usarem a assinatura; a conta pode ser limitada.
 16. A Luna não modifica o binário do Claude Code nem desativa seus métodos de login, e não paga, revende ou intermedeia o uso.
 17. Nome e logo "Claude Code" / "Anthropic" não fazem parte da marca da Luna; o texto pode dizer que ela roda o Claude Code.
 18. Antes de publicar: revisar os [termos](https://code.claude.com/docs/en/legal-and-compliance) e os Termos Comerciais da Anthropic.
@@ -94,11 +94,3 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 - "Isolar" só vale quando a pasta aberta é a raiz do repositório.
 - Acima de 20 mil arquivos ou 500 MB (sem contar ignorados), ou se o git não conseguir ler a pasta, a sessão é criada sem diff e sem desfazer.
 - O retrato é da pasta inteira: mudanças feitas por você ou por outra sessão também aparecem. Repositórios dentro da pasta não são revisados arquivo a arquivo.
-
-## Proposta: Claude pela assinatura (aguardando aprovação)
-
-Substitui o uso de chave de API na conversa (regra 15, o `--hide-claude-auth` e o cartão de chave).
-
-- A conversa usa o `claude` instalado na máquina, pelo adaptador, com o login que o próprio usuário fez nele.
-- A Luna continua sem oferecer login do claude.ai e sem ler, guardar ou repassar tokens (regra 13).
-- Risco aceito pelo usuário (2026-12-24): a página de termos da Anthropic restringe apps de terceiros a usarem a assinatura; a conta pode ser limitada.

@@ -15,6 +15,8 @@ export const app = $state({
   shellCodes: {} as Record<string, number>,
   preferences: null as Preferences | null,
   settingsOpen: false,
+  // Connection state by CLI; empty while the CLIs are being asked.
+  connections: {} as Record<string, string>,
   panelCollapsed: false,
   projectsCollapsed: false,
   commitMessages: {} as Record<string, string>,
@@ -39,6 +41,10 @@ export async function attempt(action: () => Promise<unknown>) {
 
 export async function loadPreferences() {
   app.preferences = await Settings.Get();
+}
+
+export async function loadConnections() {
+  app.connections = { ...(await Settings.Connections()) };
 }
 
 export async function loadLayout() {

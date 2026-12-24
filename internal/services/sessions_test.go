@@ -119,7 +119,7 @@ func newFixture(t *testing.T, script string) fixture {
 	rec := &recorder{out: map[string]*strings.Builder{}, status: map[string]string{}, code: map[string]int{},
 		shell: map[string]int{}, items: map[string]map[int]core.Item{}}
 	sh := terminal.Driver{Path: "/bin/sh", Args: []string{"-c", script}}
-	agents := Agents{CLI: sh, Shell: sh, Keys: &memoryKey{},
+	agents := Agents{CLI: sh, Shell: sh,
 		Chats: map[string]drivers.Converser{}}
 	fake := fakeChat{acp.Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1")}}
 	for _, id := range []string{core.AgentClaudeACP, core.AgentCodex, core.AgentOpenCode} {

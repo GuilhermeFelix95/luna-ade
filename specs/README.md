@@ -58,3 +58,4 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [x] Fluxo simples e visual novo (2026-12-24): sessão na pasta com desfazer, sem confiança nem `git init`.
 - [ ] Renderizar Markdown nas respostas (hoje é texto puro).
 - [ ] Verificar o nome "Luna" antes de publicar.
+- [x] Provedor, modelo e effort: teste na janela com o Claude pela assinatura (2026-12-24). Codex e OpenCode conferidos só nas listas, sem enviar mensagem.

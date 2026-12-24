@@ -54,7 +54,7 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | `ChangesPanel` | arquivos e diff unificado, somente leitura, "Abrir no editor", recolhível |
 | `GitActions` | mensagem, Commit, Push, Abrir PR, aviso |
 | `PrDialog` | título e descrição do PR |
-| `SettingsDialog` | caminhos (claude, adaptador, editor externo), chave de API |
+| `SettingsDialog` | caminhos (claude, adaptador, editor externo) e conexões |
 
 ## Estados
 
@@ -65,7 +65,6 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | Terminal | — | "Abrindo terminal…" | "O processo terminou (código N)." + "Reiniciar" |
 | Alterações | "Nenhuma alteração ainda." | "Calculando diff…" | mensagem do git |
 | Agente ausente | — | — | "Claude Code não encontrado. Informe o caminho em Configurações." |
-| Sem chave | — | — | "Para a conversa, adicione uma chave de API. Com assinatura, use a aba Terminal." |
 
 ## Fluxos
 
@@ -215,7 +214,7 @@ Diferenças em relação ao mockup:
 
 ## Provedor, modelo e effort
 
-**Status: aguardando aprovação.** Ver o mockup.
+**Status: aprovado e implementado (2026-12-24).** Substitui as menções a chave de API nas seções anteriores.
 
 | Onde | O quê |
 |---|---|

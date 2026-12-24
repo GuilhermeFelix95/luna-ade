@@ -35,7 +35,10 @@ type conversation struct {
 	stopOnce sync.Once
 	exited   chan struct{}
 
+	mode sdk.SessionModeId // permission mode to keep; "" when set by the environment
+
 	mu      sync.Mutex
+	config  []sdk.SessionConfigOption
 	pending map[string]pending
 	last    int // request counter
 }
@@ -182,6 +185,8 @@ func (c *conversation) RequestPermission(ctx context.Context, req sdk.RequestPer
 // SessionUpdate implements sdk.Client.
 func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotification) error {
 	switch u := n.Update; {
+	case u.ConfigOptionUpdate != nil:
+		c.setConfig(u.ConfigOptionUpdate.ConfigOptions)
 	case u.AgentMessageChunk != nil:
 		if t := u.AgentMessageChunk.Content.Text; t != nil {
 			c.emit(drivers.Text{Text: t.Text})

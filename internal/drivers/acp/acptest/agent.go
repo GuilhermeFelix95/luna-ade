@@ -13,6 +13,8 @@ import (
 type agent struct {
 	conn   *sdk.AgentSideConnection
 	mode   sdk.SessionModeId
+	model  string
+	effort string
 	cancel chan struct{}
 }
 
@@ -20,10 +22,10 @@ type agent struct {
 //
 // Prompts: "reject key" fails as a refused API key does; "run X" asks permission to run X;
 // "edit X" asks to edit X naming only its path, as codex-acp does; "env NAME" answers with that
-// variable; "wait" blocks until cancelled; anything else is echoed in two
+// variable; "model" answers with the model and effort in use; "wait" blocks until cancelled; anything else is echoed in two
 // chunks after a plan and a tool call.
 func Run() {
-	a := &agent{mode: "auto", cancel: make(chan struct{}, 1)}
+	a := &agent{mode: "auto", model: "big", effort: "low", cancel: make(chan struct{}, 1)}
 	a.conn = sdk.NewAgentSideConnection(a, os.Stdout, os.Stdin)
 	<-a.conn.Done()
 }
@@ -46,11 +48,11 @@ func modes() *sdk.SessionModeState {
 }
 
 func (a *agent) NewSession(context.Context, sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
-	return sdk.NewSessionResponse{SessionId: "conversation-1", Modes: modes()}, nil
+	return sdk.NewSessionResponse{SessionId: "conversation-1", Modes: modes(), ConfigOptions: a.config()}, nil
 }
 
 func (a *agent) ResumeSession(context.Context, sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
-	return sdk.ResumeSessionResponse{Modes: modes()}, nil
+	return sdk.ResumeSessionResponse{Modes: modes(), ConfigOptions: a.config()}, nil
 }
 
 func (a *agent) SetSessionMode(_ context.Context, r sdk.SetSessionModeRequest) (sdk.SetSessionModeResponse, error) {
@@ -81,6 +83,8 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		return done, sdk.NewAuthRequired(nil)
 	case strings.HasPrefix(text, "env "):
 		say(os.Getenv(text[4:]))
+	case text == "model":
+		say(a.model + " " + a.effort)
 	case text == "mode":
 		say(string(a.mode))
 	case text == "wait":
@@ -158,6 +162,37 @@ func (a *agent) ListSessions(context.Context, sdk.ListSessionsRequest) (r sdk.Li
 	return r, nil
 }
 
-func (a *agent) SetSessionConfigOption(context.Context, sdk.SetSessionConfigOptionRequest) (r sdk.SetSessionConfigOptionResponse, _ error) {
-	return r, nil
+// config offers two models; only "big" has effort levels, and "broken" is
+// listed but refused.
+func (a *agent) config() []sdk.SessionConfigOption {
+	selector := func(id string, category sdk.SessionConfigOptionCategory, current string, values ...string) sdk.SessionConfigOption {
+		list := make(sdk.SessionConfigSelectOptionsUngrouped, len(values))
+		for i, v := range values {
+			list[i] = sdk.SessionConfigSelectOption{Value: sdk.SessionConfigValueId(v), Name: v}
+		}
+		return sdk.SessionConfigOption{Select: &sdk.SessionConfigOptionSelect{
+			Type: "select", Id: sdk.SessionConfigId(id), Name: id, Category: &category,
+			CurrentValue: sdk.SessionConfigValueId(current), Options: sdk.SessionConfigSelectOptions{Ungrouped: &list},
+		}}
+	}
+	options := []sdk.SessionConfigOption{
+		selector("model", sdk.SessionConfigOptionCategoryModel, a.model, "big", "small", "broken"),
+	}
+	if a.model == "big" {
+		options = append(options, selector("effort", sdk.SessionConfigOptionCategoryThoughtLevel, a.effort, "low", "high"))
+	}
+	return options
+}
+
+func (a *agent) SetSessionConfigOption(_ context.Context, r sdk.SetSessionConfigOptionRequest) (sdk.SetSessionConfigOptionResponse, error) {
+	v := r.ValueId
+	switch {
+	case v.Value == "broken":
+		return sdk.SetSessionConfigOptionResponse{}, sdk.NewInternalError(nil)
+	case v.ConfigId == "model":
+		a.model = string(v.Value)
+	default:
+		a.effort = string(v.Value)
+	}
+	return sdk.SetSessionConfigOptionResponse{ConfigOptions: a.config()}, nil
 }

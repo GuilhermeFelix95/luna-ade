@@ -14,9 +14,7 @@ import (
 // emitEvery limits how often a streaming message is sent to the UI.
 const emitEvery = 80 * time.Millisecond
 
-const keyRefused = "A chave de API foi recusada. Confira em Configurações."
-
-const loginRefused = "O agente recusou o login. Entre de novo no terminal (codex login ou opencode auth login)."
+const loginRefused = "O agente recusou o login. Entre de novo no terminal (claude auth login, codex login ou opencode auth login)."
 
 const notResumed = "A conversa anterior não pôde ser retomada: o agente não se lembra dela."
 
@@ -115,17 +113,6 @@ func (s *Sessions) Prompt(id, text string) error {
 // openAgent must be called with c.open held. A nil conversation and no error
 // means the user cancelled.
 func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, error) {
-	// Only the Claude conversation is paid with the key Luna keeps.
-	var key string
-	if v.AgentID == core.AgentClaudeACP {
-		var err error
-		if key, err = s.agents.Keys.Get(); err != nil {
-			return nil, err
-		}
-		if key == "" {
-			return nil, core.ErrAuthRequired
-		}
-	}
 	ref, err := s.store.AgentRef(v.ID)
 	if err != nil {
 		return nil, err
@@ -146,10 +133,13 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 	s.setStatus(v.ID, core.StatusStarting, 0)
 
 	conv, err := s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-		Dir: v.Worktree, APIKey: key, ResumeID: ref, AllowAll: v.AllowAll,
+		Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll,
 	})
-	if v.AgentID != core.AgentClaudeACP && errors.Is(err, core.ErrAuthRequired) {
+	if errors.Is(err, core.ErrAuthRequired) {
 		err = core.ErrLoginRequired
+	}
+	if err == nil {
+		s.restore(ctx, v.AgentID, conv)
 	}
 	cancelled := errors.Is(ctx.Err(), context.Canceled)
 	c.mu.Lock()
@@ -200,11 +190,7 @@ func (s *Sessions) consume(v core.Session, c *chat, conv drivers.Conversation, d
 			}
 			c.mu.Lock()
 			if end, ok := ev.(drivers.TurnEnd); ok && errors.Is(end.Err, core.ErrAuthRequired) {
-				refused := keyRefused
-				if v.AgentID != core.AgentClaudeACP {
-					refused = loginRefused
-				}
-				ev = drivers.TurnEnd{Err: errors.New(refused)}
+				ev = drivers.TurnEnd{Err: errors.New(loginRefused)}
 			}
 			s.apply(id, c, ev)
 			if c.dirty && tick == nil {
@@ -378,31 +364,4 @@ func (s *Sessions) History(id string) ([]core.Item, error) {
 		items = append(items, *c.stream)
 	}
 	return items, nil
-}
-
-// HasKey reports whether an API key is stored.
-func (s *Sessions) HasKey() (bool, error) {
-	key, err := s.agents.Keys.Get()
-	return key != "", err
-}
-
-// SetKey stores or, if empty, removes the API key. Running agents are stopped
-// so that none keeps the previous one.
-func (s *Sessions) SetKey(key string) error {
-	var err error
-	if key = strings.TrimSpace(key); key == "" {
-		err = s.agents.Keys.Delete()
-	} else {
-		err = s.agents.Keys.Set(key)
-	}
-	s.mu.Lock()
-	ids := make([]string, 0, len(s.chats))
-	for id := range s.chats {
-		ids = append(ids, id)
-	}
-	s.mu.Unlock()
-	for _, id := range ids {
-		s.closeChat(id)()
-	}
-	return err
 }

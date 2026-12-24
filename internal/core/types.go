@@ -95,3 +95,24 @@ func IsConversation(agentID string) bool {
 	}
 	return false
 }
+
+// Kinds of the choices a user makes about the agent.
+const (
+	KindModel  = "model"
+	KindEffort = "effort"
+)
+
+// Choice is one value the agent offers.
+type Choice struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ModelOptions are the models and effort levels an agent offers, and the ones
+// in use. An agent or model without effort levels has no Efforts.
+type ModelOptions struct {
+	Model   string   `json:"model"`
+	Models  []Choice `json:"models"`
+	Effort  string   `json:"effort"`
+	Efforts []Choice `json:"efforts"`
+}

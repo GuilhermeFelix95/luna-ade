@@ -23,7 +23,7 @@ app        adaptação Wails: valida entrada, chama serviços
    │
 services   sessões, projetos, diffs, git, aprovações
    │
-drivers    acp | terminal        store (SQLite, keyring)
+drivers    acp | terminal        store (SQLite)
    │
 processos externos: adaptador ACP, claude, git, gh
 ```
@@ -54,7 +54,7 @@ specs/
 - Caminhos vindos da UI ou do agente são resolvidos (symlinks incluídos) e validados contra o worktree da sessão antes de a Luna ler ou escrever.
 - Saída de agente é dado não confiável: renderizar Markdown sem HTML cru, sem carregar recursos remotos; CSP restritiva no WebView.
 - Links abrem no navegador externo, só `http` e `https`.
-- Segredos apenas no keyring do sistema (Secret Service); nunca em SQLite, log ou frontend.
+- A Luna não guarda segredos; nada de credencial em SQLite, log ou frontend.
 - Sem telemetria e sem porta de rede aberta.
 - Worktree **não é sandbox**: o agente continua com o acesso do usuário. A UI e a documentação dizem isso.
 

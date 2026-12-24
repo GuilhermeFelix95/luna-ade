@@ -37,8 +37,8 @@ func (c ClaudeChat) Open(ctx context.Context, cfg drivers.ConversationConfig) (d
 		return nil, err
 	}
 	return acp.Driver{
-		Path: adapter, Args: acp.ClaudeArgs, Mode: acp.ClaudeMode(cfg.AllowAll),
-		Env: acp.ClaudeEnv(os.Environ(), claude, cfg.APIKey),
+		Path: adapter, Mode: acp.ClaudeMode(cfg.AllowAll),
+		Env: acp.ClaudeEnv(os.Environ(), claude),
 	}.Open(ctx, cfg)
 }
 
