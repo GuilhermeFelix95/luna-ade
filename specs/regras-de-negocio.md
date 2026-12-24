@@ -94,3 +94,11 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 - "Isolar" só vale quando a pasta aberta é a raiz do repositório.
 - Acima de 20 mil arquivos ou 500 MB (sem contar ignorados), ou se o git não conseguir ler a pasta, a sessão é criada sem diff e sem desfazer.
 - O retrato é da pasta inteira: mudanças feitas por você ou por outra sessão também aparecem. Repositórios dentro da pasta não são revisados arquivo a arquivo.
+
+## Proposta: Claude pela assinatura (aguardando aprovação)
+
+Substitui o uso de chave de API na conversa (regra 15, o `--hide-claude-auth` e o cartão de chave).
+
+- A conversa usa o `claude` instalado na máquina, pelo adaptador, com o login que o próprio usuário fez nele.
+- A Luna continua sem oferecer login do claude.ai e sem ler, guardar ou repassar tokens (regra 13).
+- Risco aceito pelo usuário (2026-12-24): a página de termos da Anthropic restringe apps de terceiros a usarem a assinatura; a conta pode ser limitada.

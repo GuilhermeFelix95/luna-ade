@@ -212,3 +212,23 @@ Diferenças em relação ao mockup:
 | Status | continua sendo a lua em fases |
 
 "+ Projeto" e "+ Sessão" passam a se chamar "Abrir pasta" e "Nova sessão".
+
+## Provedor, modelo e effort
+
+**Status: aguardando aprovação.** Ver o mockup.
+
+| Onde | O quê |
+|---|---|
+| Provedores | Claude, Codex e OpenCode; um de cada. Sai "Claude Code, terminal" (sessões antigas ainda abrem) |
+| Barra da nova sessão | provedor, modelo, effort, permissão, "Isolar numa cópia", enviar |
+| Barra da conversa | provedor (fixo: "O provedor não muda depois de aberta a sessão"), modelo, effort, enviar |
+| Listas | pílula que abre uma lista; mais de 8 modelos ganha "Buscar modelo"; nome longo é cortado, inteiro ao passar o mouse |
+| Sem effort | o seletor some |
+| Carregando | "…" no lugar de modelo e effort; dá para enviar com o padrão |
+| Falha ao carregar | "Modelo padrão", com "Tentar de novo" na lista |
+| Falha ao trocar | "Não foi possível trocar o modelo. Continua em <modelo>." acima da caixa |
+| Não instalado | apagado na lista, com "Configurar" |
+| Claude sem login | "Claude sem login. Rode claude auth login no terminal." |
+| Memória | último modelo e effort por provedor |
+| Textos abaixo da caixa | nenhum, fora o de sem login; "Isolar numa cópia" explica ao passar o mouse |
+| Configurações | um cartão "Claude" (Conectado, Sem login, Não encontrado), sem chave de API |
