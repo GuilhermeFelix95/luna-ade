@@ -19,18 +19,28 @@ export type Block =
 // Deeper nesting is left as text, so that no input can exhaust the stack.
 const maxDepth = 6;
 
-// Only https links can be clicked; images are never loaded.
+// Only web addresses can be clicked; images are never loaded.
+const bare = /https?:\/\/[^\s<>()"'`*]*[^\s<>()"'`*.,;:!?]/;
+
+const link = (url: string, child: Inline): Inline => ({ type: 'link', url, children: [child] });
+
+// Agents often write an address as code: it is clickable just the same.
+function codeSpan(text: string): Inline {
+  const code: Inline = { type: 'code', text };
+  return bare.exec(text)?.[0] === text ? link(text, code) : code;
+}
+
 const inline: { re: RegExp; node: (m: RegExpExecArray, depth: number) => Inline }[] = [
   { re: /\\([\\`*_~[\]()#+\-.!|>])/y, node: (m) => ({ type: 'text', text: m[1] }) },
-  { re: /(`+)([\s\S]*?[^`])\1(?!`)/y, node: (m) => ({ type: 'code', text: m[2] }) },
+  { re: /(`+)([\s\S]*?[^`])\1(?!`)/y, node: (m) => codeSpan(m[2]) },
   { re: /!\[([^\]\n]*)\]\([^)\s]*\)/y, node: (m) => ({ type: 'text', text: m[1] }) },
   {
-    re: /\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/y,
+    re: /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/y,
     node: (m, d) => ({ type: 'link', url: m[2], children: spans(m[1], d + 1) }),
   },
   {
-    re: /https:\/\/[^\s<>()"'`*]*[^\s<>()"'`*.,;:!?]/y,
-    node: (m) => ({ type: 'link', url: m[0], children: [{ type: 'text', text: m[0] }] }),
+    re: new RegExp(bare.source, 'y'),
+    node: (m) => link(m[0], { type: 'text', text: m[0] }),
   },
   {
     re: /(\*\*|__)(?=\S)([\s\S]*?\S)\1/y,
@@ -50,6 +60,16 @@ const inline: { re: RegExp; node: (m: RegExpExecArray, depth: number) => Inline 
     node: (m, d) => ({ type: 'em', children: spans(m[1], d + 1) }),
   },
 ];
+
+// Text that is not Markdown, such as what the user wrote: only its links.
+export function linkify(text: string): Inline[] {
+  return text
+    .split(new RegExp(`(${bare.source})`))
+    .map((part, i): Inline =>
+      i % 2 ? link(part, { type: 'text', text: part }) : { type: 'text', text: part },
+    )
+    .filter((node) => node.type !== 'text' || node.text);
+}
 
 export function spans(text: string, depth = 0): Inline[] {
   if (depth > maxDepth) return [{ type: 'text', text }];

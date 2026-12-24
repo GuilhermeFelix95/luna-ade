@@ -373,7 +373,7 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Onde | respostas e raciocínio do agente; a mensagem do usuário e os erros ficam como texto puro |
 | Formata | negrito, itálico, tachado, títulos, listas (também aninhadas), código na linha e em bloco, citação, tabela, links |
 | Segurança | o texto vira elementos montados pela Luna, nunca HTML; HTML escrito pelo agente aparece como texto; imagens não são carregadas (mostram o texto alternativo) |
-| Links | só `https://` é clicável e abre no navegador; o endereço aparece ao passar o mouse |
+| Links | `http://` e `https://` são clicáveis e abrem no navegador, inclusive escritos como código, na mensagem do usuário e nos erros; o endereço aparece ao passar o mouse |
 | Durante a escrita | o que ainda não fechou (ex.: `**`) fica como texto até fechar; bloco de código já aparece como bloco |
 | Dependência | nenhuma: interpretador próprio |
 
