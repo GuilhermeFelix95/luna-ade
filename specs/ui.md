@@ -90,7 +90,8 @@ O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px, que 
 | Onde | O quê |
 |---|---|
 | Item de projeto | botão "×" ("Remover o projeto {nome}") |
-| Rodapé da barra lateral | caixa "Mostrar arquivadas"; sessão arquivada aparece esmaecida, com "Desarquivar" no topo |
+| Rodapé da barra lateral | ícone de arquivo "Mostrar arquivadas", ao lado do de configurações (liga/desliga: aceso quando ligado, `aria-pressed`; continua na barra recolhida; aprovado em 2026-12-24 e implementado); sessão arquivada aparece esmaecida, com "Desarquivar" no topo |
+| Nome da sessão na barra lateral | uma linha só, cortado com reticências; o nome inteiro na dica |
 | Área principal sem sessão | "Crie uma sessão para o agente trabalhar." + "+ Sessão" |
 | Terminal de sessão reaberta | "Sessão encerrada." + "Reiniciar" (sem código de saída) |
 | Pasta sem git | "Esta pasta não é um repositório git" · "Executar git init nela? Nenhum arquivo é commitado." · Executar git init · Cancelar |

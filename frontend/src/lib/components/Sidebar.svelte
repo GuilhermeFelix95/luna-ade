@@ -132,7 +132,7 @@
                 app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
               }
               title={
-                app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
+                app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : session.title
               }
               onclick={() => open(session.id)}
             >
@@ -185,12 +185,6 @@
       {/each}
     {/each}
   </div>
-  {#if !app.projectsCollapsed}
-    <label class="archive muted">
-      <input type="checkbox" bind:checked={app.showArchived} />
-      {texts.showArchived}
-    </label>
-  {/if}
   <div class="foot">
     <button
       class="quiet open"
@@ -208,6 +202,15 @@
       onclick={() => (app.usageOpen = true)}
     >
       <Icon name="gauge" />
+    </button>
+    <button
+      class="quiet icon archive"
+      aria-pressed={app.showArchived}
+      title={texts.showArchived}
+      aria-label={texts.showArchived}
+      onclick={() => (app.showArchived = !app.showArchived)}
+    >
+      <Icon name="archive" />
     </button>
     <button
       class="quiet icon"
@@ -323,8 +326,8 @@
     box-shadow: var(--shadow);
   }
   .name {
+    flex: 1;
     min-width: 0;
-    overflow-wrap: anywhere;
   }
   /* The actions cover the end of the first line, which is cut before them. */
   .item {
@@ -357,12 +360,12 @@
   .item:hover .title,
   .item:focus-within .title {
     padding-right: 72px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .title {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .rename {
     width: 100%;
@@ -397,12 +400,9 @@
   .collapsed .mark {
     margin-top: 0;
   }
-  .archive {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 0 8px;
-    font-size: 12px;
+  .archive[aria-pressed='true'] {
+    background: var(--raise);
+    color: var(--accent);
   }
   .foot {
     display: flex;

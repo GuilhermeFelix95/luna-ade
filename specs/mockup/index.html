@@ -92,12 +92,11 @@ nav{display:flex;flex-direction:column;min-height:0;padding:8px 10px 0;gap:10px}
 .sess .moon{margin-top:3px}
 .side-foot{display:flex;align-items:center;gap:2px}
 .side-foot .grow{flex:1;justify-content:flex-start}
-.arch{display:flex;gap:8px;align-items:center;padding:0 8px;color:var(--muted);font-size:12px}
-.arch input{width:auto}
+.arch[aria-pressed=true]{background:var(--raise);color:var(--accent)}
 #app.noside nav{padding:8px 8px 0}
 #app.noside .brand{padding:0;justify-content:center;flex-direction:column;height:auto;gap:6px}
 #app.noside .brand button{margin:0}
-#app.noside :is(.brand b,.proj,.sess .name,.arch,#tree p,.side-foot .grow span,#newBtn span){display:none}
+#app.noside :is(.brand b,.proj,.sess .name,#tree p,.side-foot .grow span,#newBtn span){display:none}
 #app.noside .sess{justify-content:center;padding:9px 0}
 #app.noside .side-foot{flex-direction:column}
 #app.noside #newBtn{justify-content:center;padding:0}
@@ -557,10 +556,10 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
     <div class="brand"><img class="mark" src="pantera.svg" alt=""><b>Luna</b><button class="quiet icon" id="collapseLeft" aria-label="Recolher projetos" title="Recolher projetos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
     <button id="newBtn" title="Nova sessão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova sessão</span></button>
     <div id="tree"></div>
-    <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
     <div class="side-foot">
       <button class="quiet grow" title="Abrir pasta" data-toast="Seletor de pasta do sistema. A pasta entra direto na lista."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Abrir pasta</span></button>
       <button class="quiet icon" data-open="usage" aria-label="Uso das CLIs" title="Uso das CLIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4"/></svg></button>
+      <button class="quiet icon arch" aria-pressed="false" aria-label="Mostrar arquivadas" title="Mostrar arquivadas" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M5 7v12h14V7M3 3h18v4H3zM10 12h4"/></svg></button>
       <button class="quiet icon" data-open="settings" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg></button>
     </div>
   </nav>
