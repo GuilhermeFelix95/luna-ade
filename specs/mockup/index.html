@@ -247,6 +247,8 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .shot{display:block;height:auto;padding:0;border:0;background:none;width:min(420px,100%);justify-self:start}
 .shot svg{display:block;width:100%;height:auto;stroke:none;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
 .shot.big{width:min(760px,100%)}
+#app.wall main{position:relative;isolation:isolate}
+#app.wall main::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'%3E%3Cg fill='%23fbd000'%3E%3Crect x='140' y='80' width='40' height='40' rx='4'/%3E%3Ccircle cx='110' cy='70' r='10'/%3E%3Ccircle cx='160' cy='45' r='10'/%3E%3Ccircle cx='210' cy='70' r='10'/%3E%3C/g%3E%3Crect x='225' y='115' width='34' height='45' fill='%2327a83c'/%3E%3Crect x='70' y='160' width='200' height='14' fill='%2343b047'/%3E%3Crect x='70' y='174' width='200' height='16' fill='%23a0522d'/%3E%3C/svg%3E") center/cover no-repeat;opacity:.25;pointer-events:none}
 .plug{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .plug small{color:var(--muted);grid-column:1}
 .plug small.err{color:var(--del)}
@@ -365,6 +367,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="pluginPanelRail">Plugins: painel com a barra recolhida</option>
       <option value="pluginPanelMany">Plugins: vários painéis</option>
       <option value="pluginPanelError">Plugins: erro no painel</option>
+      <option value="wallpaper">Plugins: tema com imagem de fundo</option>
       <option value="actions">Conversa: ações abertas e imagem gerada</option>
       <option value="settingsTerm">Configurações: abrir como Terminal</option>
       <option value="agyLoginScene">Antigravity: conectar conta</option>
@@ -857,6 +860,7 @@ $('scene').addEventListener('change',e=>{
   $('usage').open&&$('usage').close();
   if($('msgBox')) $('msgBox').value='';
   document.querySelector('.at')?.remove();
+  $('app').classList.toggle('wall',scene==='wallpaper');
   $('app').classList.toggle('collapsed',!['sideDiff','sideTerm','diffload','giterr','pluginPanel','pluginPanelError','pluginPanelMany'].includes(scene));
   side = scene==='sideTerm'?'term':scene.startsWith('pluginPanel')&&scene!=='pluginPanelRail'?'p0':'diff';
   if(scene.startsWith('proj')) $('app').classList.toggle('noside',scene==='projRail');

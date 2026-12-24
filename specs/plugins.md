@@ -142,3 +142,19 @@ luna.on('approval', ({ session, title, detail }) => luna.toast(title)); // o age
 | Sessão em "Permitir tudo" | nada é perguntado, por plugin nenhum, e o evento `approval` não acontece |
 | Sessão no terminal | não tem eventos |
 | Desligar ou recarregar | os ouvintes do plugin saem |
+
+## Tema com imagem de fundo
+
+**Status: aguardando aprovação.** Cenário "Plugins: tema com imagem de fundo" do [mockup](mockup/index.html).
+
+```json
+{ "id": "mario", "name": "Mario AMOLED", "file": "tema.css", "wallpaper": "fundo.png" }
+```
+
+| Item | Regra |
+|---|---|
+| Onde | atrás da conversa e da tela de nova sessão; não cobre as barras, o terminal nem os modais |
+| Como | centralizada, preenchendo a área (corta as sobras), por trás do texto a 25% de força; o tema muda com `--wallpaper-opacity` |
+| Arquivo | `.png`, `.jpg` ou `.webp` dentro da pasta do plugin, até 5 MB |
+| Sem tema com imagem | nada muda |
+| `@luna-plugin` | o guia explica o campo e manda copiar a imagem gerada para a pasta do plugin |
