@@ -46,6 +46,7 @@
       tabindex="0"
       {onkeydown}
       onpointerdown={(e) => {
+        e.preventDefault(); // or the drag selects the text around it
         dragging = true;
         e.currentTarget.setPointerCapture(e.pointerId);
       }}

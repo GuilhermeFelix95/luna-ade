@@ -248,4 +248,4 @@ Diferenças em relação ao mockup:
 | Provedor na conversa | deixa de ser fixo; a troca vale a partir da próxima mensagem |
 | Troca de modelo ou provedor | a conversa nova recebe um recorte do histórico, sem nada na interface |
 | Marca | pantera enviada pelo usuário ([pantera.svg](mockup/pantera.svg)) no ícone do app, no topo da barra esquerda e na nova sessão; as fases das sessões continuam |
-
+| Ícone na área de trabalho | vem de `dev.luna.app.desktop`; o pacote .deb instala, e `make install-user` faz o mesmo para o build desta pasta |
