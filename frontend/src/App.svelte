@@ -8,6 +8,7 @@
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
+  import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
   import {
     app,
@@ -143,6 +144,7 @@
 
 <Sidebar onaddproject={addProject} onaddsession={addSession} onremove={removeProject} />
 <main class={{ alone: !selected }}>
+  <UpdateNotice />
   {#if app.error}
     <div class="banner" role="alert">
       <span>{app.error}</span>

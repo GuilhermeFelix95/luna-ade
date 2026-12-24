@@ -29,6 +29,15 @@ export const texts = {
   notFound: 'Não encontrado',
   choose: 'Escolher…',
   editorPath: 'Editor externo',
+  updateAvailable: (name: string, latest: string, current: string) =>
+    `${name} ${latest} disponível (você tem ${current})`,
+  updating: (name: string) => `Atualizando o ${name}…`,
+  updated: (name: string, version: string) =>
+    `${name} atualizado para ${version}. As próximas mensagens já usam os modelos novos.`,
+  updateFailed: (name: string) => `Não foi possível atualizar o ${name}. Rode no terminal:`,
+  update: 'Atualizar',
+  later: 'Depois',
+  tryAgain: 'Tentar de novo',
   commands: 'Skills e comandos',
   noCommand: 'Nenhuma skill ou comando com esse nome.',
   loadingCommands: 'Carregando skills…',

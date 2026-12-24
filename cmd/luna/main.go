@@ -63,6 +63,7 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
+	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	wails.RegisterService(application.NewService(app.NewWindow(store)))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{

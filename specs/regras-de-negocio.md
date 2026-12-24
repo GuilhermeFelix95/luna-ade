@@ -106,3 +106,9 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 ## Modelos do OpenCode
 
 A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou `.jsonc`) global do usuário. Sem nenhum declarado, ou se o usuário já usa `enabled_providers`, mostra o que o OpenCode oferecer. A Luna lê apenas os nomes dos provedores.
+
+## Atualização do Claude Code e do Codex
+
+- Ao abrir, a Luna consulta `registry.npmjs.org` (só o nome do pacote). É a única conexão que ela faz por conta própria.
+- Nada é instalado sem o clique em "Atualizar". O atualizador é o do próprio programa (`claude update`, `codex update`), com limite de 5 minutos.
+- Depois de atualizar, a conversa em andamento é retomada no programa novo na próxima mensagem.

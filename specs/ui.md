@@ -252,7 +252,7 @@ Diferenças em relação ao mockup:
 
 ## Aviso de atualização
 
-**Status: aguardando aprovação.** Cenários "Atualização disponível", "Atualizando", "Atualizado" e "Falha ao atualizar" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenários "Atualização disponível", "Atualizando", "Atualizado" e "Falha ao atualizar" do [mockup](mockup/index.html).
 
 | Onde | O quê |
 |---|---|

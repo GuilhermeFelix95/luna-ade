@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Choice, ModelOptions } from '../../../bindings/luna/internal/core';
+  import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Picker from './Picker.svelte';
 
@@ -31,7 +32,7 @@
 
   let loaded = '';
   $effect(() => {
-    void [status, attempts];
+    void [status, attempts, app.updates];
     const key = `${agentId} ${sessionId}`;
     if (key !== loaded) options = null;
     loaded = key;

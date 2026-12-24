@@ -20,6 +20,7 @@ export const app = $state({
   panelCollapsed: true,
   projectsCollapsed: true,
   panelWidth: 380,
+  updates: 0, // programs updated while Luna runs
   panelTab: 'diff' as 'diff' | 'term',
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
