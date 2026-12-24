@@ -291,7 +291,7 @@ A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a 
 
 ## Permissão e cópia como ícones
 
-**Status: aguardando aprovação.** Cenários "Nova sessão" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenários "Nova sessão" do [mockup](mockup/index.html).
 
 | Controle | O quê |
 |---|---|

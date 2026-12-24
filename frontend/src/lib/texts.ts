@@ -147,7 +147,7 @@ export const texts = {
   isolate: 'Isolar numa cópia',
   openTerminal: 'Abrir terminal',
   newSessionIn: (name: string) => `Nova sessão em ${name}`,
-  copyHint: 'O agente trabalha numa branch separada, a partir do último commit',
+  copyHint: 'Isolar numa cópia: o agente trabalha numa branch separada, a partir do último commit',
   inFolder: 'na pasta do projeto',
   inCopy: (branch: string) => `cópia isolada em ${branch}`,
   inProjectFolder: 'Pasta: a do projeto',
