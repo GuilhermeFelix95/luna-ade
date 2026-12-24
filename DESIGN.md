@@ -17,7 +17,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 ## Brand
 
 - Design system source: `frontend/src/app.css` (tokens) e `frontend/src/lib/components/`.
-- A lua em fases é o status da sessão e a marca.
+- A lua em fases é o status da sessão (na barra recolhida e onde houver estado sem texto).
 - Fontes do sistema, ícones SVG de traço, temas claro e escuro.
 
 ## References
@@ -44,6 +44,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-24: Claude sem login mostra a instrução do terminal, sem botão (a Luna não oferece login do claude.ai).
 - 2026-12-24: marca passa a ser uma pantera (desenho enviado pelo usuário); a lua segue só como estado das sessões.
 - 2026-12-24: barras laterais recolhidas por padrão; terminal e alterações dividem a barra direita.
+- 2026-12-24: na barra esquerda o ícone do projeto (ou a inicial) substitui a lua; "Permitir tudo" sai da lista e fica no topo da sessão.
 
 ## Open questions
 

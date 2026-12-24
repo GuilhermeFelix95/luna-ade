@@ -33,10 +33,19 @@
     // Follow the answer only if the user has not scrolled up to read.
     const atEnd = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
     items = mergeItem(items, item);
-    if (atEnd) {
-      await tick();
+    if (atEnd) await toEnd();
+  }
+
+  // An item only gets its real height when painted, some frames after it comes
+  // into view, so the end is looked for during a few of them.
+  async function toEnd() {
+    await tick();
+    const step = (left: number) => {
+      if (!thread) return;
       thread.scrollTop = thread.scrollHeight;
-    }
+      if (left) requestAnimationFrame(() => step(left - 1));
+    };
+    step(5);
   }
 
   onMount(() => {
@@ -45,7 +54,9 @@
       if (data.sessionId === id) void add(data.item);
     });
     void attempt(async () => {
-      for (const item of (await Sessions.History(id)) ?? []) await add(item);
+      // All at once: a saved conversation opens at its end.
+      for (const item of (await Sessions.History(id)) ?? []) items = mergeItem(items, item);
+      await toEnd();
     });
     return off;
   });
@@ -88,7 +99,7 @@
   {#each items as item (item.seq)}
     <div class="item">
       {#if item.type === 'user'}
-        <p class="user">{item.text}</p>
+        <div class="user"><Markdown text={item.text ?? ''} plain /></div>
       {:else if item.type === 'message'}
         <Markdown text={item.text ?? ''} />
       {:else if item.type === 'thought'}
@@ -113,7 +124,7 @@
           }
         />
       {:else}
-        <p class="text failure">{item.text}</p>
+        <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
       {/if}
     </div>
   {/each}
@@ -198,12 +209,6 @@
     flex: none;
     content-visibility: auto;
     contain-intrinsic-height: auto 40px;
-  }
-  .text,
-  .user {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    user-select: text;
   }
   .user {
     width: fit-content;

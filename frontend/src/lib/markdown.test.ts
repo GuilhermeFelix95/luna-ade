@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markdown, spans, type Block, type Inline } from './markdown.ts';
+import { linkify, markdown, spans, type Block, type Inline } from './markdown.ts';
 
 // A compact form of the tree, to compare.
 const flat = (nodes: Inline[]): string =>
@@ -50,7 +50,7 @@ test('leaves alone what is not a mark', () => {
   }
 });
 
-test('only makes https links, and loads no image', () => {
+test('only makes web links, and loads no image', () => {
   assert.equal(
     flat(spans('[doc](https://a.test/x) veja https://b.test.')),
     'link:https://a.test/x(doc) veja link:https://b.test(https://b.test).',
@@ -77,4 +77,15 @@ test('reads blocks', () => {
 
 test('does not exhaust the stack on deep nesting', () => {
   assert.ok(read('>'.repeat(20000) + ' x'));
+});
+
+test('makes every web address in the chat clickable', () => {
+  assert.equal(
+    flat(spans('abra `http://localhost:3000/x` e rode `curl http://a.test`')),
+    'abra link:http://localhost:3000/x(code(http://localhost:3000/x)) e rode code(curl http://a.test)',
+  );
+  assert.equal(
+    flat(linkify('veja **isso** em http://a.test/p?q=1.')),
+    'veja **isso** em link:http://a.test/p?q=1(http://a.test/p?q=1).',
+  );
 });

@@ -5,6 +5,7 @@
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
+  import ProjectIcon from './ProjectIcon.svelte';
 
   let {
     onaddproject,
@@ -89,13 +90,18 @@
           title={app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined}
           onclick={() => open(session.id)}
         >
-          <Moon status={session.status} />
+          <span class="mark">
+            <ProjectIcon {project} />
+            <!-- Collapsed there is no status text: the moon stays, in a corner. -->
+            {#if app.projectsCollapsed}
+              <span class="badge"><Moon status={session.status} /></span>
+            {/if}
+          </span>
           {#if !app.projectsCollapsed}
             <span class="name">
               {session.title}
               <small class={{ waiting: session.status === 'waiting_approval' }}>
                 {label(session.status)}
-                {#if session.allowAll}· <b>{texts.allowAll}</b>{/if}
               </small>
             </span>
           {/if}
@@ -255,8 +261,23 @@
   small.waiting {
     color: var(--moon);
   }
-  b {
-    color: var(--error);
+  .mark {
+    position: relative;
+    flex: none;
+    margin-top: 2px;
+  }
+  .badge {
+    position: absolute;
+    right: -6px;
+    bottom: -5px;
+    display: flex;
+    background: var(--canvas);
+    border-radius: 50%;
+    padding: 1px;
+    scale: 0.75;
+  }
+  .collapsed .mark {
+    margin-top: 0;
   }
   .archive {
     display: flex;

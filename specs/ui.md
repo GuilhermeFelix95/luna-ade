@@ -373,6 +373,19 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Onde | respostas e raciocínio do agente; a mensagem do usuário e os erros ficam como texto puro |
 | Formata | negrito, itálico, tachado, títulos, listas (também aninhadas), código na linha e em bloco, citação, tabela, links |
 | Segurança | o texto vira elementos montados pela Luna, nunca HTML; HTML escrito pelo agente aparece como texto; imagens não são carregadas (mostram o texto alternativo) |
-| Links | só `https://` é clicável e abre no navegador; o endereço aparece ao passar o mouse |
+| Links | `http://` e `https://` são clicáveis e abrem no navegador, inclusive escritos como código, na mensagem do usuário e nos erros; o endereço aparece ao passar o mouse |
 | Durante a escrita | o que ainda não fechou (ex.: `**`) fica como texto até fechar; bloco de código já aparece como bloco |
 | Dependência | nenhuma: interpretador próprio |
+
+## Ícone do projeto na barra esquerda
+
+**Status: aprovado em 2026-12-24.** Cenários "Projetos: ícones …" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Sessão | o ícone do projeto, 16 px, no lugar da lua; o estado fica no texto de baixo ("Permitir tudo" sai da lista e continua no topo da sessão) |
+| Barra recolhida | o ícone com a lua pequena no canto, para o estado não sumir |
+| De onde vem | o primeiro que existir na pasta do projeto: `favicon.svg`, `favicon.png`, `favicon.ico`, `icon.svg`, `icon.png`, `logo.svg`, na raiz e em `public/`, `static/`, `assets/`, `src/assets/`, `app/` e `frontend/public/` |
+| Sem ícone, ilegível ou pasta movida | a inicial do nome do projeto |
+| Segurança | o arquivo tem de estar dentro da pasta do projeto (atalhos para fora são ignorados), ter até 256 KB e é mostrado só como imagem, nunca como HTML |
+| Quando | lido sempre que a lista de projetos é carregada |

@@ -45,6 +45,13 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 @keyframes appear{from{opacity:0}}
 @keyframes appear-rail{from{opacity:0}}
 .openas{margin:6px 0!important;align-self:start;width:max-content}
+/* Ícone do projeto no lugar da lua; na barra recolhida a lua vira um selo */
+.picon{position:relative;flex:none;width:16px;height:16px;margin-top:2px}
+.picon>:first-child{display:grid;place-items:center;width:16px;height:16px;border-radius:4px;object-fit:contain}
+.picon b{background:var(--line);color:var(--text);font-size:10px;font-weight:700}
+.sess .picon .moon{display:none}
+#app.noside .sess .picon{margin-top:0}
+#app.noside .sess .picon .moon{display:block;position:absolute;right:-5px;bottom:-4px;width:8px;height:8px;margin:0;outline:2px solid var(--canvas)}
 /* Resposta formatada */
 .md h3{font-size:15px;font-weight:600}
 .md ol,.md ul{margin:0;padding-left:22px}
@@ -300,6 +307,8 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="convToCopy">Conversa: confirmar a cópia</option>
       <option value="convCopied">Conversa: já numa cópia</option>
       <option value="convNoGit">Conversa: pasta sem git</option>
+      <option value="projIcons">Projetos: ícones na barra aberta</option>
+      <option value="projRail">Projetos: ícones na barra recolhida</option>
       <option value="markdown">Conversa: resposta formatada</option>
       <option value="usage">Uso das CLIs</option>
       <option value="usageLoad">Uso: carregando</option>
@@ -535,10 +544,13 @@ function newSession(project){
 function render(){
   const s = sessions.find(x=>x.id===cur), first = scene==='first';
   const st = scene==='starting'?'starting':scene==='exit'?'exited':scene==='new'?'idle':s.s;
+  // Projeto com favicon mostra o ícone; sem ícone, a inicial.
+  const favicon="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23e8590c'/%3E%3Cpath d='M4 11l4-7 4 7z' fill='%23fff'/%3E%3C/svg%3E";
+  const picon=p=>`<span class="picon" aria-hidden="true">${p==='api-pedidos'?`<img src="${favicon}" alt="">`:`<b>${p[0].toUpperCase()}</b>`}<span class="moon"></span></span>`;
   $('tree').innerHTML = first ? '<p class="muted" style="padding:6px">Adicione um repositório para começar.</p>' :
     ['api-pedidos','site'].map(p=>`<div class="proj"><span>${p}</span><span><button class="quiet" data-new="${p}" aria-label="Nova sessão em ${p}" title="Nova sessão em ${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="quiet" aria-label="Remover o projeto ${p}" title="Remover o projeto ${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span></div>`+
       (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
-      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur&&!creating}"><span class="moon" aria-hidden="true"></span><span class="name">${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
+      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur&&!creating}">${picon(p)}<span class="name">${esc(x.t)}<small>${LABEL[v]}</small></span></button>`}).join(''))).join('');
   $('newBtn').disabled = first;
   const fresh = !first && (creating || ['termNew','agyNew','new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
@@ -708,6 +720,7 @@ $('scene').addEventListener('change',e=>{
   document.querySelector('.at')?.remove();
   $('app').classList.toggle('collapsed',!['sideDiff','sideTerm','diffload','giterr'].includes(scene));
   side = scene==='sideTerm'?'term':'diff';
+  if(scene.startsWith('proj')) $('app').classList.toggle('noside',scene==='projRail');
   if(scene==='switch') open='provider';
   if(['convTree','convToCopy','convNoGit'].includes(scene)){cur=2;sessions[1].s='idle'}
   if(scene==='convCopied'){cur=1;sessions[0].s='idle';answer='Paginação pronta.'}
