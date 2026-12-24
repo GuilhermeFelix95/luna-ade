@@ -88,3 +88,26 @@ func TestLunaBrowserGivesTheAgentTheBrowserUntilTurnedOff(t *testing.T) {
 		t.Fatal("the message was sent")
 	}
 }
+
+func TestAClosedBrowserIsOpenedAndItsNewAddressUsed(t *testing.T) {
+	f := newFixture(t, "true")
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(server.Close)
+	home, bin := t.TempDir(), t.TempDir()
+	dir := filepath.Join(home, ".browserclaw")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// Stands for the browser: it publishes where it answers as it starts.
+	script := "#!/bin/sh\nprintf '{\"url\":\"" + server.URL + "\"}' > '" + dir + "/runtime.json'\n"
+	if err := os.WriteFile(filepath.Join(bin, browserProgram), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	b := NewBrowser(f.sessions.store, home)
+	b.wait = 5 * time.Second
+	address, err := b.Ready(t.Context())
+	if err != nil || address != server.URL+"/mcp" {
+		t.Fatal(address, err)
+	}
+}

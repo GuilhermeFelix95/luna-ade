@@ -104,7 +104,7 @@
       await sendMessage(session.id, text); // waits in the queue while busy
     } catch (error) {
       app.drafts[session.id] = draft;
-      failure = errorText(error);
+      failure = opening ? errorText(error, (message) => message) : errorText(error);
     }
     sending = false;
     opening = false;
@@ -147,7 +147,9 @@
       {/if}
     </div>
   {/each}
-  {#if session.status === 'starting'}
+  {#if opening}
+    <p class="center muted" role="status">{texts.browserOpening}</p>
+  {:else if session.status === 'starting'}
     <p class="center muted" role="status">{texts.startingAgent}</p>
   {:else if !items.length && !blocked}
     <p class="center muted">{texts.describeTask}</p>
@@ -168,7 +170,14 @@
 {#if failure}
   <p class="failure bar" role="alert">
     {failure}
-    {#if retry}<button onclick={send}>{texts.retry}</button>{/if}
+    {#if retry}
+      {#if failure.includes('browseros.com')}
+        <button onclick={() => navigator.clipboard.writeText('https://browseros.com')}>
+          {texts.copyAddress}
+        </button>
+      {/if}
+      <button onclick={send}>{texts.retry}</button>
+    {/if}
   </p>
 {/if}
 {#if !blocked && !session.archivedAt}

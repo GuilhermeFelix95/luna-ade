@@ -1,6 +1,6 @@
 # Navegador (`@luna-browser`)
 
-**Status: etapa 1 aprovada em 2026-12-24 e implementada.** Cenários "Navegador: …" do [mockup](mockup/index.html).
+**Status: concluído em 2026-12-24.** Cenários "Navegador: …" do [mockup](mockup/index.html).
 
 A Luna liga ao agente o servidor MCP de um navegador do usuário. A Luna não controla o navegador por conta própria nem publica extensão.
 
@@ -13,10 +13,10 @@ A Luna liga ao agente o servidor MCP de um navegador do usuário. A Luna não co
 | Permissão | segue o modo da sessão; em **Permitir tudo nada é perguntado**, nem antes de compras, envios ou exclusões |
 | Navegador fechado | a Luna abre; se não estiver instalado, avisa |
 | Abas | o agente abre as suas; mexe nas do usuário só se pedido (instrução, não trava) |
-| Onde | chat e, por botão, sessão de terminal |
-| Entrega | etapa 1: chat com BrowserOS neo. Etapa 2: outros Chromium e terminal |
+| Onde | chat, por `@luna-browser`. Sessões de terminal usam a entrada que o próprio BrowserOS grava nas CLIs, sem botão |
+| Entrega | só o chat com BrowserOS neo. A etapa 2 (outros Chromium e botão no terminal) foi cancelada |
 
-## Etapa 1: chat com BrowserOS neo
+## Chat com BrowserOS neo
 
 | Item | Regra |
 |---|---|
@@ -29,7 +29,7 @@ A Luna liga ao agente o servidor MCP de um navegador do usuário. A Luna não co
 | Desligar | ícone na caixa de mensagem; vale a partir da próxima mensagem, quando o agente é reaberto sem o servidor |
 | Falha | a mensagem não é enviada e fica na caixa; aviso com "Tentar de novo" |
 
-Verificado em 2026-12-24: Claude e Codex abrem sessão com o servidor (`session/new`). OpenCode e Antigravity **não foram verificados**; a Luna confere a capacidade ao abrir o agente e, se faltar, avisa em vez de enviar.
+Verificado em 2026-12-24: Claude e Codex abrem sessão com o servidor (`session/new`). OpenCode também (`/usr/share/opencode/opencode-cli`). Antigravity **não foi verificado**; a Luna confere a capacidade ao abrir o agente e, se faltar, avisa em vez de enviar.
 
 ### Guia enviado ao agente
 
@@ -50,9 +50,13 @@ Verificado em 2026-12-24: Claude e Codex abrem sessão com o servidor (`session/
 
 A Luna não lê cookies, senhas nem o perfil do navegador; do BrowserOS, lê só o campo `url`. Não abre porta. Não guarda segredo.
 
-## Etapa 2 (depois)
+## Fora do escopo (decidido em 2026-12-24)
 
-Outros Chromium pela Playwright Extension (`@playwright/mcp --extension`, exige Node e o usuário clica em permitir a cada conexão) e botão de navegador nas sessões de terminal. Será detalhada e mostrada no mockup antes de implementar.
+| Item | Motivo |
+|---|---|
+| Outros Chromium por extensão | o usuário não quer depender do Chrome |
+| Botão no terminal | BrowserOS neo já está registrado nas quatro CLIs (conferido nesta máquina) |
+| Janela de site dentro da Luna (WebKitGTK) | medido: +98 a +203 MB por site, acima do limite de 250 MB |
 
 ## Textos
 
@@ -61,5 +65,6 @@ Outros Chromium pela Playwright Extension (`@playwright/mcp --extension`, exige 
 | Menu `@` | Controlar o seu navegador |
 | Ícone | Navegador ligado nesta conversa. Clique para desligar. / Abrindo o BrowserOS neo… |
 | Não instalado | BrowserOS neo não encontrado. Instale em browseros.com e envie de novo. A mensagem continua na caixa. |
+| Agente sem MCP por HTTP | Este agente não aceita o navegador (MCP por HTTP). Desligue o navegador ou troque de agente. |
 | Sem resposta | Não consegui falar com o navegador. O BrowserOS neo está aberto, mas não respondeu em {endereço}. A mensagem não foi enviada. |
 | Configurações | Use @luna-browser numa conversa. O agente age com os logins que você fez nesse navegador e, em Permitir tudo, sem perguntar. |

@@ -4,6 +4,9 @@
   import type { BrowserStatus } from '../../../bindings/luna/internal/services';
   import { texts } from '../texts.ts';
 
+  // Tells the dialog's header whether the browser was found.
+  let { onfound }: { onfound: (found: boolean) => void } = $props();
+
   let status = $state<BrowserStatus | null>(null);
   let failure = $state('');
 
@@ -12,6 +15,7 @@
     try {
       await action();
       status = await Browser.Status();
+      onfound(!!status.program);
     } catch (error) {
       // These are written to be read: no prefix.
       failure = error instanceof Error ? error.message : String(error);

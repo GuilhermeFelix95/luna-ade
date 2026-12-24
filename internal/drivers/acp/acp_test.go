@@ -2,6 +2,7 @@ package acp
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -148,5 +149,13 @@ func TestEditApprovalNamesTheFiles(t *testing.T) {
 	})
 	if detail != "a.txt\nb.txt" {
 		t.Fatalf("detail %q", detail)
+	}
+}
+
+func TestAnAgentWithoutHTTPToolsIsNotGivenTheBrowser(t *testing.T) {
+	d := Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1", "LUNA_FAKE_NO_MCP=1")}
+	_, err := d.Open(context.Background(), drivers.ConversationConfig{Dir: t.TempDir(), Browser: "http://127.0.0.1:1/mcp"})
+	if !errors.Is(err, errNoBrowser) || !strings.HasPrefix(err.Error(), "Este agente") {
+		t.Fatal(err)
 	}
 }

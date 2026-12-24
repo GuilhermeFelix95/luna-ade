@@ -26,7 +26,7 @@ const (
 	browserSession = "browser:"        // setting + session id: "on"
 )
 
-var errBrowserMissing = errors.New("BrowserOS neo não encontrado. Instale em browseros.com e envie de novo")
+var errBrowserMissing = errors.New("BrowserOS neo não encontrado. Instale em browseros.com e envie de novo. A mensagem continua na caixa.")
 
 const browserGuide = `Você recebeu as ferramentas do navegador do usuário (servidor MCP "luna-browser").
 - Use uma aba nova para a tarefa; não mexa nas abas do usuário sem pedido.
@@ -172,5 +172,5 @@ func (b *Browser) Ready(ctx context.Context) (string, error) {
 			return address, nil
 		}
 	}
-	return "", fmt.Errorf("não consegui falar com o navegador em %s. A mensagem não foi enviada", address)
+	return "", fmt.Errorf("Não consegui falar com o navegador. O BrowserOS neo está aberto, mas não respondeu em %s. A mensagem não foi enviada.", address)
 }

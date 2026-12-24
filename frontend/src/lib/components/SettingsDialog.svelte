@@ -13,6 +13,7 @@
   let dialog: HTMLDialogElement;
   let failure = $state('');
   let section = $state('general');
+  let found = $state<boolean>(); // the browser, once its page asked
   let connecting = $state(false); // the login terminal is on screen
   let ended = $state(false); // the login command finished
   function show(id: string) {
@@ -143,6 +144,11 @@
     <header>
       <h3>{title}</h3>
       {#if cli}<span class={['state', cli.state]}>{label(cli.state)}</span>{/if}
+      {#if section === 'browser' && found !== undefined}
+        <span class={['state', found ? 'ok' : 'missing']}>
+          {found ? texts.browserReady : texts.connection.missing}
+        </span>
+      {/if}
       <button
         class="quiet"
         aria-label={texts.close}
@@ -157,7 +163,7 @@
       {#if section === 'plugins'}
         <PluginsPage />
       {:else if section === 'browser'}
-        <BrowserPage />
+        <BrowserPage onfound={(value) => (found = value)} />
       {:else if !cli}
         <section>
           <h4>{texts.openAs}</h4>
