@@ -132,7 +132,7 @@
                 app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
               }
               title={
-                app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
+                app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : session.title
               }
               onclick={() => open(session.id)}
             >
@@ -326,8 +326,8 @@
     box-shadow: var(--shadow);
   }
   .name {
+    flex: 1;
     min-width: 0;
-    overflow-wrap: anywhere;
   }
   /* The actions cover the end of the first line, which is cut before them. */
   .item {
@@ -360,12 +360,12 @@
   .item:hover .title,
   .item:focus-within .title {
     padding-right: 72px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .title {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .rename {
     width: 100%;
