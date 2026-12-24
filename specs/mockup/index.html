@@ -174,6 +174,11 @@ dialog label{display:grid;gap:5px;margin-top:12px}
 dialog .row{justify-content:flex-end;margin-top:18px}
 .warn{color:var(--del);font-size:12px}
 .allowall{color:var(--del);font-weight:600}
+#updates{flex:none;margin:10px 12px 0;padding:4px 12px;background:var(--raise);border-radius:12px;display:grid}
+#updates[hidden]{display:none}
+#updates div{display:flex;align-items:center;gap:8px;min-height:36px}
+#updates span{flex:1;min-width:0}
+#updates button.primary{width:128px;white-space:nowrap}
 #settings{width:520px;max-height:90vh;overflow:auto}
 .conn{background:var(--raise);border-radius:12px;padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
 .conn button,.conn input{background:var(--surface)}
@@ -244,6 +249,10 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="diffload">Calculando diff</option>
       <option value="giterr">Erro do git e sem gh</option>
       <option value="nodir">Pasta do projeto sumiu</option>
+      <option value="update">Atualização disponível</option>
+      <option value="updating">Atualizando</option>
+      <option value="updated">Atualizado</option>
+      <option value="updateFail">Falha ao atualizar</option>
     </select>
   </label>
   <button id="theme">Alternar tema</button>
@@ -263,6 +272,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   </nav>
 
   <main id="main">
+    <div id="updates" role="status" hidden></div>
     <header>
       <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div>
       <span class="actions">
@@ -539,6 +549,18 @@ resize.addEventListener('pointerup',()=>resize.onpointermove=null);
 resize.addEventListener('keydown',e=>{const d={ArrowLeft:20,ArrowRight:-20}[e.key];if(d){e.preventDefault();width($('changes').offsetWidth+d)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open='';render()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='first'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('create').click()}});
+function updates(scene){
+  const row=(text,actions)=>`<div><span>${text}</span>${actions}</div>`;
+  const later='<button class="quiet">Depois</button>', go='<button class="primary">Atualizar</button>';
+  const codex=row('Codex 0.180.0 disponível (você tem 0.179.0)',go+later);
+  const html={
+    update:row('Claude Code 2.1.358 disponível (você tem 2.1.353)',go+later)+codex,
+    updating:row('Atualizando o Claude Code…','<button class="primary" disabled>…</button>')+codex,
+    updated:row('Claude Code atualizado para 2.1.358. As próximas mensagens já usam os modelos novos.','<button class="quiet">Fechar</button>')+codex,
+    updateFail:row('Não foi possível atualizar o Claude Code. Rode <code>claude update</code> no terminal.','<button class="primary">Tentar de novo</button>'+later),
+  }[scene];
+  $('updates').hidden=!html; $('updates').innerHTML=html||'';
+}
 $('scene').addEventListener('change',e=>{
   scene=e.target.value;creating='';open='';query='';cur=1;tab=scene==='exit'?'term':'chat';
   provider=scene==='many'?'opencode':'claude';chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
@@ -552,6 +574,7 @@ $('scene').addEventListener('change',e=>{
   side = scene==='sideTerm'?'term':'diff';
   if(scene==='switch') open='provider';
   render();
+  updates(scene);
   const word = {mention:'@',mentionNone:'@xyz'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
   if(scene==='settings')$('settings').showModal();

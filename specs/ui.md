@@ -249,3 +249,15 @@ Diferenças em relação ao mockup:
 | Troca de modelo ou provedor | a conversa nova recebe um recorte do histórico, sem nada na interface |
 | Marca | pantera enviada pelo usuário ([pantera.svg](mockup/pantera.svg)) no ícone do app, no topo da barra esquerda e na nova sessão; as fases das sessões continuam |
 | Ícone na área de trabalho | vem de `dev.luna.app.desktop`; o pacote .deb instala, e `make install-user` faz o mesmo para o build desta pasta |
+
+## Aviso de atualização
+
+**Status: aguardando aprovação.** Cenários "Atualização disponível", "Atualizando", "Atualizado" e "Falha ao atualizar" do [mockup](mockup/index.html).
+
+| Onde | O quê |
+|---|---|
+| Quando | ao abrir a Luna, ela consulta a versão mais nova do Claude Code e do Codex no registro público do npm (só o nome do pacote vai na consulta); sem rede, nada aparece |
+| Aviso | no topo da área central, uma linha por programa: "Claude Code X disponível (você tem Y)", botões "Atualizar" e "Depois" (esconde até a próxima abertura) |
+| Atualizar | roda o atualizador oficial (`claude update`, `codex update`) somente após o clique |
+| Falha | "Não foi possível atualizar o Claude Code. Rode `claude update` no terminal.", "Tentar de novo" |
+| Fora | OpenCode (instalado por pacote do sistema, exige sudo), os adaptadores ACP e a própria Luna |
