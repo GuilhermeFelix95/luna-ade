@@ -1,17 +1,31 @@
-package acp
+// Package proctree ends what a program started, at any depth.
+//
+// A program may start processes outside its process group, which a group signal
+// does not reach: opencode-cli starts its server in a session of its own. They
+// are found by parentage while the program is still alive, so nothing that Luna
+// did not start is ever signalled.
+package proctree
 
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"strconv"
 	"syscall"
 	"time"
 )
 
-// An agent may start processes outside its process group, which a group signal
-// does not reach: opencode-cli acp starts its server in a session of its own.
-// They are found by parentage while the agent is still alive, so nothing that
-// Luna did not start is ever signalled.
+// Contain makes the cancellation of the command's context end everything it
+// started. Set it before Start, on a command made with exec.CommandContext.
+func Contain(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		tree := Descendants(cmd.Process.Pid) // before they lose their parent
+		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		tree.End(0)
+		return err
+	}
+}
 
 // process is one instance of a pid: the start time tells a reused pid apart.
 type process struct {
@@ -34,8 +48,11 @@ func stat(pid int) (parent int, state, start string, ok bool) {
 	return parent, string(fields[0]), string(fields[19]), err == nil
 }
 
-// descendants lists everything started by pid, at any depth.
-func descendants(pid int) []process {
+// Tree is a set of processes seen alive.
+type Tree []process
+
+// Descendants lists everything started by pid, at any depth.
+func Descendants(pid int) Tree {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
 		return nil
@@ -62,8 +79,8 @@ func (p process) alive() bool {
 	return ok && start == p.start && state != "Z"
 }
 
-// end asks the processes to finish and kills those that do not within grace.
-func end(tree []process, grace time.Duration) {
+// End asks the processes to finish and kills those that do not within grace.
+func (tree Tree) End(grace time.Duration) {
 	signal := func(sig syscall.Signal) (left int) {
 		for _, p := range tree {
 			if p.alive() {

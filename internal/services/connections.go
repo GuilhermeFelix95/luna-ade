@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"luna/internal/proctree"
 )
 
 // Connection states of an agent CLI.
@@ -47,6 +49,7 @@ func (p *Paths) connection(program string, loggedIn func([]byte, error) bool, ar
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.WaitDelay = time.Second // a child may keep the output open
+	proctree.Contain(cmd)       // a CLI that hangs may have started a server
 	if out, err := cmd.Output(); loggedIn(out, err) {
 		return Connected
 	}

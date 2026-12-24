@@ -14,6 +14,7 @@ import (
 
 	"luna/internal/core"
 	"luna/internal/drivers"
+	"luna/internal/proctree"
 )
 
 type pending struct {
@@ -94,11 +95,11 @@ func (c *conversation) abandon() { c.stopOnce.Do(func() { close(c.stopped) }) }
 // Stop ends the process and everything it started.
 func (c *conversation) Stop() error {
 	c.abandon()
-	var tree []process
+	var tree proctree.Tree
 	select {
 	case <-c.exited: // its pid may belong to something else by now
 	default:
-		tree = descendants(c.cmd.Process.Pid) // before they lose their parent
+		tree = proctree.Descendants(c.cmd.Process.Pid) // before they lose their parent
 	}
 	_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGTERM)
 	select {
@@ -107,7 +108,7 @@ func (c *conversation) Stop() error {
 		_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGKILL)
 		<-c.exited
 	}
-	end(tree, killGrace)
+	tree.End(killGrace)
 	return nil
 }
 
