@@ -7,6 +7,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
   import { app } from '../state.svelte.ts';
+  import { openLinks } from '../links.ts';
   import { texts } from '../texts.ts';
   import { decodeBase64, errorText, isTerminal, joiner } from '../view.ts';
 
@@ -36,6 +37,7 @@
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(element);
+    openLinks(term);
     fit.fit();
 
     const join = joiner((data) => {

@@ -81,10 +81,12 @@
         ['term', texts.openAsTerm],
       ] as [value, name] (value)
     }
+      <!-- svelte-ignore a11y_autofocus -->
       <button
         role="radio"
         aria-checked={app.openAs === value}
         class={{ on: app.openAs === value }}
+        autofocus={app.openAs === value}
         onclick={() => setOpenAs(value)}
       >
         {name}

@@ -359,3 +359,7 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 | Comando | `claude`, `codex`, `opencode` ou `agy`, sem argumentos; permissões seguem a configuração da própria CLI |
 | Sessão | terminal no centro; a barra direita só tem "Alterações"; título "<CLI>, <hora>" |
 | Processo encerrado | "O processo terminou (código N)." e "Reiniciar" |
+
+## Links nos terminais
+
+Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado em várias linhas, abre no navegador ao clicar. Outros esquemas ficam como texto.
