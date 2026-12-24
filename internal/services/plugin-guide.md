@@ -1,0 +1,56 @@
+# Guia da Luna: como criar um plugin
+
+A mensagem acima usa `@luna-plugin`: o usuário quer criar ou alterar um plugin da Luna, o aplicativo em que esta conversa acontece. Siga este guia. Se o pedido não disser o que o plugin deve fazer, pergunte antes.
+
+## Onde
+
+Uma pasta por plugin em `{{dir}}/<id>/` (`id`: letras minúsculas, números e hífen), fora do projeto aberto. Não escreva nada no projeto.
+
+`plugin.json`:
+
+```json
+{ "name": "Notas", "version": "1.0.0", "description": "Guarda notas",
+  "main": "main.ts",
+  "themes": [{ "id": "floresta", "name": "Floresta", "file": "floresta.css" }] }
+```
+
+`main` e `themes` são opcionais.
+
+## API
+
+```ts
+interface Luna {
+  version: 1;
+  command(c: { name: string; description: string; run: () => unknown }): void; // entra no menu @
+  button(b: { title: string; run: () => unknown }): void; // topo da sessão
+  panel(p: {
+    title: string;
+    // chamado quando a aba aparece na barra direita; pode devolver o que desfaz
+    render: (element: HTMLElement) => void | (() => void) | Promise<void | (() => void)>;
+  }): void;
+  insert(text: string): void; // escreve na caixa de mensagem
+  send(text: string): Promise<void>; // envia na sessão atual
+  session(): { id: string; title: string; folder: string } | null;
+  toast(text: string): void;
+}
+
+export default function (luna: Luna) {
+  luna.command({ name: 'data', description: 'Anota a data', run: () => luna.insert(new Date().toLocaleDateString()) });
+  return () => {}; // opcional: desfaz ao desligar ou recarregar
+}
+```
+
+Declare a interface `Luna` no próprio `main.ts`: não há pacote para importar.
+
+## Stack
+
+- TypeScript, DOM e CSS. Só a sintaxe que se apaga sem transformar: sem `enum`, `namespace` nem propriedades no construtor.
+- Sem pacotes npm, sem `.svelte`, sem etapa de build. A Luna compila sozinha.
+- Só arquivos `.ts`, `.js` e `.css`. Importações relativas com a extensão: `import { x } from './x.ts'`.
+- Limites: 1 MB por arquivo, 200 arquivos, 8 MB no total.
+- Texto de fora (sessão, agente, arquivo) entra na tela por `textContent`, nunca por `innerHTML`.
+- Use as variáveis de cor da Luna: `--canvas`, `--surface`, `--raise`, `--line`, `--text`, `--muted`, `--accent`, `--on-accent`, `--error`, `--add`, `--add-bg`, `--del-bg`, `--term`, `--shadow`. Um tema é um CSS que as redefine em `:root`.
+
+## Depois de escrever
+
+Um plugin novo chega desligado. Diga ao usuário para ligá-lo em Configurações, "Plugins". Se você alterou um plugin que ele já usa, diga o que mudou e peça para clicar em "Recarregar". Não tente ligar o plugin por conta própria.

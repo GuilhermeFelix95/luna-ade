@@ -48,6 +48,8 @@ type Sessions struct {
 	background sync.WaitGroup
 	// OnCatalog, if set, is called when an agent's lists changed.
 	OnCatalog func(agentID string)
+	// PluginDir is where @luna-plugin tells the agent to write.
+	PluginDir string
 }
 
 // Agents are the processes a session can run.

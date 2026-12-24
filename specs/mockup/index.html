@@ -509,7 +509,7 @@ let openAs='chat';
 const chosen = {antigravity:{m:0,e:'Medium'},claude:{m:0,e:'High'},codex:{m:0,e:'Medium'},opencode:{m:0,e:'Medium'}};
 let provider = 'claude', open = '', query = '';
 let side = 'diff', at = 0;
-const COMMANDS = [['nota','Anota a data (plugin Notas)'],['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
+const COMMANDS = [['luna-plugin','Criar um plugin para a Luna'],['nota','Anota a data (plugin Notas)'],['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
 function mention(ta){
   ta.parentElement.querySelector('.at')?.remove();
   const m = ta.value.slice(0,ta.selectionStart).match(/(^|\s)@([\w-]*)$/);

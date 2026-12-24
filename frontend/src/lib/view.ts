@@ -65,10 +65,11 @@ export function dropMention(text: string, start: number, caret: number) {
   return { text: text.slice(0, start) + text.slice(caret), caret: start };
 }
 
-// Names that start with what was typed come first.
+// Names that start with what was typed come first; among them, Luna's own.
 export function findCommands<T extends { name: string }>(commands: T[], query: string): T[] {
   const q = query.toLowerCase();
-  const rank = (c: T) => (c.name.toLowerCase().startsWith(q) ? 0 : 1);
+  const rank = (c: T) =>
+    c.name.toLowerCase().startsWith(q) ? (c.name === 'luna-plugin' ? -1 : 0) : 1;
   return commands
     .filter((c) => c.name.toLowerCase().includes(q))
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));

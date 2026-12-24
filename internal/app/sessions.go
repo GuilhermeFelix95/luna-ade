@@ -84,7 +84,8 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 // Commands returns the skills and commands of an agent; sessionID is empty
 // while the session does not exist yet.
 func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
-	return s.service.Commands(agentID, sessionID)
+	list, err := s.service.Commands(agentID, sessionID)
+	return services.WithBuiltins(list), err
 }
 
 // Switch changes the provider of a conversation.
