@@ -101,7 +101,7 @@ O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. 
 
 ## Diferenças do M3
 
-**Status: aguardando aprovação.**
+**Status: aprovado em 2026-12-23.**
 
 | Onde | Mockup aprovado | Implementado |
 |---|---|---|
