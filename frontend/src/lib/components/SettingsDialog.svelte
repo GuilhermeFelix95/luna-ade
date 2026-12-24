@@ -5,10 +5,11 @@
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import BrowserPage from './BrowserPage.svelte';
+  import Choice from './Choice.svelte';
   import Icon from './Icon.svelte';
   import LoginTerminal from './LoginTerminal.svelte';
   import PluginsPage from './PluginsPage.svelte';
-  import { plugins, setTheme } from '../plugins/plugins.svelte.ts';
+  import { plugins, setTheme, themeList } from '../plugins/plugins.svelte.ts';
 
   let dialog: HTMLDialogElement;
   let failure = $state('');
@@ -72,11 +73,14 @@
   const cli = $derived(clis.find((c) => c.id === section));
   const pages: Record<string, string> = { plugins: texts.plugins, browser: texts.browser };
   const title = $derived(cli?.name ?? pages[section] ?? texts.general);
-  const themes = $derived(
-    plugins.list
-      .filter((p) => p.enabled && !p.error)
-      .flatMap((p) => (p.themes ?? []).map((t) => ({ value: `${p.id}/${t.id}`, name: t.name }))),
-  );
+  const themes = $derived([
+    { value: '', name: 'Luna', detail: texts.themeLuna },
+    ...themeList().map((t) => ({ ...t, detail: texts.themeFrom(t.plugin, !!t.image) })),
+  ]);
+  const ways = [
+    { value: 'chat', name: texts.openAsChat, detail: texts.openAsHint.chat, icon: 'chat' },
+    { value: 'term', name: texts.openAsTerm, detail: texts.openAsHint.term, icon: 'terminal' },
+  ] as const;
   const label = (state: string | undefined) =>
     texts.connection[state as keyof typeof texts.connection] ?? texts.connection.checking;
 
@@ -167,40 +171,18 @@
       {:else if !cli}
         <section>
           <h4>{texts.openAs}</h4>
-          <div class="openas" role="radiogroup" aria-label={texts.openAs}>
-            {#each
-              [
-                ['chat', texts.openAsChat],
-                ['term', texts.openAsTerm],
-              ] as [value, name] (value)
-            }
-              <button
-                role="radio"
-                aria-checked={app.openAs === value}
-                class={{ on: app.openAs === value }}
-                onclick={() => setOpenAs(value)}
-              >
-                {name}
-              </button>
-            {/each}
-          </div>
-          <p class="note">{texts.openAsHint[app.openAs === 'term' ? 'term' : 'chat']}</p>
+          <Choice label={texts.openAs} value={app.openAs} options={[...ways]} onpick={setOpenAs} />
+          <p class="note">{texts.forNewSessions}</p>
         </section>
         <section>
-          <div class="set">
-            <b>{texts.theme}</b>
-            <small>{texts.themeHint}</small>
-            <select
-              aria-label={texts.theme}
-              value={themes.some((t) => t.value === plugins.theme) ? plugins.theme : ''}
-              onchange={(e) => run(() => setTheme(e.currentTarget.value))}
-            >
-              <option value="">Luna</option>
-              {#each themes as theme (theme.value)}
-                <option value={theme.value}>{theme.name}</option>
-              {/each}
-            </select>
-          </div>
+          <h4>{texts.theme}</h4>
+          <Choice
+            label={texts.theme}
+            value={themes.some((t) => t.value === plugins.theme) ? plugins.theme : ''}
+            options={themes}
+            onpick={(value) => run(() => setTheme(value))}
+          />
+          <p class="note">{texts.themeHint}</p>
         </section>
         <section>
           <div class="set">
@@ -363,21 +345,6 @@
     font-size: 13px;
     font-weight: 600;
   }
-  .openas {
-    display: flex;
-    gap: 2px;
-    width: max-content;
-    padding: 3px;
-    background: var(--raise);
-    border-radius: 10px;
-  }
-  .openas button {
-    background: transparent;
-  }
-  .openas button.on {
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
   .note {
     margin-top: 8px;
     color: var(--muted);
@@ -396,8 +363,7 @@
     color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .set button,
-  .set select {
+  .set button {
     grid-column: 2;
     grid-row: 1 / span 2;
     min-width: 96px;

@@ -14,6 +14,7 @@
     settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
     diff: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v6M9 11h6M9 17h6',
     terminal: 'M5 8l4 4-4 4M12 17h7',
+    chat: 'M4 5h16v11H9l-5 4z',
     shield: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4',
     zap: 'M13 3L5 14h6l-1 7 8-11h-6z',
     branch:

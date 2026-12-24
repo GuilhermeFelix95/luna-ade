@@ -165,9 +165,13 @@ export const texts = {
   openAsChat: 'Chat',
   openAsTerm: 'Terminal',
   openAsHint: {
-    chat: 'A conversa aparece na Luna, com aprovações e medidor de contexto. Vale para sessões novas.',
-    term: 'A CLI abre no terminal dentro da Luna, como na linha de comando. Permissões seguem a configuração da própria CLI. Vale para sessões novas.',
+    chat: 'A conversa aparece na Luna, com aprovações e medidor de contexto.',
+    term: 'A CLI abre no terminal. As permissões são as da própria CLI.',
   },
+  forNewSessions: 'Vale para sessões novas.',
+  themeLuna: 'O tema da Luna, claro ou escuro como o sistema.',
+  themeFrom: (plugin: string, image: boolean) =>
+    `Do plugin ${plugin}${image ? ', com imagem de fundo' : ''}.`,
   whichCli: (project: string) => `Qual CLI abrir em ${project}?`,
   cli: 'CLI',
   model: 'Modelo',
