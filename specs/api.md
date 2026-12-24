@@ -88,7 +88,7 @@ Não existe método que devolva um segredo para a UI.
 
 Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`. Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
 
-Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `agent_timeout`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
 
 ## Agentes de conversa (M6)
 
@@ -96,7 +96,7 @@ Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_
 |---|---|---|---|
 | `claude-acp` | `claude-agent-acp`, `CLAUDE_CODE_EXECUTABLE` | `claude auth login` | `session/set_mode`: `default` / `bypassPermissions` |
 | `codex-acp` | `codex-acp` ([agentclientprotocol/codex-acp](https://github.com/agentclientprotocol/codex-acp)), `CODEX_PATH` | `codex login` | `session/set_mode` e `INITIAL_AGENT_MODE`: `read-only` / `agent-full-access` |
-| `opencode-acp` | `opencode-cli acp` | `opencode auth login` | `OPENCODE_CONFIG_CONTENT` e `OPENCODE_DISABLE_PROJECT_CONFIG=1` |
+| `opencode-acp` | `opencode-cli acp` | `opencode auth login` | `OPENCODE_CONFIG_CONTENT`, `OPENCODE_DISABLE_PROJECT_CONFIG=1` e `OPENCODE_DISABLE_FILEWATCHER=1` (sem instância de inotify livre, o vigia impede a conversa de abrir; medido em 2026-12-24, OpenCode 2.6.7) |
 | `antigravity-acp` | `agy acp` (`--dangerously-skip-permissions` em "Permitir tudo") | `agy login` | remove `GEMINI_API_KEY` e `GOOGLE_API_KEY` |
 
 Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procurado é `/usr/share/opencode/opencode-cli` ou `~/.opencode/bin/opencode`; `opencode` no PATH fica por último, porque o app desktop instala uma janela com esse nome.
