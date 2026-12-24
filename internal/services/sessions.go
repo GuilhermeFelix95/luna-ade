@@ -218,6 +218,8 @@ func (s *Sessions) discard(v core.Session, p core.Project) error {
 type Folder struct {
 	CanIsolate bool `json:"canIsolate"`
 	CanUndo    bool `json:"canUndo"`
+	// NeedsCommit: a repository with no commit yet, which Luna offers to make.
+	NeedsCommit bool `json:"needsCommit"`
 }
 
 // Inspect tells what a new session of the project can do.
@@ -236,7 +238,7 @@ func (s *Sessions) Inspect(projectID string) (Folder, error) {
 	defer func() { _ = os.RemoveAll(probe) }()
 	_, headErr := isolable(p.Path)
 	fits := git.Fits(git.Tree{Dir: p.Path, Shadow: probe}, snapshotFiles, snapshotBytes)
-	return Folder{CanIsolate: headErr == nil, CanUndo: fits == nil}, nil
+	return Folder{CanIsolate: headErr == nil, CanUndo: fits == nil, NeedsCommit: needsCommit(p.Path)}, nil
 }
 
 // Archive stops the process and hides the session, keeping its files.

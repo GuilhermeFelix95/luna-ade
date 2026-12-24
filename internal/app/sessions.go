@@ -39,6 +39,16 @@ func (s *Sessions) Inspect(projectID string) (services.Folder, error) {
 	return s.service.Inspect(projectID)
 }
 
+// FirstCommitPreview tells what a project's first commit would take in.
+func (s *Sessions) FirstCommitPreview(projectID string) (services.FirstCommit, error) {
+	return s.service.FirstCommitPreview(projectID)
+}
+
+// CreateFirstCommit makes it, once the user confirmed.
+func (s *Sessions) CreateFirstCommit(projectID string) error {
+	return s.service.CreateFirstCommit(projectID)
+}
+
 // Start launches the session's agent.
 func (s *Sessions) Start(id string, cols, rows uint16) error {
 	return s.service.Start(context.Background(), id, cols, rows)

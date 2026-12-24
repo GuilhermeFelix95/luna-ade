@@ -236,6 +236,18 @@ export const texts = {
     `Contexto: ${used} de ${size} tokens (${percent}%)`,
   inCopyHint: (branch: string) => `Numa cópia isolada: ${branch}`,
   isolateWait: 'Espere a resposta terminar para isolar numa cópia.',
+  needsCommit: 'Isolar numa cópia: falta o primeiro commit',
+  firstTitle: 'Criar o primeiro commit?',
+  firstBody:
+    'Uma cópia isolada é criada a partir de um commit, e este projeto ainda não tem nenhum. A Luna cria o commit "primeiro commit" na sua pasta com estes arquivos. Nada é enviado para fora.',
+  firstEmpty: 'A pasta está vazia: o commit fica sem arquivos.',
+  firstMore: (n: number) => `e mais ${n} arquivos`,
+  firstSecret: (names: string) =>
+    `${names} parece guardar senhas ou chaves. Se continuar, entra no histórico do git. Para deixar de fora, cancele e ponha o nome no .gitignore.`,
+  firstNote: 'Arquivos do .gitignore ficam de fora.',
+  firstMoves: 'Depois a conversa vai para a cópia e não volta.',
+  firstConfirm: 'Criar commit',
+  firstAndMove: 'Criar commit e levar',
   moveTitle: 'Levar esta conversa para uma cópia?',
   moveBody:
     'Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa. O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.',

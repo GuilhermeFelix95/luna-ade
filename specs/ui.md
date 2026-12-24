@@ -314,7 +314,7 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 
 ## Primeiro commit para isolar
 
-**Status: aguardando aprovação.** Cenários "Primeiro commit: …" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenários "Primeiro commit: …" do [mockup](mockup/index.html).
 
 Vale quando a pasta do projeto é a raiz de um repositório git sem nenhum commit. Sem git, o botão continua apagado.
 
@@ -324,7 +324,7 @@ Vale quando a pasta do projeto é a raiz de um repositório git sem nenhum commi
 | Quando pergunta | na conversa, ao clicar no botão; na nova sessão (chat ou terminal), ao criar com a cópia marcada |
 | Confirmação | "Criar o primeiro commit?", com os arquivos que entram (os primeiros e o total). Nada é enviado |
 | Arquivo com cara de segredo | `.env*`, `*.pem`, `*.key`, `id_rsa*`: aviso em vermelho com o nome |
-| git sem `user.name` ou `user.email` | "O git não sabe quem você é. Configure user.name e user.email e tente de novo." |
+| git sem `user.name` ou `user.email` | na própria confirmação: "O git não sabe quem é o autor. Configure user.name e user.email com git config --global." |
 | Pasta sem arquivos | o commit fica vazio e o texto diz isso |
 | Cancelar | nada muda; na nova sessão, a mensagem continua na caixa |
 | Botões | "Cancelar"; "Criar commit e levar" na conversa, "Criar commit" na nova sessão |

@@ -4,6 +4,7 @@
   import { reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import FirstCommitDialog from './FirstCommitDialog.svelte';
   import Icon from './Icon.svelte';
 
   // Moves a conversation to a copy of its own. It does not come back.
@@ -14,31 +15,36 @@
   }: { session: Session; busy: boolean; onfail: (error: unknown) => void } = $props();
 
   let canIsolate = $state(false);
+  let needsCommit = $state(false);
   let asking = $state(false);
   let moving = $state(false);
 
   const on = $derived(!!session.branch);
-  const off = $derived(on || busy || moving || !canIsolate);
+  const off = $derived(on || busy || moving || !(canIsolate || needsCommit));
   const hint = $derived(
     on
       ? texts.inCopyHint(session.branch)
-      : !canIsolate
+      : !canIsolate && !needsCommit
         ? texts.errors.no_commits
         : busy
           ? texts.isolateWait
-          : texts.isolate,
+          : needsCommit
+            ? texts.needsCommit
+            : texts.isolate,
   );
 
   $effect(() => {
     Sessions.Inspect(session.projectId).then(
-      (folder) => (canIsolate = folder.canIsolate),
-      () => (canIsolate = false),
+      (folder) => ([canIsolate, needsCommit] = [folder.canIsolate, folder.needsCommit]),
+      () => (canIsolate = needsCommit = false),
     );
   });
 
   async function answer(confirmed: boolean) {
     asking = false;
     if (!confirmed) return;
+    needsCommit = false; // made by now, if it was missing
+    canIsolate = true;
     moving = true;
     try {
       await Sessions.Isolate(session.id);
@@ -61,7 +67,9 @@
 >
   <Icon name="branch" />
 </button>
-{#if asking}
+{#if asking && needsCommit}
+  <FirstCommitDialog projectId={session.projectId} moving onanswer={answer} />
+{:else if asking}
   <ConfirmDialog
     title={texts.moveTitle}
     body={texts.moveBody}
