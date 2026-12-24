@@ -13,7 +13,13 @@ import (
 
 // The test binary doubles as the agent process.
 func TestMain(m *testing.M) {
+	if os.Getenv("LUNA_FAKE_SERVER") != "" {
+		detach("")
+	}
 	if os.Getenv("LUNA_FAKE_AGENT") != "" {
+		if file := os.Getenv("LUNA_FAKE_DETACH"); file != "" {
+			detach(file)
+		}
 		acptest.Run()
 		return
 	}
