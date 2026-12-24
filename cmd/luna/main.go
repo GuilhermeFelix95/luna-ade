@@ -12,6 +12,8 @@ import (
 
 	"luna/frontend"
 	"luna/internal/app"
+	"luna/internal/core"
+	"luna/internal/drivers"
 	"luna/internal/services"
 	"luna/internal/store/secrets"
 	"luna/internal/store/sqlite"
@@ -48,8 +50,12 @@ func main() {
 	sessions, err := services.NewSessions(store, services.Agents{
 		CLI:   app.ClaudeCLI{Paths: paths},
 		Shell: app.Shell(),
-		Chat:  app.ClaudeChat{Paths: paths},
-		Keys:  secrets.Keyring{},
+		Chats: map[string]drivers.Converser{
+			core.AgentClaudeACP: app.ClaudeChat{Paths: paths},
+			core.AgentCodex:     app.CodexChat{Paths: paths},
+			core.AgentOpenCode:  app.OpenCodeChat{Paths: paths},
+		},
+		Keys: secrets.Keyring{},
 	}, app.Events{}, filepath.Join(data, "worktrees"))
 	if err != nil {
 		log.Fatal(err)

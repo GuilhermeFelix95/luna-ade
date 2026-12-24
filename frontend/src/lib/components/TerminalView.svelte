@@ -19,7 +19,7 @@
   let restart = $state(() => {});
 
   // In a conversation session this is a shell, apart from the agent's status.
-  const shell = $derived(session.agentId === 'claude-acp');
+  const shell = $derived(session.agentId !== 'claude-terminal');
   const code = $derived((shell ? app.shellCodes : app.exitCodes)[session.id]);
   const over = $derived(
     shell ? code !== undefined : session.status === 'exited' || session.status === 'error',

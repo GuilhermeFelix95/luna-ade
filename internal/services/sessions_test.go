@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"luna/internal/core"
+	"luna/internal/drivers"
 	"luna/internal/drivers/acp"
 	"luna/internal/drivers/terminal"
 	"luna/internal/store/sqlite"
@@ -119,7 +120,11 @@ func newFixture(t *testing.T, script string) fixture {
 		shell: map[string]int{}, items: map[string]map[int]core.Item{}}
 	sh := terminal.Driver{Path: "/bin/sh", Args: []string{"-c", script}}
 	agents := Agents{CLI: sh, Shell: sh, Keys: &memoryKey{},
-		Chat: fakeChat{acp.Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1")}}}
+		Chats: map[string]drivers.Converser{}}
+	fake := fakeChat{acp.Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1")}}
+	for _, id := range []string{core.AgentClaudeACP, core.AgentCodex, core.AgentOpenCode} {
+		agents.Chats[id] = fake
+	}
 	sessions, err := NewSessions(store, agents, rec, filepath.Join(data, "worktrees"))
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +142,7 @@ func (f fixture) session(t *testing.T, title string) core.Session {
 	if err := f.projects.Trust(p.ID); err != nil {
 		t.Fatal(err)
 	}
-	v, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, title)
+	v, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, title, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +162,7 @@ func TestUntrustedProjectRunsNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, "x"); !errors.Is(err, core.ErrUntrusted) {
+	if _, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, "x", false); !errors.Is(err, core.ErrUntrusted) {
 		t.Fatalf("got %v, want untrusted_project", err)
 	}
 }
@@ -175,7 +180,7 @@ func TestAddRejectsFolderWithoutGitAndRepoWithoutCommits(t *testing.T) {
 	if err := f.projects.Trust(p.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, "x"); !errors.Is(err, core.ErrNoCommits) {
+	if _, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, "x", false); !errors.Is(err, core.ErrNoCommits) {
 		t.Fatalf("got %v, want no_commits", err)
 	}
 }

@@ -12,6 +12,7 @@ type StartConfig struct {
 	Dir        string
 	Env        []string
 	Cols, Rows uint16
+	AllowAll   bool // act without asking, as the user chose for the session
 }
 
 // Event is either Output or Exit.
@@ -51,6 +52,7 @@ type ConversationConfig struct {
 	Dir      string
 	APIKey   string // delivered to the agent process only
 	ResumeID string // empty: new conversation
+	AllowAll bool   // act without asking, as the user chose for the session
 }
 
 // Conversation is a running agent that takes prompts.

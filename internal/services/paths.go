@@ -17,7 +17,15 @@ const (
 	ProgramClaude  = "claude"
 	ProgramAdapter = "claude-agent-acp"
 	ProgramEditor  = "editor" // any of editors, unless chosen
+
+	ProgramCodex        = "codex"
+	ProgramCodexAdapter = "codex-acp"
+	ProgramOpenCode     = "opencode"
 )
+
+// openCode lists where the OpenCode command line lives. A bare "opencode" comes
+// last: the desktop app installs a window under that name.
+var openCode = []string{"/usr/share/opencode/opencode-cli", "~/.opencode/bin/opencode", "opencode"}
 
 // editors are graphical ones known to open a file given as argument. Terminal
 // editors and xdg-open are left out: the latter may run what it opens.
@@ -38,6 +46,12 @@ func (p *Paths) Find(program string) (string, error) {
 		missing = core.ErrNoAdapter
 	case ProgramEditor:
 		names, missing = editors, core.ErrNoEditor
+	case ProgramCodex:
+		missing = core.ErrNoCodex
+	case ProgramCodexAdapter:
+		missing = core.ErrNoCodexACP
+	case ProgramOpenCode:
+		names, missing = openCode, core.ErrNoOpenCode
 	}
 	chosen, err := p.store.Setting(program + "_path")
 	if err != nil {
@@ -45,9 +59,16 @@ func (p *Paths) Find(program string) (string, error) {
 	}
 	candidates := []string{chosen}
 	if chosen == "" {
-		candidates = names
-		if home, err := os.UserHomeDir(); err == nil {
-			for _, name := range names {
+		candidates = nil
+		home, err := os.UserHomeDir()
+		for _, name := range names {
+			if rest, ok := strings.CutPrefix(name, "~/"); ok {
+				name = filepath.Join(home, rest)
+			}
+			candidates = append(candidates, name)
+		}
+		for _, name := range names {
+			if err == nil && !strings.Contains(name, "/") {
 				candidates = append(candidates, filepath.Join(home, ".local", "bin", name))
 			}
 		}
@@ -62,7 +83,9 @@ func (p *Paths) Find(program string) (string, error) {
 
 // Choose records the path the user picked for a program.
 func (p *Paths) Choose(program, path string) error {
-	if program != ProgramClaude && program != ProgramAdapter && program != ProgramEditor {
+	switch program {
+	case ProgramClaude, ProgramAdapter, ProgramEditor, ProgramCodex, ProgramCodexAdapter, ProgramOpenCode:
+	default:
 		return core.ErrNotFound
 	}
 	return p.store.SetSetting(program+"_path", path)

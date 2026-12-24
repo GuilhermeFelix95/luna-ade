@@ -17,8 +17,16 @@
   let sending = $state(false);
 
   const preferences = $derived(app.preferences);
+  // Why the agent cannot be used yet, if it cannot.
   const blocked = $derived.by(() => {
     if (!preferences) return '';
+    switch (session.agentId) {
+      case 'codex-acp':
+        if (!preferences.codex.path) return texts.errors.codex_not_found;
+        return preferences.codexAdapter.path ? '' : texts.errors.codex_adapter_not_found;
+      case 'opencode-acp':
+        return preferences.openCode.path ? '' : texts.errors.opencode_not_found;
+    }
     if (!preferences.claude.path) return texts.errors.agent_not_found;
     if (!preferences.adapter.path) return texts.errors.adapter_not_found;
     return preferences.hasKey ? '' : texts.needKey;

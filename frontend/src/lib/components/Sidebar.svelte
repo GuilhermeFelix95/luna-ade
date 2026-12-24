@@ -43,7 +43,13 @@
           onclick={() => (app.selected = session.id)}
         >
           <Moon status={session.status} />
-          <span>{session.title}<small>{label(session.status)}</small></span>
+          <span>
+            {session.title}
+            <small>
+              {label(session.status)}
+              {#if session.allowAll}· <b>{texts.allowAll}</b>{/if}
+            </small>
+          </span>
         </button>
       {/each}
     {/each}
@@ -117,6 +123,9 @@
   small {
     display: block;
     color: var(--muted);
+  }
+  b {
+    color: var(--error);
   }
   .foot {
     display: grid;

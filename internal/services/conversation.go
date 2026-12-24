@@ -16,6 +16,8 @@ const emitEvery = 80 * time.Millisecond
 
 const keyRefused = "A chave de API foi recusada. Confira em Configurações."
 
+const loginRefused = "O agente recusou o login. Entre de novo no terminal (codex login ou opencode auth login)."
+
 const notResumed = "A conversa anterior não pôde ser retomada: o agente não se lembra dela."
 
 // chat is the conversation of one session while Luna runs.
@@ -83,7 +85,7 @@ func (s *Sessions) Prompt(id, text string) error {
 		return err
 	}
 	switch {
-	case v.AgentID != core.AgentClaudeACP:
+	case s.agents.Chats[v.AgentID] == nil:
 		return core.ErrAgentNotFound
 	case p.TrustedAt == 0:
 		return core.ErrUntrusted
@@ -115,12 +117,16 @@ func (s *Sessions) Prompt(id, text string) error {
 // openAgent must be called with c.open held. A nil conversation and no error
 // means the user cancelled.
 func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, error) {
-	key, err := s.agents.Keys.Get()
-	if err != nil {
-		return nil, err
-	}
-	if key == "" {
-		return nil, core.ErrAuthRequired
+	// Only the Claude conversation is paid with the key Luna keeps.
+	var key string
+	if v.AgentID == core.AgentClaudeACP {
+		var err error
+		if key, err = s.agents.Keys.Get(); err != nil {
+			return nil, err
+		}
+		if key == "" {
+			return nil, core.ErrAuthRequired
+		}
 	}
 	ref, err := s.store.AgentRef(v.ID)
 	if err != nil {
@@ -141,7 +147,12 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 	c.mu.Unlock()
 	s.setStatus(v.ID, core.StatusStarting, 0)
 
-	conv, err := s.agents.Chat.Open(ctx, drivers.ConversationConfig{Dir: v.Worktree, APIKey: key, ResumeID: ref})
+	conv, err := s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
+		Dir: v.Worktree, APIKey: key, ResumeID: ref, AllowAll: v.AllowAll,
+	})
+	if v.AgentID != core.AgentClaudeACP && errors.Is(err, core.ErrAuthRequired) {
+		err = core.ErrLoginRequired
+	}
 	cancelled := errors.Is(ctx.Err(), context.Canceled)
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -165,13 +176,14 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
-	go s.consume(v.ID, c, conv, c.done)
+	go s.consume(v, c, conv, c.done)
 	return conv, nil
 }
 
 // consume turns the agent's events into conversation items.
-func (s *Sessions) consume(id string, c *chat, conv drivers.Conversation, done chan struct{}) {
+func (s *Sessions) consume(v core.Session, c *chat, conv drivers.Conversation, done chan struct{}) {
 	defer close(done)
+	id := v.ID
 	var tick <-chan time.Time
 	code := -1 // the exit event may be dropped when Luna stops the agent
 	events := conv.Events()
@@ -189,6 +201,13 @@ func (s *Sessions) consume(id string, c *chat, conv drivers.Conversation, done c
 				continue
 			}
 			c.mu.Lock()
+			if end, ok := ev.(drivers.TurnEnd); ok && errors.Is(end.Err, core.ErrAuthRequired) {
+				refused := keyRefused
+				if v.AgentID != core.AgentClaudeACP {
+					refused = loginRefused
+				}
+				ev = drivers.TurnEnd{Err: errors.New(refused)}
+			}
 			s.apply(id, c, ev)
 			if c.dirty && tick == nil {
 				tick = time.After(emitEvery)
@@ -252,11 +271,7 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 	case drivers.TurnEnd:
 		s.endTurn(id, c)
 		if e.Err != nil {
-			text := e.Err.Error()
-			if errors.Is(e.Err, core.ErrAuthRequired) {
-				text = keyRefused
-			}
-			s.save(id, c.add(core.Item{Type: core.ItemError, Text: text}))
+			s.save(id, c.add(core.Item{Type: core.ItemError, Text: e.Err.Error()}))
 		}
 		s.setStatus(id, core.StatusIdle, 0)
 	}

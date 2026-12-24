@@ -25,7 +25,7 @@
   let creating = $state<string | null>(null); // project preselected
 
   const selected = $derived(app.sessions.find((s) => s.id === app.selected));
-  const chat = $derived(selected?.agentId === 'claude-acp');
+  const chat = $derived(!!selected && selected.agentId !== 'claude-terminal');
   const stoppable = $derived(
     ['starting', 'running', 'waiting_approval'].includes(selected?.status ?? ''),
   );
@@ -101,14 +101,21 @@
     creating = selected?.projectId ?? app.projects[0]?.id ?? null;
   }
 
-  const create = (choice: { projectId: string; agentId: string; title: string } | null) => {
+  const create = (
+    choice: { projectId: string; agentId: string; title: string; allowAll: boolean } | null,
+  ) => {
     creating = null;
     const project = app.projects.find((p) => p.id === choice?.projectId);
     if (!choice || !project) return;
     void attempt(async () => {
       await next();
       if (!(await trust(project))) return;
-      const session = await Sessions.Create(project.id, choice.agentId, choice.title);
+      const session = await Sessions.Create(
+        project.id,
+        choice.agentId,
+        choice.title,
+        choice.allowAll,
+      );
       await reload();
       app.selected = session.id;
     });
@@ -164,7 +171,10 @@
     <header>
       <div class="head">
         <h2>{selected.title}</h2>
-        <div class="meta">{agentKind(selected.agentId)}, {selected.branch}</div>
+        <div class="meta">
+          {#if selected.allowAll}<strong class="danger">{texts.allowAll}</strong>,{/if}
+          {agentKind(selected.agentId)}, {selected.branch}
+        </div>
       </div>
       <button
         disabled={!stoppable}
@@ -229,6 +239,9 @@
 {/if}
 
 <style>
+  .danger {
+    color: var(--error);
+  }
   main {
     display: flex;
     flex-direction: column;

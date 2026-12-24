@@ -31,9 +31,9 @@ type Sessions struct {
 
 // Agents are the processes a session can run.
 type Agents struct {
-	CLI   drivers.Driver    // terminal of a claude-terminal session
-	Shell drivers.Driver    // terminal of a conversation session
-	Chat  drivers.Converser // conversation
+	CLI   drivers.Driver               // terminal of a claude-terminal session
+	Shell drivers.Driver               // terminal of a conversation session
+	Chats map[string]drivers.Converser // conversation, by agent id
 	Keys  Keys
 }
 
@@ -70,7 +70,7 @@ func (s *Sessions) trustedProject(id string) (core.Project, error) {
 }
 
 // Create makes a branch and worktree from the project's current commit.
-func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error) {
+func (s *Sessions) Create(projectID, agentID, title string, allowAll bool) (core.Session, error) {
 	// Checking out a worktree runs the repository's hooks: trust comes first.
 	p, err := s.trustedProject(projectID)
 	if err != nil {
@@ -78,11 +78,10 @@ func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error
 	}
 	// A conversation waits for its first prompt; a CLI starts when shown.
 	status := core.StatusStarting
-	switch agentID {
-	case core.AgentClaudeACP:
+	switch {
+	case core.IsConversation(agentID):
 		status = core.StatusIdle
-	case core.AgentClaudeTerminal:
-	default:
+	case agentID != core.AgentClaudeTerminal:
 		return core.Session{}, core.ErrAgentNotFound
 	}
 	base, err := git.Head(p.Path)
@@ -100,6 +99,7 @@ func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error
 		BaseCommit: base,
 		Worktree:   filepath.Join(s.worktrees, p.ID, id),
 		Status:     status,
+		AllowAll:   allowAll,
 		CreatedAt:  now(), UpdatedAt: now(),
 	}
 	if err := os.MkdirAll(filepath.Dir(v.Worktree), 0o700); err != nil {

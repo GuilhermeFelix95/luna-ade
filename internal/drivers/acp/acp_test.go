@@ -22,7 +22,7 @@ func TestMain(m *testing.M) {
 
 func open(t *testing.T, resume string) drivers.Conversation {
 	t.Helper()
-	d := Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1")}
+	d := Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1"), Mode: ClaudeMode(false)}
 	c, err := d.Open(context.Background(), drivers.ConversationConfig{Dir: t.TempDir(), ResumeID: resume})
 	if err != nil {
 		t.Fatal(err)
@@ -110,5 +110,23 @@ func TestResumeAndStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range c.Events() { // must close
+	}
+}
+
+func TestChosenModeIsEnforced(t *testing.T) {
+	d := Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1"), Mode: ClaudeMode(true)}
+	c, err := d.Open(context.Background(), drivers.ConversationConfig{Dir: t.TempDir(), AllowAll: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Stop() }()
+	if got := turn(t, c, "mode", nil); got != "bypassPermissions" {
+		t.Fatalf("mode %q", got)
+	}
+	// A mode the agent does not offer: it must not open in another.
+	d.Mode = "missing"
+	if c, err := d.Open(context.Background(), drivers.ConversationConfig{Dir: t.TempDir()}); err == nil {
+		_ = c.Stop()
+		t.Fatal("opened without the chosen mode")
 	}
 }

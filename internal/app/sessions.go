@@ -30,8 +30,8 @@ type Attachment struct {
 func (s *Sessions) List() ([]core.Session, error) { return s.service.List() }
 
 // Create makes a session with its own worktree.
-func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error) {
-	return s.service.Create(projectID, agentID, title)
+func (s *Sessions) Create(projectID, agentID, title string, allowAll bool) (core.Session, error) {
+	return s.service.Create(projectID, agentID, title, allowAll)
 }
 
 // Start launches the session's agent.
