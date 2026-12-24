@@ -37,7 +37,20 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 #demo select{width:auto;padding:1px 6px}
 #demo button{height:22px}
 
-#app{flex:1;min-height:0;display:grid;--left:232px;--w:380px;--right:var(--w);--top:52px;--bottom:120px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right);padding:0 0 8px}
+#app{flex:1;min-height:0;display:grid;--left:232px;--w:380px;--right:var(--w);--top:52px;--bottom:120px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right);padding:0 0 8px;transition:grid-template-columns .22s cubic-bezier(.2,.8,.2,1)}
+/* Barras fluidas: a largura anima; o que troca de lugar aparece com um esmaecimento curto. */
+#app>nav,#changes{overflow:hidden;white-space:nowrap}
+#app>nav>*,#changes>:not(.resize){animation:appear .22s ease}
+#app.noside>nav>*,#app.collapsed #changes>.rail{animation-name:appear-rail}
+@keyframes appear{from{opacity:0}}
+@keyframes appear-rail{from{opacity:0}}
+/* Medidor de contexto */
+.ctx{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ctx i{width:48px;height:4px;border-radius:999px;background:var(--line);overflow:hidden}
+.ctx i b{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.ctx.high i b{background:var(--moon)}.ctx.full i b{background:var(--del)}
+.ctx+.send{margin-left:12px!important}
+@media (prefers-reduced-motion:reduce){#app{transition:none}#app>nav>*,#changes>*{animation:none!important}}
 #app.collapsed{--right:44px}
 #app.noside{--left:52px}
 #app.nochanges{--right:8px}
@@ -258,6 +271,9 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="sideDiff">Barra direita aberta: alterações</option>
       <option value="sideTerm">Barra direita aberta: terminal</option>
       <option value="starting">Iniciando o agente</option>
+      <option value="ctxHigh">Contexto quase cheio</option>
+      <option value="ctxFull">Contexto cheio</option>
+      <option value="ctxNone">Contexto não informado</option>
       <option value="diffload">Calculando diff</option>
       <option value="giterr">Erro do git e sem gh</option>
       <option value="nodir">Pasta do projeto sumiu</option>
@@ -488,7 +504,7 @@ function render(){
   }
   $('composer').hidden = first || fresh || tab!=='chat' || scene==='archived' || scene==='starting';
   const draft = $('msgBox')?.value || '';
-  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${treeBtn(s,st)}${sendBtn('send',st!=='idle')}</div>`;
+  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${treeBtn(s,st)}${ctxMeter()}${sendBtn('send',st!=='idle')}</div>`;
   if($('msgBox')) $('msgBox').value = draft;
   if(open && $('q')){ $('q').focus(); $('q').setSelectionRange(query.length,query.length); }
   const oldTerm = !s.acp;
@@ -591,6 +607,14 @@ function usage(scene){
     usageFail:card('Claude','',note('Sem login. Rode <code>claude auth login</code> no terminal.'))+card('Codex','Plus',line('5 horas',100,'às 18:05')+line('Semana',81,'qui, 31/12 às 17:15'))+card('OpenCode','',note('Não foi possível consultar o uso.')),
     usageNone:'<p class="muted">Nenhuma CLI instalada. Informe os caminhos em Configurações.</p>',
   }[scene] ?? claude+card('Codex','Plus',line('5 horas',20,'às 18:36')+line('Semana',81,'qui, 31/12 às 17:15'))+open;
+}
+// Janela de contexto da conversa: só quando o agente informa.
+function ctxMeter(){
+  const used={ctxHigh:231000,ctxFull:272000,ctxNone:0}[scene] ?? 110000, size=272000;
+  if(!used) return '';
+  const pct=Math.min(100,Math.round(used/size*100)), k=n=>Math.round(n/1000)+'K';
+  const title=`Contexto: ${k(used)} de ${k(size)} tokens (${pct}%)`;
+  return `<span class="ctx ${pct>=100?'full':pct>=80?'high':''}" role="meter" aria-label="${title}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" title="${title}"><i><b style="width:${pct}%"></b></i>${k(used)}/${k(size)}</span>`;
 }
 // Na conversa: leva para uma cópia, sem volta.
 function treeBtn(s,st){
