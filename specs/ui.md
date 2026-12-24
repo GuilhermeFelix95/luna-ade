@@ -231,3 +231,21 @@ Diferenças em relação ao mockup:
 | Memória | último modelo e effort por provedor |
 | Textos abaixo da caixa | nenhum, fora o de sem login; "Isolar numa cópia" explica ao passar o mouse |
 | Configurações | um cartão "Claude" (Conectado, Sem login, Não encontrado), sem chave de API |
+
+## Barra direita, menu @, troca de provedor e pantera
+
+**Status: aguardando aprovação.** Ver o mockup.
+
+| Onde | O quê |
+|---|---|
+| Barras laterais | começam recolhidas; a Luna lembra se forem abertas (o estado salvo antes desta versão é descartado uma vez) |
+| Abas do topo | "Conversa" e "Terminal" saem |
+| Barra direita recolhida | ícone "Alterações" com o número de arquivos e ícone "Terminal"; não abre sozinha |
+| Barra direita aberta | abas "Alterações" e "Terminal", botão "Recolher painel"; 380 px, ajustável por arraste ou setas (mínimo 300), lembrada |
+| Sessão antiga de terminal | terminal no centro; a barra direita só tem "Alterações" |
+| Menu @ | ao digitar `@`: skills e comandos do provedor, com nome e descrição; filtra ao digitar; setas, Enter ou Tab escolhem, Esc fecha; vazio: "Nenhuma skill ou comando com esse nome." |
+| Caixa de mensagem | o texto de exemplo termina com "@ usa skills." |
+| Provedor na conversa | deixa de ser fixo; a troca vale a partir da próxima mensagem |
+| Troca de modelo ou provedor | a conversa nova recebe um recorte do histórico, sem nada na interface |
+| Marca | pantera enviada pelo usuário ([pantera.svg](mockup/pantera.svg)) no ícone do app, no topo da barra esquerda e na nova sessão; as fases das sessões continuam |
+
