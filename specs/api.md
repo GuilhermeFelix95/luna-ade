@@ -119,7 +119,7 @@ Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit
 
 ## Plugins
 
-`Plugins.List`, `Safe`, `SetEnabled(id, ligado)`, `Load(id)`, `Publish(id, compilados)`, `Theme`, `SetTheme`, `OpenFolder`. O código compilado é servido em `/plugins/<id>/<rodada>/<arquivo>`, só de memória e só de plugin ligado; a rodada muda a cada carregamento.
+`Plugins.List`, `Safe`, `SetEnabled(id, ligado)`, `Load(id)`, `Publish(id, compilados)`, `Theme`, `SetTheme`, `OpenFolder`, `Call(id, método, parâmetros em JSON)` (programa em Go), `Install(endereço git)`, `CheckUpdate(id)`, `Update(id, commit confirmado)`. O código compilado é servido em `/plugins/<id>/<rodada>/<arquivo>`, só de memória e só de plugin ligado; a rodada muda a cada carregamento.
 
 ## Ações e imagens
 

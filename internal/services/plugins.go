@@ -46,6 +46,8 @@ type Plugin struct {
 	Version     string  `json:"version"`
 	Description string  `json:"description"`
 	Main        string  `json:"main"`
+	Go          string  `json:"go"`     // folder of its Go program, or ""
+	Source      string  `json:"source"` // address it was downloaded from, or ""
 	Themes      []Theme `json:"themes"`
 	Enabled     bool    `json:"enabled"`
 	Error       string  `json:"error"`
@@ -80,11 +82,13 @@ type Plugins struct {
 	round  int
 	loaded map[string]loaded
 	served map[string][]byte // by address
+
+	programs map[string]*program // Go programs running, by plugin
 }
 
 // NewPlugins reads plugins from dir.
 func NewPlugins(store *sqlite.Store, dir string, safe bool) *Plugins {
-	return &Plugins{store: store, dir: dir, safe: safe, loaded: map[string]loaded{}, served: map[string][]byte{}}
+	return &Plugins{store: store, dir: dir, safe: safe, loaded: map[string]loaded{}, served: map[string][]byte{}, programs: map[string]*program{}}
 }
 
 // Safe says Luna was started without plugins.
@@ -117,6 +121,11 @@ func (p *Plugins) List() ([]Plugin, error) {
 			return nil, err
 		}
 		plugin.Enabled = on == "on"
+		if _, address, err := p.source(e.Name()); err == nil {
+			plugin.Source = address
+		} else {
+			plugin.Source = ""
+		}
 		list = append(list, plugin)
 	}
 	return list, nil
@@ -136,7 +145,7 @@ func (p *Plugins) read(id string) (Plugin, error) {
 	if err := json.Unmarshal(data, &v); err != nil {
 		return Plugin{}, fmt.Errorf("plugin.json: %w", err)
 	}
-	v.ID, v.Error = id, ""
+	v.ID, v.Error, v.Source = id, "", ""
 	if v.Name == "" {
 		v.Name = id
 	}
@@ -159,6 +168,14 @@ func (p *Plugins) read(id string) (Plugin, error) {
 		}
 		if info, err := root.Lstat(f); err != nil || !info.Mode().IsRegular() {
 			return Plugin{}, fmt.Errorf("arquivo não encontrado: %s", f)
+		}
+	}
+	if v.Go != "" {
+		if !fs.ValidPath(v.Go) {
+			return Plugin{}, fmt.Errorf("pasta do programa inválida: %s", v.Go)
+		}
+		if info, err := root.Lstat(path.Join(v.Go, "go.mod")); err != nil || !info.Mode().IsRegular() {
+			return Plugin{}, fmt.Errorf("a pasta %s precisa de um go.mod", v.Go)
 		}
 	}
 	return v, nil
@@ -201,6 +218,10 @@ func (p *Plugins) forget(id string) {
 		}
 	}
 	delete(p.loaded, id)
+	if running := p.programs[id]; running != nil {
+		running.stop()
+		delete(p.programs, id)
+	}
 }
 
 // Load reads the code of an enabled plugin. Each load has its own address, as
@@ -219,17 +240,25 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	}
 	defer func() { _ = root.Close() }()
 
+	manifest, err := p.read(id)
+	if err != nil {
+		return PluginCode{}, err
+	}
 	// The only images served are the ones a theme asks for.
 	wallpapers := map[string]bool{}
-	if manifest, err := p.read(id); err == nil {
-		for _, t := range manifest.Themes {
-			if t.Wallpaper != "" {
-				wallpapers[t.Wallpaper] = true
-			}
+	for _, t := range manifest.Themes {
+		if t.Wallpaper != "" {
+			wallpapers[t.Wallpaper] = true
 		}
 	}
 
 	p.forget(id)
+	bin := ""
+	if manifest.Go != "" {
+		if bin, err = p.buildProgram(id, manifest.Go); err != nil {
+			return PluginCode{}, err
+		}
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.round++
@@ -273,6 +302,13 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	})
 	if err != nil {
 		return PluginCode{}, err
+	}
+	if bin != "" {
+		running, err := startProgram(bin, filepath.Join(p.dir, id))
+		if err != nil {
+			return PluginCode{}, err
+		}
+		p.programs[id] = running
 	}
 	p.loaded[id] = entry
 	return code, nil

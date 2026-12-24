@@ -162,3 +162,38 @@ Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do te
 | Arquivo | `.png`, `.jpg` ou `.webp` dentro da pasta do plugin, até 5 MB |
 | Sem tema com imagem | nada muda |
 | `@luna-plugin` | o guia explica o campo e manda copiar a imagem gerada para a pasta do plugin |
+
+## Etapa 4: programa em Go e instalação por git
+
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Plugins: instalado por git" até "Plugins: sem novidade" do [mockup](mockup/index.html).
+
+### Programa em Go
+
+```json
+{ "name": "Relógio", "main": "main.ts", "go": "backend" }
+```
+
+`go` é a pasta, dentro do plugin, com `go.mod` e um `main`. Na tela: `await luna.call('hora', { fuso: 'UTC' })`. No programa, uma linha JSON por pedido na entrada e uma por resposta na saída:
+
+```
+→ {"id":1,"method":"hora","params":{"fuso":"UTC"}}
+← {"id":1,"result":"21:30"}      ou {"id":1,"error":"fuso desconhecido"}
+```
+
+| Item | Regra |
+|---|---|
+| Compilar | `go build` com o Go da máquina, ao ligar ou recarregar se o código mudou; `CGO_ENABLED=0`, `GOTOOLCHAIN=local` (não baixa outro Go). Módulos de terceiros são baixados pelo próprio Go, conferidos pelo `go.sum` |
+| Onde fica o binário | pasta de dados da Luna, fora da pasta do plugin; um binário que venha no plugin nunca é executado |
+| Rodar | um processo por plugin, na pasta do plugin, iniciado ao carregar (cada "Recarregar" reinicia), encerrado ao desligar e ao fechar a Luna; sem shell. Se a Luna for morta à força, a entrada fecha e o programa deve terminar |
+| Limites | 30 s por pedido, 1 MB por linha; se o programa cair, o erro aparece no plugin e "Recarregar" reinicia |
+| Confirmação | o aviso ao ligar diz que ele compila e roda um programa |
+
+### Instalar por git
+
+| Item | Regra |
+|---|---|
+| Endereço | só `https://` ou `ssh` (`git@host:repo`); nada de outros transportes nem de senha no endereço |
+| Instalar | `git clone` sem submódulos e sem perguntar senha; o `id` é o nome do repositório; chega **desligado**; nada é compilado nem executado antes de ligar |
+| Já existe | não sobrescreve: avisa |
+| Atualizar | só pelo botão, nunca sozinho: busca, mostra as mudanças novas e pede confirmação; continua ligado e é recarregado |
+| Alterado à mão | não atualiza: avisa, para não apagar o que você mudou |

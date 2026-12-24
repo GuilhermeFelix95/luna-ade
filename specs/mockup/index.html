@@ -246,7 +246,17 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .act pre{margin:6px 0 0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .shot{display:block;height:auto;padding:0;border:0;background:none;width:min(420px,100%);justify-self:start}
 .shot svg{display:block;width:100%;height:auto;stroke:none;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
-.shot.big{width:min(760px,100%)}
+.pic{justify-self:start;width:min(420px,100%)}
+.pic .shot{width:100%;cursor:zoom-in}
+.pic summary{cursor:pointer;color:var(--muted);margin-bottom:6px}
+#full{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;background:#000e;padding:24px}
+#full[open]{display:grid;place-items:center}
+#fullPic{width:min(calc(100vw - 48px),calc((100vh - 48px)*16/9))}
+#full svg{display:block;width:100%;height:auto;stroke:none}
+#full button{position:fixed;top:16px;right:16px}
+.gitbar{display:flex;gap:8px;margin:12px 0}
+.gitbar input{flex:1;min-width:0;background:var(--raise);border:0;border-radius:8px;padding:8px 10px}
+.plug .gitacts{grid-column:1;margin-top:6px;display:flex;gap:8px;align-items:center}
 #app.wall main{position:relative;isolation:isolate}
 #app.wall main::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'%3E%3Cg fill='%23fbd000'%3E%3Crect x='140' y='80' width='40' height='40' rx='4'/%3E%3Ccircle cx='110' cy='70' r='10'/%3E%3Ccircle cx='160' cy='45' r='10'/%3E%3Ccircle cx='210' cy='70' r='10'/%3E%3C/g%3E%3Crect x='225' y='115' width='34' height='45' fill='%2327a83c'/%3E%3Crect x='70' y='160' width='200' height='14' fill='%2343b047'/%3E%3Crect x='70' y='174' width='200' height='16' fill='%23a0522d'/%3E%3C/svg%3E") center/cover no-repeat;opacity:.25;pointer-events:none}
 .plug{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
@@ -369,6 +379,17 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="pluginPanelError">Plugins: erro no painel</option>
       <option value="wallpaper">Plugins: tema com imagem de fundo</option>
       <option value="actions">Conversa: ações abertas e imagem gerada</option>
+      <option value="imageClosed">Conversa: imagem recolhida</option>
+      <option value="imageFull">Conversa: imagem em tela cheia</option>
+      <option value="gitList">Plugins: instalado por git</option>
+      <option value="gitBusy">Plugins: baixando</option>
+      <option value="gitError">Plugins: falha ao baixar</option>
+      <option value="pluginConfirmGo">Plugins: ligar um com programa em Go</option>
+      <option value="buildBusy">Plugins: compilando</option>
+      <option value="buildError">Plugins: erro de compilação</option>
+      <option value="buildNoGo">Plugins: sem Go instalado</option>
+      <option value="gitUpdate">Plugins: atualizar</option>
+      <option value="gitNoNews">Plugins: sem novidade</option>
       <option value="settingsTerm">Configurações: abrir como Terminal</option>
       <option value="agyLoginScene">Antigravity: conectar conta</option>
       <option value="agyNew">Antigravity: nova sessão (chat)</option>
@@ -481,6 +502,14 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <p>Ele poderá fazer tudo o que você faz na Luna: ler conversas, aprovar ações e rodar programas.</p>
   <p class="muted">Ligue só se confiar em quem escreveu.</p>
   <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Notas ligado.">Ligar</button></div></form></dialog>
+<dialog id="full" aria-label="Imagem em tela cheia"><div id="fullPic"></div><button class="quiet icon" aria-label="Fechar">✕</button></dialog>
+<dialog id="update"><form method="dialog"><h2>Atualizar Relógio?</h2>
+  <p>3 mudanças novas em <code>github.com/ana/luna-relogio</code>:</p>
+  <pre>a1f3c2e mostra o fuso
+9b0d771 corrige o horário de verão
+44e1a08 novo ícone</pre>
+  <p class="muted">O código novo terá o mesmo acesso que o atual: tudo o que você faz na Luna.</p>
+  <div class="row"><button value="">Cancelar</button><button class="primary" value="ok">Atualizar</button></div></form></dialog>
 <dialog id="toCopy"><form method="dialog"><h2>Levar esta conversa para uma cópia?</h2>
   <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
   <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
@@ -559,12 +588,15 @@ const loginNotice = () => scene==='nologin'?'<p class="warn">Claude sem login. R
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.x);toast.x=setTimeout(()=>t.hidden=true,2500)}
 const empty = (text,btn='') => `<div class="empty"><p>${text}</p>${btn}</div>`;
 
-const SHOT=cls=>`<button class="shot ${cls}" data-shot aria-label="Ampliar imagem"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#000"/><rect x="10" y="10" width="70" height="160" rx="6" fill="#111"/><rect x="92" y="10" width="218" height="120" rx="6" fill="#0b0b0b"/><rect x="92" y="140" width="218" height="30" rx="6" fill="#141414"/><circle cx="292" cy="155" r="9" fill="#e52521"/><rect x="104" y="24" width="90" height="8" rx="4" fill="#fbd000"/><rect x="104" y="42" width="180" height="6" rx="3" fill="#444"/><rect x="104" y="56" width="140" height="6" rx="3" fill="#444"/></svg></button>`;
-let bigShot=false;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-shot]');if(b){bigShot=b.classList.toggle('big')}});
+const PIC='<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#000"/><rect x="10" y="10" width="70" height="160" rx="6" fill="#111"/><rect x="92" y="10" width="218" height="120" rx="6" fill="#0b0b0b"/><rect x="92" y="140" width="218" height="30" rx="6" fill="#141414"/><circle cx="292" cy="155" r="9" fill="#e52521"/><rect x="104" y="24" width="90" height="8" rx="4" fill="#fbd000"/><rect x="104" y="42" width="180" height="6" rx="3" fill="#444"/><rect x="104" y="56" width="140" height="6" rx="3" fill="#444"/></svg>';
+const SHOT=()=>`<details class="pic" open><summary>Imagem</summary><button class="shot" data-shot aria-label="Ver em tela cheia">${PIC}</button></details>`;
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-shot]')){$('fullPic').innerHTML=PIC;$('full').showModal()}
+  else if($('full').open&&e.target.closest('#full'))$('full').close();
+});
 function chat(s){
   if(scene==='starting') return empty('Iniciando o agente…');
-  if(scene==='actions') return `<div class="thread">
+  if(['actions','imageFull','imageClosed'].includes(scene)) return `<div class="thread">
   <p class="user">@luna-plugin cria um tema amoled do mario</p>
   <p>Vou preparar um mockup do tema antes de implementar o plugin.</p>
   <details class="steps" open><summary>Raciocínio · 2 ações</summary>
@@ -572,7 +604,7 @@ function chat(s){
    <details class="act"><summary>Gerar imagem</summary><pre>Pedido: tema AMOLED do Mario, fundo preto, vermelho e amarelo</pre></details>
    <details class="act" open><summary>Listar arquivos em 'plugins'</summary><pre>$ ls ~/.local/share/luna/plugins\nnotas</pre></details>
   </details>
-  ${SHOT('')}
+  ${SHOT()}
   <p>Você aprova o mockup para eu criar o tema?</p></div>`;
   if(scene==='markdown') return `<div class="thread md">
   <p class="user">me retorna um texto em **negrito**</p>
@@ -818,10 +850,21 @@ function settings(){
   $('setNav').innerHTML=item('general','Geral')+item('plugins','Plugins')+'<p>CLIs</p>'+Object.keys(SETUP).map(id=>item(id,SETUP[id].name,state(id))).join('');
   const c=SETUP[section], st=c&&state(section);
   if(section==='plugins'){
+    const gitBar=()=>{
+      const busy=scene==='gitBusy', err=scene==='gitError';
+      return `<div class="gitbar"><input aria-label="Endereço git" placeholder="https://github.com/usuario/plugin" value="${busy||err?'https://github.com/ana/luna-relogio':''}"><button ${busy?'disabled':''}>${busy?'Baixando…':'Instalar'}</button></div>${err?'<p class="warn">Não foi possível baixar: repositório não encontrado ou sem acesso.</p>':''}`;
+    };
+    const gitPlug=()=>{
+      if(!['gitList','buildBusy','buildError','buildNoGo','gitUpdate','gitNoNews','pluginConfirmGo'].includes(scene)) return '';
+      const on=!['gitList','pluginConfirmGo'].includes(scene);
+      const err={buildError:'Não compilou: main.go:12:5: undefined: horaLocal',buildNoGo:'Precisa do Go instalado para compilar este plugin.'}[scene];
+      const note=scene==='buildBusy'?'Compilando o programa em Go…':err||'Mostra a hora de outros fusos · programa em Go · github.com/ana/luna-relogio';
+      return `<div class="plug"><b>Relógio <span class="muted">1.2.0</span></b><small class="${err?'err':''}">${note}</small><button role="switch" aria-checked="${on}" aria-label="Ligar Relógio" data-plug="Relógio"></button><span class="gitacts"><button data-pull>Atualizar</button>${scene==='gitNoNews'?'<span class="muted">Já está na última versão.</span>':''}</span></div>`;
+    };
     $('setTitle').textContent='Plugins';$('setState').textContent='';
     const plug=(name,ver,desc,on,err)=>`<div class="plug"><b>${name} <span class="muted">${ver}</span></b><small class="${err?'err':''}">${err||desc}</small><button role="switch" aria-checked="${on}" aria-label="Ligar ${name}" data-plug="${name}"></button></div>`;
     $('setBody').innerHTML=scene==='pluginsEmpty'?'<p class="muted">Nenhum plugin. Crie uma pasta com um plugin.json em <code>~/.local/share/luna/plugins</code>.</p><div class="plugbar" style="margin-top:12px"><button>Abrir pasta</button></div>'
-      :`<div class="plugbar"><button data-toast="Plugins recarregados.">Recarregar</button><button>Abrir pasta</button></div>`+plug('Notas','1.0.0','Guarda notas da sessão',false)+plug('Floresta','0.2.0','Tema verde-escuro',true)+plug('Relatório','0.1.0','Resume o dia',true,scene==='pluginsError'?'Erro ao carregar: main.ts, linha 12: luna.panel não existe.':'');
+      :`<div class="plugbar"><button data-toast="Plugins recarregados.">Recarregar</button><button>Abrir pasta</button></div>`+gitBar()+gitPlug()+plug('Notas','1.0.0','Guarda notas da sessão',false)+plug('Floresta','0.2.0','Tema verde-escuro',true)+plug('Relatório','0.1.0','Resume o dia',true,scene==='pluginsError'?'Erro ao carregar: main.ts, linha 12: luna.panel não existe.':'');
     return;
   }
   $('setTitle').textContent=c?c.name:'Geral';
@@ -844,6 +887,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.section){section=b.dataset.section;logging=false;settings()}
   if(b.id==='connect'){logging=!logging;settings()}
   if(b.id==='setClose')$('settings').close();
+  if(b.hasAttribute('data-pull'))$('update').showModal();
   if(b.dataset.plug){if(b.getAttribute('aria-checked')==='false')$('trust').showModal();else b.setAttribute('aria-checked','false')}
   if(b.dataset.open==='settings'){section='general';logging=false;settings()}
   if(b.id==='openTerm'){scene='termSession';$('scene').value=scene;creating='';render()}
@@ -851,7 +895,7 @@ document.addEventListener('click',e=>{
 $('scene').addEventListener('change',e=>{
   scene=e.target.value;creating='';open='';query='';cur=1;tab=scene==='exit'?'term':'chat';
   provider=scene==='many'?'opencode':['agyNew','termNew','termSession'].includes(scene)?'antigravity':'claude';
-  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';section={settingsClaude:'claude',settingsCodex:'codex',settingsOpenCode:'opencode',settingsMissing:'opencode',agyLoginScene:'agy',plugins:'plugins',pluginsEmpty:'plugins',pluginsError:'plugins',pluginConfirm:'plugins'}[scene]||'general';logging=scene==='agyLoginScene';setAs(openAs);chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
+  openAs=['termNew','termSession','settingsTerm'].includes(scene)?'term':'chat';section={settingsClaude:'claude',settingsCodex:'codex',settingsOpenCode:'opencode',settingsMissing:'opencode',agyLoginScene:'agy',plugins:'plugins',gitList:'plugins',gitBusy:'plugins',gitError:'plugins',buildBusy:'plugins',buildError:'plugins',buildNoGo:'plugins',gitUpdate:'plugins',gitNoNews:'plugins',pluginConfirmGo:'plugins',pluginsEmpty:'plugins',pluginsError:'plugins',pluginConfirm:'plugins'}[scene]||'general';logging=scene==='agyLoginScene';setAs(openAs);chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
   pick.all=scene==='all';sessions[0].s='waiting_approval';answer='';if(scene==='exit')cur=4;
   preset();
   if(scene==='many')open='model';
@@ -873,8 +917,13 @@ $('scene').addEventListener('change',e=>{
   if(scene==='convToCopy')$('toCopy').showModal();
   const word = {mention:'@',mentionNone:'@xyz',pluginCommand:'@nota'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
-  if(scene.startsWith('settings')||scene.startsWith('plugins')||scene==='pluginConfirm'||scene==='agyLoginScene')$('settings').showModal();
-  $('trust').open&&$('trust').close(); if(scene==='pluginConfirm')$('trust').showModal();
+  if(scene.startsWith('settings')||scene.startsWith('plugins')||scene==='pluginConfirm'||scene==='agyLoginScene'||/^(git(List|Busy|Error|Update|NoNews)|build|pluginConfirmGo)/.test(scene))$('settings').showModal();
+  $('update').open&&$('update').close(); if(scene==='gitUpdate')$('update').showModal();
+  $('trust').open&&$('trust').close(); if(scene==='pluginConfirm'||scene==='pluginConfirmGo')$('trust').showModal();
+  $('trust').querySelector('h2').textContent=scene==='pluginConfirmGo'?'Ligar Relógio?':'Ligar Notas?';
+  $('trust').querySelector('p').textContent=(scene==='pluginConfirmGo'?'Ele compila e roda um programa na sua máquina. ':'')+'Ele poderá fazer tudo o que você faz na Luna: ler conversas, aprovar ações e rodar programas.';
+  $('full').open&&$('full').close(); if(scene==='imageFull'){$('fullPic').innerHTML=PIC;$('full').showModal()}
+  if(scene==='imageClosed'){const d=document.querySelector('.pic');if(d)d.open=false}
   $('plugBtns').innerHTML=scene==='pluginButton'?'<button data-toast="Paginação em /pedidos">Copiar pedido</button>':'';
   if(scene==='pluginTheme')document.documentElement.dataset.plugtheme='floresta';else delete document.documentElement.dataset.plugtheme;
   if(scene.startsWith('usage')){$('usageBody').innerHTML=usage(scene);$('usage').showModal()}

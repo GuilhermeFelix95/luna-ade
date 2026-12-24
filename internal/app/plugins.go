@@ -38,6 +38,22 @@ func (s *Plugins) Theme() (string, error) { return s.plugins.Theme() }
 // SetTheme records the chosen theme.
 func (s *Plugins) SetTheme(theme string) error { return s.plugins.SetTheme(theme) }
 
+// Call asks a plugin's Go program.
+func (s *Plugins) Call(id, method, params string) (string, error) {
+	return s.plugins.Call(id, method, params)
+}
+
+// Install downloads a plugin from a git address.
+func (s *Plugins) Install(address string) error { return s.plugins.Install(address) }
+
+// CheckUpdate tells what a downloaded plugin has new.
+func (s *Plugins) CheckUpdate(id string) (services.PluginUpdate, error) {
+	return s.plugins.CheckUpdate(id)
+}
+
+// Update applies the update the user confirmed.
+func (s *Plugins) Update(id, target string) error { return s.plugins.Update(id, target) }
+
 // OpenFolder shows the plugins folder in the file manager.
 func (s *Plugins) OpenFolder() error {
 	dir, err := s.plugins.Dir()

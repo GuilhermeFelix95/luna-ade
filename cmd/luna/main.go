@@ -65,6 +65,7 @@ func main() {
 	paths := services.NewPaths(store)
 	images = filepath.Join(data, "images")
 	plugins = services.NewPlugins(store, filepath.Join(data, "plugins"), slices.Contains(os.Args[1:], "--no-plugins"))
+	defer plugins.Close()
 	sessions, err := services.NewSessions(store, services.Agents{
 		CLIs: map[string]drivers.Driver{
 			core.AgentClaudeTerminal:      app.CLI{Paths: paths, Program: services.ProgramClaude},
