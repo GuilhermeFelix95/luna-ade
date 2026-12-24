@@ -261,3 +261,26 @@ Diferenças em relação ao mockup:
 | Atualizar | roda o atualizador oficial (`claude update`, `codex update`) somente após o clique |
 | Falha | "Não foi possível atualizar o Claude Code. Rode `claude update` no terminal.", "Tentar de novo" |
 | Fora | OpenCode (instalado por pacote do sistema, exige sudo), os adaptadores ACP e a própria Luna |
+
+## Uso das CLIs
+
+**Status: aguardando aprovação.** Cenários "Uso das CLIs" e "Uso: …" do [mockup](mockup/index.html).
+
+| Onde | O quê |
+|---|---|
+| Entrada | ícone no rodapé da barra esquerda, "Uso das CLIs", recolhida ou aberta |
+| Modal | "Uso", botão de consultar de novo, um bloco por CLI instalada, "Fechar" |
+| Claude e Codex | plano; barras "5 horas" e "Semana" com % usado e "Zera …"; a partir de 80% muda de cor, em 100% fica vermelha |
+| OpenCode | tokens de hoje e dos últimos 7 dias (entrada, saída e raciocínio, sem cache), contados neste computador; sem limite |
+| Quando | consulta ao abrir o modal e no botão; cada bloco aparece quando responde |
+| Estados | "Consultando…", "Sem login. Rode `claude auth login` no terminal." (no Codex, `codex login`), "Não foi possível consultar o uso.", "Nenhuma CLI instalada. Informe os caminhos em Configurações." |
+
+### De onde vem
+
+Sempre da própria CLI, sem prompt ao modelo. A Luna não lê token de login nem histórico de conversa.
+
+| CLI | Consulta |
+|---|---|
+| Claude | pedido de controle `get_usage` ao `claude` (marcado como experimental: pode mudar de formato) |
+| Codex | `account/rateLimits/read` ao `codex app-server` |
+| OpenCode | `opencode stats --days N --json` (0 = hoje) |
