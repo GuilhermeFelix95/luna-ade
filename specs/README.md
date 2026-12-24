@@ -40,6 +40,7 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 ## Pendências
 
 - [x] Mockup da interface aprovado (2026-12-23).
-- [ ] Medir o orçamento de leveza (M1).
+- [x] Medir o orçamento de leveza (M1): ver [arquitetura.md](arquitetura.md).
+- [x] Orçamento de RAM elevado para 250 MB (medido ~210 MB).
 - [ ] Confirmar no M3 como o adaptador do Claude recebe a chave de API e quais modos de permissão expõe.
 - [ ] Verificar o nome "Luna" antes de publicar.

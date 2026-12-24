@@ -1,0 +1,68 @@
+/* Tokens from specs/ui.md */
+:root {
+  --bg: #1a2130;
+  --panel: #222b3d;
+  --line: #33405a;
+  --text: #e6eaf2;
+  --muted: #9eabc4;
+  --accent: #8fb8ff;
+  --on-accent: #101a2e;
+  --error: #ff9a9a;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f6fa;
+    --panel: #fff;
+    --line: #cfd6e4;
+    --text: #1b2436;
+    --muted: #55617a;
+    --accent: #2857bd;
+    --on-accent: #fff;
+    --error: #a32626;
+    color-scheme: light;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

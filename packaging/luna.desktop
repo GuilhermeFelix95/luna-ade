@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Luna
+Comment=Agentic Development Environment
+Exec=luna
+Terminal=false
+Categories=Development;

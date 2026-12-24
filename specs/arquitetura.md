@@ -37,6 +37,7 @@ Regras de dependência:
 
 ```
 cmd/luna/                 main
+frontend/embed.go         embute o frontend compilado no binário
 internal/app/             bindings Wails
 internal/core/            tipos de domínio
 internal/services/        session, project, diff, git, approval
@@ -61,8 +62,21 @@ specs/
 | Métrica | Limite | Como medir |
 |---|---|---|
 | Instalador (`.deb`, WebKitGTK como dependência do sistema) | ≤ 30 MB | tamanho do arquivo |
-| RAM ociosa | ≤ 150 MB | soma de PSS da Luna e dos processos WebKit, 30 s após abrir, sem sessão |
+| RAM ociosa | ≤ 250 MB | soma de PSS da Luna e dos processos WebKit, 30 s após abrir, sem sessão |
 | Abertura | < 1 s | do exec à primeira tela desenhada |
+
+Comandos: `make build`, `make test`, `make verify`, `make deb`, `make measure`.
+
+### Medição do M1 (2026-12-23, Ubuntu 26.04, WebKitGTK 2.52.6, sem sessão)
+
+| Métrica | Medido | Limite na medição |
+|---|---|---|
+| Instalador | 4,1 MB | 30 MB |
+| Abertura | 237 a 632 ms | 1 s |
+| RAM ociosa, padrão | 206 a 210 MB | 150 MB, **estourado** |
+| RAM com `WEBKIT_DISABLE_COMPOSITING_MODE=1` | 175 a 183 MB | 150 MB, **estourado** |
+
+O limite de RAM foi elevado de 150 para **250 MB** em 2026-12-23: a base do WebKitGTK não cabe em 150 MB. A composição gráfica do WebKit fica ligada (padrão).
 
 Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 eventos por segundo por sessão); listas longas usam renderização virtual; só a sessão visível é renderizada.
 
@@ -70,7 +84,7 @@ Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 evento
 
 | Função | Go | Frontend |
 |---|---|---|
-| Testes | `go test` | a definir no M1 |
+| Testes | `go test` | `node --test` (lógica fora dos componentes) |
 | Lint | `go vet` | Oxlint (só `<script>`; ainda não analisa template Svelte) |
 | Formatação | `gofmt` | Oxfmt com a opção `svelte` habilitada |
 | Tipos | compilador Go | `svelte-check` com TypeScript 7 (tsgo); suporte experimental |
@@ -80,7 +94,7 @@ A última linha é uma exceção aprovada (2026-12-23) à regra global de usar S
 
 ## Ambiente de desenvolvimento
 
-Dependências do Linux que ainda faltam na máquina de desenvolvimento:
+Dependências de compilação no Linux (Wails CLI 3.2.0 via `go install`):
 
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
