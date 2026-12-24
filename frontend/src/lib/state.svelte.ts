@@ -20,7 +20,7 @@ export const app = $state({
   panelCollapsed: true,
   projectsCollapsed: true,
   panelWidth: 380,
-  updates: 0, // programs updated while Luna runs
+  updates: 0, // counts changes of what the agents offer
   panelTab: 'diff' as 'diff' | 'term',
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
@@ -83,7 +83,11 @@ export function listen() {
     app.sessions = withStatus(app.sessions, data.sessionId, data.status);
     if (data.status === 'exited') app.exitCodes[data.sessionId] = data.exitCode;
   });
+  const offCatalog = Events.On('agent.catalog', () => {
+    app.updates++; // the lists on screen are read again
+  });
   return () => {
+    offCatalog();
     offShell();
     offStatus();
   };

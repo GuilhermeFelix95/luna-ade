@@ -40,9 +40,20 @@ func init() {
 	application.RegisterEvent[LoginExit]("login.exit")
 	application.RegisterEvent[LoginOutput]("login.output")
 	application.RegisterEvent[ShellExit]("shell.exit")
+	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
+}
+
+// Catalog says an agent's models or commands changed.
+type Catalog struct {
+	AgentID string `json:"agentId"`
+}
+
+// Catalog tells the UI to read them again.
+func (Events) Catalog(agentID string) {
+	application.Get().Event.Emit("agent.catalog", Catalog{agentID})
 }
 
 // LoginOutput is what a login command shows; Data is base64.

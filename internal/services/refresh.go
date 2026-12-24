@@ -1,17 +1,9 @@
 package services
 
-import "strings"
-
 // Refresh is called when an agent's program changed: its lists are asked again,
 // and running conversations resume on the new program at their next message.
 func (s *Sessions) Refresh(agentID string) {
-	s.probing.Lock()
-	for key := range s.probed {
-		if strings.HasPrefix(key, agentID+" ") {
-			delete(s.probed, key)
-		}
-	}
-	s.probing.Unlock()
+	s.forgetCatalog(agentID)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()

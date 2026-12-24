@@ -10,10 +10,14 @@ import (
 )
 
 // Window receives UI lifecycle notices and keeps how it was laid out.
-type Window struct{ store *sqlite.Store }
+type Window struct {
+	store *sqlite.Store
+	// OnReady, if set, is called after the first paint.
+	OnReady func()
+}
 
 // NewWindow binds the window.
-func NewWindow(store *sqlite.Store) *Window { return &Window{store} }
+func NewWindow(store *sqlite.Store) *Window { return &Window{store: store} }
 
 // Layout says which side bars are collapsed, and the width of the right one
 // (zero: the UI's default).
@@ -61,7 +65,10 @@ func (w *Window) SetLayout(layout Layout) error {
 
 // Ready is called after the first paint. With LUNA_MEASURE set it logs the
 // time, for scripts/measure.sh.
-func (*Window) Ready() {
+func (w *Window) Ready() {
+	if w.OnReady != nil {
+		w.OnReady()
+	}
 	if os.Getenv("LUNA_MEASURE") != "" {
 		log.Printf("measure: ready_unix_ms=%d", time.Now().UnixMilli())
 	}

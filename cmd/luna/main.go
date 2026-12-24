@@ -64,7 +64,11 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
-	wails.RegisterService(application.NewService(app.NewWindow(store)))
+	// The agents are asked for their lists only once the window has painted.
+	sessions.OnCatalog = app.Events{}.Catalog
+	shown := app.NewWindow(store)
+	shown.OnReady = sessions.Warm
+	wails.RegisterService(application.NewService(shown))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Luna",

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,8 +36,18 @@ type Sessions struct {
 	liv   map[string]*live
 	chats map[string]*chat
 
-	probing sync.Mutex // guards probed
+	probing sync.Mutex // one agent is asked for its lists at a time
+
+	catalog sync.Mutex // guards the three maps below
 	probed  map[string]probed
+	asked   map[string]bool // asked, or being asked, in this run
+	fresh   map[string]bool // answered in this run
+
+	ctx        context.Context // ends at Shutdown
+	cancel     context.CancelFunc
+	background sync.WaitGroup
+	// OnCatalog, if set, is called when an agent's lists changed.
+	OnCatalog func(agentID string)
 }
 
 // Agents are the processes a session can run.
@@ -55,11 +66,12 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 	if err := store.ExitAll(); err != nil {
 		return nil, err
 	}
-	return &Sessions{store: store, agents: agents, sink: sink, worktrees: worktrees,
+	ctx, cancel := context.WithCancel(context.Background())
+	return &Sessions{ctx: ctx, cancel: cancel, store: store, agents: agents, sink: sink, worktrees: worktrees,
 		backups:   filepath.Join(filepath.Dir(worktrees), "backups"),
 		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
 		liv:       map[string]*live{}, chats: map[string]*chat{},
-		probed: map[string]probed{}}, nil
+		probed: map[string]probed{}, asked: map[string]bool{}, fresh: map[string]bool{}}, nil
 }
 
 // List returns all sessions, archived ones included.

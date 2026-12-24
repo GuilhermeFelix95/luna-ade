@@ -21,7 +21,7 @@ func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
 		return commandsOf(conv), nil
 	}
 	p, err := s.probe(agentID)
-	return p.commands, err
+	return p.commands(), err
 }
 
 func commandsOf(conv drivers.Conversation) []core.Command {
