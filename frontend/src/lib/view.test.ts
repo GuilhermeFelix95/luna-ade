@@ -12,6 +12,9 @@ import {
   mentionAt,
   findCommands,
   insertCommand,
+  tokenCount,
+  resetTime,
+  usageLevel,
 } from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
@@ -102,4 +105,13 @@ test('@ opens the commands where the caret is, and inserts the chosen one', () =
     text: 'use @craft agora',
     caret: 11,
   });
+});
+
+test('writes token counts and reset times', () => {
+  assert.equal(tokenCount(61_700_000).replace(/\s/g, ' '), '61,7 mi');
+  const now = new Date(2026, 11, 24, 14, 0);
+  const seconds = (d: Date) => d.getTime() / 1000;
+  assert.equal(resetTime(seconds(new Date(2026, 11, 24, 17, 50)), now), 'às 17:50');
+  assert.equal(resetTime(seconds(new Date(2026, 11, 29, 13, 0)), now), 'ter, 29/12 às 13:00');
+  assert.deepEqual([79, 80, 100].map(usageLevel), ['', 'high', 'full']);
 });

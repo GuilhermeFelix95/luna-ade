@@ -121,3 +121,20 @@ export function diffLines(diff: string, limit: number) {
     cut: body.length > limit,
   };
 }
+
+const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+export const tokenCount = (n: number) => compact.format(n);
+
+/** When a limit ends: "às 17:50" today, "ter, 29/12 às 13:00" later. */
+export function resetTime(seconds: number, now = new Date()) {
+  const at = new Date(seconds * 1000);
+  const time = at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (at.toDateString() === now.toDateString()) return `às ${time}`;
+  const week = at.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  const day = at.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `${week}, ${day} às ${time}`;
+}
+
+/** Colour of a usage bar. */
+export const usageLevel = (percent: number) =>
+  percent >= 100 ? 'full' : percent >= 80 ? 'high' : '';

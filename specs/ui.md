@@ -264,7 +264,7 @@ Diferenças em relação ao mockup:
 
 ## Uso das CLIs
 
-**Status: aguardando aprovação.** Cenários "Uso das CLIs" e "Uso: …" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenários "Uso das CLIs" e "Uso: …" do [mockup](mockup/index.html).
 
 | Onde | O quê |
 |---|---|

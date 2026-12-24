@@ -121,6 +121,14 @@
     </button>
     <button
       class="quiet icon"
+      title={texts.usage}
+      aria-label={texts.usage}
+      onclick={() => (app.usageOpen = true)}
+    >
+      <Icon name="gauge" />
+    </button>
+    <button
+      class="quiet icon"
       title={texts.settings}
       aria-label={texts.settings}
       onclick={() => (app.settingsOpen = true)}

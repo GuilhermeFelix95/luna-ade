@@ -9,6 +9,7 @@
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
+  import UsageDialog from './lib/components/UsageDialog.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
   import {
     app,
@@ -203,6 +204,9 @@
 {/if}
 {#if app.settingsOpen}
   <SettingsDialog />
+{/if}
+{#if app.usageOpen}
+  <UsageDialog />
 {/if}
 
 <style>

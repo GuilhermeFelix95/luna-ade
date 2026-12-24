@@ -20,6 +20,7 @@ export const app = $state({
   panelCollapsed: true,
   projectsCollapsed: true,
   panelWidth: 380,
+  usageOpen: false,
   updates: 0, // counts changes of what the agents offer
   panelTab: 'diff' as 'diff' | 'term',
   commitMessages: {} as Record<string, string>,
