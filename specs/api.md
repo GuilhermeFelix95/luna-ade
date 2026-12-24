@@ -158,3 +158,11 @@ Duas sessões da mesma CLI na mesma pasta ao mesmo tempo: o Codex abre a lista (
 ## Navegador
 
 `Sessions.BrowserOn(id)`, `Sessions.BrowserOff(id)`, `Browser.Status()`, `Browser.SetAddress(endereço)` (só desta máquina), `Browser.Open()`. Regras em [navegador.md](navegador.md).
+
+## Arquivos
+
+Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta, mostrarIgnorados)`, `Sessions.ReadFile(id, caminho)` (`text`, `image`, `binary` ou `gone`), `Sessions.Existing(id, nomes)` (quais nomes da conversa são arquivos) e `Sessions.EditFile(id, caminho)`.
+
+## Escolhas lembradas
+
+`Window.Choices` / `Window.SetChoices`: CLI, permissão da nova sessão e aba da barra direita.

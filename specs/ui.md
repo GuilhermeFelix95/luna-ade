@@ -147,7 +147,9 @@ Enter envia, Shift+Enter quebra a linha.
 | Nova sessão, permissões | "Pedir permissão" (padrão) ou "Permitir tudo"; ao marcar a segunda, aviso em vermelho: "O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele." |
 | Sessão em "Permitir tudo" | a expressão em vermelho na barra lateral e no cabeçalho |
 
-O modo é escolhido na criação e vale até excluir a sessão. A escolha volta a "Pedir permissão" a cada nova sessão.
+O modo é escolhido na criação e vale até excluir a sessão. A nova sessão propõe a última escolha, inclusive "Permitir tudo" (decisão do usuário em 2026-12-24); antes da primeira escolha, "Pedir permissão".
+
+Também são lembrados entre aberturas: a CLI escolhida, modelo e effort por CLI, as barras laterais (e a largura da direita) e a aba da barra direita.
 
 - Configurações ganhou os caminhos de `codex`, `codex-acp` e `opencode`.
 - Sem o programa, a conversa mostra qual falta e o botão "Abrir Configurações". Codex e OpenCode não pedem chave de API.
@@ -451,7 +453,7 @@ Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
 
 ## Arquivos, etapa 1: ver
 
-**Status: aguardando aprovação.** Cenários "Arquivos: …" no mockup.
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Arquivos: …" no mockup.
 
 Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta), editar (CodeMirror 6, `Ctrl+S`) e organizar (criar, renomear, mover, excluir para a lixeira). Muda o plano original "só leitura, editar fora".
 

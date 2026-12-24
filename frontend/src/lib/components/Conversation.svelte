@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { namesIn, withoutFolder } from '../files.ts';
+  import { setFileLinks } from '../filelinks.ts';
   import { Events } from '@wailsio/runtime';
   import { onMount, tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
-  import { app, attempt, reload } from '../state.svelte.ts';
+  import { app, openFile, attempt, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
@@ -76,6 +78,35 @@
     }
   }
 
+  // Names written in the conversation that are files of the session's folder.
+  let known = $state.raw<Record<string, string | undefined>>({});
+  let checking = 0;
+
+  async function check() {
+    checking = 0;
+    const written = items.flatMap((i) =>
+      namesIn(withoutFolder(`${i.title ?? ''}\n${i.text ?? ''}`, session.worktree)),
+    );
+    const names = [...new Set(written)].slice(-500);
+    if (!names.length) return;
+    // Without the links the conversation reads the same: a failure is silent.
+    known = await Sessions.Existing(session.id, names).then(
+      (found) => found as Record<string, string>,
+      () => known,
+    );
+  }
+
+  $effect(() => {
+    void [items, session.status, session.worktree];
+    checking ||= window.setTimeout(check, 400);
+  });
+
+  setFileLinks({
+    mentions: true,
+    find: (name) => (Object.hasOwn(known, name) ? known[name] : undefined),
+    open: (path) => openFile(session.id, path),
+  });
+
   const queue = $derived(app.queues[session.id] ?? []);
   // While the agent works, an empty box stops it; anything written is queued.
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
@@ -123,7 +154,7 @@
   {#each blocks(items) as { seq, item, steps } (seq)}
     <div class="item">
       {#if steps}
-        <Steps {steps} />
+        <Steps {steps} folder={session.worktree} />
       {:else if item.type === 'user'}
         <div class="user"><Markdown text={item.text ?? ''} plain /></div>
       {:else if item.type === 'message'}

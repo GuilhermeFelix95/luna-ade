@@ -63,6 +63,47 @@ func (w *Window) SetLayout(layout Layout) error {
 	return nil
 }
 
+// Choices is what the user last picked, proposed again next time. Empty: the
+// UI's defaults.
+type Choices struct {
+	Agent    string `json:"agent"`
+	AllowAll bool   `json:"allowAll"`
+	Tab      string `json:"tab"` // of the right panel
+}
+
+// allowAllChoice is what "Permitir tudo" is stored as: anything else asks.
+const allowAllChoice = "all"
+
+// Choices returns them.
+func (w *Window) Choices() (Choices, error) {
+	var values [3]string
+	for i, key := range []string{"new_agent", "new_permission", "panel_tab"} {
+		var err error
+		if values[i], err = w.store.Setting(key); err != nil {
+			return Choices{}, err
+		}
+	}
+	return Choices{values[0], values[1] == allowAllChoice, values[2]}, nil
+}
+
+// SetChoices remembers them.
+func (w *Window) SetChoices(choices Choices) error {
+	permission := "ask"
+	if choices.AllowAll {
+		permission = allowAllChoice
+	}
+	for key, value := range map[string]string{
+		"new_agent":      choices.Agent,
+		"new_permission": permission,
+		"panel_tab":      choices.Tab,
+	} {
+		if err := w.store.SetSetting(key, value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // How new sessions open: a conversation, or the CLI in a terminal.
 const (
 	openAsChat     = "chat"

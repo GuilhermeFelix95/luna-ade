@@ -1,10 +1,15 @@
 <script lang="ts">
   import { Browser } from '@wailsio/runtime';
+  import { getFileLinks } from '../filelinks.ts';
   import { linkify, markdown, type Block, type Inline } from '../markdown.ts';
+  import FileName from './FileName.svelte';
+  import Mentions from './Mentions.svelte';
 
   // plain: text that is not Markdown, shown as written but with its links.
   let { text, plain = false }: { text: string; plain?: boolean } = $props();
 
+  const files = getFileLinks();
+  const mentioned = (name: string) => (files?.mentions ? files.find(name) : undefined);
   const tree = $derived<Block[]>(plain ? [{ type: 'p', children: linkify(text) }] : markdown(text));
 </script>
 
@@ -12,9 +17,19 @@
 {#snippet spans(nodes: Inline[])}
   {#each nodes as node, i (i)}
     {#if node.type === 'text'}
-      {node.text}
+      <Mentions text={node.text} />
     {:else if node.type === 'code'}
-      <code>{node.text}</code>
+      {const path = $derived(mentioned(node.text))}
+      {#if path}<FileName {path} name={node.text} code />{:else}<code>{node.text}</code>{/if}
+    {:else if node.type === 'file'}
+      {const path = $derived(files?.find(node.path))}
+      {#if path}
+        <button class="link" title={path} onclick={() => files?.open(path)}>
+          {@render spans(node.children)}
+        </button>
+      {:else}
+        <span title={node.path}>{@render spans(node.children)}</span>
+      {/if}
     {:else if node.type === 'link'}
       <button class="link" title={node.url} onclick={() => void Browser.OpenURL(node.url)}>
         {@render spans(node.children)}

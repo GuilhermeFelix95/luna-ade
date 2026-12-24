@@ -310,6 +310,23 @@ func (s *Sessions) Edit(id, file, editor string) error {
 		return err
 	}
 	_ = root.Close()
+	return openIn(v, file, editor)
+}
+
+// EditFile opens any file of the session's folder in the external editor.
+func (s *Sessions) EditFile(id, file, editor string) error {
+	v, root, err := s.folder(id)
+	if err != nil {
+		return err
+	}
+	_ = root.Close()
+	if !filepath.IsLocal(file) {
+		return core.ErrOutsidePath
+	}
+	return openIn(v, file, editor)
+}
+
+func openIn(v core.Session, file, editor string) error {
 	// The editor follows symlinks, so the real target must be in the worktree.
 	top, err := filepath.EvalSymlinks(v.Worktree)
 	if err != nil {
