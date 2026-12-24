@@ -38,19 +38,27 @@ type Diff struct {
 	Fingerprint string `json:"fingerprint"`
 }
 
-// reviewable returns the session, refusing to run git where the project is not
-// trusted: diffs and checkouts may run the repository's filters and hooks.
+// reviewable returns a session whose changes can be seen and undone.
 func (s *Sessions) reviewable(id string) (core.Session, error) {
 	v, p, err := s.load(id)
-	switch {
-	case err != nil:
-		return v, err
-	case p.TrustedAt == 0:
-		return v, core.ErrUntrusted
-	case !s.owns(v.Worktree):
-		return v, core.ErrOutsidePath
+	if err == nil {
+		err = s.workdir(v, p)
 	}
-	return v, nil
+	if err == nil && v.Branch == "" {
+		if _, statErr := os.Stat(s.tree(v).Shadow); statErr != nil {
+			err = core.ErrNoUndo
+		}
+	}
+	return v, err
+}
+
+// publishable is reviewable for what only an isolated copy has: a branch.
+func (s *Sessions) publishable(id string) (core.Session, error) {
+	v, err := s.reviewable(id)
+	if (err == nil || err == core.ErrNoUndo) && v.Branch == "" {
+		err = core.ErrNotIsolated
+	}
+	return v, err
 }
 
 // Files lists the changed files. A file is accepted only while it has the
@@ -60,9 +68,17 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, err := git.Changes(v.Worktree, v.BaseCommit)
+	changes, err := git.Changes(s.tree(v), v.BaseCommit)
 	if err != nil {
 		return nil, err
+	}
+	files := make([]File, len(changes))
+	// In the project's folder, accepting takes the file off the list.
+	if v.Branch == "" {
+		for i, c := range changes {
+			files[i] = File{Path: c.Path, Status: c.Status}
+		}
+		return files, nil
 	}
 	accepted, err := s.accepted(v)
 	if err != nil {
@@ -72,7 +88,6 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := make([]File, len(changes))
 	for i, c := range changes {
 		ok := accepted[c.Path]
 		files[i] = File{Path: c.Path, Status: c.Status, Accepted: ok, Committed: ok && !dirty[c.Path]}
@@ -106,7 +121,7 @@ func (s *Sessions) changed(id, file string) (core.Session, *os.Root, error) {
 	if err != nil {
 		return v, nil, err
 	}
-	changes, err := git.Changes(v.Worktree, v.BaseCommit)
+	changes, err := git.Changes(s.tree(v), v.BaseCommit)
 	if err != nil {
 		return v, nil, err
 	}
@@ -128,7 +143,7 @@ func (s *Sessions) FileDiff(id, file string) (Diff, error) {
 	if err != nil {
 		return Diff{}, err
 	}
-	text, truncated, err := git.Diff(v.Worktree, v.BaseCommit, file, maxDiff)
+	text, truncated, err := git.Diff(s.tree(v), v.BaseCommit, file, maxDiff)
 	return Diff{text, truncated, print}, err
 }
 
@@ -149,7 +164,8 @@ func (s *Sessions) seen(id, file, print string) (core.Session, *os.Root, error) 
 	return v, root, nil
 }
 
-// Accept stages the file for the commit.
+// Accept stages the file: for the commit, or, in the project's folder, as the
+// new state to undo to.
 func (s *Sessions) Accept(id, file, print string) error {
 	s.ops.Lock()
 	defer s.ops.Unlock()
@@ -158,13 +174,16 @@ func (s *Sessions) Accept(id, file, print string) error {
 		return err
 	}
 	defer func() { _ = root.Close() }()
-	if err := git.Stage(v.Worktree, file); err != nil {
+	if err := git.Stage(s.tree(v), file); err != nil {
 		return err
+	}
+	if v.Branch == "" {
+		return nil
 	}
 	return s.store.SetAccepted(id, file, print)
 }
 
-// Reject restores the file to the base commit, after saving a copy of it.
+// Reject undoes the change to the file, after saving a copy of it.
 func (s *Sessions) Reject(id, file, print string) error {
 	s.ops.Lock()
 	defer s.ops.Unlock()
@@ -178,7 +197,7 @@ func (s *Sessions) Reject(id, file, print string) error {
 	if err != nil {
 		return err
 	}
-	inBase := git.InCommit(v.Worktree, v.BaseCommit, file)
+	inBase := git.InBase(s.tree(v), v.BaseCommit, file)
 	if (info != nil && info.IsDir()) || (blocked && inBase) {
 		return core.ErrUnsupported
 	}
@@ -188,11 +207,11 @@ func (s *Sessions) Reject(id, file, print string) error {
 		}
 	}
 	if inBase {
-		err = git.Restore(v.Worktree, v.BaseCommit, file)
-	} else if err = git.Forget(v.Worktree, file); err == nil && info != nil {
+		err = git.Restore(s.tree(v), v.BaseCommit, file)
+	} else if err = git.Forget(s.tree(v), file); err == nil && info != nil {
 		err = root.Remove(file)
 	}
-	if err != nil {
+	if err != nil || v.Branch == "" {
 		return err
 	}
 	// The restored content is the user's decision too: if the change had been

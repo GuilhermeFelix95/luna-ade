@@ -40,7 +40,7 @@ func (s *Sessions) committable(v core.Session) (files []string, accepted, dirty 
 // Publication describes the session's branch.
 func (s *Sessions) Publication(id string) (Publication, error) {
 	var p Publication
-	v, err := s.reviewable(id)
+	v, err := s.publishable(id)
 	if err != nil {
 		return p, err
 	}
@@ -87,7 +87,7 @@ func (s *Sessions) Commit(id, message string) error {
 	}
 	s.ops.Lock()
 	defer s.ops.Unlock()
-	v, err := s.reviewable(id)
+	v, err := s.publishable(id)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func (s *Sessions) Commit(id, message string) error {
 func (s *Sessions) Push(id, head, url string) error {
 	s.sending.Lock()
 	defer s.sending.Unlock()
-	v, err := s.reviewable(id)
+	v, err := s.publishable(id)
 	if err != nil {
 		return err
 	}
@@ -131,7 +131,7 @@ func (s *Sessions) CreatePR(id, title, body string) (string, error) {
 	}
 	s.sending.Lock()
 	defer s.sending.Unlock()
-	v, err := s.reviewable(id)
+	v, err := s.publishable(id)
 	if err != nil {
 		return "", err
 	}

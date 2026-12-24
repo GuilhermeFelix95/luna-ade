@@ -1,4 +1,21 @@
+import type { Preferences } from '../../bindings/luna/internal/app';
 import { texts } from './texts.ts';
+
+// Why the agent cannot be used yet, if it cannot.
+export function blockedReason(agentId: string, preferences: Preferences | null): string {
+  if (!preferences) return '';
+  switch (agentId) {
+    case 'codex-acp':
+      if (!preferences.codex.path) return texts.errors.codex_not_found;
+      return preferences.codexAdapter.path ? '' : texts.errors.codex_adapter_not_found;
+    case 'opencode-acp':
+      return preferences.openCode.path ? '' : texts.errors.opencode_not_found;
+  }
+  if (!preferences.claude.path) return texts.errors.agent_not_found;
+  if (agentId === 'claude-terminal') return '';
+  if (!preferences.adapter.path) return texts.errors.adapter_not_found;
+  return preferences.hasKey ? '' : texts.needKey;
+}
 
 export function decodeBase64(data: string): Uint8Array {
   return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));

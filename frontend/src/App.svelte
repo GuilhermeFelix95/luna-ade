@@ -6,7 +6,7 @@
   import Conversation from './lib/components/Conversation.svelte';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
-  import NewSessionDialog from './lib/components/NewSessionDialog.svelte';
+  import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
   import { app, attempt, listen, loadLayout, loadPreferences, reload } from './lib/state.svelte.ts';
@@ -17,14 +17,17 @@
     body: string;
     detail?: string;
     confirm: string;
-    cancellable?: boolean;
     answer: (confirmed: boolean) => void;
   }
 
   let question = $state<Question | null>(null);
-  let creating = $state<string | null>(null); // project preselected
-
-  const selected = $derived(app.sessions.find((s) => s.id === app.selected));
+  const selected = $derived(
+    app.newIn ? undefined : app.sessions.find((s) => s.id === app.selected),
+  );
+  // With no session on screen, a new one is offered.
+  const project = $derived(
+    selected ? undefined : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
+  );
   const chat = $derived(!!selected && selected.agentId !== 'claude-terminal');
   const stoppable = $derived(
     ['starting', 'running', 'waiting_approval'].includes(selected?.status ?? ''),
@@ -55,72 +58,43 @@
     });
   }
 
-  // Lets the previous dialog close before the next one opens.
-  const next = () => new Promise((resolve) => setTimeout(resolve));
-
-  async function trust(project: Project): Promise<boolean> {
-    if (project.trustedAt) return true;
-    const trusted = await ask({
-      title: texts.trustTitle(project.name),
-      detail: project.path,
-      body: texts.trustBody,
-      confirm: texts.trust,
-    });
-    if (!trusted) return false;
-    await Projects.Trust(project.id);
-    await reload();
-    await next();
-    await ask({
-      title: texts.isolationTitle,
-      body: texts.isolationBody,
-      confirm: texts.understood,
-      cancellable: false,
-    });
-    return true;
-  }
-
   const addProject = () =>
     attempt(async () => {
-      let picked = await Projects.Add();
-      if (picked.needsInit) {
-        const init = await ask({
-          title: texts.initTitle,
-          detail: picked.needsInit,
-          body: texts.initBody,
-          confirm: texts.init,
-        });
-        if (!init) return;
-        picked = await Projects.Init();
-        await next();
-      }
+      const id = await Projects.Add();
+      if (!id) return;
       await reload();
-      const project = app.projects.find((p) => p.id === picked.projectId);
-      if (project) await trust(project);
+      app.newIn = id;
     });
 
   function addSession() {
-    creating = selected?.projectId ?? app.projects[0]?.id ?? null;
+    app.newIn = selected?.projectId ?? project?.id ?? '';
   }
 
-  const create = (
-    choice: { projectId: string; agentId: string; title: string; allowAll: boolean } | null,
-  ) => {
-    creating = null;
-    const project = app.projects.find((p) => p.id === choice?.projectId);
-    if (!choice || !project) return;
-    void attempt(async () => {
-      await next();
-      if (!(await trust(project))) return;
+  async function create(projectId: string, choice: Choice) {
+    let id = '';
+    await attempt(async () => {
+      const title = choice.message.split('\n')[0].slice(0, 60);
       const session = await Sessions.Create(
-        project.id,
+        projectId,
         choice.agentId,
-        choice.title,
+        title,
         choice.allowAll,
+        choice.isolate,
       );
       await reload();
-      app.selected = session.id;
+      id = session.id;
+      // Kept as the session's draft until the agent takes it.
+      app.drafts[id] = choice.message;
+      app.drafts[projectId] = '';
+      app.selected = id;
+      app.newIn = '';
     });
-  };
+    if (!id || !choice.message) return;
+    void attempt(async () => {
+      await Sessions.Prompt(id, choice.message);
+      app.drafts[id] = '';
+    });
+  }
 
   const removeProject = (project: Project) =>
     attempt(async () => {
@@ -150,7 +124,9 @@
       const loss = await Sessions.DeletePreview(session.id);
       const ok = await ask({
         title: texts.deleteTitle(session.title),
-        body: texts.deleteBody(session.branch, loss.uncommitted, loss.unpushed),
+        body: session.branch
+          ? texts.deleteBody(session.branch, loss.uncommitted, loss.unpushed)
+          : texts.deleteFolderBody,
         confirm: texts.delete,
       });
       if (!ok) return;
@@ -161,7 +137,7 @@
 </script>
 
 <Sidebar onaddproject={addProject} onaddsession={addSession} onremove={removeProject} />
-<main>
+<main class={{ alone: !selected }}>
   {#if app.error}
     <div class="banner" role="alert">
       <span>{app.error}</span>
@@ -174,7 +150,8 @@
         <h2>{selected.title}</h2>
         <div class="meta">
           {#if selected.allowAll}<strong class="danger">{texts.allowAll}</strong>,{/if}
-          {agentKind(selected.agentId)}, {selected.branch}
+          {agentKind(selected.agentId)},
+          {selected.branch ? texts.inCopy(selected.branch) : texts.inFolder}
         </div>
       </div>
       <button
@@ -211,15 +188,14 @@
         <TerminalView session={selected} />
       {/if}
     {/key}
-  {:else if !app.projects.length}
+  {:else if project}
+    {#key project.id}
+      <NewSession {project} oncreate={(choice) => create(project.id, choice)} />
+    {/key}
+  {:else}
     <div class="empty">
       <p>{texts.firstUse}</p>
       <button class="primary" onclick={addProject}>{texts.addProject}</button>
-    </div>
-  {:else}
-    <div class="empty">
-      <p>{texts.noSession}</p>
-      <button class="primary" onclick={addSession}>{texts.plusSession}</button>
     </div>
   {/if}
 </main>
@@ -235,9 +211,6 @@
 {#if app.settingsOpen}
   <SettingsDialog />
 {/if}
-{#if creating !== null}
-  <NewSessionDialog projects={app.projects} initial={creating} onanswer={create} />
-{/if}
 
 <style>
   .danger {
@@ -248,14 +221,22 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+    margin-top: 8px;
+    overflow: hidden;
+    background: var(--surface);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .alone {
+    margin-right: 8px;
   }
   header {
     display: flex;
     align-items: center;
-    gap: 6px;
-    height: 56px;
+    gap: 2px;
+    height: 52px;
     flex: none;
-    padding: 0 14px;
+    padding: 0 12px 0 20px;
     border-bottom: 1px solid var(--line);
   }
   .head {
@@ -270,35 +251,37 @@
   }
   h2 {
     font-size: 14px;
+    font-weight: 600;
   }
   .meta {
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--muted);
   }
   .tabs {
     display: flex;
-    gap: 4px;
+    gap: 2px;
+    align-self: flex-start;
     flex: none;
-    padding: 0 4px;
-    border-bottom: 1px solid var(--line);
+    margin: 10px 20px 0;
+    padding: 3px;
+    background: var(--raise);
+    border-radius: 10px;
   }
   .tabs button {
+    min-height: 24px;
     background: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    padding: 8px 10px;
+    color: var(--muted);
   }
   .tabs button[aria-selected='true'] {
-    border-bottom-color: var(--accent);
-    font-weight: 600;
+    background: var(--surface);
+    color: var(--text);
   }
   .banner {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 8px 14px;
+    padding: 8px 14px 8px 20px;
     color: var(--error);
     border-bottom: 1px solid var(--line);
   }
@@ -308,6 +291,6 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: 14px;
   }
 </style>

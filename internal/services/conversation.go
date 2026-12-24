@@ -87,9 +87,7 @@ func (s *Sessions) Prompt(id, text string) error {
 	switch {
 	case s.agents.Chats[v.AgentID] == nil:
 		return core.ErrAgentNotFound
-	case p.TrustedAt == 0:
-		return core.ErrUntrusted
-	case !s.owns(v.Worktree):
+	case s.workdir(v, p) != nil:
 		return core.ErrOutsidePath
 	}
 

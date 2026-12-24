@@ -8,6 +8,8 @@ export const app = $state({
   projects: [] as Project[],
   sessions: [] as Session[],
   selected: '',
+  // Project a new session is being written for.
+  newIn: '',
   showArchived: false,
   exitCodes: {} as Record<string, number>,
   shellCodes: {} as Record<string, number>,

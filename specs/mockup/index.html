@@ -5,138 +5,177 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna — mockup</title>
 <style>
-:root{--bg:#1a2130;--side:#151b28;--panel:#222b3d;--line:#33405a;--text:#e6eaf2;--muted:#9eabc4;
---accent:#8fb8ff;--on-accent:#101a2e;--moon:#f2c166;--add:#7fd6a4;--add-bg:#1d3a34;--del:#ff9a9a;--del-bg:#43262f;color-scheme:dark}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f4f6fa;--side:#e8ecf4;--panel:#fff;--line:#cfd6e4;--text:#1b2436;--muted:#55617a;
---accent:#2857bd;--on-accent:#fff;--moon:#8a5a00;--add:#17663c;--add-bg:#ddf3e6;--del:#a32626;--del-bg:#fbe3e3;color-scheme:light}}
-:root[data-theme=light]{--bg:#f4f6fa;--side:#e8ecf4;--panel:#fff;--line:#cfd6e4;--text:#1b2436;--muted:#55617a;
---accent:#2857bd;--on-accent:#fff;--moon:#8a5a00;--add:#17663c;--add-bg:#ddf3e6;--del:#a32626;--del-bg:#fbe3e3;color-scheme:light}
+/* Luna: noite em camadas. O status é sempre a lua; a cor forte é só da ação principal. */
+:root{--canvas:#181924;--surface:#20212e;--raise:#292b3b;--line:#323447;--text:#ecebf4;--muted:#9899b0;
+--accent:#aba6ff;--on-accent:#17162b;--moon:#f3c56b;--add:#7ed8a8;--add-bg:#7ed8a81a;--del:#ff9d9f;--del-bg:#ff9d9f1a;--term:#14151e;
+--shadow:0 12px 32px -16px #0009;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--canvas:#eceef4;--surface:#fff;--raise:#f1f2f7;--line:#e1e3ec;--text:#1c1d2b;--muted:#5d5f76;
+--accent:#4a43c9;--on-accent:#fff;--moon:#8f5d00;--add:#146c43;--add-bg:#146c4314;--del:#b02a30;--del-bg:#b02a3012;--shadow:0 12px 32px -18px #1c1d2b40;color-scheme:light}}
+:root[data-theme=light]{--canvas:#eceef4;--surface:#fff;--raise:#f1f2f7;--line:#e1e3ec;--text:#1c1d2b;--muted:#5d5f76;
+--accent:#4a43c9;--on-accent:#fff;--moon:#8f5d00;--add:#146c43;--add-bg:#146c4314;--del:#b02a30;--del-bg:#b02a3012;--shadow:0 12px 32px -18px #1c1d2b40;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{font:13px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-width:900px}
-code,pre,.mono{font:12px/1.6 ui-monospace,"JetBrains Mono","DejaVu Sans Mono",monospace}
+body{font:13px/1.55 "Inter","Ubuntu Sans",Cantarell,system-ui,sans-serif;background:var(--canvas);color:var(--text);display:flex;flex-direction:column;min-width:900px;-webkit-font-smoothing:antialiased}
+code,pre,.mono{font:12px/1.7 "JetBrains Mono","Ubuntu Sans Mono",ui-monospace,monospace}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
-button:hover{border-color:var(--accent)}
-button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
-button.quiet{background:none;border-color:transparent}
-button.quiet:hover{border-color:var(--line)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;background:var(--raise);border:0;border-radius:8px;cursor:pointer;font-weight:500}
+button:hover{filter:brightness(1.12)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.primary{background:var(--accent);color:var(--on-accent);font-weight:600}
+button.quiet{background:none;color:var(--muted)}
+button.quiet:hover{background:var(--raise);color:var(--text);filter:none}
+button.icon{width:28px;height:28px;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:var(--raise);border:1px solid transparent;border-radius:8px;padding:7px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent)}
+::placeholder{color:var(--muted)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .muted{color:var(--muted)}
-/* barra do mockup: não faz parte do produto */
-#demo{display:flex;gap:12px;align-items:center;padding:4px 10px;border-bottom:2px dashed var(--moon);color:var(--moon)}
-#demo select{width:auto;padding:2px 6px;color:var(--text)}
-#app{flex:1;min-height:0;display:grid;--left:220px;--right:320px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right)}
-#app.collapsed{--right:36px}
-#app.noside{--left:44px}
+#demo{display:flex;gap:12px;align-items:center;padding:3px 12px;color:var(--moon);font-size:12px;border-bottom:1px dashed var(--moon)}
+#demo select{width:auto;padding:1px 6px}
+#demo button{height:22px}
+
+#app{flex:1;min-height:0;display:grid;--left:232px;--right:312px;--top:52px;--bottom:120px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right);padding:0 0 8px}
+#app.collapsed{--right:44px}
+#app.noside{--left:52px}
+#app.nochanges{--right:8px}
 aside,main{min-height:0;display:flex;flex-direction:column}
-nav{background:var(--side);border-right:1px solid var(--line);padding:10px 8px;overflow:auto}
-.brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650;padding:0 6px 10px}
-.brand button{margin-left:auto;font-size:13px;font-weight:400}
-.proj{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-left:6px;font-weight:600}
-.sess{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:2px;padding:5px 6px}
-.sess[aria-current=true]{background:var(--panel);border-color:var(--line)}
-.sess small{display:block;color:var(--muted)}
+#main{background:var(--surface);border-radius:14px;margin-top:8px;overflow:hidden;box-shadow:var(--shadow)}
+
+nav{display:flex;flex-direction:column;min-height:0;padding:8px 10px 0;gap:10px}
+.brand{display:flex;align-items:center;gap:8px;height:36px;padding-left:8px;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.brand .mark{width:18px;height:18px;border-radius:50%;box-shadow:inset -6px 3px 0 0 var(--moon)}
+.brand button{margin-left:auto}
+#newBtn{height:34px;background:var(--surface);box-shadow:var(--shadow);justify-content:flex-start}
+#tree{flex:1;min-height:0;overflow:auto}
+.proj{display:flex;align-items:center;justify-content:space-between;margin:14px 0 4px;padding-left:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.proj>span:last-child{display:flex;opacity:0;transition:opacity .12s}
+.proj:hover>span:last-child,.proj:focus-within>span:last-child{opacity:1}
+.proj button{width:22px;height:22px;padding:0}
+.proj svg{width:13px;height:13px}
+.sess{display:flex;align-items:flex-start;gap:10px;width:100%;height:auto;text-align:left;justify-content:flex-start;padding:7px 8px;margin-top:1px;color:var(--text)!important;font-weight:400}
+.sess[aria-current=true]{background:var(--surface)!important;box-shadow:var(--shadow)}
+.sess small{display:block;color:var(--muted);font-size:11.5px}
 .sess.waiting_approval small{color:var(--moon)}
-.side-foot{margin-top:auto;display:grid;gap:4px;padding-top:12px}
-.arch{display:flex;gap:6px;align-items:center;padding:0 6px 4px;color:var(--muted)}
-.arch input{width:auto;margin:0}
-/* assinatura: fases da lua como status */
-.moon{flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--muted)}
+.sess .moon{margin-top:3px}
+.side-foot{display:flex;align-items:center;gap:2px}
+.side-foot .grow{flex:1;justify-content:flex-start}
+.arch{display:flex;gap:8px;align-items:center;padding:0 8px;color:var(--muted);font-size:12px}
+.arch input{width:auto}
+#app.noside nav{padding:8px 8px 0}
+#app.noside .brand{padding:0;justify-content:center}
+#app.noside .brand button{margin:0}
+#app.noside :is(.brand .mark,.brand b,.proj,.sess .name,.arch,#tree p,.side-foot .grow span,#newBtn span){display:none}
+#app.noside .sess{justify-content:center;padding:9px 0}
+#app.noside .side-foot{flex-direction:column}
+#app.noside #newBtn{justify-content:center;padding:0}
+#app.noside .side-foot .grow{flex:none;width:28px;padding:0;justify-content:center}
+#app.noside #collapseLeft svg,#app.collapsed #collapse svg{rotate:180deg}
+
+.moon{flex:none;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--muted)}
 .starting .moon{box-shadow:inset 3px 0 0 var(--muted)}
-.running .moon{border-color:var(--accent);box-shadow:inset 7px 0 0 var(--accent);animation:wax 1.8s ease-in-out infinite alternate}
-.waiting_approval .moon{border-color:var(--moon);background:var(--moon);box-shadow:0 0 8px var(--moon)}
+.running .moon{border-color:var(--accent);box-shadow:inset 6px 0 0 var(--accent);animation:wax 1.8s ease-in-out infinite alternate}
+.waiting_approval .moon{border-color:var(--moon);background:var(--moon);box-shadow:0 0 10px var(--moon)}
 .idle .moon{background:linear-gradient(90deg,transparent 50%,var(--muted) 50%)}
 .error .moon{border-color:var(--del);background:var(--del-bg)}
-@keyframes wax{from{box-shadow:inset 3px 0 0 var(--accent)}to{box-shadow:inset 10px 0 0 var(--accent)}}
+@keyframes wax{from{box-shadow:inset 2px 0 0 var(--accent)}to{box-shadow:inset 9px 0 0 var(--accent)}}
 @media (prefers-reduced-motion:reduce){.moon{animation:none!important}}
-header{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+
+header{display:flex;gap:10px;align-items:center;height:var(--top);flex:none}
 header .head{min-width:0}
 header h1,header h2,header .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header h1{font-size:14px}
-header .meta{color:var(--muted);font-size:12px}
-header .actions{margin-left:auto;display:flex;gap:4px}
-.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line)}
-.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:6px 10px;color:var(--muted)}
-.tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--text)}
-.scroll{flex:1;overflow:auto;padding:16px 14px}
-.thread{max-width:680px;display:grid;gap:14px}
-.user{justify-self:end;background:var(--panel);border:1px solid var(--line);border-radius:10px 10px 2px 10px;padding:8px 12px;max-width:85%}
-.tool{display:flex;gap:10px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
-.tool b{color:var(--text);font-weight:600}
-.plan{list-style:none}.plan li::before{content:"○ ";color:var(--muted)}.plan .done::before{content:"● ";color:var(--add)}
-.approval{border:1px solid var(--moon);border-radius:8px;padding:12px;background:var(--panel)}
-.approval pre{background:var(--bg);padding:8px 10px;border-radius:6px;margin:8px 0}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.composer{display:flex;gap:8px;align-items:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
-.composer textarea{resize:none}
-.term{background:#0f1420;color:#d7deec;white-space:pre-wrap}
-.empty{margin:auto;text-align:center;max-width:340px;display:grid;gap:12px;justify-items:center;padding:20px}
-#changes{border-left:1px solid var(--line);background:var(--side)}
-#changes header{padding:8px 10px}
-#changes h2{font-size:13px}
-.files{list-style:none;max-height:35%;overflow:auto;padding:6px}
-.files button{display:flex;gap:8px;width:100%;text-align:left}
-.files button[aria-current=true]{background:var(--panel);border-color:var(--line)}
-.files .state{margin-left:auto;color:var(--muted);white-space:nowrap}
-.diff{flex:1;overflow:auto;border-block:1px solid var(--line);background:var(--bg)}
-.diff div{padding:0 10px;white-space:pre}
-.diff .a{background:var(--add-bg);color:var(--add)}.diff .d{background:var(--del-bg);color:var(--del)}.diff .h{color:var(--muted)}
-.pad{padding:8px 10px}
-.git{display:grid;gap:6px;padding:10px;border-top:1px solid var(--line)}
-#app.collapsed #changes>:not(header),#app.collapsed #changes h2{display:none}
-dialog{margin:auto;width:440px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:18px}
-dialog::backdrop{background:#0009}
-dialog h2{font-size:14px;margin-bottom:8px}
-dialog label{display:grid;gap:4px;margin-top:10px}
-dialog .row{justify-content:flex-end;margin-top:16px}
-#toast{position:fixed;bottom:14px;left:50%;translate:-50%;background:var(--text);color:var(--bg);padding:6px 14px;border-radius:6px}
-/* alinhamento: topo e rodapé com a mesma altura nas três colunas, margem lateral única de 14px */
-#app{--top:56px;--bottom:116px}
-nav{padding-top:0}
-.brand,#main>header,#changes>header{height:var(--top);flex:none;border-bottom:1px solid var(--line)}
-.brand{margin:0 -8px;padding:0 14px}
-#main>header{padding:0 14px}
-#changes header{padding:0 7px 0 14px}
-#changes header .actions button{width:28px;padding:4px 0}
-.tabs{padding:0 4px}
-.files{padding:6px 7px}
-.files button{padding:4px 6px}
-.pad{padding:8px 14px}
-li.pad{padding:4px 7px}
-.diff div{padding:0 14px}
-.composer,.git{height:var(--bottom);flex:none}
-.composer{align-items:stretch;padding:10px 14px}
-.composer button{align-self:flex-end}
-.git{align-content:center;padding:8px 14px}
-.sess{align-items:flex-start}
-.sess .moon{margin-top:3px}
-.approval .muted{margin-bottom:8px}
+header h1{font-size:14px;font-weight:600;letter-spacing:-.005em}
+header h2{font-size:13px;font-weight:600}
+header .meta{color:var(--muted);font-size:11.5px}
+header .actions{margin-left:auto;display:flex;gap:2px}
+#main>header{padding:0 12px 0 20px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:2px;align-self:flex-start;margin:10px 20px 0;padding:3px;background:var(--raise);border-radius:10px;flex:none}
+.tabs button{height:24px;background:none;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--text)}
 #view{display:flex;flex-direction:column}
 #view>*{flex-shrink:0}
-.thread{width:100%}
-.perm{border:0;margin-top:10px;display:grid;gap:4px}.perm legend{margin-bottom:4px}dialog .perm label{display:flex;gap:8px;align-items:center;margin:0}
-dialog .perm input{width:auto}
-.warn{color:var(--del);font-size:12px}.perm .warn{display:none}.perm:has(input[value=all]:checked) .warn{display:block}
+.scroll{flex:1;overflow:auto;padding:18px 20px}
+.thread{width:100%;max-width:700px;margin:0 auto;display:grid;gap:14px;font-size:13.5px}
+.user{justify-self:end;background:var(--raise);border-radius:14px 14px 4px 14px;padding:9px 14px;max-width:80%}
+.plan{list-style:none}.plan li::before{content:"○ ";color:var(--muted)}.plan .done::before{content:"● ";color:var(--add)}
+.tool{display:flex;gap:10px;align-items:center;color:var(--muted);background:var(--raise);border-radius:8px;padding:5px 12px;justify-self:start;font-size:12.5px}
+.tool b{color:var(--text);font-weight:600}
+.approval{border-radius:12px;padding:14px;background:color-mix(in srgb,var(--moon) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--moon) 45%,transparent)}
+.approval pre{background:var(--term);color:#dfe0ee;padding:9px 12px;border-radius:8px;margin:10px 0 6px}
+.approval .muted{margin-bottom:10px;font-size:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.composer{display:flex;align-items:flex-end;gap:8px;margin:0 auto 16px;width:calc(100% - 40px);max-width:700px;padding:8px 8px 8px 6px;background:var(--raise);border-radius:14px;flex:none}
+.composer:focus-within{box-shadow:0 0 0 1px var(--accent)}
+.composer textarea{resize:none;background:none;border:0}
+.term{background:var(--term);color:#dfe0ee;white-space:pre-wrap;margin:10px 8px 8px;border-radius:10px}
+.empty{margin:auto;text-align:center;max-width:340px;display:grid;gap:14px;justify-items:center;padding:20px}
+
+#changes{padding:8px 8px 0}
+#changes header{padding:0 0 0 8px}
+.files{list-style:none;max-height:34%;overflow:auto;flex:none}
+.files button{width:100%;justify-content:flex-start;background:none;font-weight:400}
+.files button[aria-current=true]{background:var(--surface);box-shadow:var(--shadow)}
+.files code{width:14px;color:var(--accent)}
+.files .state{margin-left:auto;color:var(--muted);font-size:11.5px}
+.pad{padding:8px}
+li.pad{padding:4px 8px}
+.diff{flex:1;overflow:auto;background:var(--surface);border-radius:12px;padding:8px 0}
+.diff div{padding:0 12px;white-space:pre}
+.diff .a{background:var(--add-bg);color:var(--add)}.diff .d{background:var(--del-bg);color:var(--del)}.diff .h{color:var(--muted)}
+.git{display:grid;gap:8px;padding:10px 0 0;flex:none}
+.git input{background:var(--surface)}
+.git .muted{font-size:11.5px;padding:0 4px}
+#app.collapsed #changes>:not(header),#app.collapsed #changes h2{display:none}
+#app.collapsed #changes header{padding:0;justify-content:center}
+#app.collapsed #changes header .actions{margin:0}
+
+.newbox{margin:auto;width:100%;max-width:640px;display:grid;gap:14px}
+.newbox h2{font-size:24px;font-weight:600;letter-spacing:-.022em;text-align:center;margin-bottom:8px}
+.newbox .sky{width:44px;height:44px;margin:0 auto;border-radius:50%;box-shadow:inset -14px 7px 0 0 var(--moon)}
+.card{background:var(--raise);border-radius:18px;padding:10px;box-shadow:var(--shadow)}
+.card:focus-within{box-shadow:0 0 0 1px var(--accent),var(--shadow)}
+.card textarea{background:none;border:0;resize:none;min-height:92px;font-size:14.5px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{position:relative;display:flex;align-items:center}
+.pill select{appearance:none;width:auto;height:30px;padding:0 28px 0 12px;background:var(--surface);border-radius:999px;font-weight:500;cursor:pointer}
+.pill svg{position:absolute;right:9px;width:13px;height:13px;pointer-events:none;color:var(--muted)}
+.seg{display:flex;padding:3px;background:var(--surface);border-radius:999px}
+.seg label{display:flex;align-items:center;height:24px;padding:0 11px;border-radius:999px;color:var(--muted);cursor:pointer;font-weight:500}
+.seg input,.switch input{position:absolute;opacity:0;width:1px}
+.seg label:has(input:checked){background:var(--raise);color:var(--text)}
+.seg label:has(#pAll:checked){background:var(--del-bg);color:var(--del)}
+.seg label:has(:focus-visible),.switch:has(:focus-visible){outline:2px solid var(--accent)}
+.switch{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer;border-radius:999px}
+.switch i{width:30px;height:18px;border-radius:999px;background:var(--surface);position:relative}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--muted);transition:translate .15s}
+.switch:has(input:checked){color:var(--text)}
+.switch:has(input:checked) i{background:var(--accent)}
+.switch:has(input:checked) i::after{translate:12px 0;background:var(--on-accent)}
+.switch:has(input:disabled){opacity:.45;cursor:default}
+.bar .send{margin-left:auto;width:34px;height:34px;border-radius:50%;padding:0}
+.newbox p{font-size:12px;text-align:center}
+
+dialog{margin:auto;width:440px;background:var(--surface);color:var(--text);border:0;border-radius:16px;padding:22px;box-shadow:0 30px 80px -20px #000a}
+dialog::backdrop{background:#0b0b14a6;backdrop-filter:blur(3px)}
+dialog h2{font-size:16px;font-weight:600;letter-spacing:-.01em;margin-bottom:8px}
+dialog label{display:grid;gap:5px;margin-top:12px}
+dialog .row{justify-content:flex-end;margin-top:18px}
+.warn{color:var(--del);font-size:12px}
 .allowall{color:var(--del);font-weight:600}
-/* barra esquerda recolhida: sobram as luas, para o status continuar visível */
-.brand button#collapseLeft{margin-left:auto;width:28px;padding:4px 0}
-#app.noside nav{padding:0 6px}
-#app.noside .brand{margin:0 -6px;padding:0;justify-content:center}
-#app.noside .brand button{margin:0}
-#app.noside :is(.brand span,.proj,.sess .name,.side-foot,#tree p){display:none}
-#app.noside .sess{justify-content:center;padding:7px 0}
-/* configurações */
 #settings{width:520px;max-height:90vh;overflow:auto}
-.conn{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.conn{background:var(--raise);border-radius:12px;padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.conn button,.conn input{background:var(--surface)}
 .conn small{grid-column:1/-1;color:var(--muted);font-size:12px}
-.conn .state{color:var(--muted);font-weight:400;margin-left:6px}.conn .state.ok{color:var(--add)}.conn .state.no{color:var(--del)}
-.conn input{grid-column:1/-1;margin-top:4px}
-#login{grid-column:1/-1;margin-top:6px;padding:8px 10px;border-radius:6px;white-space:pre-wrap}
-details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer}
+.conn .state{color:var(--muted);font-weight:400;margin-left:8px;font-size:12px}.conn .state.ok{color:var(--add)}.conn .state.no{color:var(--del)}
+.conn input{grid-column:1/-1;margin-top:6px}
+#login{grid-column:1/-1;margin-top:8px;padding:10px 12px;border-radius:8px;white-space:pre-wrap}
+details{margin-top:14px}summary{cursor:pointer;color:var(--muted)}
+#toast{position:fixed;bottom:18px;left:50%;translate:-50%;background:var(--text);color:var(--canvas);padding:7px 16px;border-radius:999px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}
 </style>
 </head>
 <body>
@@ -146,7 +185,9 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
     <select id="scene">
       <option value="normal">Aprovação pendente</option>
       <option value="first">Primeiro uso</option>
-      <option value="new">Sessão nova (sem mensagens)</option>
+      <option value="new">Nova sessão (projeto com git)</option>
+      <option value="nogit">Nova sessão (pasta sem git)</option>
+      <option value="big">Pasta grande demais (sem desfazer)</option>
       <option value="starting">Iniciando o agente</option>
       <option value="nokey">Sem chave de API</option>
       <option value="noagent">Claude Code não encontrado</option>
@@ -162,13 +203,13 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
 
 <div id="app">
   <nav aria-label="Projetos e sessões">
-    <div class="brand"><span>Luna</span><button class="quiet" id="collapseLeft" aria-label="Recolher projetos" title="Recolher projetos">⟨</button></div>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><b>Luna</b><button class="quiet icon" id="collapseLeft" aria-label="Recolher projetos" title="Recolher projetos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <button id="newBtn" title="Nova sessão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova sessão</span></button>
     <div id="tree"></div>
+    <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
     <div class="side-foot">
-      <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
-      <button data-open="trust">+ Projeto</button>
-      <button data-open="newsess" id="newBtn">+ Sessão</button>
-      <button class="quiet" data-open="settings">Configurações</button>
+      <button class="quiet grow" title="Abrir pasta" data-toast="Seletor de pasta do sistema. A pasta entra direto na lista."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Abrir pasta</span></button>
+      <button class="quiet icon" data-open="settings" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg></button>
     </div>
   </nav>
 
@@ -193,7 +234,7 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
   </main>
 
   <aside id="changes" aria-label="Alterações">
-    <header><h2>Alterações</h2><span class="actions"><button class="quiet" id="collapse" aria-label="Recolher painel">⟩</button></span></header>
+    <header><h2>Alterações</h2><span class="actions"><button class="quiet icon" id="collapse" aria-label="Recolher painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span></header>
     <ul class="files" id="files"></ul>
     <div class="row pad" id="fileActions">
       <button id="accept">Aceitar</button><button data-open="reject">Rejeitar</button>
@@ -212,26 +253,11 @@ details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer
   </aside>
 </div>
 
-<dialog id="trust"><form method="dialog"><h2>Confiar em api-pedidos?</h2>
-  <p>Hooks e configurações deste repositório podem executar comandos na sua máquina.</p>
-  <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-after="isolation">Confiar</button></div></form></dialog>
-<dialog id="isolation"><form method="dialog"><h2>O que o worktree protege</h2>
-  <p>O worktree separa os arquivos das sessões, mas não restringe o que o agente acessa.</p>
-  <div class="row"><button class="primary">Entendi</button></div></form></dialog>
-<dialog id="newsess"><form method="dialog"><h2>Nova sessão</h2>
-  <label>Agente<select><option>Claude Code (conversa, usa chave de API)</option><option>Claude Code (terminal, usa seu login)</option><option>Codex (conversa, usa o login do codex)</option><option>OpenCode (conversa, usa o login do opencode)</option></select></label>
-  <fieldset class="perm"><legend>Permissões</legend>
-  <label><input type="radio" name="perm" value="ask" checked> Pedir permissão</label>
-  <label><input type="radio" name="perm" value="all"> Permitir tudo</label>
-  <p class="warn">O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele.</p></fieldset>
-  <label>Título<input value="Validar CPF no cadastro"></label>
-  <p class="muted">A sessão parte do último commit. Alterações não commitadas não vão junto.</p>
-  <div class="row"><button>Cancelar</button><button class="primary" value="ok">Criar sessão</button></div></form></dialog>
 <dialog id="delete"><form method="dialog"><h2>Excluir a sessão Paginação em /pedidos?</h2>
   <p>Serão removidos o worktree e a branch <code>luna/paginacao-pedidos-7f3a</code>, incluindo 3 arquivos não commitados e 1 commit não enviado.</p>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Sessão excluída.">Excluir</button></div></form></dialog>
 <dialog id="reject"><form method="dialog"><h2>Reverter <span id="rejName"></span>?</h2>
-  <p>A Luna guarda um backup antes.</p>
+  <p>A Luna guarda um backup antes.</p><p class="warn" id="rejOthers" style="display:block">Outra sessão está ativa nesta pasta. Desfazer pode apagar o trabalho dela neste arquivo.</p>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" id="doReject">Reverter</button></div></form></dialog>
 <dialog id="push"><form method="dialog"><h2>Push</h2>
   <p>Enviar <code>luna/paginacao-pedidos-7f3a</code> para <code>origin</code>?</p>
@@ -271,7 +297,7 @@ const $ = id => document.getElementById(id);
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const LABEL = {starting:'Iniciando',running:'Rodando',waiting_approval:'Aguardando aprovação',idle:'Ociosa',exited:'Encerrada',error:'Erro'};
 const sessions = [
-  {id:1,p:'api-pedidos',t:'Paginação em /pedidos',s:'waiting_approval',acp:true,b:'luna/paginacao-pedidos-7f3a'},
+  {id:1,p:'api-pedidos',t:'Paginação em /pedidos',s:'waiting_approval',acp:true,b:'luna/paginacao-pedidos-7f3a',copy:true},
   {id:2,p:'api-pedidos',t:'Corrigir timeout do webhook',s:'running',acp:true,b:'luna/timeout-webhook-19bc'},
   {id:3,p:'api-pedidos',t:'Atualizar dependências',s:'idle',acp:false,all:true,b:'luna/atualizar-deps-c402'},
   {id:4,p:'site',t:'Página de preços',s:'exited',acp:false,b:'luna/pagina-precos-88de'}];
@@ -279,7 +305,9 @@ const files = [
   {n:'internal/orders/handler.go',k:'M',st:'pendente',d:['h@@ -14,7 +14,9 @@ func (h *Handler) List(w, r)',' \tctx := r.Context()','-\torders, err := h.repo.All(ctx)','+\tpage := parsePage(r.URL.Query())','+\torders, err := h.repo.List(ctx, page)',' \tif err != nil {']},
   {n:'internal/orders/page.go',k:'A',st:'aceito',d:['h@@ -0,0 +1,6 @@','+package orders','+','+type Page struct {','+\tNumber, Limit int','+}']},
   {n:'internal/orders/repo.go',k:'M',st:'pendente',d:['h@@ -30,4 +30,5 @@',' \tORDER BY created_at DESC','+\tLIMIT ? OFFSET ?',' `']}];
-let cur = 1, tab = 'chat', sel = 0, scene = 'normal', answer = '';
+let cur = 1, tab = 'chat', sel = 0, scene = 'normal', answer = '', creating = '';
+let pick = {agent:'OpenCode', all:false, copy:false};
+const AGENTS = ['Claude Code (conversa, usa chave de API)','Claude Code (terminal, usa seu login)','Codex (conversa, usa o login do codex)','OpenCode (conversa, usa o login do opencode)'];
 
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.x);toast.x=setTimeout(()=>t.hidden=true,2500)}
 const empty = (text,btn='') => `<div class="empty"><p>${text}</p>${btn}</div>`;
@@ -308,33 +336,50 @@ function term(s){
     : `$ claude\n  Claude Code (CLI original, com o seu login)\n\n> ${s.t}\n▌`;
 }
 
+function newSession(project){
+  const git = scene!=='nogit', term = pick.agent.includes('terminal');
+  const agent = `<span class="pill"><select id="nAgent" aria-label="Agente">${AGENTS.map(a=>`<option value="${a}" ${a.startsWith(pick.agent)?'selected':''}>${a.replace(/ \(.*/,'')}${a.includes('terminal')?', terminal':''}</option>`).join('')}</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>`;
+  const perm = `<span class="seg" role="radiogroup" aria-label="Permissões"><label><input type="radio" name="p" id="pAsk" ${pick.all?'':'checked'}>Pedir permissão</label><label><input type="radio" name="p" id="pAll" ${pick.all?'checked':''}>Permitir tudo</label></span>`;
+  const copy = `<label class="switch"><input type="checkbox" id="nCopy" ${pick.copy&&git?'checked':''} ${git?'':'disabled'}><i></i>Isolar numa cópia</label>`;
+  return `<div class="newbox"><div class="sky" aria-hidden="true"></div><h2>O que vamos fazer em ${project}?</h2>
+  <div class="card">${term?'':'<textarea id="first" aria-label="Primeira mensagem" placeholder="Descreva a tarefa. Enter cria a sessão e envia."></textarea>'}
+  <div class="bar">${agent}${perm}${copy}<button class="primary ${term?'':'send'}" id="create" ${term?'style="margin-left:auto"':'aria-label="Enviar" title="Enviar"'}>${term?'Abrir terminal':`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`}</button></div></div>
+  ${pick.all?'<p class="warn">O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora da pasta.</p>':''}
+  <p class="muted">${!git?'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.':pick.copy?'O agente trabalha numa branch separada, a partir do último commit. Commit, push e PR ficam disponíveis.':'O agente edita a sua pasta. Você vê o diff e pode desfazer por arquivo.'}</p>
+  ${scene==='big'?'<p class="warn">Esta pasta é grande demais para guardar uma cópia de segurança: não será possível desfazer.</p>':''}</div>`;
+}
+
 function render(){
   const s = sessions.find(x=>x.id===cur), first = scene==='first';
   const st = scene==='starting'?'starting':scene==='noagent'?'error':scene==='exit'?'exited':scene==='new'||scene==='nokey'?'idle':s.s;
   $('tree').innerHTML = first ? '<p class="muted" style="padding:6px">Adicione um repositório para começar.</p>' :
-    ['api-pedidos','site'].map(p=>`<div class="proj"><span>${p}</span><span title="Remover o projeto ${p}" aria-hidden="true">×</span></div>`+
+    ['api-pedidos','site'].map(p=>`<div class="proj"><span>${p}</span><span><button class="quiet" data-new="${p}" aria-label="Nova sessão em ${p}" title="Nova sessão em ${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="quiet" aria-label="Remover o projeto ${p}" title="Remover o projeto ${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span></div>`+
       (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
-      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span class="name">${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
+      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" title="${esc(x.t)} · ${LABEL[v]}" aria-label="${esc(x.t)} · ${LABEL[v]}" aria-current="${x.id===cur&&!creating}"><span class="moon" aria-hidden="true"></span><span class="name">${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
   $('newBtn').disabled = first;
+  const fresh = !first && (creating || ['new','nogit','big'].includes(scene));
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
-  if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Adicione um repositório para começar.','<button class="primary" data-open="trust">Adicionar projeto</button>'); }
+  if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Abra a pasta de um projeto para começar.','<button class="primary" data-toast="Seletor de pasta do sistema.">Abrir pasta</button>'); }
+  else if(fresh){ $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=true); $('view').className='scroll'; $('view').innerHTML=newSession(creating||'api-pedidos'); }
   else{
     if(!s.acp) tab='term';
     $('title').textContent=s.t;
-    $('meta').innerHTML=(s.acp?'Claude Code, conversa':'Claude Code, terminal')+', '+s.b+(s.all?', <span class="allowall">Permitir tudo</span>':'');
+    $('meta').innerHTML=(s.acp?'Claude Code, conversa':'Claude Code, terminal')+(s.copy?', cópia isolada em '+s.b:', na pasta do projeto')+(s.all?', <span class="allowall">Permitir tudo</span>':'');
     $('tab-chat').hidden=!s.acp;
     ['chat','term'].forEach(k=>$('tab-'+k).setAttribute('aria-selected',tab===k));
     $('view').className='scroll'+(tab==='term'?' term mono':'');
     $('view').innerHTML=tab==='chat'?chat(s):term(s);
     $('stop').disabled=['idle','exited','error'].includes(st);
   }
-  $('composer').hidden = first || tab!=='chat' || ['nokey','noagent','starting'].includes(scene);
-  const none = first || ['new','starting','nokey','noagent'].includes(scene) || cur!==1;
+  $('composer').hidden = first || fresh || tab!=='chat' || ['nokey','noagent','starting'].includes(scene);
+  const none = first || fresh || ['starting','nokey','noagent'].includes(scene) || (cur!==1&&cur!==2);
+  const inCopy = s.copy;
+  $('changes').hidden = !!fresh || first; $('app').classList.toggle('nochanges', !!fresh || first);
   const msg = none?'Nenhuma alteração ainda.':scene==='diffload'?'Calculando diff…':scene==='giterr'?'git: fatal: index.lock já existe. Feche o outro processo git e tente de novo.':!files.length?'Nenhuma alteração ainda.':'';
   sel=Math.min(sel,Math.max(files.length-1,0));
   $('files').innerHTML = msg?`<li class="pad muted">${msg}</li>`:files.map((f,i)=>`<li><button class="quiet" data-file="${i}" aria-current="${i===sel}"><code>${f.k}</code><span>${f.n.split('/').pop()}</span><span class="state">${f.st}</span></button></li>`).join('');
   $('diff').hidden=!!msg;
-  $('fileActions').hidden=!!msg; $('git').hidden=first;
+  $('fileActions').hidden=!!msg; $('git').hidden=first||!inCopy;
   $('diff').innerHTML = msg?'':`<div class="h">${files[sel].n}</div>`+files[sel].d.map(l=>`<div class="${{'+':'a','-':'d',h:'h'}[l[0]]||''}">${esc(l[0]==='h'?l.slice(1):l)}</div>`).join('');
   $('commit').disabled = !!msg || !files.some(f=>f.st==='aceito') || !$('msg').value.trim();
   $('push').disabled = !!msg;
@@ -345,11 +390,14 @@ function render(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const d=b.dataset;
-  if(d.open){ if(d.open==='reject') $('rejName').textContent=files[sel].n; $(d.open).returnValue=''; $(d.open).showModal(); }
+  if(d.new){creating=d.new;render()}
+  if(b.id==='newBtn'){creating='api-pedidos';render()}
+  if(b.id==='create'){creating='';scene='normal';$('scene').value='normal';render();toast('Sessão criada e mensagem enviada.')}
+  if(d.open){ if(d.open==='reject'){ $('rejName').textContent=files[sel].n; $('rejOthers').hidden=!!sessions.find(x=>x.id===cur).copy; } $(d.open).returnValue=''; $(d.open).showModal(); }
   if(d.toast) toast(d.toast);
   if(d.msg) toast(d.msg);
   if(d.after) setTimeout(()=>$(d.after).showModal());
-  if(d.sess){cur=+d.sess;tab='chat';render()}
+  if(d.sess){cur=+d.sess;creating='';tab='chat';render()}
   if(d.file){sel=+d.file;render()}
   if(d.tab){tab=d.tab;render()}
   if(d.answer){answer=d.answer;sessions[0].s='running';render()}
@@ -360,13 +408,22 @@ document.addEventListener('click',e=>{
   if(b.id==='accept'){files[sel].st='aceito';render()}
   if(b.id==='doReject'){files.splice(sel,1);toast('Arquivo revertido.');render()}
   if(b.id==='commit'){$('msg').value='';render();toast('Commit criado.')}
-  if(b.id==='collapse'){const c=$('app').classList.toggle('collapsed');b.textContent=c?'⟨':'⟩';b.setAttribute('aria-label',c?'Abrir painel':'Recolher painel')}
-  if(b.id==='collapseLeft'){const c=$('app').classList.toggle('noside');b.textContent=c?'⟩':'⟨';const t=c?'Mostrar projetos':'Recolher projetos';b.setAttribute('aria-label',t);b.title=t}
+  if(b.id==='collapse'){const c=$('app').classList.toggle('collapsed');b.setAttribute('aria-label',c?'Abrir painel':'Recolher painel')}
+  if(b.id==='collapseLeft'){const c=$('app').classList.toggle('noside');const t=c?'Mostrar projetos':'Recolher projetos';b.setAttribute('aria-label',t);b.title=t}
   if(b.id==='connect'){$('login').hidden=!$('login').hidden;b.textContent=$('login').hidden?'Conectar':'Cancelar'}
   if(b.id==='theme'){const r=document.documentElement,light=r.dataset.theme?r.dataset.theme==='light':matchMedia('(prefers-color-scheme:light)').matches;r.dataset.theme=light?'dark':'light'}
 });
 $('msg').addEventListener('input',render);
-$('scene').addEventListener('change',e=>{scene=e.target.value;cur=1;tab=scene==='exit'?'term':'chat';sessions[0].s='waiting_approval';answer='';render()});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='nAgent') pick.agent=t.value.startsWith('Claude')?t.value:t.value.split(' ')[0];
+  else if(t.id==='pAll'||t.id==='pAsk') pick.all=t.id==='pAll';
+  else if(t.id==='nCopy') pick.copy=t.checked;
+  else return;
+  render();
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='first'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('create').click()}});
+$('scene').addEventListener('change',e=>{scene=e.target.value;creating='';cur=1;tab=scene==='exit'?'term':'chat';sessions[0].s='waiting_approval';answer='';render()});
 render();
 </script>
 </body>

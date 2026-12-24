@@ -29,9 +29,14 @@ type Attachment struct {
 // List returns all sessions.
 func (s *Sessions) List() ([]core.Session, error) { return s.service.List() }
 
-// Create makes a session with its own worktree.
-func (s *Sessions) Create(projectID, agentID, title string, allowAll bool) (core.Session, error) {
-	return s.service.Create(projectID, agentID, title, allowAll)
+// Create makes a session in the project's folder, or in an isolated copy.
+func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bool) (core.Session, error) {
+	return s.service.Create(projectID, agentID, title, allowAll, isolate)
+}
+
+// Inspect tells what a new session of the project can do.
+func (s *Sessions) Inspect(projectID string) (services.Folder, error) {
+	return s.service.Inspect(projectID)
 }
 
 // Start launches the session's agent.
@@ -124,7 +129,7 @@ func (s *Sessions) DeletePreview(id string) (services.Loss, error) {
 	return s.service.DeletePreview(id)
 }
 
-// Delete removes the session, its worktree and branch.
+// Delete removes the session and, if it was isolated, its copy and branch.
 func (s *Sessions) Delete(id string) error { return s.service.Delete(id) }
 
 // ServiceShutdown ends the agent processes when the app quits.

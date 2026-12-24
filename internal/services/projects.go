@@ -5,11 +5,10 @@ import (
 	"path/filepath"
 
 	"luna/internal/core"
-	"luna/internal/git"
 	"luna/internal/store/sqlite"
 )
 
-// Projects manages the repositories known to Luna.
+// Projects manages the folders known to Luna.
 type Projects struct{ store *sqlite.Store }
 
 // NewProjects returns the project use cases.
@@ -26,27 +25,19 @@ func (p *Projects) List() ([]core.Project, error) {
 	return projects, err
 }
 
-// Add registers the repository containing dir.
+// Add registers the folder dir.
 func (p *Projects) Add(dir string) (core.Project, error) {
-	root, err := git.Root(dir)
+	dir, err := filepath.EvalSymlinks(dir)
 	if err != nil {
-		return core.Project{}, err
+		return core.Project{}, core.ErrNotADir
+	}
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return core.Project{}, core.ErrNotADir
 	}
 	return p.store.AddProject(core.Project{
-		ID: newID(), Name: filepath.Base(root), Path: root, CreatedAt: now(),
+		ID: newID(), Name: filepath.Base(dir), Path: dir, CreatedAt: now(),
 	})
 }
 
-// Init creates a repository in dir, after the user confirmed, and adds it.
-func (p *Projects) Init(dir string) (core.Project, error) {
-	if err := git.Init(dir); err != nil {
-		return core.Project{}, err
-	}
-	return p.Add(dir)
-}
-
-// Trust marks the project as trusted by the user.
-func (p *Projects) Trust(id string) error { return p.store.Trust(id, now()) }
-
-// Remove forgets the project; the repository is left alone.
+// Remove forgets the project; the folder is left alone.
 func (p *Projects) Remove(id string) error { return p.store.RemoveProject(id) }

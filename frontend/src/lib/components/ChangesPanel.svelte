@@ -9,6 +9,7 @@
   import { diffLines, errorText } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import GitActions from './GitActions.svelte';
+  import Icon from './Icon.svelte';
 
   // The parent recreates this component for each session.
   let { session }: { session: Session } = $props();
@@ -28,6 +29,18 @@
   const current = $derived(files.find((f) => f.path === selected));
   const shown = $derived(diffLines(diff?.text ?? '', maxLines));
   const done = $derived(files.filter((f) => f.accepted).length);
+  // Another agent at work in the same folder: undoing may undo its work too.
+  const shared = $derived(
+    !session.branch &&
+      app.sessions.some(
+        (s) =>
+          s.id !== session.id &&
+          s.projectId === session.projectId &&
+          !s.branch &&
+          !s.archivedAt &&
+          !['exited', 'error'].includes(s.status),
+      ),
+  );
 
   let request = 0; // only the newest answer is used
 
@@ -50,7 +63,7 @@
       const id = untrack(() => session.id);
       const list = (await Sessions.Files(id)) ?? [];
       files = list;
-      publication = await Sessions.Publication(id);
+      if (session.branch) publication = await Sessions.Publication(id);
       failure = '';
       await show(list.some((f) => f.path === selected) ? selected : (list[0]?.path ?? ''));
     } catch (error) {
@@ -118,10 +131,12 @@
   <header>
     {#if !app.panelCollapsed}
       <h2>{texts.changes}</h2>
-      <button class="quiet" onclick={refresh}>{texts.refresh}</button>
+      <button class="quiet icon" aria-label={texts.refresh} title={texts.refresh} onclick={refresh}>
+        <Icon name="refresh" />
+      </button>
     {/if}
     <button
-      class="quiet"
+      class="quiet icon"
       aria-label={app.panelCollapsed ? texts.expand : texts.collapse}
       title={app.panelCollapsed ? texts.expand : texts.collapse}
       onclick={() => {
@@ -129,7 +144,7 @@
         saveLayout();
       }}
     >
-      {app.panelCollapsed ? '⟨' : '⟩'}
+      <Icon name={app.panelCollapsed ? 'left' : 'right'} />
     </button>
   </header>
   {#if !app.panelCollapsed}
@@ -149,7 +164,9 @@
           </button>
         </li>
       {:else}
-        <li class="muted empty">{loaded ? texts.noChanges : texts.computing}</li>
+        {#if !failure}
+          <li class="muted empty">{loaded ? texts.noChanges : texts.computing}</li>
+        {/if}
       {/each}
     </ul>
     {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
@@ -177,21 +194,23 @@
         {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
       {/if}
     </div>
-    <footer>
-      <GitActions
-        id={session.id}
-        {publication}
-        summary={files.length ? texts.acceptedCount(done, files.length) : ''}
-        onchanged={refresh}
-      />
-    </footer>
+    {#if session.branch}
+      <footer>
+        <GitActions
+          id={session.id}
+          {publication}
+          summary={files.length ? texts.acceptedCount(done, files.length) : ''}
+          onchanged={refresh}
+        />
+      </footer>
+    {/if}
   {/if}
 </aside>
 
 {#if reverting}
   <ConfirmDialog
     title={texts.revertTitle(selected)}
-    body={texts.revertBody}
+    body={`${session.branch ? texts.revertBody : texts.revertFolderBody}${shared ? ` ${texts.revertShared}` : ''}`}
     confirm={texts.revert}
     onanswer={(confirmed) => {
       reverting = false;
@@ -204,23 +223,21 @@
   aside {
     display: flex;
     flex-direction: column;
-    width: 320px;
+    width: 312px;
     min-width: 0;
     min-height: 0;
-    background: var(--side);
-    border-left: 1px solid var(--line);
+    padding: 8px 8px 0;
   }
   .collapsed {
-    width: 36px;
+    width: 44px;
   }
   header {
     display: flex;
     align-items: center;
     gap: 4px;
-    height: 56px;
+    height: 44px;
     flex: none;
-    padding: 0 7px 0 14px;
-    border-bottom: 1px solid var(--line);
+    padding-left: 8px;
   }
   .collapsed header {
     justify-content: center;
@@ -229,23 +246,28 @@
   h2 {
     flex: 1;
     font-size: 13px;
+    font-weight: 600;
   }
   ul {
     list-style: none;
-    max-height: 35%;
+    max-height: 34%;
     overflow: auto;
-    padding: 6px 7px;
   }
   li button {
-    display: flex;
-    gap: 8px;
+    justify-content: flex-start;
     width: 100%;
-    padding: 4px 6px;
+    padding: 0 8px;
     text-align: left;
+    background: none;
+    font-weight: 400;
   }
   li button[aria-current='true'] {
-    background: var(--panel);
-    border-color: var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  li code {
+    width: 14px;
+    color: var(--accent);
   }
   .path {
     flex: 1;
@@ -254,34 +276,37 @@
   }
   .state {
     color: var(--muted);
+    font-size: 11.5px;
   }
   .empty {
-    padding: 4px 7px;
+    padding: 4px 8px;
   }
   .failure {
-    padding: 4px 14px;
+    padding: 4px 8px;
     color: var(--error);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 8px 14px;
+    padding: 8px 0;
   }
   .diff {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    border-top: 1px solid var(--line);
-    background: var(--bg);
-    font-family: ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+    padding: 8px 0;
+    background: var(--surface);
+    border-radius: 12px;
+    font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
     font-size: 12px;
+    line-height: 1.7;
     user-select: text;
   }
   .diff div {
     width: fit-content;
     min-width: 100%;
-    padding: 0 14px;
+    padding: 0 12px;
     white-space: pre;
   }
   .add {
@@ -296,16 +321,14 @@
     color: var(--muted);
   }
   .note {
-    padding: 8px 14px;
-    font-family: system-ui, sans-serif;
+    padding: 4px 12px;
   }
   footer {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: var(--bottom);
+    min-height: var(--bottom);
     flex: none;
-    padding: 8px 14px;
-    border-top: 1px solid var(--line);
+    padding-top: 10px;
   }
 </style>

@@ -40,10 +40,7 @@ func (f fixture) conversation(t *testing.T) core.Session {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.projects.Trust(p.ID); err != nil {
-		t.Fatal(err)
-	}
-	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "conversa", false)
+	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "conversa", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,11 +192,8 @@ func TestOtherAgentsNeedNoKeyAndKeepTheMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.projects.Trust(p.ID); err != nil {
-		t.Fatal(err)
-	}
 	for _, agent := range []string{core.AgentCodex, core.AgentOpenCode} {
-		v, err := f.sessions.Create(p.ID, agent, agent, agent == core.AgentCodex)
+		v, err := f.sessions.Create(p.ID, agent, agent, agent == core.AgentCodex, true)
 		if err != nil {
 			t.Fatal(err)
 		}

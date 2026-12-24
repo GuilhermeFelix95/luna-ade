@@ -53,11 +53,8 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 	if err != nil {
 		return err
 	}
-	if p.TrustedAt == 0 {
-		return core.ErrUntrusted
-	}
-	if !s.owns(v.Worktree) {
-		return core.ErrOutsidePath
+	if err := s.workdir(v, p); err != nil {
+		return err
 	}
 	s.stop(id)
 	shell := core.IsConversation(v.AgentID)

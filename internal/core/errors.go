@@ -5,10 +5,11 @@ import "errors"
 
 // Error codes are part of the UI contract (specs/api.md).
 var (
-	ErrUntrusted     = errors.New("untrusted_project")
 	ErrAgentNotFound = errors.New("agent_not_found")
 	ErrNotRunning    = errors.New("not_running")
-	ErrNotARepo      = errors.New("not_a_repo")
+	ErrNotADir       = errors.New("not_a_folder")
+	ErrNotIsolated   = errors.New("not_isolated")
+	ErrNoUndo        = errors.New("no_undo")
 	ErrNoCommits     = errors.New("no_commits")
 	ErrGit           = errors.New("git_failed")
 	ErrNotFound      = errors.New("not_found")

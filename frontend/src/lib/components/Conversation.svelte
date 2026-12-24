@@ -5,7 +5,7 @@
   import type { Item, Session } from '../../../bindings/luna/internal/core';
   import { app, attempt } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { errorText, mergeItem } from '../view.ts';
+  import { blockedReason, errorText, mergeItem } from '../view.ts';
   import Approval from './Approval.svelte';
 
   // The parent recreates this component for each session.
@@ -16,21 +16,7 @@
   let failure = $state('');
   let sending = $state(false);
 
-  const preferences = $derived(app.preferences);
-  // Why the agent cannot be used yet, if it cannot.
-  const blocked = $derived.by(() => {
-    if (!preferences) return '';
-    switch (session.agentId) {
-      case 'codex-acp':
-        if (!preferences.codex.path) return texts.errors.codex_not_found;
-        return preferences.codexAdapter.path ? '' : texts.errors.codex_adapter_not_found;
-      case 'opencode-acp':
-        return preferences.openCode.path ? '' : texts.errors.opencode_not_found;
-    }
-    if (!preferences.claude.path) return texts.errors.agent_not_found;
-    if (!preferences.adapter.path) return texts.errors.adapter_not_found;
-    return preferences.hasKey ? '' : texts.needKey;
-  });
+  const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
 
   async function add(item: Item) {
@@ -99,6 +85,7 @@
       {:else if item.type === 'approval'}
         <Approval
           {item}
+          isolated={!!session.branch}
           onanswer={(option) =>
             attempt(() => Sessions.Respond(session.id, item.requestId ?? '', option))
           }
@@ -148,7 +135,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 14px;
+    padding: 18px max(20px, calc(50% - 350px));
   }
   /* Skips layout and paint of what is off screen in long conversations. */
   .item {
@@ -166,10 +153,9 @@
     width: fit-content;
     max-width: 80%;
     margin-left: auto;
-    padding: 8px 12px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    padding: 9px 14px;
+    background: var(--raise);
+    border-radius: 14px 14px 4px 14px;
   }
   .tool {
     padding-left: 10px;
@@ -206,24 +192,27 @@
   }
   .composer {
     display: flex;
-    height: var(--bottom);
-    align-items: stretch;
+    align-items: flex-end;
     gap: 8px;
     flex: none;
-    padding: 10px 14px;
-    border-top: 1px solid var(--line);
+    width: calc(100% - 40px);
+    max-width: 700px;
+    margin: 0 auto 16px;
+    padding: 8px 8px 8px 6px;
+    background: var(--raise);
+    border-radius: 14px;
   }
-  .composer button {
-    align-self: flex-end;
+  .composer:focus-within {
+    box-shadow: 0 0 0 1px var(--accent);
   }
   textarea {
     flex: 1;
     resize: none;
     font: inherit;
     color: inherit;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 8px 10px;
+    background: none;
+    border: 0;
+    outline: 0;
+    padding: 6px 10px;
   }
 </style>

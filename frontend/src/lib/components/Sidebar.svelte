@@ -2,6 +2,7 @@
   import type { Project } from '../../../bindings/luna/internal/core';
   import { app, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
+  import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
 
   let {
@@ -16,14 +17,21 @@
 
   const sessionsOf = (id: string) =>
     app.sessions.filter((s) => s.projectId === id && (app.showArchived || !s.archivedAt));
+  const open = (id: string) => {
+    app.selected = id;
+    app.newIn = '';
+  };
   const label = (status: string) => texts.status[status as keyof typeof texts.status] ?? status;
 </script>
 
 <nav class={{ collapsed: app.projectsCollapsed }}>
-  <header>
-    {#if !app.projectsCollapsed}<h1>Luna</h1>{/if}
+  <div class="brand">
+    {#if !app.projectsCollapsed}
+      <span class="mark" aria-hidden="true"></span>
+      <h1>Luna</h1>
+    {/if}
     <button
-      class="quiet toggle"
+      class="quiet icon toggle"
       aria-label={app.projectsCollapsed ? texts.showProjects : texts.collapseProjects}
       title={app.projectsCollapsed ? texts.showProjects : texts.collapseProjects}
       onclick={() => {
@@ -31,41 +39,60 @@
         saveLayout();
       }}
     >
-      {app.projectsCollapsed ? '⟩' : '⟨'}
+      <Icon name={app.projectsCollapsed ? 'right' : 'left'} />
     </button>
-  </header>
+  </div>
+  <button
+    class="new"
+    title={texts.newSession}
+    aria-label={texts.newSession}
+    disabled={!app.projects.length}
+    onclick={onaddsession}
+  >
+    <Icon name="plus" />
+    {#if !app.projectsCollapsed}{texts.newSession}{/if}
+  </button>
   <div class="tree">
-    {#if !app.projects.length && !app.projectsCollapsed}<p class="muted">{texts.firstUse}</p>{/if}
     {#each app.projects as project (project.id)}
       {#if !app.projectsCollapsed}
         <div class="project">
           <span title={project.path}>{project.name}</span>
-          <button
-            class="quiet"
-            aria-label={texts.removeProject(project.name)}
-            title={texts.removeProject(project.name)}
-            onclick={() => onremove(project)}
-          >
-            ×
-          </button>
+          <span class="tools">
+            <button
+              class="quiet icon"
+              aria-label={texts.newSessionIn(project.name)}
+              title={texts.newSessionIn(project.name)}
+              onclick={() => (app.newIn = project.id)}
+            >
+              <Icon name="plus" />
+            </button>
+            <button
+              class="quiet icon"
+              aria-label={texts.removeProject(project.name)}
+              title={texts.removeProject(project.name)}
+              onclick={() => onremove(project)}
+            >
+              <Icon name="close" />
+            </button>
+          </span>
         </div>
         {#if project.missing}<p class="missing">{texts.missingFolder}</p>{/if}
       {/if}
       {#each sessionsOf(project.id) as session (session.id)}
         <button
           class={['session', 'quiet', { archived: session.archivedAt }]}
-          aria-current={session.id === app.selected}
+          aria-current={!app.newIn && session.id === app.selected}
           aria-label={
             app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
           }
           title={app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined}
-          onclick={() => (app.selected = session.id)}
+          onclick={() => open(session.id)}
         >
           <Moon status={session.status} />
           {#if !app.projectsCollapsed}
-            <span>
+            <span class="name">
               {session.title}
-              <small>
+              <small class={{ waiting: session.status === 'waiting_approval' }}>
                 {label(session.status)}
                 {#if session.allowAll}· <b>{texts.allowAll}</b>{/if}
               </small>
@@ -76,90 +103,129 @@
     {/each}
   </div>
   {#if !app.projectsCollapsed}
-    <div class="foot">
-      <label class="muted">
-        <input type="checkbox" bind:checked={app.showArchived} />
-        {texts.showArchived}
-      </label>
-      <button onclick={onaddproject}>{texts.plusProject}</button>
-      <button onclick={onaddsession} disabled={!app.projects.length}>{texts.plusSession}</button>
-      <button class="quiet" onclick={() => (app.settingsOpen = true)}>{texts.settings}</button>
-    </div>
+    <label class="archive muted">
+      <input type="checkbox" bind:checked={app.showArchived} />
+      {texts.showArchived}
+    </label>
   {/if}
+  <div class="foot">
+    <button
+      class="quiet open"
+      title={texts.addProject}
+      aria-label={texts.addProject}
+      onclick={onaddproject}
+    >
+      <Icon name="folder" />
+      {#if !app.projectsCollapsed}{texts.addProject}{/if}
+    </button>
+    <button
+      class="quiet icon"
+      title={texts.settings}
+      aria-label={texts.settings}
+      onclick={() => (app.settingsOpen = true)}
+    >
+      <Icon name="settings" />
+    </button>
+  </div>
 </nav>
 
 <style>
   nav {
-    width: 220px;
+    width: 232px;
     display: flex;
     flex-direction: column;
+    gap: 10px;
     min-height: 0;
-    background: var(--side);
-    border-right: 1px solid var(--line);
+    padding: 8px 10px 0;
   }
-  header {
+  .brand {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    height: 56px;
+    gap: 8px;
+    height: 36px;
     flex: none;
-    padding: 0 8px 0 14px;
-    border-bottom: 1px solid var(--line);
+    padding-left: 8px;
+  }
+  .mark {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    box-shadow: inset -6px 3px 0 0 var(--moon);
   }
   h1 {
-    font-size: 16px;
+    font-size: 15px;
+    letter-spacing: -0.01em;
   }
   .toggle {
-    width: 28px;
-    padding: 4px 0;
+    margin-left: auto;
   }
-  .collapsed {
-    width: 44px;
-  }
-  .collapsed header {
-    justify-content: center;
-    padding: 0;
-  }
-  .collapsed .tree {
-    padding: 0 6px;
-  }
-  .collapsed .session {
-    justify-content: center;
-    padding: 7px 0;
+  .new {
+    justify-content: flex-start;
+    flex: none;
+    min-height: 34px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
   .tree {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 0 8px;
-  }
-  .tree p {
-    padding: 8px 6px 0;
   }
   .project {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 12px;
-    padding-left: 6px;
+    margin: 14px 0 4px;
+    padding-left: 8px;
+    font-size: 12px;
     font-weight: 600;
+    color: var(--muted);
+  }
+  .project > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tools {
+    display: flex;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .project:hover .tools,
+  .project:focus-within .tools {
+    opacity: 1;
+  }
+  .tools button {
+    width: 22px;
+    min-height: 22px;
+  }
+  .tools :global(svg) {
+    width: 13px;
+    height: 13px;
   }
   .missing {
+    padding-left: 8px;
     color: var(--error);
   }
   .session {
     display: flex;
-    gap: 8px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
     width: 100%;
-    margin-top: 2px;
-    padding: 5px 6px;
+    margin-top: 1px;
+    padding: 7px 8px;
     text-align: left;
+    font-weight: 400;
   }
-  .session[aria-current='true'] {
-    background: var(--panel);
-    border-color: var(--line);
+  button.session,
+  button.session:hover {
+    color: var(--text);
   }
-  .session span {
+  button.session[aria-current='true'] {
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .name {
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -169,19 +235,56 @@
   small {
     display: block;
     color: var(--muted);
+    font-size: 11.5px;
+  }
+  small.waiting {
+    color: var(--moon);
   }
   b {
     color: var(--error);
   }
-  .foot {
-    display: grid;
-    gap: 4px;
-    padding: 8px;
-  }
-  .foot label {
+  .archive {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
-    padding: 0 6px 4px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .open {
+    flex: 1;
+    justify-content: flex-start;
+  }
+  .collapsed {
+    width: 52px;
+    padding: 8px 8px 0;
+  }
+  .collapsed .brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .collapsed .toggle {
+    margin: 0;
+  }
+  .collapsed .new {
+    justify-content: center;
+    padding: 0;
+  }
+  .collapsed .session {
+    justify-content: center;
+    padding: 9px 0;
+  }
+  .collapsed .foot {
+    flex-direction: column;
+  }
+  .collapsed .open {
+    flex: none;
+    width: 28px;
+    padding: 0;
+    justify-content: center;
   }
 </style>

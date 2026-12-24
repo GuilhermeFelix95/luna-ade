@@ -12,6 +12,20 @@ import (
 	"luna/internal/core"
 )
 
+// Tree is a folder under review. With Shadow empty it is a git checkout of its
+// own; otherwise Shadow is a repository Luna keeps elsewhere, whose index holds
+// the folder as the user last decided on it.
+type Tree struct{ Dir, Shadow string }
+
+func (t Tree) args(args ...string) []string {
+	if t.Shadow == "" {
+		return args
+	}
+	return append([]string{"--git-dir=" + t.Shadow, "--work-tree=" + t.Dir}, args...)
+}
+
+func (t Tree) run(args ...string) (string, error) { return run(t.Dir, t.args(args...)...) }
+
 // Change is a file that differs from the base commit.
 type Change struct {
 	Path   string
@@ -21,14 +35,23 @@ type Change struct {
 // Every path is taken literally: names come from the agent.
 const literal = "--literal-pathspecs"
 
-// Changes lists what differs between base and the files of the worktree,
-// untracked ones included, ordered by path.
-func Changes(dir, base string) ([]Change, error) {
-	tracked, err := run(dir, "diff", "--name-status", "-z", "--no-renames", "--no-ext-diff", base, "--")
+// against names the commit to compare with; an empty one means the index.
+func against(base string, path ...string) []string {
+	args := []string{}
+	if base != "" {
+		args = append(args, base)
+	}
+	return append(append(args, "--"), path...)
+}
+
+// Changes lists what differs between base and the files of the tree, untracked
+// ones included, ordered by path.
+func Changes(t Tree, base string) ([]Change, error) {
+	tracked, err := t.run(append([]string{"diff", "--name-status", "-z", "--no-renames", "--no-ext-diff"}, against(base)...)...)
 	if err != nil {
 		return nil, err
 	}
-	untracked, err := run(dir, "ls-files", "-z", "--others", "--exclude-standard")
+	untracked, err := t.run("ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
 		return nil, err
 	}
@@ -60,9 +83,13 @@ func Changes(dir, base string) ([]Change, error) {
 	return changes, nil
 }
 
-// InCommit reports whether commit has the file.
-func InCommit(dir, commit, path string) bool {
-	out, err := run(dir, literal, "ls-tree", "--name-only", commit, "--", path)
+// InBase reports whether base has the file.
+func InBase(t Tree, base, path string) bool {
+	args := []string{literal, "ls-files", "--", path}
+	if base != "" {
+		args = []string{literal, "ls-tree", "--name-only", base, "--", path}
+	}
+	out, err := t.run(args...)
 	return err == nil && out != ""
 }
 
@@ -83,17 +110,17 @@ func (c *capped) Write(p []byte) (int, error) {
 }
 
 // Diff returns the unified diff of one file against base, up to limit bytes.
-func Diff(dir, base, path string, limit int) (text string, truncated bool, err error) {
+func Diff(t Tree, base, path string, limit int) (text string, truncated bool, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	options := []string{literal, "-c", "core.quotepath=false", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames"}
-	args := append(slices.Clone(options), base, "--", path)
+	args := append(slices.Clone(options), against(base, path)...)
 	// git does not diff untracked files against a commit.
-	if tracked, _ := run(dir, literal, "ls-files", "-z", "--", path); tracked == "" && !InCommit(dir, base, path) {
+	if tracked, _ := t.run(literal, "ls-files", "-z", "--", path); tracked == "" && !InBase(t, base, path) {
 		args = append(options, "--no-index", "--", "/dev/null", path)
 	}
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir, cmd.Env = dir, environ()
+	cmd := exec.CommandContext(ctx, "git", t.args(args...)...)
+	cmd.Dir, cmd.Env = t.Dir, environ()
 	out, errOut := &capped{max: limit}, &capped{max: 2048}
 	cmd.Stdout, cmd.Stderr = out, errOut
 	var exit *exec.ExitError
@@ -105,19 +132,23 @@ func Diff(dir, base, path string, limit int) (text string, truncated bool, err e
 }
 
 // Stage puts the file's current content, or its removal, in the index.
-func Stage(dir, path string) error {
-	_, err := run(dir, literal, "add", "-A", "--", path)
+func Stage(t Tree, path string) error {
+	_, err := t.run(literal, "add", "-A", "--", path)
 	return err
 }
 
-// Restore brings the file back to what it is in commit, index included.
-func Restore(dir, commit, path string) error {
-	_, err := run(dir, literal, "checkout", "--quiet", commit, "--", path)
+// Restore brings the file back to what it is in base, index included.
+func Restore(t Tree, base, path string) error {
+	args := []string{literal, "checkout", "--quiet"}
+	if base != "" {
+		args = append(args, base)
+	}
+	_, err := t.run(append(args, "--", path)...)
 	return err
 }
 
 // Forget removes the file from the index, keeping it on disk.
-func Forget(dir, path string) error {
-	_, err := run(dir, literal, "rm", "--quiet", "--cached", "--force", "--ignore-unmatch", "--", path)
+func Forget(t Tree, path string) error {
+	_, err := t.run(literal, "rm", "--quiet", "--cached", "--force", "--ignore-unmatch", "--", path)
 	return err
 }
