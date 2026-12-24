@@ -80,3 +80,27 @@ Um arquivo CSS que redefine as variáveis de cor (`--canvas`, `--surface`, `--ra
 | Vazio | "Nenhum plugin. Crie uma pasta com um plugin.json em ~/.local/share/luna/plugins." |
 | Com erro | o erro na linha do plugin; a Luna segue funcionando |
 | Ao ligar | "Ligar <nome>?" "Ele poderá fazer tudo o que você faz na Luna: ler conversas, aprovar ações e rodar programas. Ligue só se confiar em quem escreveu." Cancelar · Ligar |
+
+## Etapa 2: painéis
+
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Plugins: painel …" e "Plugins: vários painéis" do [mockup](mockup/index.html).
+
+```ts
+luna.panel({
+  title: 'Notas',
+  render(element) {           // chamado quando o painel aparece
+    element.textContent = 'oi';
+    return () => {};          // opcional: chamado quando ele sai da tela
+  },
+});
+```
+
+| Item | Regra |
+|---|---|
+| Onde | uma aba na barra direita, depois de "Alterações" e "Terminal", com a inicial do título; recolhida, um ícone com a inicial |
+| Conteúdo | o plugin desenha dentro de `element`, com DOM ou um componente Svelte compilado; as variáveis de cor do tema valem ali |
+| Muitos painéis | as abas rolam de lado |
+| Troca de sessão | o painel é refeito; `luna.session()` diz qual é a atual |
+| Sem sessão na tela | não há barra direita, então não há painel |
+| Erro em `render` | a mensagem aparece no lugar do painel; o resto da Luna segue |
+| Aba lembrada | a última aberta vale enquanto a Luna está aberta; se o plugin sair, volta para "Alterações" |

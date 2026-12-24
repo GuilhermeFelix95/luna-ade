@@ -1,12 +1,14 @@
 // Example plugin. Copy this folder to ~/.local/share/luna/plugins and turn it
 // on in Configurações, "Plugins". The API is described in specs/plugins.md.
 import { today } from './data.ts';
+import { notes } from './painel.ts';
 
 interface Luna {
   command(c: { name: string; description: string; run: () => void }): void;
   button(b: { title: string; run: () => void }): void;
+  panel(p: { title: string; render: (element: HTMLElement) => void }): void;
   insert(text: string): void;
-  session(): { title: string } | null;
+  session(): { id: string; title: string } | null;
   toast(text: string): void;
 }
 
@@ -16,4 +18,5 @@ export default function (luna: Luna) {
     title: 'Título',
     run: () => luna.toast(luna.session()?.title ?? 'Nenhuma sessão aberta'),
   });
+  luna.panel({ title: 'Notas', render: (element) => notes(element, luna.session()) });
 }

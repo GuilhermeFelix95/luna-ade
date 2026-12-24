@@ -169,6 +169,8 @@ export const texts = {
   noPlugins: 'Nenhum plugin. Crie uma pasta com um plugin.json em ~/.local/share/luna/plugins.',
   pluginsSafe: 'A Luna foi aberta com --no-plugins: nenhum plugin é carregado.',
   pluginFailed: (error: string) => `Erro ao carregar: ${error}`,
+  panelFailed: (plugin: string, error: string) =>
+    `Erro no plugin ${plugin}: não foi possível abrir o painel. ${error}`,
   enablePlugin: (name: string) => `Ligar ${name}`,
   trustTitle: (name: string) => `Ligar ${name}?`,
   trustBody:

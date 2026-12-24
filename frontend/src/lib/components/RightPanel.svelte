@@ -2,9 +2,11 @@
   import type { Session } from '../../../bindings/luna/internal/core';
   import { app, saveLayout, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { panelWidth, isTerminal } from '../view.ts';
+  import { plugins } from '../plugins/plugins.svelte.ts';
+  import { panelTab, panelWidth, isTerminal } from '../view.ts';
   import ChangesPanel from './ChangesPanel.svelte';
   import Icon from './Icon.svelte';
+  import PluginPanel from './PluginPanel.svelte';
   import TerminalView from './TerminalView.svelte';
 
   // The parent recreates this component for each session.
@@ -12,7 +14,15 @@
 
   // A terminal session already has its terminal in the middle.
   const hasShell = $derived(!isTerminal(session.agentId));
-  const tab = $derived(hasShell ? app.panelTab : 'diff');
+  const tab = $derived(
+    panelTab(
+      app.panelTab,
+      plugins.panels.map((p) => p.key),
+      hasShell,
+    ),
+  );
+  const extra = $derived(plugins.panels.find((p) => p.key === tab));
+  const initial = (title: string) => title.trim().charAt(0).toUpperCase();
   const open = $derived(!app.panelCollapsed);
 
   let count = $state(0);
@@ -71,6 +81,11 @@
             <Icon name="terminal" />{texts.terminal}
           </button>
         {/if}
+        {#each plugins.panels as panel (panel.key)}
+          <button role="tab" aria-selected={tab === panel.key} onclick={() => showPanel(panel.key)}>
+            <span class="letter" aria-hidden="true">{initial(panel.title)}</span>{panel.title}
+          </button>
+        {/each}
       </div>
       {#if tab === 'diff'}
         <button
@@ -123,6 +138,16 @@
           <Icon name="terminal" />
         </button>
       {/if}
+      {#each plugins.panels as panel (panel.key)}
+        <button
+          class="quiet icon"
+          aria-label={panel.title}
+          title={panel.title}
+          onclick={() => showPanel(panel.key)}
+        >
+          <span class="letter" aria-hidden="true">{initial(panel.title)}</span>
+        </button>
+      {/each}
     </div>
   {/if}
   <!-- Stays mounted when hidden: it counts the changed files. -->
@@ -136,6 +161,11 @@
   </div>
   {#if open && tab === 'term'}
     <TerminalView {session} />
+  {/if}
+  {#if open && extra}
+    {#key extra}
+      <PluginPanel panel={extra} />
+    {/key}
   {/if}
 </aside>
 
@@ -187,12 +217,27 @@
   .tabs {
     display: flex;
     gap: 2px;
+    min-width: 0;
     margin-right: auto;
     padding: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
     background: var(--raise);
     border-radius: 10px;
   }
+  .letter {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    border: 1.5px solid currentColor;
+    border-radius: 5px;
+  }
   .tabs button {
+    flex: none;
     min-height: 24px;
     background: none;
     color: var(--muted);
