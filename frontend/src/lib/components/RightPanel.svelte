@@ -45,6 +45,7 @@
 </script>
 
 <aside
+  data-luna="panel"
   class={{ open, dragging }}
   style:width={open ? `${app.panelWidth}px` : '44px'}
   style:--content={`${app.panelWidth - 16}px`}

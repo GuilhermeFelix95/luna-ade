@@ -55,9 +55,9 @@
   const label = (status: string) => texts.status[status as keyof typeof texts.status] ?? status;
 </script>
 
-<nav class={{ collapsed: app.projectsCollapsed }}>
+<nav data-luna="sidebar" class={{ collapsed: app.projectsCollapsed }}>
   <div class="brand">
-    <img src={panther} alt="" width="22" height="22" />
+    <img data-luna="logo" src={panther} alt="" width="22" height="22" />
     {#if !app.projectsCollapsed}
       <h1>Luna</h1>
     {/if}

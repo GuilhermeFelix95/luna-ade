@@ -181,6 +181,8 @@ async function start(plugin: Found, mine: number) {
 // The stylesheet of the chosen theme, if its plugin is on.
 function applyTheme() {
   document.getElementById('plugin-theme')?.remove();
+  const root = document.documentElement.style;
+  root.removeProperty('--wallpaper');
   const [id, name] = plugins.theme.split('/');
   const theme = plugins.list.find((p) => p.id === id)?.themes?.find((t) => t.id === name);
   if (!theme || !bases[id]) return;
@@ -189,6 +191,10 @@ function applyTheme() {
   link.rel = 'stylesheet';
   link.href = bases[id] + theme.file;
   document.head.append(link);
+  if (theme.wallpaper) {
+    const file = theme.wallpaper.split('/').map(encodeURIComponent).join('/');
+    root.setProperty('--wallpaper', `url("${bases[id]}${file}")`);
+  }
 }
 
 async function reloadAll() {

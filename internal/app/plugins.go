@@ -67,9 +67,13 @@ func ServePlugins(served func(address string) ([]byte, bool)) func(http.Handler)
 				return
 			}
 			kind := "text/javascript; charset=utf-8" // compiled TypeScript too
-			if path.Ext(r.URL.Path) == ".css" {
+			switch path.Ext(r.URL.Path) {
+			case ".css":
 				kind = "text/css; charset=utf-8"
+			case ".png", ".jpg", ".webp":
+				kind = http.DetectContentType(data)
 			}
+			w.Header().Set("X-Content-Type-Options", "nosniff")
 			w.Header().Set("Content-Type", kind)
 			w.Header().Set("Cache-Control", "no-store")
 			_, _ = w.Write(data)

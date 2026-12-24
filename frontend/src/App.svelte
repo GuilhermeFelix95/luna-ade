@@ -154,7 +154,7 @@
   onarchive={archive}
   ondelete={remove}
 />
-<main class={{ alone: !selected }}>
+<main data-luna="main" class={{ alone: !selected }}>
   <UpdateNotice />
   {#if app.error}
     <div class="banner" role="alert">
@@ -163,7 +163,7 @@
     </div>
   {/if}
   {#if selected}
-    <header>
+    <header data-luna="header">
       <div class="head">
         <h2>{selected.title}</h2>
         <div class="meta">
@@ -243,7 +243,20 @@
   .danger {
     color: var(--error);
   }
+  /* A theme's picture, behind what the conversation draws. */
+  main::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--wallpaper, none) center / cover no-repeat;
+    opacity: var(--wallpaper-opacity, 0.25);
+    pointer-events: none;
+  }
   main {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     min-width: 0;
