@@ -39,6 +39,7 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 - "Permitir sempre" é uma regra do próprio Codex e, para comandos, pode valer além da sessão.
 - OpenCode: usa as credenciais do próprio `opencode auth login`.
 - OpenCode em "Pedir permissão": ler, listar e buscar rodam direto; ler arquivos `.env` e todo o resto pedem aprovação. As regras entram por `OPENCODE_CONFIG_CONTENT`, acima das configurações global e do projeto; uma configuração gerenciada pelo sistema (`/etc/opencode`) ainda vale mais.
+- Limite conhecido: um agente que o usuário definiu na configuração global **com permissões próprias** mantém as dele, mesmo em "Pedir permissão"; chamá-lo como subagente ainda pede aprovação.
 
 ## Autenticação
 
