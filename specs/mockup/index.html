@@ -610,11 +610,11 @@ function chat(s){
   if(/^browser(On|Opening|Missing|Fail|Ask|Global)$/.test(scene)) return browserChat();
   if(scene==='starting') return empty('Iniciando o agente…');
   if(['actions','imageFull','imageClosed'].includes(scene)) return `<div class="thread">
-  <p class="user">@luna-plugin cria um tema amoled do mario</p>
+  <p class="user">@luna-plugin cria um tema amoled de floresta</p>
   <p>Vou preparar um mockup do tema antes de implementar o plugin.</p>
   <details class="steps" open><summary>Raciocínio · 2 ações</summary>
    <p class="muted">O tema só precisa das variáveis de cor; um arquivo CSS basta.</p>
-   <details class="act"><summary>Gerar imagem</summary><pre>Pedido: tema AMOLED do Mario, fundo preto, vermelho e amarelo</pre></details>
+   <details class="act"><summary>Gerar imagem</summary><pre>Pedido: tema AMOLED de floresta, fundo preto e verde</pre></details>
    <details class="act" open><summary>Listar arquivos em 'plugins'</summary><pre>$ ls ~/.local/share/luna/plugins\nnotas</pre></details>
   </details>
   ${SHOT()}
