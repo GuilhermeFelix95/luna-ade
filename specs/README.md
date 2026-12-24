@@ -50,6 +50,6 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [x] M3: teste com chave de API válida, confirmado pelo usuário (2026-12-23).
 - [x] Diferenças do M3 em relação ao mockup aprovadas ([ui.md](ui.md#diferenças-do-m3)).
 - [x] M4: aprovado pelo usuário (2026-12-23), com as diferenças em relação ao mockup ([ui.md](ui.md#diferenças-do-m4)).
-- [ ] M5: push e PR num repositório real do GitHub (testado com remoto local e `gh` falso) e aprovar as diferenças em relação ao mockup ([ui.md](ui.md#diferenças-do-m5)).
+- [x] M5: aprovado pelo usuário (2026-12-23), com as diferenças em relação ao mockup ([ui.md](ui.md#diferenças-do-m5)).
 - [ ] Renderizar Markdown nas respostas (hoje é texto puro).
 - [ ] Verificar o nome "Luna" antes de publicar.

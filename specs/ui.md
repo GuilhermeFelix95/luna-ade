@@ -128,7 +128,7 @@ Enter envia, Shift+Enter quebra a linha.
 
 ## Diferenças do M5
 
-**Status: aguardando aprovação.**
+**Status: aprovado em 2026-12-23.**
 
 | Onde | Mockup aprovado | Implementado |
 |---|---|---|
