@@ -31,11 +31,3 @@ func ClaudeMode(allowAll bool) string {
 	}
 	return "default"
 }
-
-// ClaudeCLIArgs set the same choice in the claude terminal.
-func ClaudeCLIArgs(allowAll bool) []string {
-	if allowAll {
-		return []string{"--dangerously-skip-permissions"}
-	}
-	return []string{"--permission-mode", "default"}
-}

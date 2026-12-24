@@ -73,6 +73,12 @@ ALTER TABLE sessions ADD COLUMN allow_all INTEGER NOT NULL DEFAULT 0;
 INSERT INTO agents (id, name, mode, command, builtin) VALUES
 ('codex-acp', 'Codex (conversa)', 'acp', 'codex-acp', 1),
 ('opencode-acp', 'OpenCode (conversa)', 'acp', 'opencode', 1);
+`, `
+INSERT INTO agents (id, name, mode, command, builtin) VALUES
+('antigravity-acp', 'Antigravity (conversa)', 'acp', 'agy', 1),
+('codex-terminal', 'Codex (terminal)', 'terminal', 'codex', 1),
+('opencode-terminal', 'OpenCode (terminal)', 'terminal', 'opencode', 1),
+('antigravity-terminal', 'Antigravity (terminal)', 'terminal', 'agy', 1);
 `}
 
 // Store is a SQLite database.

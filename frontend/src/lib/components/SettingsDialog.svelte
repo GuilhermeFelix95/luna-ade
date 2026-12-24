@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
-  import { app, loadConnections, loadPreferences } from '../state.svelte.ts';
+  import { app, loadConnections, loadPreferences, setOpenAs } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import LoginTerminal from './LoginTerminal.svelte';
@@ -27,10 +27,12 @@
     { id: 'codex', label: 'codex', found: preferences?.codex },
     { id: 'codex-acp', label: 'codex-acp', found: preferences?.codexAdapter },
     { id: 'opencode', label: 'opencode', found: preferences?.openCode },
+    { id: 'agy', label: 'agy', found: preferences?.antigravity },
   ]);
   const clis = $derived([
     { id: 'codex', name: 'Codex', state: states.codex, adapter: preferences?.codexAdapter },
     { id: 'opencode', name: 'OpenCode', state: states.openCode, adapter: undefined },
+    { id: 'agy', name: 'Antigravity', state: states.antigravity, adapter: undefined },
   ]);
   const claude = $derived.by(() => {
     if (!preferences) return '';
@@ -71,6 +73,25 @@
 
 <dialog class="settings" bind:this={dialog} onclose={() => (app.settingsOpen = false)}>
   <h2>{texts.settings}</h2>
+  <p class="detail">{texts.openAs}</p>
+  <div class="openas" role="radiogroup" aria-label={texts.openAs}>
+    {#each
+      [
+        ['chat', texts.openAsChat],
+        ['term', texts.openAsTerm],
+      ] as [value, name] (value)
+    }
+      <button
+        role="radio"
+        aria-checked={app.openAs === value}
+        class={{ on: app.openAs === value }}
+        onclick={() => setOpenAs(value)}
+      >
+        {name}
+      </button>
+    {/each}
+  </div>
+  <p class="detail">{texts.openAsHint[app.openAs === 'term' ? 'term' : 'chat']}</p>
   <p class="detail">{texts.connections}</p>
 
   <div class="conn">
@@ -134,6 +155,21 @@
     width: 520px;
     max-height: 90vh;
     overflow: auto;
+  }
+  .openas {
+    display: flex;
+    gap: 2px;
+    width: max-content;
+    padding: 3px;
+    background: var(--raise);
+    border-radius: 10px;
+  }
+  .openas button {
+    background: transparent;
+  }
+  .openas button.on {
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
   .conn {
     display: grid;

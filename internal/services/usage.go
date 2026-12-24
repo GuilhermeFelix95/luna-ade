@@ -29,6 +29,7 @@ var reporters = []struct {
 	{ProgramClaude, usage.Claude, claudeLoggedIn, []string{"auth", "status"}},
 	{ProgramCodex, usage.Codex, succeeded, []string{"login", "status"}},
 	{ProgramOpenCode, usage.OpenCode, openCodeLoggedIn, []string{"auth", "list", "--standalone"}},
+	{ProgramAntigravity, usage.Antigravity, succeeded, []string{"login", "--status"}},
 }
 
 // Reporters returns the installed CLIs that report usage.

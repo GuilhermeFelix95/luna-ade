@@ -14,6 +14,8 @@ import (
 var logins = map[string][]string{
 	ProgramCodex:    {"login"},
 	ProgramOpenCode: {"auth", "login", "--standalone"},
+
+	ProgramAntigravity: {"login"},
 }
 
 // LoginSink receives what a login shows.

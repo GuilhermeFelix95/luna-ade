@@ -21,6 +21,7 @@ export const app = $state({
   projectsCollapsed: true,
   panelWidth: 380,
   usageOpen: false,
+  openAs: 'chat', // how new sessions open: 'chat' or 'term'
   updates: 0, // counts changes of what the agents offer
   panelTab: 'diff' as 'diff' | 'term',
   commitMessages: {} as Record<string, string>,
@@ -52,6 +53,7 @@ export async function loadConnections() {
 }
 
 export async function loadLayout() {
+  app.openAs = await Window.OpenAs();
   const layout = await Window.Layout();
   app.projectsCollapsed = layout.left;
   app.panelCollapsed = layout.right;
@@ -64,6 +66,11 @@ export function showPanel(tab: 'diff' | 'term') {
     app.panelCollapsed = false;
     saveLayout();
   }
+}
+
+export function setOpenAs(value: string) {
+  app.openAs = value;
+  void attempt(() => Window.SetOpenAs(value));
 }
 
 export function saveLayout() {

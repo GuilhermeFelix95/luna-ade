@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Usage as Report } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
-  import { resetTime, tokenCount, usageLevel } from '../view.ts';
+  import { resetTime, tokenCount, usageLevel, weekSpent } from '../view.ts';
 
   let { program, report }: { program: string; report: Report } = $props();
 
@@ -29,8 +29,12 @@
     </div>
     <p>{texts.usageLocal}</p>
   {:else}
-    {#each report.windows ?? [] as limit (limit.minutes)}
+    {const windows = $derived(report.windows ?? [])}
+    {#each windows as limit, i (`${limit.group} ${limit.minutes}`)}
       {const percent = $derived(Math.round(limit.percent))}
+      {#if limit.group && limit.group !== windows[i - 1]?.group}
+        <p>{texts.usageGroups[limit.group] ?? limit.group}</p>
+      {/if}
       <div class={['line', usageLevel(percent)]}>
         <span>{texts.usageWindow(limit.minutes)}</span>
         <span
@@ -46,6 +50,9 @@
         <span class="percent">{percent}%</span>
         {#if limit.resetsAt}<small>{texts.usageResets(resetTime(limit.resetsAt))}</small>{/if}
       </div>
+      {#if weekSpent(windows, i)}
+        <p>{texts.usageWeekSpent}</p>
+      {/if}
     {/each}
   {/if}
 </section>

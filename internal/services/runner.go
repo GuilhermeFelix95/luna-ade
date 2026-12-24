@@ -59,9 +59,12 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 	}
 	s.stop(id)
 	shell := core.IsConversation(v.AgentID)
-	driver := s.agents.CLI
+	driver := s.agents.CLIs[v.AgentID]
 	if shell {
 		driver = s.agents.Shell
+	}
+	if driver == nil {
+		return core.ErrAgentNotFound
 	}
 	run, err := driver.Start(ctx, drivers.StartConfig{AllowAll: v.AllowAll,
 		Dir:  v.Worktree,

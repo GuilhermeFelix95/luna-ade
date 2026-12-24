@@ -23,7 +23,7 @@ func NewSettings(paths *services.Paths) *Settings {
 // Connections says which CLIs are logged in. It runs them, so it takes a while.
 func (s *Settings) Connections() services.Connections { return s.paths.Connections() }
 
-// StartLogin runs the login command of "codex" or "opencode".
+// StartLogin runs the login command of "codex", "opencode" or "agy".
 func (s *Settings) StartLogin(program string, cols, rows uint16) error {
 	return s.login.Start(program, cols, rows)
 }
@@ -55,6 +55,7 @@ type Preferences struct {
 	Codex        Program `json:"codex"`
 	CodexAdapter Program `json:"codexAdapter"`
 	OpenCode     Program `json:"openCode"`
+	Antigravity  Program `json:"antigravity"`
 }
 
 func (s *Settings) program(name string) Program {
@@ -79,6 +80,7 @@ func (s *Settings) Get() Preferences {
 		Codex:        s.program(services.ProgramCodex),
 		CodexAdapter: s.program(services.ProgramCodexAdapter),
 		OpenCode:     s.program(services.ProgramOpenCode),
+		Antigravity:  s.program(services.ProgramAntigravity),
 	}
 }
 

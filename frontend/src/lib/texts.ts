@@ -41,7 +41,12 @@ export const texts = {
   commands: 'Skills e comandos',
   usage: 'Uso das CLIs',
   usageTitle: 'Uso',
-  usageNames: { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' },
+  usageNames: { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity' },
+  usageGroups: {
+    'Gemini Models': 'Modelos Gemini',
+    'Claude and GPT models': 'Claude e GPT',
+  } as Record<string, string>,
+  usageWeekSpent: 'O limite de 5 horas não se aplica enquanto a semana está esgotada.',
   usageRefresh: 'Atualizar o uso',
   usageFailed: 'Não foi possível consultar o uso.',
   usageNone: 'Nenhuma CLI instalada. Informe os caminhos em Configurações.',
@@ -50,6 +55,7 @@ export const texts = {
     claude: 'claude auth login',
     codex: 'codex login',
     opencode: 'opencode auth login',
+    agy: 'agy login',
   },
   usageWindow: (minutes: number) => (minutes >= 10080 ? 'Semana' : `${minutes / 60} horas`),
   usageResets: (when: string) => `Zera ${when}`,
@@ -102,13 +108,37 @@ export const texts = {
   unarchive: 'Desarquivar',
   delete: 'Excluir',
   agent: 'Provedor',
-  providers: { 'claude-acp': 'Claude', 'codex-acp': 'Codex', 'opencode-acp': 'OpenCode' },
+  providers: {
+    'claude-acp': 'Claude',
+    'codex-acp': 'Codex',
+    'opencode-acp': 'OpenCode',
+    'antigravity-acp': 'Antigravity',
+  },
   agentKind: {
     'claude-acp': 'Claude',
     'claude-terminal': 'Claude Code, terminal',
     'codex-acp': 'Codex',
     'opencode-acp': 'OpenCode',
+    'codex-terminal': 'Codex, terminal',
+    'opencode-terminal': 'OpenCode, terminal',
+    'antigravity-acp': 'Antigravity',
+    'antigravity-terminal': 'Antigravity, terminal',
   },
+  commandName: {
+    'claude-acp': 'claude',
+    'codex-acp': 'codex',
+    'opencode-acp': 'opencode',
+    'antigravity-acp': 'agy',
+  },
+  openAs: 'Abrir sessões como',
+  openAsChat: 'Chat',
+  openAsTerm: 'Terminal',
+  openAsHint: {
+    chat: 'A conversa aparece na Luna, com aprovações e medidor de contexto. Vale para sessões novas.',
+    term: 'A CLI abre no terminal dentro da Luna, como na linha de comando. Permissões seguem a configuração da própria CLI. Vale para sessões novas.',
+  },
+  whichCli: (project: string) => `Qual CLI abrir em ${project}?`,
+  cli: 'CLI',
   model: 'Modelo',
   effort: 'Effort',
   searchModel: 'Buscar modelo',
@@ -132,8 +162,11 @@ export const texts = {
     missing: 'Não encontrado',
   },
   connect: 'Conectar',
-  loginNote: (id: string) =>
-    `A Luna roda "${id === 'codex' ? 'codex login' : 'opencode auth login'}" aqui; o ${id} guarda a credencial.`,
+  loginNote: (id: string) => {
+    const command = { codex: 'codex login', opencode: 'opencode auth login', agy: 'agy login' }[id];
+    const account = id === 'agy' ? ' da sua conta Google' : '';
+    return `A Luna roda "${command}" aqui; o ${id} guarda a credencial${account}.`;
+  },
   installNote: (name: string) => `Instale o ${name} ou informe onde está o programa.`,
   programPaths: 'Caminhos dos programas',
   collapseProjects: 'Recolher projetos',
@@ -182,8 +215,9 @@ export const texts = {
     codex_adapter_not_found:
       'Adaptador do Codex não encontrado. Informe o caminho em Configurações.',
     opencode_not_found: 'OpenCode não encontrado. Informe o caminho em Configurações.',
+    antigravity_not_found: 'Antigravity não encontrado. Informe o caminho em Configurações.',
     login_required:
-      'Faça o login no terminal: claude auth login, codex login ou opencode auth login.',
+      'Faça o login no terminal: claude auth login, codex login, opencode auth login ou agy login.',
     adapter_not_found: 'Adaptador do Claude não encontrado. Informe o caminho em Configurações.',
     busy: 'Aguarde o agente terminar ou clique em Parar.',
     file_changed: 'O arquivo mudou. Confira o diff novo antes de decidir.',

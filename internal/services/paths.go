@@ -21,6 +21,7 @@ const (
 	ProgramCodex        = "codex"
 	ProgramCodexAdapter = "codex-acp"
 	ProgramOpenCode     = "opencode"
+	ProgramAntigravity  = "agy"
 )
 
 // openCode lists where the OpenCode command line lives. A bare "opencode" comes
@@ -52,6 +53,8 @@ func (p *Paths) Find(program string) (string, error) {
 		missing = core.ErrNoCodexACP
 	case ProgramOpenCode:
 		names, missing = openCode, core.ErrNoOpenCode
+	case ProgramAntigravity:
+		missing = core.ErrNoAntigravity
 	}
 	chosen, err := p.store.Setting(program + "_path")
 	if err != nil {
@@ -84,7 +87,8 @@ func (p *Paths) Find(program string) (string, error) {
 // Choose records the path the user picked for a program.
 func (p *Paths) Choose(program, path string) error {
 	switch program {
-	case ProgramClaude, ProgramAdapter, ProgramEditor, ProgramCodex, ProgramCodexAdapter, ProgramOpenCode:
+	case ProgramClaude, ProgramAdapter, ProgramEditor, ProgramCodex, ProgramCodexAdapter, ProgramOpenCode,
+		ProgramAntigravity:
 	default:
 		return core.ErrNotFound
 	}

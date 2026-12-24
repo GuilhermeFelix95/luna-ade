@@ -49,12 +49,19 @@ func main() {
 	defer func() { _ = store.Close() }()
 	paths := services.NewPaths(store)
 	sessions, err := services.NewSessions(store, services.Agents{
-		CLI:   app.ClaudeCLI{Paths: paths},
+		CLIs: map[string]drivers.Driver{
+			core.AgentClaudeTerminal:      app.CLI{Paths: paths, Program: services.ProgramClaude},
+			core.AgentCodexTerminal:       app.CLI{Paths: paths, Program: services.ProgramCodex},
+			core.AgentOpenCodeTerminal:    app.CLI{Paths: paths, Program: services.ProgramOpenCode},
+			core.AgentAntigravityTerminal: app.CLI{Paths: paths, Program: services.ProgramAntigravity},
+		},
 		Shell: app.Shell(),
 		Chats: map[string]drivers.Converser{
 			core.AgentClaudeACP: app.ClaudeChat{Paths: paths},
 			core.AgentCodex:     app.CodexChat{Paths: paths},
 			core.AgentOpenCode:  app.OpenCodeChat{Paths: paths},
+
+			core.AgentAntigravity: app.AntigravityChat{Paths: paths},
 		},
 	}, app.Events{}, filepath.Join(data, "worktrees"))
 	if err != nil {

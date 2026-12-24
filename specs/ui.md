@@ -338,7 +338,7 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 
 ## Antigravity e modo terminal
 
-**Status: aguardando aprovação.** Mockup: `specs/mockup/index.html`, cenários "Antigravity …", "Modo terminal …" e "Configurações".
+**Status: aprovado e implementado.** Mockup: `specs/mockup/index.html`, cenários "Antigravity …", "Modo terminal …" e "Configurações".
 
 ### Antigravity
 
@@ -348,7 +348,7 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 | Chat | `agy acp`; modelos, effort, aprovações e medidor vêm do agente |
 | Login | Configurações, "Conectar": roda `agy login` num terminal embutido; a Luna só consulta `agy login --status` e nunca lê o token |
 | "Permitir tudo" no chat | `--dangerously-skip-permissions`; com "Pedir permissão", as regras do `settings.json` do próprio `agy` continuam valendo |
-| Uso | `agy usage --json`: um bloco por grupo de modelos (Gemini; Claude e GPT), em porcentagem usada; limite desativado não aparece |
+| Uso | `agy usage --json`: um bloco por grupo de modelos (Gemini; Claude e GPT), em porcentagem usada; limite desativado não aparece, e o grupo com a semana esgotada avisa que o de 5 horas não se aplica |
 
 ### Chat ou terminal
 

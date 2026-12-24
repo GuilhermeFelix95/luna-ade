@@ -52,8 +52,8 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 
 ### Conexões
 
-- A Luna só pergunta a cada CLI se há login (`claude auth status`, `codex login status`, `opencode auth list`); do `claude` lê apenas o campo `loggedIn`. Nunca abre as credenciais.
-- O terminal das Configurações só roda `codex login` ou `opencode auth login`, um por vez, na pasta pessoal; fecha junto com a tela. Não existe login do Claude ali (regra 13).
+- A Luna só pergunta a cada CLI se há login (`claude auth status`, `codex login status`, `opencode auth list`, `agy login --status`); do `claude` lê apenas o campo `loggedIn`. Nunca abre as credenciais.
+- O terminal das Configurações só roda `codex login`, `opencode auth login` ou `agy login`, um por vez, na pasta pessoal; fecha junto com a tela. Não existe login do Claude ali (regra 13).
 
 ## Diffs
 
@@ -102,6 +102,12 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 - Raciocínio e saída bruta de ferramentas não vão. O que ficou de fora não pode ser buscado pelo agente.
 - O recorte não aparece na conversa. Effort troca sem recorte.
 
+
+## Antigravity
+
+- Usa a conta Google do próprio `agy login`; a Luna não lê nem repassa o token e remove `GEMINI_API_KEY` e `GOOGLE_API_KEY` do ambiente do agente.
+- A Luna roda o `agy` sem modificar. Os termos do Antigravity proíbem usar as credenciais dele fora do runtime oficial.
+- "Pedir permissão" usa o modo `default` do agente; as regras `allow` do `settings.json` do `agy` continuam valendo.
 
 ## Modelos do OpenCode
 
