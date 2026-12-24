@@ -18,17 +18,17 @@ const (
 	AgentOpenCode       = "opencode-acp"    // conversation, user's opencode login
 )
 
-// Project is a local git repository. Times are Unix seconds.
+// Project is a local folder. Times are Unix seconds.
 type Project struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Path      string `json:"path"`
-	TrustedAt int64  `json:"trustedAt"` // 0: not trusted
 	CreatedAt int64  `json:"createdAt"`
 	Missing   bool   `json:"missing"` // not stored
 }
 
-// Session is one agent working in its own worktree and branch.
+// Session is one agent working in a folder: the project's own, or an isolated
+// copy of it (a worktree on its own branch), which has a Branch.
 type Session struct {
 	ID         string `json:"id"`
 	ProjectID  string `json:"projectId"`

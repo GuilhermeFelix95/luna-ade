@@ -31,7 +31,7 @@
       fontFamily: 'ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace',
       fontSize: 13,
       // The terminal keeps a dark background in both themes (specs/ui.md).
-      theme: { background: '#0f1420', foreground: '#d7deec' },
+      theme: { background: '#14151e', foreground: '#dfe0ee' },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -107,7 +107,10 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    background: #0f1420;
+    margin: 10px 8px 8px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--term);
   }
   .screen {
     flex: 1;
@@ -119,7 +122,7 @@
     gap: 12px;
     align-items: center;
     padding: 8px 14px;
-    background: var(--panel);
+    background: var(--raise);
     border-top: 1px solid var(--line);
   }
   .error {

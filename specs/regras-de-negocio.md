@@ -1,18 +1,18 @@
 # Regras de negócio
 
-## Projetos e confiança
+## Projetos
 
-1. Um projeto é um repositório git local. Pasta sem git: a Luna oferece `git init` com confirmação; sem isso, não adiciona.
-2. Antes da primeira sessão, o usuário precisa **confiar no projeto**. O aviso explica que hooks e configurações do repositório podem executar comandos. Sem confiança, nenhum processo de agente é iniciado nele e nenhum worktree é criado (o checkout executa hooks do git). A confiança vale por projeto e é registrada uma vez.
+1. Um projeto é qualquer pasta. A Luna não roda `git init` nem cria commits nela.
+2. Não há aviso de confiança (ver [Fluxo simples](#fluxo-simples-aprovado-em-2026-12-24)).
 
 ## Sessões
 
-3. Cada sessão tem branch `luna/<slug>-<id curto>` e worktree próprios, criados a partir do `HEAD` atual. Repositório sem commits não cria sessões; a Luna não commita sozinha.
-4. Alterações não commitadas da cópia principal não vão para o worktree; a UI avisa.
+3. Por padrão o agente trabalha na própria pasta do projeto. Com "Isolar numa cópia", a sessão tem branch `luna/<slug>-<id curto>` e worktree próprios, criados a partir do `HEAD` atual.
+4. Na cópia isolada, alterações não commitadas da pasta não vão junto; a UI avisa.
 5. Status: `starting`, `running`, `waiting_approval`, `idle`, `exited`, `error`.
-6. **Parar**: numa sessão de terminal encerra o processo; numa conversa cancela o turno e o agente continua aberto. O worktree é mantido. **Arquivar** esconde a sessão. **Excluir** remove worktree e branch.
+6. **Parar**: numa sessão de terminal encerra o processo; numa conversa cancela o turno e o agente continua aberto. Os arquivos são mantidos. **Arquivar** esconde a sessão. **Excluir** remove o que a Luna criou para ela (worktree e branch, ou o retrato); nunca a pasta do projeto.
 7. Excluir sessão com alterações não commitadas ou commits não enviados exige confirmação que diga o que será perdido.
-8. Ao fechar o app, os processos são encerrados (grupo de processos inteiro). Sessões reabrem como `exited` e podem ser retomadas se o agente suportar. No terminal, **Reiniciar** abre uma sessão nova da CLI no mesmo worktree (retomar a conversa ainda não é feito).
+8. Ao fechar o app, os processos são encerrados (grupo de processos inteiro). Sessões reabrem como `exited` e podem ser retomadas se o agente suportar. No terminal, **Reiniciar** abre uma sessão nova da CLI na mesma pasta (retomar a conversa ainda não é feito).
 
 Um projeto só pode ser removido da Luna depois que todas as suas sessões, inclusive as arquivadas, forem excluídas. Só uma instância da Luna roda por vez.
 
@@ -82,13 +82,15 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 - A Luna não lê o token do `gh`: verifica o login com `gh auth token` e descarta a saída.
 26. A Luna não faz merge no MVP.
 
-## Proposta: fluxo simples (aguardando aprovação)
+## Fluxo simples (aprovado em 2026-12-24)
 
-Se aprovada, substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
+Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 
 - Um projeto é qualquer pasta. A Luna não roda `git init` nem cria commits nela.
 - Não há aviso de confiança. Consequência aceita pelo usuário (2026-12-24): hooks e configurações de um repositório de terceiros podem executar comandos sem aviso.
 - Por padrão o agente edita a própria pasta. Para o diff e o desfazer, a Luna guarda um retrato dela num repositório git próprio, fora da pasta, respeitando o `.gitignore`. Aceitar atualiza o retrato daquele arquivo; rejeitar restaura, com backup.
 - "Isolar numa cópia" mantém o worktree e a branch atuais; exige git com commit. Commit, push e PR só existem nela.
 - Várias sessões podem trabalhar na mesma pasta ao mesmo tempo, por decisão do usuário.
-
+- "Isolar" só vale quando a pasta aberta é a raiz do repositório.
+- Acima de 20 mil arquivos ou 500 MB (sem contar ignorados), ou se o git não conseguir ler a pasta, a sessão é criada sem diff e sem desfazer.
+- O retrato é da pasta inteira: mudanças feitas por você ou por outra sessão também aparecem. Repositórios dentro da pasta não são revisados arquivo a arquivo.

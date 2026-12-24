@@ -19,7 +19,7 @@ CREATE TABLE projects (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
   path        TEXT NOT NULL UNIQUE,
-  trusted_at  INTEGER,
+  trusted_at  INTEGER,  -- sem uso desde o fluxo simples
   created_at  INTEGER NOT NULL
 );
 
@@ -38,9 +38,9 @@ CREATE TABLE sessions (
   project_id   TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   agent_id     TEXT NOT NULL REFERENCES agents(id),
   title        TEXT NOT NULL,
-  branch       TEXT NOT NULL,
-  base_commit  TEXT NOT NULL,
-  worktree     TEXT NOT NULL,
+  branch       TEXT NOT NULL,  -- vazio: sessão na pasta do projeto
+  base_commit  TEXT NOT NULL,  -- vazio na pasta do projeto
+  worktree     TEXT NOT NULL,  -- pasta onde o agente trabalha
   agent_ref    TEXT,  -- id da sessão no agente, para retomar
   status       TEXT NOT NULL,
   created_at   INTEGER NOT NULL,
@@ -73,3 +73,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 - Saída de terminal não é persistida (pode conter segredos); fica só num buffer em memória com limite de 1 MB por sessão.
 - Projeto removido apaga registros da Luna, nunca o repositório do usuário.
 - Versão 4: coluna `sessions.allow_all` (0 = pedir permissão) e agentes `codex-acp` e `opencode-acp`.
+
+## Retratos
+
+Sessões na pasta do projeto guardam um repositório git em `<dados>/snapshots/<id da sessão>`; o índice dele é o estado aceito. É apagado ao excluir a sessão.

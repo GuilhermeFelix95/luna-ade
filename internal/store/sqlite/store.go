@@ -132,10 +132,10 @@ func migrate(db *sql.DB) error {
 // Close releases the database.
 func (s *Store) Close() error { return s.db.Close() }
 
-const projectColumns = "id, name, path, COALESCE(trusted_at, 0), created_at"
+const projectColumns = "id, name, path, created_at"
 
 func scanProject(row interface{ Scan(...any) error }) (p core.Project, err error) {
-	err = row.Scan(&p.ID, &p.Name, &p.Path, &p.TrustedAt, &p.CreatedAt)
+	err = row.Scan(&p.ID, &p.Name, &p.Path, &p.CreatedAt)
 	return p, notFound(err)
 }
 
@@ -157,11 +157,6 @@ func (s *Store) AddProject(p core.Project) (core.Project, error) {
 		return core.Project{}, err
 	}
 	return scanProject(s.db.QueryRow("SELECT "+projectColumns+" FROM projects WHERE path = ?", p.Path))
-}
-
-// Trust records when the user trusted the project.
-func (s *Store) Trust(id string, at int64) error {
-	return one(s.db.Exec("UPDATE projects SET trusted_at = ? WHERE id = ?", at, id))
 }
 
 // RemoveProject deletes Luna's record only; it fails while sessions exist.

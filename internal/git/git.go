@@ -49,15 +49,9 @@ func environ() []string {
 func Root(dir string) (string, error) {
 	root, err := run(dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return "", core.ErrNotARepo
+		return "", fmt.Errorf("%w: not a repository", core.ErrGit)
 	}
 	return root, nil
-}
-
-// Init creates a repository in dir. It commits nothing.
-func Init(dir string) error {
-	_, err := run(dir, "init", "--quiet")
-	return err
 }
 
 // Head returns the current commit.

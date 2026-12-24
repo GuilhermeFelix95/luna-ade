@@ -139,10 +139,7 @@ func (f fixture) session(t *testing.T, title string) core.Session {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.projects.Trust(p.ID); err != nil {
-		t.Fatal(err)
-	}
-	v, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, title, false)
+	v, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, title, false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,36 +153,6 @@ func (f fixture) start(t *testing.T, id string) {
 	}
 }
 
-func TestUntrustedProjectRunsNothing(t *testing.T) {
-	f := newFixture(t, "true")
-	p, err := f.projects.Add(f.repo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, "x", false); !errors.Is(err, core.ErrUntrusted) {
-		t.Fatalf("got %v, want untrusted_project", err)
-	}
-}
-
-func TestAddRejectsFolderWithoutGitAndRepoWithoutCommits(t *testing.T) {
-	f := newFixture(t, "true")
-	dir := t.TempDir()
-	if _, err := f.projects.Add(dir); !errors.Is(err, core.ErrNotARepo) {
-		t.Fatalf("got %v, want not_a_repo", err)
-	}
-	p, err := f.projects.Init(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.projects.Trust(p.ID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.sessions.Create(p.ID, core.AgentClaudeTerminal, "x", false); !errors.Is(err, core.ErrNoCommits) {
-		t.Fatalf("got %v, want no_commits", err)
-	}
-}
-
-// The acceptance criterion of M2: parallel sessions do not touch each other.
 func TestParallelSessionsAreIsolated(t *testing.T) {
 	f := newFixture(t, "read line; echo $line > file.txt; echo wrote:$line; read more")
 	a, b := f.session(t, "Paginação em /pedidos"), f.session(t, "Paginação em /pedidos")

@@ -2,7 +2,11 @@
   import type { Item } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
 
-  let { item, onanswer }: { item: Item; onanswer: (optionId: string) => void } = $props();
+  let {
+    item,
+    isolated,
+    onanswer,
+  }: { item: Item; isolated: boolean; onanswer: (optionId: string) => void } = $props();
 
   const primary = $derived(item.options?.find((o) => o.kind === 'allow_once')?.id);
   const answer = $derived(item.options?.find((o) => o.id === item.answer)?.name);
@@ -15,7 +19,7 @@
   {#if item.resolved}
     <p class="muted">{answer ? texts.answered(answer) : texts.cancelledApproval}</p>
   {:else}
-    <p class="muted">{texts.inWorktree}</p>
+    <p class="muted">{isolated ? texts.inWorktree : texts.inProjectFolder}</p>
     <div class="options">
       {#each item.options ?? [] as option (option.id)}
         <button class={{ primary: option.id === primary }} onclick={() => onanswer(option.id)}>
@@ -28,22 +32,24 @@
 
 <style>
   section {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 12px;
+    border-radius: 12px;
+    padding: 14px;
+    background: var(--raise);
   }
   .pending {
-    border-color: var(--moon);
+    background: color-mix(in srgb, var(--moon) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moon) 45%, transparent);
   }
   pre {
     margin: 8px 0;
-    padding: 8px 10px;
+    padding: 9px 12px;
     max-height: 240px;
     overflow: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    background: var(--panel);
-    border-radius: 6px;
+    background: var(--term);
+    color: #dfe0ee;
+    border-radius: 8px;
   }
   .options {
     display: flex;

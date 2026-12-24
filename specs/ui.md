@@ -180,7 +180,7 @@ Diferenças em relação ao mockup:
 
 ## Fluxo simples (projeto e sessão)
 
-**Status: aguardando aprovação.** Ver o mockup. Substitui os diálogos de `git init`, confiança, isolamento e nova sessão.
+**Status: aprovado em 2026-12-24 e implementado.** Ver o mockup. Substitui os diálogos de `git init`, confiança, isolamento e nova sessão.
 
 | Onde | O quê |
 |---|---|
@@ -188,6 +188,9 @@ Diferenças em relação ao mockup:
 | "+ Projeto" | só o seletor de pasta do sistema; a pasta entra na lista e abre a tela de nova sessão |
 | "+" no projeto e "+ Sessão" | abrem a tela de nova sessão na área central, sem janela |
 | Nova sessão | primeira mensagem, agente (lembra o último), "Pedir permissão" (padrão) ou "Permitir tudo", "Isolar numa cópia". Enter cria e envia. No agente de terminal não há mensagem, e o botão é "Abrir terminal". O título vem da primeira mensagem |
+| Agente | lista com nomes curtos; a forma de login aparece ao passar o mouse |
+| Sem cópia de segurança | o painel de alterações mostra "Não há cópia de segurança desta pasta: sem diff e sem desfazer." |
+| Excluir sessão na pasta | "A conversa é apagada. Os arquivos da pasta ficam como estão." |
 | Sem git ou sem commit | "Isolar numa cópia" desabilitado: "Isolar numa cópia precisa de um projeto com git e pelo menos um commit." |
 | Pasta grande demais | "Esta pasta é grande demais para guardar uma cópia de segurança: não será possível desfazer." |
 | Cabeçalho | "na pasta do projeto" ou "cópia isolada em luna/…" |
@@ -196,7 +199,7 @@ Diferenças em relação ao mockup:
 
 ## Visual novo
 
-**Status: aguardando aprovação.** Ver o mockup; vale para o app inteiro.
+**Status: aprovado em 2026-12-24 e implementado.** Ver o mockup; vale para o app inteiro.
 
 | Item | Regra |
 |---|---|

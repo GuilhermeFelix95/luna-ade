@@ -69,8 +69,8 @@ Chamadas (bindings Wails):
 
 | Serviço | Métodos |
 |---|---|
-| Projects | `List`, `Add()`, `Init()`, `Trust(id)`, `Remove(id)` |
-| Sessions | `List`, `Create(projectID, agentID, title, allowAll)`, `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)` |
+| Projects | `List`, `Add()` (devolve o id, vazio se cancelado), `Remove(id)` |
+| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)` |
 | Diffs (em Sessions) | `Files(id)`, `FileDiff(id, path)`, `Accept(id, path, fingerprint)`, `Reject(id, path, fingerprint)`, `Edit(id, path)` |
 | Git (em Sessions) | `Publication(id)`, `Commit(id, message)`, `Push(id, head, url)`, `CreatePR(id, title, body)` (devolve a URL do PR) |
 | Settings | `Get()` (caminhos, versões, `hasKey`), `PickPath(programa)` (seletor nativo), `SetKey(chave)` (vazia remove) |
@@ -83,7 +83,7 @@ Não existe método que devolva um segredo para a UI.
 
 Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`. Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
 
-Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
 
 ## Agentes de conversa (M6)
 

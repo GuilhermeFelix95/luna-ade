@@ -1,38 +1,41 @@
 /* Tokens from specs/ui.md */
 :root {
   /* Composer and panel footer share this height. */
-  --bottom: 116px;
-  --bg: #1a2130;
-  --panel: #222b3d;
-  --side: #151b28;
-  --line: #33405a;
-  --text: #e6eaf2;
-  --muted: #9eabc4;
-  --accent: #8fb8ff;
-  --on-accent: #101a2e;
-  --error: #ff9a9a;
-  --moon: #f2c166;
-  --add: #7fd6a4;
-  --add-bg: #1d3a34;
-  --del-bg: #43262f;
+  --bottom: 120px;
+  --canvas: #181924;
+  --surface: #20212e;
+  --raise: #292b3b;
+  --line: #323447;
+  --text: #ecebf4;
+  --muted: #9899b0;
+  --accent: #aba6ff;
+  --on-accent: #17162b;
+  --error: #ff9d9f;
+  --moon: #f3c56b;
+  --add: #7ed8a8;
+  --add-bg: #7ed8a81a;
+  --del-bg: #ff9d9f1a;
+  --term: #14151e;
+  --shadow: 0 12px 32px -16px #0009;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f4f6fa;
-    --panel: #fff;
-    --side: #e8ecf4;
-    --line: #cfd6e4;
-    --text: #1b2436;
-    --muted: #55617a;
-    --accent: #2857bd;
+    --canvas: #eceef4;
+    --surface: #fff;
+    --raise: #f1f2f7;
+    --line: #e1e3ec;
+    --text: #1c1d2b;
+    --muted: #5d5f76;
+    --accent: #4a43c9;
     --on-accent: #fff;
-    --error: #a32626;
-    --moon: #8a5a00;
-    --add: #17663c;
-    --add-bg: #ddf3e6;
-    --del-bg: #fbe3e3;
+    --error: #b02a30;
+    --moon: #8f5d00;
+    --add: #146c43;
+    --add-bg: #146c4314;
+    --del-bg: #b02a3012;
+    --shadow: 0 12px 32px -18px #1c1d2b40;
     color-scheme: light;
   }
 }
@@ -51,80 +54,133 @@ body,
 
 #app {
   display: grid;
-  /* The third column is as wide as the changes panel, open or collapsed. */
+  /* The third column is as wide as the changes panel, open, collapsed or gone. */
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
+  padding-bottom: 8px;
 }
 
 body {
   font:
-    13px/1.5 system-ui,
+    13px/1.55 'Inter',
+    'Ubuntu Sans',
+    Cantarell,
+    system-ui,
     sans-serif;
-  background: var(--bg);
+  background: var(--canvas);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
   font: inherit;
+  font-weight: 500;
   color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 10px;
+  background: var(--raise);
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.12);
 }
 
 button.primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 button.quiet {
   background: none;
-  border-color: transparent;
+  color: var(--muted);
 }
 
 button.quiet:hover {
-  border-color: var(--line);
+  background: var(--raise);
+  color: var(--text);
+  filter: none;
+}
+
+button.icon {
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
+  filter: none;
 }
 
 .muted {
   color: var(--muted);
 }
 
+::placeholder {
+  color: var(--muted);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: none;
+}
+
 dialog {
   margin: auto;
   width: 440px;
-  padding: 18px;
-  background: var(--panel);
+  padding: 22px;
+  background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 30px 80px -20px #000a;
 }
 
 dialog::backdrop {
-  background: #0009;
+  background: #0b0b14a6;
+  backdrop-filter: blur(3px);
 }
 
 dialog h2 {
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin-bottom: 8px;
-}
-
-dialog input[type='radio'] {
-  padding: 0;
 }
 
 dialog .detail {
@@ -138,8 +194,8 @@ dialog .detail {
 
 dialog label {
   display: grid;
-  gap: 4px;
-  margin-top: 10px;
+  gap: 5px;
+  margin-top: 12px;
 }
 
 dialog input,
@@ -148,20 +204,19 @@ dialog textarea,
 aside input {
   font: inherit;
   color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  background: var(--raise);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+aside input {
+  background: var(--surface);
 }
 
 dialog .actions {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 16px;
-}
-
-dialog .actions.reverse {
-  flex-direction: row-reverse;
-  justify-content: flex-start;
+  margin-top: 18px;
 }

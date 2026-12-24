@@ -12,13 +12,20 @@ import (
 	"luna/internal/store/sqlite"
 )
 
-// Sessions manages sessions: one worktree, branch and process each.
+// Past these a folder is not copied, and its sessions cannot undo.
+const (
+	snapshotFiles = 20_000
+	snapshotBytes = 500 << 20
+)
+
+// Sessions manages sessions: one folder and process each.
 type Sessions struct {
 	store     *sqlite.Store
 	agents    Agents
 	sink      Sink
 	worktrees string
 	backups   string     // copies of rejected files
+	snapshots string     // shadow repositories of folder sessions
 	sending   sync.Mutex // one push or pull request at a time
 
 	// ops serializes start, stop and delete. Output forwarders never take it,
@@ -54,25 +61,19 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		return nil, err
 	}
 	return &Sessions{store: store, agents: agents, sink: sink, worktrees: worktrees,
-		backups: filepath.Join(filepath.Dir(worktrees), "backups"),
-		liv:     map[string]*live{}, chats: map[string]*chat{}}, nil
+		backups:   filepath.Join(filepath.Dir(worktrees), "backups"),
+		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
+		liv:       map[string]*live{}, chats: map[string]*chat{}}, nil
 }
 
 // List returns all sessions, archived ones included.
 func (s *Sessions) List() ([]core.Session, error) { return s.store.Sessions() }
 
-func (s *Sessions) trustedProject(id string) (core.Project, error) {
-	p, err := s.store.Project(id)
-	if err == nil && p.TrustedAt == 0 {
-		err = core.ErrUntrusted
-	}
-	return p, err
-}
-
-// Create makes a branch and worktree from the project's current commit.
-func (s *Sessions) Create(projectID, agentID, title string, allowAll bool) (core.Session, error) {
-	// Checking out a worktree runs the repository's hooks: trust comes first.
-	p, err := s.trustedProject(projectID)
+// Create starts a session in the project's folder, keeping a snapshot to undo
+// changes with. With isolate it gets a branch and worktree from the current
+// commit instead.
+func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bool) (core.Session, error) {
+	p, err := s.store.Project(projectID)
 	if err != nil {
 		return core.Session{}, err
 	}
@@ -84,9 +85,8 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll bool) (core
 	case agentID != core.AgentClaudeTerminal:
 		return core.Session{}, core.ErrAgentNotFound
 	}
-	base, err := git.Head(p.Path)
-	if err != nil {
-		return core.Session{}, err
+	if info, err := os.Stat(p.Path); err != nil || !info.IsDir() {
+		return core.Session{}, core.ErrNotADir
 	}
 	id := newID()
 	title = strings.TrimSpace(title)
@@ -94,26 +94,116 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll bool) (core
 		title = "Sessão " + id[:4]
 	}
 	v := core.Session{
-		ID: id, ProjectID: p.ID, AgentID: agentID, Title: title,
-		Branch:     "luna/" + slug(title) + "-" + id[:4],
-		BaseCommit: base,
-		Worktree:   filepath.Join(s.worktrees, p.ID, id),
-		Status:     status,
-		AllowAll:   allowAll,
-		CreatedAt:  now(), UpdatedAt: now(),
+		ID: id, ProjectID: p.ID, AgentID: agentID, Title: title, Worktree: p.Path,
+		Status: status, AllowAll: allowAll, CreatedAt: now(), UpdatedAt: now(),
 	}
-	if err := os.MkdirAll(filepath.Dir(v.Worktree), 0o700); err != nil {
-		return core.Session{}, err
+	if isolate {
+		err = s.isolate(&v, p)
+	} else {
+		err = s.snapshot(v)
 	}
-	if err := git.AddWorktree(p.Path, v.Worktree, v.Branch, base); err != nil {
+	if err != nil {
 		return core.Session{}, err
 	}
 	if err := s.store.AddSession(v); err != nil {
-		_ = git.RemoveWorktree(p.Path, v.Worktree)
-		_ = git.DeleteBranch(p.Path, v.Branch)
+		_ = s.discard(v, p)
 		return core.Session{}, err
 	}
 	return v, nil
+}
+
+// isolate gives v a worktree and branch of its own.
+func (s *Sessions) isolate(v *core.Session, p core.Project) error {
+	base, err := isolable(p.Path)
+	if err != nil {
+		return err
+	}
+	v.BaseCommit = base
+	v.Branch = "luna/" + slug(v.Title) + "-" + v.ID[:4]
+	v.Worktree = filepath.Join(s.worktrees, p.ID, v.ID)
+	if err := os.MkdirAll(filepath.Dir(v.Worktree), 0o700); err != nil {
+		return err
+	}
+	return git.AddWorktree(p.Path, v.Worktree, v.Branch, base)
+}
+
+// isolable returns the commit an isolated copy would start from: the folder
+// must be the top of a repository that has one.
+func isolable(dir string) (string, error) {
+	if root, err := git.Root(dir); err != nil || root != dir {
+		return "", core.ErrNoCommits
+	}
+	return git.Head(dir)
+}
+
+// snapshot remembers the folder as it is. A folder too big or too odd to copy
+// still gets its session, without undo.
+func (s *Sessions) snapshot(v core.Session) error {
+	if err := os.MkdirAll(s.snapshots, 0o700); err != nil {
+		return err
+	}
+	if err := git.Snapshot(s.tree(v), snapshotFiles, snapshotBytes); err != nil {
+		return os.RemoveAll(s.tree(v).Shadow)
+	}
+	return nil
+}
+
+// tree is what the session's review looks at.
+func (s *Sessions) tree(v core.Session) git.Tree {
+	if v.Branch != "" {
+		return git.Tree{Dir: v.Worktree}
+	}
+	return git.Tree{Dir: v.Worktree, Shadow: filepath.Join(s.snapshots, v.ID)}
+}
+
+// workdir refuses to run anything outside the folder the session was made for,
+// so a tampered record cannot make Luna touch other folders.
+func (s *Sessions) workdir(v core.Session, p core.Project) error {
+	if v.Branch == "" && v.Worktree == p.Path || v.Branch != "" && s.owns(v.Worktree) {
+		return nil
+	}
+	return core.ErrOutsidePath
+}
+
+// discard removes what Luna made for the session. The project's own folder is
+// never touched.
+func (s *Sessions) discard(v core.Session, p core.Project) error {
+	if v.Branch == "" {
+		return os.RemoveAll(s.tree(v).Shadow)
+	}
+	// A repository that is gone has nothing left to clean up.
+	if _, err := os.Stat(p.Path); err != nil {
+		return nil
+	}
+	if err := git.RemoveWorktree(p.Path, v.Worktree); err != nil {
+		return err
+	}
+	return git.DeleteBranch(p.Path, v.Branch)
+}
+
+// Folder is what a new session of a project can do.
+type Folder struct {
+	CanIsolate bool `json:"canIsolate"`
+	CanUndo    bool `json:"canUndo"`
+}
+
+// Inspect tells what a new session of the project can do.
+func (s *Sessions) Inspect(projectID string) (Folder, error) {
+	p, err := s.store.Project(projectID)
+	if err != nil {
+		return Folder{}, err
+	}
+	if err := os.MkdirAll(s.snapshots, 0o700); err != nil {
+		return Folder{}, err
+	}
+	probe, err := os.MkdirTemp(s.snapshots, "probe-")
+	if err != nil {
+		return Folder{}, err
+	}
+	defer func() { _ = os.RemoveAll(probe) }()
+	_, headErr := isolable(p.Path)
+	fits := git.Fits(git.Tree{Dir: p.Path, Shadow: probe}, snapshotFiles, snapshotBytes)
+	return Folder{CanIsolate: headErr == nil, CanUndo: fits == nil}, nil
 }
 
 // Archive stops the process and hides the session, keeping its files.
@@ -140,6 +230,9 @@ func (s *Sessions) DeletePreview(id string) (loss Loss, err error) {
 	if err != nil {
 		return loss, err
 	}
+	if v.Branch == "" {
+		return loss, nil // the files stay where they are
+	}
 	if _, statErr := os.Stat(v.Worktree); statErr == nil {
 		if loss.Uncommitted, err = git.Uncommitted(v.Worktree); err != nil {
 			return loss, err
@@ -149,7 +242,7 @@ func (s *Sessions) DeletePreview(id string) (loss Loss, err error) {
 	return loss, err
 }
 
-// Delete removes the process, worktree, branch and record.
+// Delete removes the process, the record and whatever Luna made for the session.
 func (s *Sessions) Delete(id string) error {
 	s.ops.Lock()
 	defer s.ops.Unlock()
@@ -157,20 +250,14 @@ func (s *Sessions) Delete(id string) error {
 	if err != nil {
 		return err
 	}
-	if !s.owns(v.Worktree) {
+	if v.Branch != "" && !s.owns(v.Worktree) {
 		return core.ErrOutsidePath
 	}
 	// Held until the files are gone, so no prompt reopens the agent meanwhile.
 	defer s.closeChat(id)()
 	s.stop(id)
-	// A repository that is gone has nothing left to clean up but the record.
-	if _, statErr := os.Stat(p.Path); statErr == nil {
-		if err := git.RemoveWorktree(p.Path, v.Worktree); err != nil {
-			return err
-		}
-		if err := git.DeleteBranch(p.Path, v.Branch); err != nil {
-			return err
-		}
+	if err := s.discard(v, p); err != nil {
+		return err
 	}
 	s.mu.Lock()
 	delete(s.liv, id)

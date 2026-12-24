@@ -165,8 +165,14 @@
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: 2px 10px;
-    padding: 10px 0;
-    border-top: 1px solid var(--line);
+    margin-top: 8px;
+    padding: 12px 14px;
+    background: var(--raise);
+    border-radius: 12px;
+  }
+  .conn :global(button),
+  .conn input {
+    background: var(--surface);
   }
   input {
     grid-column: 1 / -1;
