@@ -3,6 +3,7 @@ package acptest
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"strings"
@@ -150,6 +151,19 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		}
 		send(sdk.UpdateToolCall("t1", sdk.WithUpdateStatus(sdk.ToolCallStatusCompleted)))
 		say("answer:" + answer)
+	case text == "details":
+		id := func(s string) *sdk.MessageId { m := sdk.MessageId(s); return &m }
+		message := func(m, s string) {
+			send(sdk.SessionUpdate{AgentMessageChunk: &sdk.SessionUpdateAgentMessageChunk{
+				Content: sdk.TextBlock(s), MessageId: id(m)}})
+		}
+		message("m1", "primeira")
+		send(sdk.StartToolCall("t3", "Listar", sdk.WithStartRawInput(map[string]string{"command": "ls plugins"})))
+		png := base64.StdEncoding.EncodeToString([]byte("\x89PNG\r\n\x1a\n0000"))
+		send(sdk.UpdateToolCall("t3", sdk.WithUpdateStatus(sdk.ToolCallStatusCompleted), sdk.WithUpdateContent([]sdk.ToolCallContent{
+			sdk.ToolContent(sdk.TextBlock("notas")), sdk.ToolContent(sdk.ImageBlock(png, "image/png")),
+		})))
+		message("m2", "segunda")
 	default:
 		send(sdk.UpdatePlan(sdk.PlanEntry{Content: "Responder", Status: sdk.PlanEntryStatusInProgress, Priority: sdk.PlanEntryPriorityMedium}))
 		send(sdk.StartToolCall("t0", "Ler arquivo", sdk.WithStartStatus(sdk.ToolCallStatusCompleted)))

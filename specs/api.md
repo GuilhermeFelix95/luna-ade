@@ -121,6 +121,10 @@ Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit
 
 `Plugins.List`, `Safe`, `SetEnabled(id, ligado)`, `Load(id)`, `Publish(id, compilados)`, `Theme`, `SetTheme`, `OpenFolder`. O código compilado é servido em `/plugins/<id>/<rodada>/<arquivo>`, só de memória e só de plugin ligado; a rodada muda a cada carregamento.
 
+## Ações e imagens
+
+O item `tool` leva `input`, `output` (até 8 KB cada) e `images`, nomes `sessão/arquivo` servidos em `/session-images/`. Os arquivos ficam em `images/` na pasta de dados e são apagados com a sessão. Mensagens do agente com `messageId` diferente viram itens separados.
+
 ## Modelo e effort
 
 - Os três adaptadores publicam as listas em `configOptions` de `session/new` e `session/resume` (conferido em 2026-12-24 com `claude-agent-acp` 0.119.2, `codex-acp` 2.17.0 e `opencode-cli acp`).

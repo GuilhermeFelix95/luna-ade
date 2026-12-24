@@ -426,7 +426,7 @@ Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
 
 ## Detalhes das ações e imagens
 
-**Status: aguardando aprovação.** Cenário "Conversa: ações abertas e imagem gerada" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24 e implementado.** Cenário "Conversa: ações abertas e imagem gerada" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|

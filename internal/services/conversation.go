@@ -32,6 +32,7 @@ type chat struct {
 	queue   []string           // messages waiting for the turn to end
 	next    int                // seq of the next item
 	stream  *core.Item         // message or thought still growing
+	msgID   string             // message of the agent stream belongs to
 	dirty   bool               // stream changed since it was last sent
 	plan    *core.Item
 	tools   map[string]*core.Item
@@ -277,10 +278,12 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		if e.Thought {
 			kind = core.ItemThought
 		}
-		if c.stream == nil || c.stream.Type != kind {
+		other := e.ID != "" && c.msgID != "" && e.ID != c.msgID
+		if c.stream == nil || c.stream.Type != kind || other {
 			s.flush(id, c)
 			c.stream = c.add(core.Item{Type: kind})
 		}
+		c.msgID = e.ID
 		c.stream.Text += e.Text
 		c.dirty = true
 	case drivers.ToolCall:
@@ -295,6 +298,15 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		}
 		if e.Status != "" {
 			item.Status = e.Status
+		}
+		if e.Input != "" {
+			item.Input = e.Input
+		}
+		if e.Output != "" {
+			item.Output = e.Output
+		}
+		if len(e.Images) > 0 {
+			item.Images = s.keepImages(id, item.Seq, e.Images)
 		}
 		s.save(id, item)
 	case drivers.Plan:
