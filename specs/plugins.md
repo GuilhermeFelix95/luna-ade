@@ -165,7 +165,7 @@ Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do te
 
 ## Etapa 4: programa em Go e instalação por git
 
-**Status: aguardando aprovação.** Cenários "Plugins: instalado por git" até "Plugins: sem novidade" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Plugins: instalado por git" até "Plugins: sem novidade" do [mockup](mockup/index.html).
 
 ### Programa em Go
 
@@ -184,7 +184,7 @@ Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do te
 |---|---|
 | Compilar | `go build` com o Go da máquina, ao ligar ou recarregar se o código mudou; `CGO_ENABLED=0`, `GOTOOLCHAIN=local` (não baixa outro Go). Módulos de terceiros são baixados pelo próprio Go, conferidos pelo `go.sum` |
 | Onde fica o binário | pasta de dados da Luna, fora da pasta do plugin; um binário que venha no plugin nunca é executado |
-| Rodar | um processo por plugin, iniciado ao ligar, encerrado ao desligar e ao fechar a Luna; argumentos em lista, sem shell |
+| Rodar | um processo por plugin, na pasta do plugin, iniciado ao carregar (cada "Recarregar" reinicia), encerrado ao desligar e ao fechar a Luna; sem shell. Se a Luna for morta à força, a entrada fecha e o programa deve terminar |
 | Limites | 30 s por pedido, 1 MB por linha; se o programa cair, o erro aparece no plugin e "Recarregar" reinicia |
 | Confirmação | o aviso ao ligar diz que ele compila e roda um programa |
 

@@ -26,6 +26,8 @@ export interface Luna {
   button(button: Button): void;
   panel(panel: Panel): void;
   on<E extends keyof PluginEvents>(event: E, handler: Handler<E>): void;
+  // Asks the plugin's Go program; params and result travel as JSON.
+  call(method: string, params?: unknown): Promise<unknown>;
   insert(text: string): void;
   send(text: string): Promise<void>;
   session(): { id: string; title: string; folder: string } | null;

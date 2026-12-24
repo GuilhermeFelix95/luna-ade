@@ -1,40 +1,90 @@
 <script lang="ts">
   import { texts } from '../texts.ts';
+  import Icon from './Icon.svelte';
 
-  // A picture an agent sent, kept by Luna. A click shows it larger.
+  // A picture an agent sent, kept by Luna. It can be folded away; a click shows
+  // it over the whole window.
   let { name }: { name: string } = $props();
 
-  let big = $state(false);
+  let full = $state(false);
+  let dialog = $state<HTMLDialogElement>();
+  $effect(() => {
+    if (full) dialog?.showModal();
+  });
 </script>
 
-<button
-  class={{ big }}
-  aria-label={big ? texts.shrinkImage : texts.enlargeImage}
-  aria-pressed={big}
-  onclick={() => (big = !big)}
->
-  <img src={`/session-images/${name}`} alt={texts.agentImage} />
-</button>
+<details open>
+  <summary>{texts.image}</summary>
+  <button class="shot" aria-label={texts.enlargeImage} onclick={() => (full = true)}>
+    <img src={`/session-images/${name}`} alt={texts.agentImage} />
+  </button>
+</details>
+
+{#if full}
+  <!-- Escape closes it natively; any click does too. -->
+  <dialog bind:this={dialog} aria-label={texts.enlargeImage} onclose={() => (full = false)}>
+    <button class="all" aria-label={texts.close} onclick={() => (full = false)}>
+      <img src={`/session-images/${name}`} alt={texts.agentImage} />
+      <span><Icon name="close" /></span>
+    </button>
+  </dialog>
+{/if}
 
 <style>
-  button {
-    display: block;
+  details {
     justify-self: start;
     width: min(420px, 100%);
+  }
+  summary {
+    margin-bottom: 6px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .shot {
+    display: block;
+    width: 100%;
     height: auto;
     padding: 0;
     background: none;
     cursor: zoom-in;
   }
-  button.big {
-    width: 100%;
-    cursor: zoom-out;
-  }
-  img {
+  .shot img {
     display: block;
     width: 100%;
     height: auto;
     border-radius: 12px;
     box-shadow: 0 0 0 1px var(--line);
+  }
+  dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    background: #000e;
+    border-radius: 0;
+  }
+  .all {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    background: none;
+    border-radius: 0;
+    cursor: zoom-out;
+  }
+  .all img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .all span {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    color: #fff;
   }
 </style>

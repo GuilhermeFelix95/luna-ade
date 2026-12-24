@@ -12,6 +12,7 @@ export const plugins = $state({
   list: [] as Found[],
   safe: false, // started with --no-plugins
   errors: {} as Record<string, string>, // by plugin, from the last load
+  building: '', // the plugin whose Go program is being compiled
   commands: [] as (Command & { description: string })[],
   buttons: [] as (Button & { key: string })[],
   panels: [] as (Panel & { key: string; plugin: string })[],
@@ -135,6 +136,10 @@ function api(plugin: Found, mine: number): Luna {
       }
       listeners.push({ plugin: plugin.name, event, handler: handler as Listener['handler'] });
     },
+    async call(method, params) {
+      const result = await Plugins.Call(plugin.id, String(method), JSON.stringify(params ?? null));
+      return JSON.parse(result) as unknown;
+    },
     insert(text) {
       const key = box();
       const draft = app.drafts[key];
@@ -160,7 +165,8 @@ function api(plugin: Found, mine: number): Luna {
 }
 
 async function start(plugin: Found, mine: number) {
-  const { base, files } = await Plugins.Load(plugin.id);
+  if (plugin.go) plugins.building = plugin.id;
+  const { base, files } = await Plugins.Load(plugin.id).finally(() => (plugins.building = ''));
   const code = files ?? [];
   if (code.length) {
     // Fetched only when there is TypeScript to compile.

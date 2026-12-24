@@ -16,6 +16,19 @@ Uma pasta por plugin em `{{dir}}/<id>/` (`id`: letras minúsculas, números e h�
 
 `main`, `themes` e `wallpaper` são opcionais.
 
+## Programa em Go
+
+Quando o plugin precisa de algo que a tela não faz (arquivos, programas, rede), ponha um programa em Go numa pasta do plugin, com `go.mod` e um `main`, e cite a pasta em `plugin.json`: `"go": "backend"`. A Luna compila (sem CGO, com o Go já instalado) ao ligar e ao recarregar, e roda um processo por plugin, na pasta do plugin.
+
+Na tela: `const hora = await luna.call('hora', { fuso: 'UTC' })`. No programa, leia uma linha JSON por pedido na entrada e escreva uma por resposta na saída, com o mesmo `id`:
+
+```
+entrada: {"id":1,"method":"hora","params":{"fuso":"UTC"}}
+saída:   {"id":1,"result":"21:30"}   ou {"id":1,"error":"fuso desconhecido"}
+```
+
+Limites: 30 s por pedido, 1 MB por linha. Use `bufio.Scanner` na entrada, termine quando ela fechar e não imprima outra coisa na saída (use `stderr` para registros).
+
 ## Visual
 
 Um tema pode mudar todo o visual, não só as cores: tamanhos, bordas, fontes do sistema, a caixa de chat, as barras. Use as áreas com nome fixo (as classes internas mudam): `[data-luna="sidebar"]`, `[data-luna="main"]`, `[data-luna="header"]`, `[data-luna="conversation"]`, `[data-luna="composer"]` (a caixa de chat, com o `textarea` e os botões dentro), `[data-luna="new-session"]`, `[data-luna="panel"]`. O CSS da Luna é mais específico em alguns pontos: use `!important` quando a regra não pegar.
@@ -64,7 +77,7 @@ Declare a interface `Luna` no próprio `main.ts`: não há pacote para importar.
 
 - TypeScript, DOM e CSS. Só a sintaxe que se apaga sem transformar: sem `enum`, `namespace` nem propriedades no construtor.
 - Sem pacotes npm, sem `.svelte`, sem etapa de build. A Luna compila sozinha.
-- Só arquivos `.ts`, `.js` e `.css`, além da imagem de fundo de um tema. Importações relativas com a extensão: `import { x } from './x.ts'`.
+- Na tela, só arquivos `.ts`, `.js` e `.css`, além da imagem de fundo de um tema. Importações relativas com a extensão: `import { x } from './x.ts'`.
 - Limites: 1 MB por arquivo, 200 arquivos, 8 MB no total.
 - Texto de fora (sessão, agente, arquivo) entra na tela por `textContent`, nunca por `innerHTML`.
 - Use as variáveis de cor da Luna: `--canvas`, `--surface`, `--raise`, `--line`, `--text`, `--muted`, `--accent`, `--on-accent`, `--error`, `--add`, `--add-bg`, `--del-bg`, `--term`, `--shadow`. Um tema é um CSS que as redefine em `:root`.
