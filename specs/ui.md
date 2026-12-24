@@ -437,3 +437,14 @@ Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
 | Onde fica | arquivo na pasta de dados da Luna, apagado junto com a sessão |
 | Raciocínio | aparece o que o agente enviar; há modelos que não enviam nenhum |
 | Conversas antigas | o que não foi guardado não volta |
+
+## Imagem na conversa: recolher e tela cheia
+
+**Status: aguardando aprovação.** Cenários "Conversa: imagem recolhida" e "imagem em tela cheia". Substitui o "clicar amplia" de antes.
+
+| Item | Regra |
+|---|---|
+| Padrão | aberta, como hoje, sob uma linha "Imagem" que recolhe e abre |
+| Clicar na imagem | abre em tela cheia, sobre toda a janela |
+| Fechar | ✕, `Esc` ou clique em qualquer ponto |
+| Lembrar | recolhida vale enquanto a conversa está na tela |
