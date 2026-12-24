@@ -98,10 +98,19 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 	if err != nil {
 		return err
 	}
+	servers := []sdk.McpServer{}
+	if cfg.Browser != "" {
+		if !init.AgentCapabilities.McpCapabilities.Http {
+			return errors.New("este agente não aceita o navegador (MCP por HTTP). Desligue o navegador ou troque de agente")
+		}
+		servers = append(servers, sdk.McpServer{Http: &sdk.McpServerHttpInline{
+			Type: "http", Name: "luna-browser", Url: cfg.Browser, Headers: []sdk.HttpHeader{},
+		}})
+	}
 	var modes *sdk.SessionModeState
 	if cfg.ResumeID != "" && init.AgentCapabilities.SessionCapabilities.Resume != nil {
 		res, err := c.conn.ResumeSession(ctx, sdk.ResumeSessionRequest{
-			SessionId: sdk.SessionId(cfg.ResumeID), Cwd: cfg.Dir, McpServers: []sdk.McpServer{},
+			SessionId: sdk.SessionId(cfg.ResumeID), Cwd: cfg.Dir, McpServers: servers,
 		})
 		// A conversation the agent no longer has is replaced by a new one.
 		if err == nil {
@@ -110,7 +119,7 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 		}
 	}
 	if !c.resumed {
-		res, err := c.conn.NewSession(ctx, sdk.NewSessionRequest{Cwd: cfg.Dir, McpServers: []sdk.McpServer{}})
+		res, err := c.conn.NewSession(ctx, sdk.NewSessionRequest{Cwd: cfg.Dir, McpServers: servers})
 		if err != nil {
 			return err
 		}

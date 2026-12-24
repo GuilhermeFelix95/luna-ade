@@ -12,18 +12,19 @@ import (
 )
 
 type agent struct {
-	conn   *sdk.AgentSideConnection
-	mode   sdk.SessionModeId
-	model  string
-	effort string
-	cancel chan struct{}
+	servers []string // MCP servers of the conversation
+	conn    *sdk.AgentSideConnection
+	mode    sdk.SessionModeId
+	model   string
+	effort  string
+	cancel  chan struct{}
 }
 
 // Run serves the agent on stdio until the client disconnects.
 //
 // Prompts: "reject key" fails as a refused API key does; "run X" asks permission to run X;
 // "edit X" asks to edit X naming only its path, as codex-acp does; "env NAME" answers with that
-// variable; "context" answers with what came along with the message; "model" answers with the model and effort in use; "wait" blocks until cancelled; anything else is echoed in two
+// variable; "mcp" answers with the MCP servers it was given; "context" answers with what came along with the message; "model" answers with the model and effort in use; "wait" blocks until cancelled; anything else is echoed in two
 // chunks after a plan and a tool call.
 func Run() {
 	a := &agent{mode: "auto", model: "big", effort: "low", cancel: make(chan struct{}, 1)}
@@ -36,6 +37,7 @@ func (a *agent) Initialize(context.Context, sdk.InitializeRequest) (sdk.Initiali
 		ProtocolVersion: sdk.ProtocolVersionNumber,
 		AgentCapabilities: sdk.AgentCapabilities{
 			SessionCapabilities: sdk.SessionCapabilities{Resume: &sdk.SessionResumeCapabilities{}},
+			McpCapabilities:     sdk.McpCapabilities{Http: os.Getenv("LUNA_FAKE_NO_MCP") == ""},
 		},
 	}, nil
 }
@@ -59,12 +61,23 @@ func (a *agent) list(ctx context.Context) {
 	}})
 }
 
-func (a *agent) NewSession(ctx context.Context, _ sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+func (a *agent) keep(servers []sdk.McpServer) {
+	a.servers = nil
+	for _, s := range servers {
+		if s.Http != nil {
+			a.servers = append(a.servers, s.Http.Name+" "+s.Http.Url)
+		}
+	}
+}
+
+func (a *agent) NewSession(ctx context.Context, r sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+	a.keep(r.McpServers)
 	a.list(ctx)
 	return sdk.NewSessionResponse{SessionId: "conversation-1", Modes: modes(), ConfigOptions: a.config()}, nil
 }
 
-func (a *agent) ResumeSession(ctx context.Context, _ sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+func (a *agent) ResumeSession(ctx context.Context, r sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+	a.keep(r.McpServers)
 	a.list(ctx)
 	return sdk.ResumeSessionResponse{Modes: modes(), ConfigOptions: a.config()}, nil
 }
@@ -103,6 +116,8 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		}
 	case text == "usage":
 		send(sdk.SessionUpdate{UsageUpdate: &sdk.SessionUsageUpdate{SessionUpdate: "usage_update", Used: 110000, Size: 272000}})
+	case text == "mcp":
+		say("servers: " + strings.Join(a.servers, ", "))
 	case text == "model":
 		say(a.model + " " + a.effort)
 	case text == "mode":

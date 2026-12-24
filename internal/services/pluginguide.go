@@ -16,20 +16,34 @@ var pluginGuide string
 
 // WithBuiltins puts Luna's own commands ahead of the agent's.
 func WithBuiltins(commands []core.Command) []core.Command {
-	rest := slices.DeleteFunc(slices.Clone(commands), func(c core.Command) bool { return c.Name == pluginCommand })
-	return append([]core.Command{{Name: pluginCommand, Description: "Criar um plugin para a Luna"}}, rest...)
+	own := []core.Command{
+		{Name: pluginCommand, Description: "Criar um plugin para a Luna"},
+		{Name: browserCommand, Description: "Controlar o seu navegador"},
+	}
+	rest := slices.DeleteFunc(slices.Clone(commands), func(c core.Command) bool {
+		return c.Name == pluginCommand || c.Name == browserCommand
+	})
+	return append(own, rest...)
 }
 
-// withGuide sends the plugin guide along with a message that asks for it. What
-// was typed is what the conversation keeps.
-func (s *Sessions) withGuide(typed, sent string) string {
-	if s.PluginDir == "" {
-		return sent
-	}
+// mentions says the message asks for one of Luna's own commands.
+func mentions(typed, name string) bool {
 	for _, m := range mention.FindAllStringSubmatch(typed, -1) {
-		if strings.TrimRight(m[2], ".:") == pluginCommand {
-			return sent + "\n\n" + strings.ReplaceAll(pluginGuide, "{{dir}}", s.PluginDir)
+		if strings.TrimRight(m[2], ".:") == name {
+			return true
 		}
+	}
+	return false
+}
+
+// withGuide sends a guide along with a message that asks for one of Luna's
+// commands. What was typed is what the conversation keeps.
+func (s *Sessions) withGuide(typed, sent string) string {
+	if s.PluginDir != "" && mentions(typed, pluginCommand) {
+		sent += "\n\n" + strings.ReplaceAll(pluginGuide, "{{dir}}", s.PluginDir)
+	}
+	if s.Browser != nil && mentions(typed, browserCommand) {
+		sent += "\n\n" + browserGuide
 	}
 	return sent
 }

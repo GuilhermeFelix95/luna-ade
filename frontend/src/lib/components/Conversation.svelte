@@ -7,6 +7,7 @@
   import { texts } from '../texts.ts';
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
+  import BrowserButton from './BrowserButton.svelte';
   import Approval from './Approval.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import ContextMeter from './ContextMeter.svelte';
@@ -85,11 +86,17 @@
     if (thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40) void toEnd();
   });
 
+  const asksBrowser = (text: string) => /(^|\s)@luna-browser\b/.test(text);
+  let opening = $state(false);
+  // A message that asked for the browser stayed in the box: offer to try again.
+  const retry = $derived(!!failure && asksBrowser(app.drafts[session.id] ?? ''));
+
   async function send() {
     const draft = app.drafts[session.id];
     const text = draft?.trim();
     if (!text || sending) return;
     sending = true;
+    opening = asksBrowser(text);
     failure = '';
     // Emptied first: a message handed back must not be wiped afterwards.
     app.drafts[session.id] = '';
@@ -100,6 +107,7 @@
       failure = errorText(error);
     }
     sending = false;
+    opening = false;
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -157,7 +165,12 @@
   {/if}
 </div>
 
-{#if failure}<p class="failure bar" role="alert">{failure}</p>{/if}
+{#if failure}
+  <p class="failure bar" role="alert">
+    {failure}
+    {#if retry}<button onclick={send}>{texts.retry}</button>{/if}
+  </p>
+{/if}
 {#if !blocked && !session.archivedAt}
   <div data-luna="composer" class="composer">
     <CommandMenu
@@ -209,6 +222,12 @@
         onfail={(text) => (failure = text)}
       />
       <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
+      <BrowserButton
+        {session}
+        {opening}
+        sent={items.length}
+        onfail={(error) => (failure = errorText(error))}
+      />
       <ContextMeter sessionId={session.id} />
       <button
         class="primary send"
