@@ -185,6 +185,22 @@ async function start(plugin: Found, mine: number) {
   if (typeof cleanup === 'function') cleanups.push(cleanup);
 }
 
+// The themes of the plugins that are on, each with its wallpaper's address.
+export const themeList = () =>
+  plugins.list
+    .filter((p) => p.enabled && !p.error)
+    .flatMap((p) =>
+      (p.themes ?? []).map((t) => ({
+        value: `${p.id}/${t.id}`,
+        name: t.name,
+        plugin: p.name,
+        image: t.wallpaper && bases[p.id] ? fileUrl(p.id, t.wallpaper) : '',
+      })),
+    );
+
+const fileUrl = (id: string, file: string) =>
+  bases[id] + file.split('/').map(encodeURIComponent).join('/');
+
 // The stylesheet of the chosen theme, if its plugin is on.
 function applyTheme() {
   document.getElementById('plugin-theme')?.remove();
@@ -199,8 +215,7 @@ function applyTheme() {
   link.href = bases[id] + theme.file;
   document.head.append(link);
   if (theme.wallpaper) {
-    const file = theme.wallpaper.split('/').map(encodeURIComponent).join('/');
-    root.setProperty('--wallpaper', `url("${bases[id]}${file}")`);
+    root.setProperty('--wallpaper', `url("${fileUrl(id, theme.wallpaper)}")`);
   }
 }
 

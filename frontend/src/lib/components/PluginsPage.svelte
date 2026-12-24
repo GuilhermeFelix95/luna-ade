@@ -6,6 +6,7 @@
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import Switch from './Switch.svelte';
 
   let asking = $state<Plugin | null>(null); // waiting for the user to trust it
   let failure = $state('');
@@ -88,13 +89,11 @@
         {errorOf(plugin) ? texts.pluginFailed(errorOf(plugin)) : about(plugin)}
       {/if}
     </small>
-    <button
-      role="switch"
-      aria-checked={plugin.enabled}
-      aria-label={texts.enablePlugin(plugin.name)}
-      title={texts.enablePlugin(plugin.name)}
+    <Switch
+      checked={plugin.enabled}
+      label={texts.enablePlugin(plugin.name)}
       onclick={() => (plugin.enabled ? set(plugin.id, false) : (asking = plugin))}
-    ></button>
+    />
     {#if plugin.source}
       <div class="source">
         <button onclick={() => check(plugin)}>{texts.update}</button>
@@ -186,27 +185,8 @@
   .failure {
     color: var(--error);
   }
-  [role='switch'] {
-    display: flex;
+  .plugin :global([role='switch']) {
     grid-column: 2;
     grid-row: 1 / span 2;
-    justify-content: flex-start;
-    width: 40px;
-    height: 22px;
-    padding: 2px;
-    background: var(--line);
-    border-radius: 999px;
-  }
-  [role='switch']::after {
-    width: 18px;
-    height: 18px;
-    content: '';
-    background: var(--surface);
-    border-radius: 50%;
-    box-shadow: var(--shadow);
-  }
-  [role='switch'][aria-checked='true'] {
-    justify-content: flex-end;
-    background: var(--accent);
   }
 </style>

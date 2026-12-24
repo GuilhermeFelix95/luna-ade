@@ -561,7 +561,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 ## Seletores das configurações
 
-**Status: aguardando aprovação.** Cenário "Configurações: Geral" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24 e implementado.** Cenário "Configurações: Geral" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|
