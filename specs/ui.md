@@ -376,3 +376,16 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Links | só `https://` é clicável e abre no navegador; o endereço aparece ao passar o mouse |
 | Durante a escrita | o que ainda não fechou (ex.: `**`) fica como texto até fechar; bloco de código já aparece como bloco |
 | Dependência | nenhuma: interpretador próprio |
+
+## Ícone do projeto na barra esquerda
+
+**Status: aguardando aprovação.** Cenários "Projetos: ícones …" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Sessão | o ícone do projeto, 16 px, no lugar da lua; o estado fica no texto de baixo ("Permitir tudo" sai da lista e continua no topo da sessão) |
+| Barra recolhida | o ícone com a lua pequena no canto, para o estado não sumir |
+| De onde vem | o primeiro que existir na pasta do projeto: `favicon.svg`, `favicon.png`, `favicon.ico`, `icon.svg`, `icon.png`, `logo.svg`, na raiz e em `public/`, `static/`, `assets/`, `src/assets/`, `app/` e `frontend/public/` |
+| Sem ícone, ilegível ou pasta movida | a inicial do nome do projeto |
+| Segurança | o arquivo tem de estar dentro da pasta do projeto (atalhos para fora são ignorados), ter até 256 KB e é mostrado só como imagem, nunca como HTML |
+| Quando | lido ao listar os projetos; trocar o arquivo aparece ao reabrir a Luna |
