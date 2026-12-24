@@ -198,7 +198,8 @@
   {/if}
 </main>
 {#if selected}
-  {#key selected.id}
+  <!-- Remade when the session moves to a copy: diff and terminal change folder. -->
+  {#key `${selected.id} ${selected.branch}`}
     <RightPanel session={selected} />
   {/key}
 {/if}

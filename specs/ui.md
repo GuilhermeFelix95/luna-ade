@@ -301,7 +301,7 @@ A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a 
 
 ## Cópia isolada dentro da conversa
 
-**Status: aguardando aprovação.** Cenários "Conversa: …" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24.** Cenários "Conversa: …" do [mockup](mockup/index.html).
 
 | Situação | Botão de branch, na barra da conversa |
 |---|---|

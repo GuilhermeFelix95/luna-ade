@@ -9,6 +9,7 @@
   import Approval from './Approval.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
+  import IsolateButton from './IsolateButton.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import Picker from './Picker.svelte';
 
@@ -165,6 +166,7 @@
         status={session.status}
         onfail={(text) => (failure = text)}
       />
+      <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
       <button
         class="primary send"
         aria-label={texts.send}
