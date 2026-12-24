@@ -98,9 +98,25 @@ luna.panel({
 | Item | Regra |
 |---|---|
 | Onde | uma aba na barra direita, depois de "Alterações" e "Terminal", com a inicial do título; recolhida, um ícone com a inicial |
-| Conteúdo | o plugin desenha dentro de `element`, com DOM ou um componente Svelte compilado; as variáveis de cor do tema valem ali |
+| Conteúdo | o plugin desenha dentro de `element`, com DOM (componentes `.svelte` ainda não são compilados pela Luna); as variáveis de cor do tema valem ali |
 | Muitos painéis | as abas rolam de lado |
 | Troca de sessão | o painel é refeito; `luna.session()` diz qual é a atual |
 | Sem sessão na tela | não há barra direita, então não há painel |
 | Erro em `render` | a mensagem aparece no lugar do painel; o resto da Luna segue |
 | Aba lembrada | a última aberta vale enquanto a Luna está aberta; se o plugin sair, volta para "Alterações" |
+
+## Criar um plugin: `@luna-plugin`
+
+**Status: aguardando aprovação.** Cenário "Menu @: skills e comandos" do [mockup](mockup/index.html).
+
+É o jeito de criar e alterar plugins: o usuário escreve `@luna-plugin quero um painel de tarefas` numa sessão de chat.
+
+| Item | Regra |
+|---|---|
+| Menu `@` | primeiro da lista, "Criar um plugin para a Luna", em qualquer CLI; vem com a Luna, não depende de plugin ligado |
+| O que o agente recebe | o pedido e, junto, o guia: pasta, `plugin.json`, a API, a stack (TypeScript, DOM, CSS), os limites e um exemplo |
+| Na conversa | aparece só o que foi digitado |
+| Onde o agente escreve | `~/.local/share/luna/plugins/<id>/`, fora do projeto: ele pede permissão como para qualquer arquivo de fora |
+| Depois | o plugin chega desligado; o usuário liga em Configurações, "Plugins", com a confirmação de sempre |
+| Alterar um já ligado | vale ao recarregar, sem nova confirmação; o guia manda o agente avisar o que mudou |
+| Sessão no terminal | não tem menu `@`, então não vale |
