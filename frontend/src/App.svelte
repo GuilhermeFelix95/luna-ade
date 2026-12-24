@@ -9,6 +9,7 @@
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
+  import UsageDialog from './lib/components/UsageDialog.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
   import {
     app,
@@ -20,6 +21,7 @@
     showPanel,
   } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
+  import { loadUsage } from './lib/usage.svelte.ts';
 
   interface Question {
     title: string;
@@ -48,7 +50,10 @@
     void attempt(reload);
     void attempt(loadPreferences);
     void attempt(loadLayout);
-    requestAnimationFrame(() => void Window.Ready());
+    requestAnimationFrame(() => {
+      void Window.Ready();
+      void loadUsage(); // ready before the dialog is asked for
+    });
     return off;
   });
 
@@ -203,6 +208,9 @@
 {/if}
 {#if app.settingsOpen}
   <SettingsDialog />
+{/if}
+{#if app.usageOpen}
+  <UsageDialog />
 {/if}
 
 <style>

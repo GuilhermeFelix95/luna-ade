@@ -10,6 +10,7 @@
     settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
     diff: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v6M9 11h6M9 17h6',
     terminal: 'M5 8l4 4-4 4M12 17h7',
+    gauge: 'M4 18a9 9 0 1 1 16 0M12 14l4-4',
     refresh: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6',
   };
   let { name }: { name: keyof typeof paths } = $props();

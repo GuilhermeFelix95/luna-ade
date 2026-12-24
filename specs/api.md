@@ -103,6 +103,7 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 | Serviço | Métodos |
 |---|---|
 | Settings | `Connections()` → `{claude, codex, openCode}`, cada um `connected`, `disconnected` ou `missing`; `StartLogin(program, cols, rows)` (só `codex` e `opencode`), `WriteLogin(data)`, `StopLogin()` |
+| Usage | `Programs()`, `Get(program)` (`claude`, `codex` ou `opencode`; nunca recebe caminho) |
 | Updates | `Check()`, `Run(program)` (`claude` ou `codex`; nunca recebe caminho) |
 | Window | `Ready()`, `Layout()`, `SetLayout({left, right, width})` |
 

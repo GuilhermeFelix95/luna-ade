@@ -180,6 +180,18 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 #updates span{flex:1;min-width:0}
 #updates button.primary{width:128px;white-space:nowrap}
 #settings{width:520px;max-height:90vh;overflow:auto}
+#usage{width:420px;max-height:90vh;overflow:auto}
+#usage header{height:auto;justify-content:space-between}
+.use{background:var(--raise);border-radius:12px;padding:12px 14px;margin-top:8px;display:grid;gap:8px}
+.use b small{color:var(--muted);font-weight:400;margin-left:8px;font-size:12px}
+.use .line{display:grid;grid-template-columns:64px 1fr 40px;gap:2px 10px;align-items:center}
+.use .line small{grid-column:2/-1;color:var(--muted);font-size:11.5px}
+.use .bar-use{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.use .bar-use i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.use .high i{background:var(--moon)}
+.use .full i{background:var(--del)}
+.use .pct{text-align:right;font-variant-numeric:tabular-nums}
+.use .num{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .conn{background:var(--raise);border-radius:12px;padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
 .conn button,.conn input{background:var(--surface)}
 .conn small{grid-column:1/-1;color:var(--muted);font-size:12px}
@@ -249,6 +261,10 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="diffload">Calculando diff</option>
       <option value="giterr">Erro do git e sem gh</option>
       <option value="nodir">Pasta do projeto sumiu</option>
+      <option value="usage">Uso das CLIs</option>
+      <option value="usageLoad">Uso: carregando</option>
+      <option value="usageFail">Uso: sem login, falha e limite atingido</option>
+      <option value="usageNone">Uso: nenhuma CLI instalada</option>
       <option value="update">Atualização disponível</option>
       <option value="updating">Atualizando</option>
       <option value="updated">Atualizado</option>
@@ -267,6 +283,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
     <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
     <div class="side-foot">
       <button class="quiet grow" title="Abrir pasta" data-toast="Seletor de pasta do sistema. A pasta entra direto na lista."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Abrir pasta</span></button>
+      <button class="quiet icon" data-open="usage" aria-label="Uso das CLIs" title="Uso das CLIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4"/></svg></button>
       <button class="quiet icon" data-open="settings" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg></button>
     </div>
   </nav>
@@ -342,6 +359,10 @@ Abra o endereço no navegador para entrar…
   </details>
   <label>Editor externo<input value="code"></label>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Configurações salvas.">Salvar</button></div></form></dialog>
+<dialog id="usage"><form method="dialog">
+  <header><h2>Uso</h2><button type="button" class="quiet icon" data-toast="Consultando as CLIs de novo…" aria-label="Atualizar o uso" title="Atualizar o uso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg></button></header>
+  <div id="usageBody"></div>
+  <div class="row"><button class="primary" value="ok">Fechar</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -507,6 +528,7 @@ document.addEventListener('click',e=>{
   if(d.new){creating=d.new;render()}
   if(b.id==='newBtn'){creating='api-pedidos';render()}
   if(b.id==='create'){creating='';open='';scene='normal';$('scene').value='normal';render();toast('Sessão criada e mensagem enviada.')}
+  if(d.open==='usage') $('usageBody').innerHTML=usage('usage');
   if(d.open){ if(d.open==='reject'){ $('rejName').textContent=files[sel].n; $('rejOthers').hidden=!!sessions.find(x=>x.id===cur).copy; } $(d.open).returnValue=''; $(d.open).showModal(); }
   if(d.toast) toast(d.toast);
   if(d.msg) toast(d.msg);
@@ -549,6 +571,19 @@ resize.addEventListener('pointerup',()=>resize.onpointermove=null);
 resize.addEventListener('keydown',e=>{const d={ArrowLeft:20,ArrowRight:-20}[e.key];if(d){e.preventDefault();width($('changes').offsetWidth+d)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open='';render()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='first'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('create').click()}});
+function usage(scene){
+  const line=(label,pct,reset)=>`<div class="line ${pct>=100?'full':pct>=80?'high':''}"><span>${label}</span><span class="bar-use" role="meter" aria-label="${label}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span><small>Zera ${reset}</small></div>`;
+  const card=(name,plan,body)=>`<div class="use"><b>${name}${plan?`<small>${plan}</small>`:''}</b>${body}</div>`;
+  const note=t=>`<span class="muted">${t}</span>`;
+  const num=(label,tokens)=>`<div class="num"><span>${label}</span><span>${tokens} tokens</span></div>`;
+  const open=card('OpenCode','',num('Hoje','1,2 mi')+num('7 dias','61,7 mi')+note('Contado neste computador. O OpenCode não informa limite.'));
+  const claude=card('Claude','Pro',line('5 horas',48,'às 17:50')+line('Semana',32,'ter, 29/12 às 13:00'));
+  return {
+    usageLoad:card('Claude','',note('Consultando…'))+card('Codex','',note('Consultando…'))+card('OpenCode','',note('Consultando…')),
+    usageFail:card('Claude','',note('Sem login. Rode <code>claude auth login</code> no terminal.'))+card('Codex','Plus',line('5 horas',100,'às 18:05')+line('Semana',81,'qui, 31/12 às 17:15'))+card('OpenCode','',note('Não foi possível consultar o uso.')),
+    usageNone:'<p class="muted">Nenhuma CLI instalada. Informe os caminhos em Configurações.</p>',
+  }[scene] ?? claude+card('Codex','Plus',line('5 horas',20,'às 18:36')+line('Semana',81,'qui, 31/12 às 17:15'))+open;
+}
 function updates(scene){
   const row=(text,actions)=>`<div><span>${text}</span>${actions}</div>`;
   const later='<button class="quiet">Depois</button>', go='<button class="primary">Atualizar</button>';
@@ -568,6 +603,7 @@ $('scene').addEventListener('change',e=>{
   if(scene==='many')open='model';
   if(scene==='noinstall')open='provider';
   $('settings').open&&$('settings').close();
+  $('usage').open&&$('usage').close();
   if($('msgBox')) $('msgBox').value='';
   document.querySelector('.at')?.remove();
   $('app').classList.toggle('collapsed',!['sideDiff','sideTerm','diffload','giterr'].includes(scene));
@@ -578,6 +614,7 @@ $('scene').addEventListener('change',e=>{
   const word = {mention:'@',mentionNone:'@xyz'}[scene];
   if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
   if(scene==='settings')$('settings').showModal();
+  if(scene.startsWith('usage')){$('usageBody').innerHTML=usage(scene);$('usage').showModal()}
 });
 render();
 </script>
