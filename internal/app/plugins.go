@@ -1,0 +1,78 @@
+package app
+
+import (
+	"net/http"
+	"os/exec"
+	"path"
+	"strings"
+
+	"luna/internal/services"
+)
+
+// Plugins is bound to the frontend.
+type Plugins struct{ plugins *services.Plugins }
+
+// NewPlugins binds the plugin folder.
+func NewPlugins(plugins *services.Plugins) *Plugins { return &Plugins{plugins} }
+
+// List returns the plugins found.
+func (s *Plugins) List() ([]services.Plugin, error) { return s.plugins.List() }
+
+// Safe says Luna was started with --no-plugins.
+func (s *Plugins) Safe() bool { return s.plugins.Safe() }
+
+// SetEnabled turns a plugin on or off.
+func (s *Plugins) SetEnabled(id string, on bool) error { return s.plugins.SetEnabled(id, on) }
+
+// Load returns the files of an enabled plugin to be compiled.
+func (s *Plugins) Load(id string) (services.PluginCode, error) { return s.plugins.Load(id) }
+
+// Publish serves the compiled files, in the order Load gave them.
+func (s *Plugins) Publish(id string, compiled []string) error {
+	return s.plugins.Publish(id, compiled)
+}
+
+// Theme returns the chosen theme.
+func (s *Plugins) Theme() (string, error) { return s.plugins.Theme() }
+
+// SetTheme records the chosen theme.
+func (s *Plugins) SetTheme(theme string) error { return s.plugins.SetTheme(theme) }
+
+// OpenFolder shows the plugins folder in the file manager.
+func (s *Plugins) OpenFolder() error {
+	dir, err := s.plugins.Dir()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command("xdg-open", dir)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+// ServePlugins answers the addresses under /plugins/ with the plugins' code.
+// served is looked up on each request, as it is set up after the application.
+func ServePlugins(served func(address string) ([]byte, bool)) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !strings.HasPrefix(r.URL.Path, "/plugins/") {
+				next.ServeHTTP(w, r)
+				return
+			}
+			data, ok := served(r.URL.Path)
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			kind := "text/javascript; charset=utf-8" // compiled TypeScript too
+			if path.Ext(r.URL.Path) == ".css" {
+				kind = "text/css; charset=utf-8"
+			}
+			w.Header().Set("Content-Type", kind)
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(data)
+		})
+	}
+}

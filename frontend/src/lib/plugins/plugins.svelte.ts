@@ -1,0 +1,159 @@
+// Loads the plugins the user turned on. Their code runs in this window, with
+// all the access Luna's own has (specs/plugins.md).
+import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
+import type { Plugin as Found } from '../../../bindings/luna/internal/services';
+import { app } from '../state.svelte.ts';
+import { errorText } from '../view.ts';
+import type { Button, Command, Luna, Plugin } from './api.ts';
+
+export const plugins = $state({
+  list: [] as Found[],
+  safe: false, // started with --no-plugins
+  errors: {} as Record<string, string>, // by plugin, from the last load
+  commands: [] as (Command & { description: string })[],
+  buttons: [] as (Button & { key: string })[],
+  theme: '', // "plugin/theme", or Luna's own
+  toast: '',
+});
+
+let cleanups: (() => void)[] = [];
+let bases: Record<string, string> = {}; // where each loaded plugin is served
+let round = 0;
+let queue: Promise<void> = Promise.resolve();
+let hide: ReturnType<typeof setTimeout>;
+
+// The message box on screen: the session's, or the new session's.
+const box = () =>
+  (!app.newIn && app.sessions.some((s) => s.id === app.selected) && app.selected) ||
+  app.newIn ||
+  app.projects[0]?.id ||
+  '';
+
+// A plugin's failure is shown, and never takes Luna down.
+function guard(name: string, run: () => unknown) {
+  return async () => {
+    try {
+      await run();
+    } catch (error) {
+      app.error = `${name}: ${errorText(error)}`;
+    }
+  };
+}
+
+function api(plugin: Found, mine: number): Luna {
+  const current = () => mine === round; // a reload leaves the old one behind
+  const session = () => (app.newIn ? undefined : app.sessions.find((s) => s.id === app.selected));
+  return {
+    version: 1,
+    command({ name, description, run }) {
+      if (!current()) return;
+      if (!/^[\w-]+$/.test(name)) throw new Error(`nome de comando inválido: ${name}`);
+      plugins.commands.push({
+        name,
+        description: `${description} (plugin ${plugin.name})`,
+        run: guard(plugin.name, run),
+      });
+    },
+    button({ title, run }) {
+      if (!current()) return;
+      plugins.buttons.push({
+        key: `${plugin.id} ${plugins.buttons.length}`,
+        title: String(title),
+        run: guard(plugin.name, run),
+      });
+    },
+    insert(text) {
+      const key = box();
+      const draft = app.drafts[key];
+      app.drafts[key] = draft ? `${draft.trimEnd()} ${text}` : String(text);
+    },
+    async send(text) {
+      const open = session();
+      if (!open) throw new Error('nenhuma sessão aberta');
+      await Sessions.Prompt(open.id, String(text));
+    },
+    session() {
+      const open = session();
+      return open ? { id: open.id, title: open.title, folder: open.worktree } : null;
+    },
+    toast(text) {
+      plugins.toast = String(text);
+      clearTimeout(hide);
+      hide = setTimeout(() => (plugins.toast = ''), 3000);
+    },
+  };
+}
+
+async function start(plugin: Found, mine: number) {
+  const { base, files } = await Plugins.Load(plugin.id);
+  const code = files ?? [];
+  if (code.length) {
+    // Fetched only when there is TypeScript to compile.
+    const { transformSync } = await import('amaro');
+    await Plugins.Publish(
+      plugin.id,
+      code.map((f) => transformSync(f.text, { mode: 'strip-only', filename: f.path }).code),
+    );
+  }
+  bases[plugin.id] = base;
+  if (!plugin.main) return;
+  const module = (await import(/* @vite-ignore */ base + plugin.main)) as { default?: Plugin };
+  if (typeof module.default !== 'function') throw new Error('falta o export default');
+  const cleanup = await module.default(api(plugin, mine));
+  if (typeof cleanup === 'function') cleanups.push(cleanup);
+}
+
+// The stylesheet of the chosen theme, if its plugin is on.
+function applyTheme() {
+  document.getElementById('plugin-theme')?.remove();
+  const [id, name] = plugins.theme.split('/');
+  const theme = plugins.list.find((p) => p.id === id)?.themes?.find((t) => t.id === name);
+  if (!theme || !bases[id]) return;
+  const link = document.createElement('link');
+  link.id = 'plugin-theme';
+  link.rel = 'stylesheet';
+  link.href = bases[id] + theme.file;
+  document.head.append(link);
+}
+
+async function reloadAll() {
+  const mine = ++round;
+  for (const cleanup of cleanups) {
+    try {
+      cleanup();
+    } catch (error) {
+      app.error = errorText(error);
+    }
+  }
+  cleanups = [];
+  bases = {};
+  plugins.commands = [];
+  plugins.buttons = [];
+  plugins.errors = {};
+  plugins.safe = await Plugins.Safe();
+  plugins.list = (await Plugins.List()) ?? [];
+  plugins.theme = await Plugins.Theme();
+  for (const plugin of plugins.list) {
+    if (!plugin.enabled || plugin.error || plugins.safe) continue;
+    try {
+      await start(plugin, mine);
+    } catch (error) {
+      plugins.errors[plugin.id] = error instanceof Error ? error.message : String(error);
+    }
+  }
+  applyTheme();
+}
+
+// One load at a time: two would register everything twice.
+export function loadPlugins(): Promise<void> {
+  queue = queue.then(reloadAll).catch((error) => {
+    app.error = errorText(error);
+  });
+  return queue;
+}
+
+export async function setTheme(theme: string) {
+  await Plugins.SetTheme(theme);
+  plugins.theme = theme;
+  applyTheme();
+}

@@ -1,0 +1,25 @@
+// What a plugin gets (specs/plugins.md), version 1.
+
+export interface Command {
+  name: string;
+  description: string;
+  run: () => unknown;
+}
+
+export interface Button {
+  title: string;
+  run: () => unknown;
+}
+
+export interface Luna {
+  version: 1;
+  command(command: Command): void;
+  button(button: Button): void;
+  insert(text: string): void;
+  send(text: string): Promise<void>;
+  session(): { id: string; title: string; folder: string } | null;
+  toast(text: string): void;
+}
+
+// A plugin's main file: may return what undoes what it did.
+export type Plugin = (luna: Luna) => void | (() => void) | Promise<void | (() => void)>;

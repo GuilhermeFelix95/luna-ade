@@ -12,6 +12,7 @@ import {
   mentionAt,
   findCommands,
   insertCommand,
+  dropMention,
   tokenCount,
   resetTime,
   usageLevel,
@@ -137,4 +138,8 @@ test('notes a spent week only under its own group', () => {
     windows.map((_, i) => weekSpent(windows, i)),
     [true, false, false],
   );
+});
+
+test('a command that only runs leaves no mention behind', () => {
+  assert.deepEqual(dropMention('feito @nota', 6, 11), { text: 'feito ', caret: 6 });
 });

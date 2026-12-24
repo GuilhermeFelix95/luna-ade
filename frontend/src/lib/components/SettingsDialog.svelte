@@ -6,6 +6,8 @@
   import { errorText } from '../view.ts';
   import Icon from './Icon.svelte';
   import LoginTerminal from './LoginTerminal.svelte';
+  import PluginsPage from './PluginsPage.svelte';
+  import { plugins, setTheme } from '../plugins/plugins.svelte.ts';
 
   let dialog: HTMLDialogElement;
   let failure = $state('');
@@ -66,6 +68,12 @@
     },
   ]);
   const cli = $derived(clis.find((c) => c.id === section));
+  const title = $derived(cli?.name ?? (section === 'plugins' ? texts.plugins : texts.general));
+  const themes = $derived(
+    plugins.list
+      .filter((p) => p.enabled && !p.error)
+      .flatMap((p) => (p.themes ?? []).map((t) => ({ value: `${p.id}/${t.id}`, name: t.name }))),
+  );
   const label = (state: string | undefined) =>
     texts.connection[state as keyof typeof texts.connection] ?? texts.connection.checking;
 
@@ -111,6 +119,9 @@
     <button autofocus aria-current={section === 'general'} onclick={() => show('general')}>
       {texts.general}
     </button>
+    <button aria-current={section === 'plugins'} onclick={() => show('plugins')}>
+      {texts.plugins}
+    </button>
     <p>{texts.clis}</p>
     {#each clis as item (item.id)}
       <button
@@ -125,7 +136,7 @@
 
   <div class="pane">
     <header>
-      <h3>{cli?.name ?? texts.general}</h3>
+      <h3>{title}</h3>
       {#if cli}<span class={['state', cli.state]}>{label(cli.state)}</span>{/if}
       <button
         class="quiet"
@@ -138,7 +149,9 @@
     </header>
     <div class="body">
       {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-      {#if !cli}
+      {#if section === 'plugins'}
+        <PluginsPage />
+      {:else if !cli}
         <section>
           <h4>{texts.openAs}</h4>
           <div class="openas" role="radiogroup" aria-label={texts.openAs}>
@@ -159,6 +172,22 @@
             {/each}
           </div>
           <p class="note">{texts.openAsHint[app.openAs === 'term' ? 'term' : 'chat']}</p>
+        </section>
+        <section>
+          <div class="set">
+            <b>{texts.theme}</b>
+            <small>{texts.themeHint}</small>
+            <select
+              aria-label={texts.theme}
+              value={themes.some((t) => t.value === plugins.theme) ? plugins.theme : ''}
+              onchange={(e) => run(() => setTheme(e.currentTarget.value))}
+            >
+              <option value="">Luna</option>
+              {#each themes as theme (theme.value)}
+                <option value={theme.value}>{theme.name}</option>
+              {/each}
+            </select>
+          </div>
         </section>
         <section>
           <div class="set">
@@ -354,7 +383,8 @@
     color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .set button {
+  .set button,
+  .set select {
     grid-column: 2;
     grid-row: 1 / span 2;
     min-width: 96px;

@@ -4,6 +4,8 @@
 
 Um agente novo é um **processo externo que fala ACP** por stdio, registrado nas configurações (nome, comando, argumentos, variáveis de ambiente). A interface Go abaixo é interna e pode mudar sem aviso.
 
+Plugins que mudam a própria Luna são outra coisa: ver [plugins.md](plugins.md).
+
 ## Interface interna de driver
 
 ```go
@@ -114,6 +116,10 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 Eventos: `login.output` `{data}` (base64) e `login.exit` `{exitCode}`.
 
 Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit=optional @agentclientprotocol/codex-acp@2.17.0` em `~/.local/share/codex-acp/2.17.0`, com link em `~/.local/bin/codex-acp`.
+
+## Plugins
+
+`Plugins.List`, `Safe`, `SetEnabled(id, ligado)`, `Load(id)`, `Publish(id, compilados)`, `Theme`, `SetTheme`, `OpenFolder`. O código compilado é servido em `/plugins/<id>/<rodada>/<arquivo>`, só de memória e só de plugin ligado; a rodada muda a cada carregamento.
 
 ## Modelo e effort
 

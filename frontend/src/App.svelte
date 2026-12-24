@@ -11,6 +11,7 @@
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
+  import { loadPlugins, plugins } from './lib/plugins/plugins.svelte.ts';
   import TerminalView from './lib/components/TerminalView.svelte';
   import {
     app,
@@ -51,6 +52,7 @@
     requestAnimationFrame(() => {
       void Window.Ready();
       void loadUsage(); // ready before the dialog is asked for
+      void loadPlugins();
     });
     return off;
   });
@@ -170,6 +172,13 @@
           {selected.branch ? texts.inCopy(selected.branch) : texts.inFolder}
         </div>
       </div>
+      {#if plugins.buttons.length}
+        <div class="plugins">
+          {#each plugins.buttons as button (button.key)}
+            <button onclick={button.run}>{button.title}</button>
+          {/each}
+        </div>
+      {/if}
     </header>
     {#key selected.id}
       {#if chat}
@@ -196,6 +205,9 @@
   {/key}
 {/if}
 
+{#if plugins.toast}
+  <p class="toast" role="status">{plugins.toast}</p>
+{/if}
 {#if question}
   <ConfirmDialog {...question} onanswer={question.answer} />
 {/if}
@@ -207,6 +219,27 @@
 {/if}
 
 <style>
+  .plugins {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    z-index: 20;
+    max-width: 60vw;
+    padding: 8px 14px;
+    background: var(--raise);
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow);
+    transform: translateX(-50%);
+  }
   .danger {
     color: var(--error);
   }
