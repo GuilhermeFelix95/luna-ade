@@ -5,6 +5,7 @@
   import '@xterm/xterm/css/xterm.css';
   import { onMount, untrack } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
+  import { openLinks } from '../links.ts';
   import { texts } from '../texts.ts';
   import { decodeBase64, errorText } from '../view.ts';
 
@@ -23,6 +24,7 @@
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(element);
+    openLinks(term);
     fit.fit();
 
     const offOutput = Events.On('login.output', ({ data }) => term.write(decodeBase64(data.data)));
