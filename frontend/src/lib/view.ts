@@ -60,6 +60,11 @@ export function mentionAt(text: string, caret: number): { start: number; query: 
   return m ? { start: caret - m[1].length - 1, query: m[1] } : null;
 }
 
+// The box without the mention being typed, for a command that only runs.
+export function dropMention(text: string, start: number, caret: number) {
+  return { text: text.slice(0, start) + text.slice(caret), caret: start };
+}
+
 // Names that start with what was typed come first.
 export function findCommands<T extends { name: string }>(commands: T[], query: string): T[] {
   const q = query.toLowerCase();

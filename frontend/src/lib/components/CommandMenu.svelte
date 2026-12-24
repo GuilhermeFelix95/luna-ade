@@ -2,8 +2,9 @@
   import { tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Command } from '../../../bindings/luna/internal/core';
+  import { plugins } from '../plugins/plugins.svelte.ts';
   import { texts } from '../texts.ts';
-  import { findCommands, insertCommand, mentionAt } from '../view.ts';
+  import { dropMention, findCommands, insertCommand, mentionAt } from '../view.ts';
 
   // The list opened by "@" in a message box. The parent passes keys to key()
   // first; sessionId is empty before the session exists.
@@ -27,7 +28,11 @@
 
   const mention = $derived(caret < 0 ? null : mentionAt(text ?? '', caret));
   const open = $derived(!!mention && mention.start !== dismissed);
-  const found = $derived(open ? findCommands(commands ?? [], mention!.query) : []);
+  // The plugins' commands come first; an agent's may have the same name.
+  type Entry = Command | (typeof plugins.commands)[number];
+  const found = $derived<Entry[]>(
+    open ? findCommands<Entry>([...plugins.commands, ...(commands ?? [])], mention!.query) : [],
+  );
 
   // Asked each time the list opens: a session's agent may have started since.
   let request = 0;
@@ -60,14 +65,18 @@
     };
   });
 
-  async function pick(command: Command) {
+  async function pick(command: Entry) {
     if (!mention || !field) return;
-    const next = insertCommand(text ?? '', mention.start, caret, command.name);
+    const run = 'run' in command ? command.run : undefined;
+    const next = run
+      ? dropMention(text ?? '', mention.start, caret)
+      : insertCommand(text ?? '', mention.start, caret, command.name);
     text = next.text;
     caret = next.caret;
     await tick();
     field.focus();
     field.setSelectionRange(next.caret, next.caret);
+    await run?.();
   }
 
   async function move(step: number) {
@@ -94,7 +103,7 @@
 {#if open}
   <!-- Names and descriptions come from the agent: shown as text only. -->
   <div class="commands" role="listbox" aria-label={texts.commands} bind:this={list}>
-    {#each found as command, i (command.name)}
+    {#each found as command, i (`${i} ${command.name}`)}
       <button
         role="option"
         tabindex="-1"

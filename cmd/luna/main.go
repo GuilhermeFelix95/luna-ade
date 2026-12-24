@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -20,6 +21,7 @@ import (
 
 func main() {
 	var window *application.WebviewWindow
+	var plugins *services.Plugins
 	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
 		Name: "Luna",
@@ -27,7 +29,15 @@ func main() {
 		Linux: application.LinuxOptions{ApplicationID: "dev.luna.app"},
 		// Debug logs of Wails include call arguments, such as the API key.
 		LogLevel: slog.LevelInfo,
-		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(frontend.Assets),
+			Middleware: app.ServePlugins(func(address string) ([]byte, bool) {
+				if plugins == nil {
+					return nil, false
+				}
+				return plugins.Served(address)
+			}),
+		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "dev.luna.app",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
@@ -48,6 +58,7 @@ func main() {
 	}
 	defer func() { _ = store.Close() }()
 	paths := services.NewPaths(store)
+	plugins = services.NewPlugins(store, filepath.Join(data, "plugins"), slices.Contains(os.Args[1:], "--no-plugins"))
 	sessions, err := services.NewSessions(store, services.Agents{
 		CLIs: map[string]drivers.Driver{
 			core.AgentClaudeTerminal:      app.CLI{Paths: paths, Program: services.ProgramClaude},
@@ -71,6 +82,7 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
 	wails.RegisterService(application.NewService(app.NewUsage(paths)))
+	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog

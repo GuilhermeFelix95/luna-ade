@@ -1,0 +1,11 @@
+:root {
+  --canvas: #0f1a15;
+  --surface: #15231c;
+  --raise: #1e3128;
+  --line: #2a4236;
+  --text: #e8f3ec;
+  --muted: #93ac9e;
+  --accent: #7ed8a8;
+  --on-accent: #0d1b13;
+  color-scheme: dark;
+}

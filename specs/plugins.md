@@ -1,6 +1,6 @@
 # Plugins
 
-**Status: aguardando aprovação** (desenho decidido em 2026-12-24). Cenários "Plugins: …" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24; etapa 1 implementada.** Exemplo em [examples/plugins/notas](../examples/plugins/notas). Cenários "Plugins: …" do [mockup](mockup/index.html).
 
 A Luna é open source e o usuário pode mudar o que quiser nela. Um plugin usa a mesma stack da Luna: tela em TypeScript/Svelte e, se precisar, um programa em Go.
 

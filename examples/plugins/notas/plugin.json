@@ -1,0 +1,7 @@
+{
+  "name": "Notas",
+  "version": "1.0.0",
+  "description": "Exemplo: um comando, um botão e um tema",
+  "main": "main.ts",
+  "themes": [{ "id": "floresta", "name": "Floresta", "file": "floresta.css" }]
+}

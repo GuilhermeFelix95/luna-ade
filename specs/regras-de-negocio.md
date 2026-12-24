@@ -119,3 +119,8 @@ A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou 
 - Nada é instalado sem o clique em "Atualizar". O atualizador é o do próprio programa (`claude update`, `codex update`), com limite de 5 minutos.
 - O atualizador roda com a pasta do programa no início do `PATH`; instalado por npm, atualiza no mesmo prefixo (`npm_config_prefix`), nunca na pasta do sistema.
 - Depois de atualizar, a conversa em andamento é retomada no programa novo na próxima mensagem.
+
+## Plugins
+
+- Um plugin ligado tem o mesmo poder que o usuário: as regras sobre aprovação e sobre o que a UI executa não o limitam (decisão do usuário, 2026-12-24).
+- Chega desligado, ligar pede confirmação, nada vem de dentro do projeto e `--no-plugins` abre sem eles. Ver [plugins.md](plugins.md).
