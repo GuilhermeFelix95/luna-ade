@@ -15,27 +15,44 @@ import (
 // Sessions manages sessions: one worktree, branch and process each.
 type Sessions struct {
 	store     *sqlite.Store
-	driver    drivers.Driver
+	agents    Agents
 	sink      Sink
 	worktrees string
 
 	// ops serializes start, stop and delete. Output forwarders never take it,
 	// so it can be held while waiting for one to finish.
-	ops sync.Mutex
-	mu  sync.Mutex // guards live
-	liv map[string]*live
+	ops   sync.Mutex
+	mu    sync.Mutex // guards liv and chats
+	liv   map[string]*live
+	chats map[string]*chat
+}
+
+// Agents are the processes a session can run.
+type Agents struct {
+	CLI   drivers.Driver    // terminal of a claude-terminal session
+	Shell drivers.Driver    // terminal of a conversation session
+	Chat  drivers.Converser // conversation
+	Keys  Keys
+}
+
+// Keys holds the user's API key.
+type Keys interface {
+	Get() (string, error)
+	Set(key string) error
+	Delete() error
 }
 
 // NewSessions returns the session use cases. Worktrees are created under
 // worktrees. No process survives a restart, so all sessions become exited.
-func NewSessions(store *sqlite.Store, driver drivers.Driver, sink Sink, worktrees string) (*Sessions, error) {
+func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string) (*Sessions, error) {
 	if err := os.MkdirAll(worktrees, 0o700); err != nil {
 		return nil, err
 	}
 	if err := store.ExitAll(); err != nil {
 		return nil, err
 	}
-	return &Sessions{store: store, driver: driver, sink: sink, worktrees: worktrees, liv: map[string]*live{}}, nil
+	return &Sessions{store: store, agents: agents, sink: sink, worktrees: worktrees,
+		liv: map[string]*live{}, chats: map[string]*chat{}}, nil
 }
 
 // List returns all sessions, archived ones included.
@@ -56,7 +73,13 @@ func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error
 	if err != nil {
 		return core.Session{}, err
 	}
-	if agentID != core.AgentClaudeTerminal {
+	// A conversation waits for its first prompt; a CLI starts when shown.
+	status := core.StatusStarting
+	switch agentID {
+	case core.AgentClaudeACP:
+		status = core.StatusIdle
+	case core.AgentClaudeTerminal:
+	default:
 		return core.Session{}, core.ErrAgentNotFound
 	}
 	base, err := git.Head(p.Path)
@@ -73,7 +96,7 @@ func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error
 		Branch:     "luna/" + slug(title) + "-" + id[:4],
 		BaseCommit: base,
 		Worktree:   filepath.Join(s.worktrees, p.ID, id),
-		Status:     core.StatusStarting,
+		Status:     status,
 		CreatedAt:  now(), UpdatedAt: now(),
 	}
 	if err := os.MkdirAll(filepath.Dir(v.Worktree), 0o700); err != nil {
@@ -94,6 +117,7 @@ func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error
 func (s *Sessions) Archive(id string) error {
 	s.ops.Lock()
 	defer s.ops.Unlock()
+	defer s.closeChat(id)()
 	s.stop(id)
 	return s.store.Archive(id, now())
 }
@@ -133,6 +157,8 @@ func (s *Sessions) Delete(id string) error {
 	if !s.owns(v.Worktree) {
 		return core.ErrOutsidePath
 	}
+	// Held until the files are gone, so no prompt reopens the agent meanwhile.
+	defer s.closeChat(id)()
 	s.stop(id)
 	// A repository that is gone has nothing left to clean up but the record.
 	if _, statErr := os.Stat(p.Path); statErr == nil {

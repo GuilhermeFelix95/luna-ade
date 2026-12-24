@@ -3,6 +3,7 @@ package main
 
 import (
 	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"luna/frontend"
 	"luna/internal/app"
 	"luna/internal/services"
+	"luna/internal/store/secrets"
 	"luna/internal/store/sqlite"
 )
 
@@ -19,8 +21,10 @@ func main() {
 	var window *application.WebviewWindow
 	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
-		Name:   "Luna",
-		Assets: application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},
+		Name: "Luna",
+		// Debug logs of Wails include call arguments, such as the API key.
+		LogLevel: slog.LevelInfo,
+		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "dev.luna.app",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
@@ -40,12 +44,19 @@ func main() {
 		log.Fatal(err)
 	}
 	defer func() { _ = store.Close() }()
-	sessions, err := services.NewSessions(store, app.Claude{}, app.Events{}, filepath.Join(data, "worktrees"))
+	paths := services.NewPaths(store)
+	sessions, err := services.NewSessions(store, services.Agents{
+		CLI:   app.ClaudeCLI{Paths: paths},
+		Shell: app.Shell(),
+		Chat:  app.ClaudeChat{Paths: paths},
+		Keys:  secrets.Keyring{},
+	}, app.Events{}, filepath.Join(data, "worktrees"))
 	if err != nil {
 		log.Fatal(err)
 	}
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions)))
+	wails.RegisterService(application.NewService(app.NewSettings(paths, sessions)))
 	wails.RegisterService(application.NewService(&app.Window{}))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{

@@ -218,10 +218,11 @@ li.pad{padding:4px 7px}
   <p class="muted">Base <code>main</code>, origem <code>luna/paginacao-pedidos-7f3a</code> em <code>origin</code>.</p>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="PR aberto.">Abrir PR</button></div></form></dialog>
 <dialog id="settings"><form method="dialog"><h2>Configurações</h2>
-  <label>Caminho do claude<input value="/home/voce/.local/bin/claude"></label>
-  <label>Caminho do claude-agent-acp<input value="/home/voce/.local/bin/claude-agent-acp"></label>
+  <div class="row" style="justify-content:space-between"><span>Caminho do claude</span><button type="button">Escolher…</button></div><p class="muted">/home/voce/.local/bin/claude<br>2.1.353 (Claude Code)</p>
+  <div class="row" style="justify-content:space-between"><span>Caminho do claude-agent-acp</span><button type="button">Escolher…</button></div><p class="muted">/home/voce/.local/bin/claude-agent-acp</p>
   <label>Chave de API da Anthropic<input type="password" placeholder="Guardada no keyring. Digite para substituir." autocomplete="off"></label>
   <p class="muted">Usada só na conversa. O terminal usa o seu próprio login.</p>
+  <button type="button" class="quiet">Remover chave</button>
   <label>Editor externo<input value="code"></label>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok" data-msg="Configurações salvas.">Salvar</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -256,7 +257,7 @@ function chat(s){
   <ul class="plan"><li class="done">Ler o código atual</li><li class="done">Criar o tipo Page</li><li>Rodar os testes</li></ul>
   <div class="tool"><span><b>Leu</b> <code>internal/orders/handler.go</code></span></div>
   <div class="tool"><span><b>Editou</b> <code>internal/orders/repo.go</code></span></div>
-  ${pending?`<section class="approval" aria-label="Aprovação pendente"><b>O agente quer executar um comando</b>
+  ${pending?`<section class="approval" aria-label="Aprovação pendente"><b>O agente pede permissão: Executar comando</b>
   <pre>go test ./internal/orders/...</pre><p class="muted">Pasta: worktree desta sessão</p>
   <div class="row"><button class="primary" data-answer="Permitido uma vez.">Permitir uma vez</button><button data-answer="Permitido sempre.">Permitir sempre</button><button data-answer="Negado.">Negar</button></div></section>`
   :`<div class="tool"><span>${answer||'Comando concluído.'}</span></div>`}</div>`;

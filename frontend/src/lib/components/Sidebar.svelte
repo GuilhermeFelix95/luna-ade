@@ -55,6 +55,7 @@
     </label>
     <button onclick={onaddproject}>{texts.plusProject}</button>
     <button onclick={onaddsession} disabled={!app.projects.length}>{texts.plusSession}</button>
+    <button class="quiet" onclick={() => (app.settingsOpen = true)}>{texts.settings}</button>
   </div>
 </nav>
 

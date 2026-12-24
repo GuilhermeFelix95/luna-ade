@@ -87,6 +87,14 @@ O limite de RAM foi elevado de 150 para **250 MB** em 2026-12-23: a base do WebK
 | Abertura (3 leituras válidas) | 475 a 810 ms | 1 s |
 | RAM ociosa | 205 MB | 250 MB |
 
+### Medição do M3 (2026-12-23, mesma máquina, sem sessão aberta)
+
+| Métrica | Medido | Limite |
+|---|---|---|
+| Instalador | 6,2 MB | 30 MB |
+| Abertura | 346 a 387 ms | 1 s |
+| RAM ociosa | 206 a 210 MB | 250 MB |
+
 Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 eventos por segundo por sessão); listas longas usam renderização virtual; só a sessão visível é renderizada.
 
 ## Ferramentas

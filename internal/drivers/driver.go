@@ -1,7 +1,11 @@
 // Package drivers defines how Luna talks to external agent processes.
 package drivers
 
-import "context"
+import (
+	"context"
+
+	"luna/internal/core"
+)
 
 // StartConfig describes one agent process.
 type StartConfig struct {
@@ -36,3 +40,56 @@ type Terminal interface {
 type Driver interface {
 	Start(ctx context.Context, cfg StartConfig) (Terminal, error)
 }
+
+// Converser opens structured conversations with an agent.
+type Converser interface {
+	Open(ctx context.Context, cfg ConversationConfig) (Conversation, error)
+}
+
+// ConversationConfig says where the agent works.
+type ConversationConfig struct {
+	Dir      string
+	APIKey   string // delivered to the agent process only
+	ResumeID string // empty: new conversation
+}
+
+// Conversation is a running agent that takes prompts.
+type Conversation interface {
+	Events() <-chan Event // closed when the process ends
+	// Prompt starts a turn and returns at once; TurnEnd reports its end.
+	Prompt(text string)
+	// Cancel ends the turn and answers pending requests as cancelled.
+	Cancel() error
+	Respond(requestID, optionID string) error
+	Stop() error
+	// Ref identifies the conversation for a later resume.
+	Ref() string
+	Resumed() bool
+}
+
+// Text is a piece of the agent's answer or reasoning.
+type Text struct {
+	Text    string
+	Thought bool
+}
+
+// ToolCall reports a tool use. Empty fields keep their previous value.
+type ToolCall struct{ ID, Title, Status string }
+
+// Plan replaces the agent's plan.
+type Plan struct{ Entries []core.PlanEntry }
+
+// Permission asks the user before an action.
+type Permission struct {
+	RequestID, Title, Detail string
+	Options                  []core.Option
+}
+
+// TurnEnd closes a turn started by Prompt.
+type TurnEnd struct{ Err error }
+
+func (Text) event()       {}
+func (ToolCall) event()   {}
+func (Plan) event()       {}
+func (Permission) event() {}
+func (TurnEnd) event()    {}

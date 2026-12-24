@@ -1,16 +1,20 @@
 package core
 
-// Session statuses (specs/regras-de-negocio.md, rule 5). waiting_approval and
-// idle arrive with the ACP driver.
+// Session statuses (specs/regras-de-negocio.md, rule 5).
 const (
 	StatusStarting = "starting"
 	StatusRunning  = "running"
+	StatusWaiting  = "waiting_approval"
+	StatusIdle     = "idle"
 	StatusExited   = "exited"
 	StatusError    = "error"
 )
 
-// AgentClaudeTerminal is the only agent until the ACP driver exists.
-const AgentClaudeTerminal = "claude-terminal"
+// Built-in agents.
+const (
+	AgentClaudeACP      = "claude-acp"      // conversation, user's API key
+	AgentClaudeTerminal = "claude-terminal" // original CLI, user's login
+)
 
 // Project is a local git repository. Times are Unix seconds.
 type Project struct {
@@ -35,4 +39,46 @@ type Session struct {
 	CreatedAt  int64  `json:"createdAt"`
 	UpdatedAt  int64  `json:"updatedAt"`
 	ArchivedAt int64  `json:"archivedAt"`
+}
+
+// Types of conversation items.
+const (
+	ItemUser     = "user"
+	ItemMessage  = "message"
+	ItemThought  = "thought"
+	ItemTool     = "tool"
+	ItemPlan     = "plan"
+	ItemApproval = "approval"
+	ItemError    = "error"
+)
+
+// Item is one entry of a conversation. An item changes while it streams: Rev
+// grows with each change, so a viewer keeps the newest.
+type Item struct {
+	Seq     int         `json:"seq"`
+	Rev     int         `json:"rev"`
+	Type    string      `json:"type"`
+	Text    string      `json:"text,omitempty"` // message, or what an approval would run
+	Title   string      `json:"title,omitempty"`
+	Status  string      `json:"status,omitempty"` // tool status
+	ToolID  string      `json:"toolId,omitempty"`
+	Entries []PlanEntry `json:"entries,omitempty"`
+
+	RequestID string   `json:"requestId,omitempty"`
+	Options   []Option `json:"options,omitempty"`
+	Resolved  bool     `json:"resolved,omitempty"`
+	Answer    string   `json:"answer,omitempty"` // chosen option; empty: cancelled
+}
+
+// PlanEntry is one step of the agent's plan.
+type PlanEntry struct {
+	Content string `json:"content"`
+	Status  string `json:"status"`
+}
+
+// Option is one answer the agent offers to a permission request.
+type Option struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Kind string `json:"kind"`
 }

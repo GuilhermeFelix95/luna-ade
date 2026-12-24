@@ -9,12 +9,13 @@
   }: {
     projects: Project[];
     initial: string;
-    onanswer: (choice: { projectId: string; title: string } | null) => void;
+    onanswer: (choice: { projectId: string; agentId: string; title: string } | null) => void;
   } = $props();
 
   let dialog: HTMLDialogElement;
   let projectId = $state('');
   let title = $state('');
+  let agentId = $state('claude-acp');
   $effect.pre(() => {
     projectId = initial;
   });
@@ -23,7 +24,7 @@
 
 <dialog
   bind:this={dialog}
-  onclose={() => onanswer(dialog.returnValue === 'ok' ? { projectId, title } : null)}
+  onclose={() => onanswer(dialog.returnValue === 'ok' ? { projectId, agentId, title } : null)}
 >
   <form method="dialog">
     <h2>{texts.newSession}</h2>
@@ -37,8 +38,10 @@
     </label>
     <label>
       {texts.agent}
-      <select>
-        <option>{texts.claudeTerminal}</option>
+      <select bind:value={agentId}>
+        {#each Object.entries(texts.agentOptions) as [id, name] (id)}
+          <option value={id}>{name}</option>
+        {/each}
       </select>
     </label>
     <label>{texts.title}<input bind:value={title} maxlength="80" /></label>

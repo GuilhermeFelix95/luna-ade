@@ -8,7 +8,7 @@
 | Worktrees | `~/.local/share/luna/worktrees/<project_id>/<session_id>/` |
 | Backups de rejeição | `~/.local/share/luna/backups/<session_id>/` |
 | Logs | `~/.local/state/luna/logs/` (rotacionados) |
-| Segredos | keyring do sistema, serviço `luna` |
+| Segredos | keyring do sistema, serviço `luna`, conta `anthropic_api_key` |
 
 Diretórios criados com permissão `0700`, banco com `0600`.
 
@@ -62,7 +62,9 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 ## Regras
 
-- Migrações numeradas (`PRAGMA user_version`) e aplicadas na abertura, numa transação. A versão 1 cria `projects`, `agents` e `sessions`; `events` e `settings` entram quando forem usadas.
+- Migrações numeradas (`PRAGMA user_version`) e aplicadas na abertura, numa transação. A versão 1 cria `projects`, `agents` e `sessions`; a 2 cria `events`, `settings` e o agente `claude-acp`.
+- Cada linha de `events` é um item da conversa (`user`, `message`, `thought`, `tool`, `plan`, `approval`, `error`) e é substituída quando o item muda. Pode conter trechos de código e comandos do projeto.
+- `settings` guarda só preferências (hoje, `claude_path` e `claude-agent-acp_path`).
 - Ao abrir, toda sessão passa a `exited`: nenhum processo sobrevive ao fechamento.
 - `XDG_DATA_HOME`, se absoluto, substitui `~/.local/share`.
 - Mensagens em streaming são gravadas já consolidadas, não token a token.

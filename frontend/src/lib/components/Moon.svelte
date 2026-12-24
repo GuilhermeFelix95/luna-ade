@@ -22,6 +22,14 @@
     box-shadow: inset 7px 0 0 var(--accent);
     animation: wax 1.8s ease-in-out infinite alternate;
   }
+  .waiting_approval {
+    border-color: var(--moon);
+    background: var(--moon);
+    box-shadow: 0 0 6px var(--moon);
+  }
+  .idle {
+    background: linear-gradient(90deg, var(--muted) 50%, transparent 50%);
+  }
   .error {
     border-color: var(--error);
   }

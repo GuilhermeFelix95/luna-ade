@@ -1,5 +1,6 @@
 import { Events } from '@wailsio/runtime';
-import { Projects, Sessions } from '../../bindings/luna/internal/app';
+import { Projects, Sessions, Settings } from '../../bindings/luna/internal/app';
+import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
 import { errorText, withStatus } from './view.ts';
 
@@ -9,6 +10,10 @@ export const app = $state({
   selected: '',
   showArchived: false,
   exitCodes: {} as Record<string, number>,
+  shellCodes: {} as Record<string, number>,
+  preferences: null as Preferences | null,
+  settingsOpen: false,
+  drafts: {} as Record<string, string>,
   error: '',
 });
 
@@ -27,9 +32,20 @@ export async function attempt(action: () => Promise<unknown>) {
   }
 }
 
+export async function loadPreferences() {
+  app.preferences = await Settings.Get();
+}
+
 export function listen() {
-  return Events.On('session.status', ({ data }) => {
+  const offShell = Events.On('shell.exit', ({ data }) => {
+    app.shellCodes[data.sessionId] = data.exitCode;
+  });
+  const offStatus = Events.On('session.status', ({ data }) => {
     app.sessions = withStatus(app.sessions, data.sessionId, data.status);
     if (data.status === 'exited') app.exitCodes[data.sessionId] = data.exitCode;
   });
+  return () => {
+    offShell();
+    offStatus();
+  };
 }

@@ -10,7 +10,7 @@
 3. Cada sessão tem branch `luna/<slug>-<id curto>` e worktree próprios, criados a partir do `HEAD` atual. Repositório sem commits não cria sessões; a Luna não commita sozinha.
 4. Alterações não commitadas da cópia principal não vão para o worktree; a UI avisa.
 5. Status: `starting`, `running`, `waiting_approval`, `idle`, `exited`, `error`.
-6. **Parar** encerra o processo e mantém o worktree. **Arquivar** esconde a sessão. **Excluir** remove worktree e branch.
+6. **Parar**: numa sessão de terminal encerra o processo; numa conversa cancela o turno e o agente continua aberto. O worktree é mantido. **Arquivar** esconde a sessão. **Excluir** remove worktree e branch.
 7. Excluir sessão com alterações não commitadas ou commits não enviados exige confirmação que diga o que será perdido.
 8. Ao fechar o app, os processos são encerrados (grupo de processos inteiro). Sessões reabrem como `exited` e podem ser retomadas se o agente suportar. No terminal, **Reiniciar** abre uma sessão nova da CLI no mesmo worktree (retomar a conversa ainda não é feito).
 
@@ -18,7 +18,7 @@ Um projeto só pode ser removido da Luna depois que todas as suas sessões, incl
 
 ## Permissões
 
-9. Sessões ACP começam no modo do agente que pede permissão. A Luna nunca seleciona sozinha um modo sem aprovações.
+9. Sessões ACP começam no modo do agente que pede permissão (no Claude, `default`, mesmo que o padrão dele seja outro). A Luna nunca seleciona sozinha um modo sem aprovações. Regras de permissão já escritas nas configurações do Claude continuam valendo.
 10. Cada `session/request_permission` mostra a ação, o alvo e as opções do próprio agente. Sem resposta, o agente fica esperando; nada é aprovado por tempo.
 11. Parar ou cancelar responde as aprovações pendentes como canceladas.
 12. A Luna só controla o que o agente submete a ela. Quais ações pedem permissão depende do agente e do modo dele; no terminal, as permissões são inteiramente da CLI.
@@ -26,7 +26,7 @@ Um projeto só pode ser removido da Luna depois que todas as suas sessões, incl
 ## Autenticação
 
 13. A Luna não oferece login do claude.ai, não lê, guarda nem repassa tokens de assinatura.
-14. A conversa ACP do Claude usa a chave de API do próprio usuário, guardada no keyring e entregue só ao processo do adaptador.
+14. A conversa ACP do Claude usa a chave de API do próprio usuário, guardada no keyring e entregue só ao processo do adaptador, que roda com `--hide-claude-auth` e remove credenciais do ambiente dos comandos que executa (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`). Efeito colateral: comandos do agente também não veem outras variáveis com cara de credencial (ex.: `NPM_TOKEN`), e `ps`/`kill` não enxergam processos de fora. Trocar ou remover a chave encerra os agentes abertos.
 15. A chave guardada na Luna **não** é injetada no terminal, para não cobrar por API quem usa assinatura.
 16. A Luna não modifica o binário do Claude Code nem desativa seus métodos de login, e não paga, revende ou intermedeia o uso.
 17. Nome e logo "Claude Code" / "Anthropic" não fazem parte da marca da Luna; o texto pode dizer que ela roda o Claude Code.

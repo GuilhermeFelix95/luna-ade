@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { texts } from './texts.ts';
-import { decodeBase64, errorText, joiner, withStatus } from './view.ts';
+import { decodeBase64, errorText, joiner, mergeItem, withStatus } from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
   assert.deepEqual([...decodeBase64('w6E=')], [0xc3, 0xa1]);
@@ -47,4 +47,14 @@ test('a status change replaces the session object', () => {
   assert.notEqual(next[1], b);
   assert.deepEqual({ ...next[1] }, { id: 'b', status: 'running' });
   assert.equal(next[0], a);
+});
+
+test('conversation items keep their order and newest version', () => {
+  const item = (seq: number, rev: number) => ({ seq, rev });
+  let items = [item(0, 1), item(2, 1)];
+  items = mergeItem(items, item(1, 1));
+  items = mergeItem(items, item(2, 3));
+  items = mergeItem(items, item(2, 2)); // stale history arriving after the event
+  items = mergeItem(items, item(3, 1));
+  assert.deepEqual(items, [item(0, 1), item(1, 1), item(2, 3), item(3, 1)]);
 });

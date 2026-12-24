@@ -3,6 +3,7 @@ package sqlite
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/url"
 	"os"
@@ -48,6 +49,18 @@ CREATE TABLE sessions (
   updated_at   INTEGER NOT NULL,
   archived_at  INTEGER
 );
+`, `
+INSERT INTO agents (id, name, mode, command, builtin)
+VALUES ('claude-acp', 'Claude Code (conversa)', 'acp', 'claude-agent-acp', 1);
+CREATE TABLE events (
+  session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  seq         INTEGER NOT NULL,
+  type        TEXT NOT NULL,
+  payload     TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (session_id, seq)
+);
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `}
 
 // Store is a SQLite database.
@@ -229,5 +242,66 @@ func notFound(err error) error {
 	if errors.Is(err, sql.ErrNoRows) {
 		return core.ErrNotFound
 	}
+	return err
+}
+
+// PutItem inserts or replaces a conversation item.
+func (s *Store) PutItem(sessionID string, item core.Item, at int64) error {
+	payload, err := json.Marshal(item)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`INSERT INTO events (session_id, seq, type, payload, created_at) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT(session_id, seq) DO UPDATE SET type = excluded.type, payload = excluded.payload`,
+		sessionID, item.Seq, item.Type, string(payload), at)
+	return err
+}
+
+// Items returns a session's conversation in order.
+func (s *Store) Items(sessionID string) ([]core.Item, error) {
+	rows, err := s.db.Query("SELECT payload FROM events WHERE session_id = ? ORDER BY seq", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	items := []core.Item{}
+	for rows.Next() {
+		var payload string
+		var item core.Item
+		if err := rows.Scan(&payload); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(payload), &item); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+// AgentRef is the agent's own id of the session's conversation, or "".
+func (s *Store) AgentRef(sessionID string) (ref string, err error) {
+	err = s.db.QueryRow("SELECT COALESCE(agent_ref, '') FROM sessions WHERE id = ?", sessionID).Scan(&ref)
+	return ref, notFound(err)
+}
+
+// SetAgentRef records the agent's id of the conversation.
+func (s *Store) SetAgentRef(sessionID, ref string) error {
+	return one(s.db.Exec("UPDATE sessions SET agent_ref = ? WHERE id = ?", ref, sessionID))
+}
+
+// Setting returns a preference, or "" if unset. Secrets never go here.
+func (s *Store) Setting(key string) (string, error) {
+	var value string
+	err := s.db.QueryRow("SELECT value FROM settings WHERE key = ?", key).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return value, err
+}
+
+// SetSetting stores a preference.
+func (s *Store) SetSetting(key, value string) error {
+	_, err := s.db.Exec("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value)
 	return err
 }

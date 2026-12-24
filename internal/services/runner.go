@@ -22,6 +22,10 @@ const (
 type Sink interface {
 	Output(sessionID string, seq uint64, data []byte)
 	Status(sessionID, status string, exitCode int)
+	// ShellExit reports the end of a conversation session's shell, which does
+	// not change the session's status.
+	ShellExit(sessionID string, exitCode int)
+	Item(sessionID string, item core.Item)
 }
 
 // Snapshot is the output of a session up to Seq.
@@ -32,6 +36,7 @@ type Snapshot struct {
 }
 
 type live struct {
+	shell   bool
 	run     drivers.Terminal
 	done    chan struct{} // closed when the forwarder returns
 	history []byte
@@ -39,8 +44,8 @@ type live struct {
 	exit    *int
 }
 
-// Start launches the agent in the session's worktree, replacing any previous
-// process of that session.
+// Start opens the session's terminal in its worktree, replacing any previous
+// one: the agent CLI, or a shell for a conversation session.
 func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) error {
 	s.ops.Lock()
 	defer s.ops.Unlock()
@@ -55,24 +60,33 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 		return core.ErrOutsidePath
 	}
 	s.stop(id)
-	run, err := s.driver.Start(ctx, drivers.StartConfig{
+	shell := v.AgentID == core.AgentClaudeACP
+	driver := s.agents.CLI
+	if shell {
+		driver = s.agents.Shell
+	}
+	run, err := driver.Start(ctx, drivers.StartConfig{
 		Dir:  v.Worktree,
 		Env:  append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor"),
 		Cols: cols,
 		Rows: rows,
 	})
 	if err != nil {
-		s.setStatus(id, core.StatusError, -1)
+		if !shell {
+			s.setStatus(id, core.StatusError, -1)
+		}
 		return err
 	}
 	s.mu.Lock()
-	l := &live{run: run, done: make(chan struct{})}
+	l := &live{shell: shell, run: run, done: make(chan struct{})}
 	if old := s.liv[id]; old != nil {
 		l.seq = old.seq
 	}
 	s.liv[id] = l
 	s.mu.Unlock()
-	s.setStatus(id, core.StatusRunning, 0)
+	if !shell {
+		s.setStatus(id, core.StatusRunning, 0)
+	}
 	go s.forward(id, l)
 	return nil
 }
@@ -109,7 +123,11 @@ func (s *Sessions) forward(id string, l *live) {
 				s.mu.Lock()
 				l.exit = &e.Code
 				s.mu.Unlock()
-				s.setStatus(id, core.StatusExited, e.Code)
+				if l.shell {
+					s.sink.ShellExit(id, e.Code)
+				} else {
+					s.setStatus(id, core.StatusExited, e.Code)
+				}
 			}
 		case <-tick:
 			flush()
@@ -198,8 +216,12 @@ func (s *Sessions) Shutdown() {
 	for id := range s.liv {
 		ids = append(ids, id)
 	}
+	for id := range s.chats {
+		ids = append(ids, id)
+	}
 	s.mu.Unlock()
 	for _, id := range ids {
 		s.stop(id)
+		s.closeChat(id)()
 	}
 }

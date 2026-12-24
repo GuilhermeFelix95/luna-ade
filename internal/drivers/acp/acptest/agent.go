@@ -1,0 +1,146 @@
+// Package acptest is a scripted ACP agent for tests. It runs no model.
+package acptest
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"strings"
+
+	sdk "github.com/coder/acp-go-sdk"
+)
+
+type agent struct {
+	conn   *sdk.AgentSideConnection
+	mode   sdk.SessionModeId
+	cancel chan struct{}
+}
+
+// Run serves the agent on stdio until the client disconnects.
+//
+// Prompts: "run X" asks permission to run X; "env NAME" answers with that
+// variable; "wait" blocks until cancelled; anything else is echoed in two
+// chunks after a plan and a tool call.
+func Run() {
+	a := &agent{mode: "auto", cancel: make(chan struct{}, 1)}
+	a.conn = sdk.NewAgentSideConnection(a, os.Stdout, os.Stdin)
+	<-a.conn.Done()
+}
+
+func (a *agent) Initialize(context.Context, sdk.InitializeRequest) (sdk.InitializeResponse, error) {
+	return sdk.InitializeResponse{
+		ProtocolVersion: sdk.ProtocolVersionNumber,
+		AgentCapabilities: sdk.AgentCapabilities{
+			SessionCapabilities: sdk.SessionCapabilities{Resume: &sdk.SessionResumeCapabilities{}},
+		},
+	}, nil
+}
+
+// modes mimics the Claude adapter, which may start in a mode that does not ask.
+func modes() *sdk.SessionModeState {
+	return &sdk.SessionModeState{CurrentModeId: "auto", AvailableModes: []sdk.SessionMode{
+		{Id: "auto", Name: "Auto"}, {Id: "default", Name: "Ask"},
+	}}
+}
+
+func (a *agent) NewSession(context.Context, sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+	return sdk.NewSessionResponse{SessionId: "conversation-1", Modes: modes()}, nil
+}
+
+func (a *agent) ResumeSession(context.Context, sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+	return sdk.ResumeSessionResponse{Modes: modes()}, nil
+}
+
+func (a *agent) SetSessionMode(_ context.Context, r sdk.SetSessionModeRequest) (sdk.SetSessionModeResponse, error) {
+	a.mode = r.ModeId
+	return sdk.SetSessionModeResponse{}, nil
+}
+
+func (a *agent) Cancel(context.Context, sdk.CancelNotification) error {
+	select {
+	case a.cancel <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
+func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResponse, error) {
+	// session/cancel cancels ctx; the scripted turn still reports its end.
+	stop := ctx.Done()
+	ctx = context.WithoutCancel(ctx)
+	send := func(u sdk.SessionUpdate) {
+		_ = a.conn.SessionUpdate(ctx, sdk.SessionNotification{SessionId: r.SessionId, Update: u})
+	}
+	say := func(s string) { send(sdk.UpdateAgentMessageText(s)) }
+	done := sdk.PromptResponse{StopReason: sdk.StopReasonEndTurn}
+	text := r.Prompt[0].Text.Text
+	switch {
+	case strings.HasPrefix(text, "env "):
+		say(os.Getenv(text[4:]))
+	case text == "mode":
+		say(string(a.mode))
+	case text == "wait":
+		say("waiting")
+		select {
+		case <-a.cancel:
+		case <-stop:
+		}
+		done.StopReason = sdk.StopReasonCancelled
+	case strings.HasPrefix(text, "run "):
+		input, _ := json.Marshal(map[string]string{"command": text[4:]})
+		send(sdk.StartToolCall("t1", "Executar comando", sdk.WithStartStatus(sdk.ToolCallStatusPending)))
+		res, err := a.conn.RequestPermission(ctx, sdk.RequestPermissionRequest{
+			SessionId: r.SessionId,
+			ToolCall: sdk.ToolCallUpdate{
+				ToolCallId: "t1",
+				Title:      sdk.PatchSet("Executar comando"),
+				RawInput:   sdk.PatchSet(json.RawMessage(input)),
+			},
+			Options: []sdk.PermissionOption{
+				{OptionId: "allow", Name: "Permitir uma vez", Kind: sdk.PermissionOptionKindAllowOnce},
+				{OptionId: "deny", Name: "Negar", Kind: sdk.PermissionOptionKindRejectOnce},
+			},
+		})
+		if err != nil {
+			return done, err
+		}
+		answer := "cancelled"
+		if s := res.Outcome.Selected; s != nil {
+			answer = string(s.OptionId)
+		}
+		send(sdk.UpdateToolCall("t1", sdk.WithUpdateStatus(sdk.ToolCallStatusCompleted)))
+		say("answer:" + answer)
+	default:
+		send(sdk.UpdatePlan(sdk.PlanEntry{Content: "Responder", Status: sdk.PlanEntryStatusInProgress, Priority: sdk.PlanEntryPriorityMedium}))
+		send(sdk.StartToolCall("t0", "Ler arquivo", sdk.WithStartStatus(sdk.ToolCallStatusCompleted)))
+		say("echo: ")
+		say(text)
+	}
+	return done, nil
+}
+
+// The rest of sdk.Agent is not used by Luna.
+
+func (a *agent) Authenticate(context.Context, sdk.AuthenticateRequest) (r sdk.AuthenticateResponse, _ error) {
+	return r, nil
+}
+
+func (a *agent) Logout(context.Context, sdk.LogoutRequest) (r sdk.LogoutResponse, _ error) {
+	return r, nil
+}
+
+func (a *agent) CloseSession(context.Context, sdk.CloseSessionRequest) (r sdk.CloseSessionResponse, _ error) {
+	return r, nil
+}
+
+func (a *agent) DeleteSession(context.Context, sdk.DeleteSessionRequest) (r sdk.DeleteSessionResponse, _ error) {
+	return r, nil
+}
+
+func (a *agent) ListSessions(context.Context, sdk.ListSessionsRequest) (r sdk.ListSessionsResponse, _ error) {
+	return r, nil
+}
+
+func (a *agent) SetSessionConfigOption(context.Context, sdk.SetSessionConfigOptionRequest) (r sdk.SetSessionConfigOptionResponse, _ error) {
+	return r, nil
+}

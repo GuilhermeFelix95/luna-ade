@@ -18,8 +18,12 @@
   let failure = $state('');
   let restart = $state(() => {});
 
-  const over = $derived(session.status === 'exited' || session.status === 'error');
-  const code = $derived(app.exitCodes[session.id]);
+  // In a conversation session this is a shell, apart from the agent's status.
+  const shell = $derived(session.agentId === 'claude-acp');
+  const code = $derived((shell ? app.shellCodes : app.exitCodes)[session.id]);
+  const over = $derived(
+    shell ? code !== undefined : session.status === 'exited' || session.status === 'error',
+  );
 
   onMount(() => {
     const id = untrack(() => session.id);
@@ -51,7 +55,7 @@
       opening = true;
       failure = '';
       term.reset();
-      delete app.exitCodes[id];
+      delete (shell ? app.shellCodes : app.exitCodes)[id];
       try {
         await Sessions.Start(id, term.cols, term.rows);
         term.focus();
@@ -65,9 +69,10 @@
     void (async () => {
       const snap = await Sessions.Attach(id);
       join.snapshot(snap);
-      if (snap.exitCode !== null) app.exitCodes[id] = snap.exitCode;
-      // A session that was just created has never run.
-      if (session.status === 'starting') await start();
+      if (snap.exitCode !== null) (shell ? app.shellCodes : app.exitCodes)[id] = snap.exitCode;
+      // A CLI session that was just created, or a shell never opened.
+      const fresh = shell ? !snap.seq && snap.exitCode === null : session.status === 'starting';
+      if (fresh && !session.archivedAt) await start();
       else void Sessions.Resize(id, term.cols, term.rows).catch(() => {});
       term.focus();
     })();
