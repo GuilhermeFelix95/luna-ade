@@ -1,7 +1,7 @@
 # Luna — specs
 
 ADE (Agentic Development Environment) open source, licença Apache 2.0, com foco em leveza.
-"Luna" é nome provisório: verificar conflito de nome e marca antes de publicar.
+O nome é **Luna** (decidido em 2026-12-24).
 
 | Spec | Conteúdo |
 |---|---|
@@ -58,5 +58,5 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [x] Conexões nas Configurações e barras recolhíveis (2026-12-23). Falta ver um login real de Codex e OpenCode pela tela.
 - [x] Fluxo simples e visual novo (2026-12-24): sessão na pasta com desfazer, sem confiança nem `git init`.
 - [x] Renderizar Markdown nas respostas.
-- [ ] Verificar o nome "Luna" antes de publicar.
+- [x] Nome: Luna (decidido pelo usuário em 2026-12-24, sem busca de registro de marca; a OpenAI tem um modelo com o mesmo nome).
 - [x] Provedor, modelo e effort: teste na janela com o Claude pela assinatura (2026-12-24). Codex e OpenCode conferidos só nas listas, sem enviar mensagem.

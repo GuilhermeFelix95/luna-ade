@@ -1,6 +1,10 @@
 # Luna
 
-ADE leve e open source (nome provisório). Specs em [specs/](specs/README.md).
+ADE leve e open source. Specs em [specs/](specs/README.md).
+
+## Aviso sobre o Claude
+
+A conversa em chat com o Claude usa o `claude` instalado na sua máquina, com o seu login. Os [termos da Anthropic](https://code.claude.com/docs/en/legal-and-compliance) não permitem que apps de terceiros usem os planos Free, Pro ou Max: sua conta pode ser limitada, e o risco é seu. A sessão de terminal roda o `claude` original, sem modificação.
 
 ## Requisitos (Linux)
 
