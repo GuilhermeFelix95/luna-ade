@@ -73,10 +73,10 @@ func main() {
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Luna",
-		Width:            1100,
-		Height:           700,
-		MinWidth:         900,
-		MinHeight:        560,
+		Width:            1260,
+		Height:           784,
+		MinWidth:         1260,
+		MinHeight:        784,
 		BackgroundColour: application.NewRGB(26, 33, 48),
 		URL:              "/",
 	})

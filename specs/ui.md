@@ -39,7 +39,7 @@ Topo (56 px) e rodapé (116 px) têm a mesma altura nas colunas; margem lateral 
 
 A aba Terminal existe em toda sessão, no worktree dela: em agente de terminal roda a CLI; em agente de conversa abre o shell do usuário. A aba Conversa só existe em agente de conversa (ACP).
 
-O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
+O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px, que também é o tamanho inicial.
 
 ## Componentes
 
@@ -284,3 +284,17 @@ Sempre da própria CLI, sem prompt ao modelo. A Luna não lê token de login nem
 | Claude | pedido de controle `get_usage` ao `claude` (marcado como experimental: pode mudar de formato) |
 | Codex | `account/rateLimits/read` ao `codex app-server` |
 | OpenCode | `opencode stats --days N --json` (0 = hoje) |
+
+### Lista dos seletores
+
+A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a linha quebra e aumenta a própria linha, sem cobrir a seguinte. A pílula vai até 260 px e corta com reticências.
+
+## Permissão e cópia como ícones
+
+**Status: aprovado em 2026-12-24.** Cenários "Nova sessão" do [mockup](mockup/index.html).
+
+| Controle | O quê |
+|---|---|
+| Permissão | dois ícones num só grupo: escudo (Pedir permissão, padrão) e raio (Permitir tudo, vermelho quando escolhido) |
+| Cópia isolada | um ícone de branch que liga e desliga; ligado fica na cor de destaque; sem git fica apagado |
+| Texto | o nome aparece na dica ao passar o mouse e é lido por leitor de tela |

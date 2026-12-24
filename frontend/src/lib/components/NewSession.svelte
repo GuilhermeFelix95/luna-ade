@@ -123,20 +123,28 @@
           {/if}
           <fieldset class="seg">
             <legend class="hidden">{texts.permissions}</legend>
-            <label>
-              <input type="radio" bind:group={permission} value="ask" />{texts.askPermission}
+            <label title={texts.askPermission}>
+              <input
+                type="radio"
+                bind:group={permission}
+                value="ask"
+                aria-label={texts.askPermission}
+              />
+              <Icon name="shield" />
             </label>
-            <label class="all">
-              <input type="radio" bind:group={permission} value="all" />{texts.allowAll}
+            <label class="all" title={texts.allowAll}>
+              <input type="radio" bind:group={permission} value="all" aria-label={texts.allowAll} />
+              <Icon name="zap" />
             </label>
           </fieldset>
-          <label
-            class="switch"
-            title={folder?.canIsolate ? texts.copyHint : texts.errors.no_commits}
-          >
-            <input type="checkbox" bind:checked={isolate} disabled={!folder?.canIsolate} />
-            <i aria-hidden="true"></i>
-            {texts.isolate}
+          <label class="tree" title={folder?.canIsolate ? texts.copyHint : texts.errors.no_commits}>
+            <input
+              type="checkbox"
+              bind:checked={isolate}
+              disabled={!folder?.canIsolate}
+              aria-label={texts.isolate}
+            />
+            <Icon name="branch" />
           </label>
         </div>
         <button
@@ -236,7 +244,7 @@
   }
   .seg {
     display: flex;
-    padding: 3px;
+    padding: 0;
     border: 0;
     background: var(--surface);
     border-radius: 999px;
@@ -250,11 +258,14 @@
   .seg label {
     display: flex;
     align-items: center;
-    height: 24px;
-    padding: 0 11px;
+    justify-content: center;
+    /* The whole pill is clickable: the gap around the highlight is border. */
+    width: 36px;
+    height: 30px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
     border-radius: 999px;
     color: var(--muted);
-    font-weight: 500;
     cursor: pointer;
   }
   .seg label:has(input:checked) {
@@ -266,46 +277,25 @@
     color: var(--error);
   }
   .seg label:has(:focus-visible),
-  .switch:has(:focus-visible) {
+  .tree:has(:focus-visible) {
     outline: 2px solid var(--accent);
   }
-  .switch {
+  .tree {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
     color: var(--muted);
+    background: var(--surface);
     border-radius: 999px;
     cursor: pointer;
   }
-  .switch i {
-    position: relative;
-    width: 30px;
-    height: 18px;
-    background: var(--surface);
-    border-radius: 999px;
-  }
-  .switch i::after {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 12px;
-    height: 12px;
-    background: var(--muted);
-    border-radius: 50%;
-    transition: translate 0.15s;
-  }
-  .switch:has(input:checked) {
-    color: var(--text);
-  }
-  .switch:has(input:checked) i {
+  .tree:has(input:checked) {
+    color: var(--on-accent);
     background: var(--accent);
   }
-  .switch:has(input:checked) i::after {
-    translate: 12px 0;
-    background: var(--on-accent);
-  }
-  .switch:has(input:disabled) {
+  .tree:has(input:disabled) {
     opacity: 0.45;
     cursor: default;
   }

@@ -75,7 +75,7 @@
     <Icon name="down" />
   </button>
   {#if open}
-    <div class="list" role="group" aria-label={label}>
+    <div class={['list', { long: searchable }]} role="group" aria-label={label}>
       {#if searchable}
         <input
           bind:this={search}
@@ -110,7 +110,7 @@
     min-width: 0;
   }
   .pick {
-    max-width: 180px;
+    max-width: 260px;
     background: var(--surface);
     border-radius: 999px;
   }
@@ -140,6 +140,9 @@
       0 0 0 1px var(--line),
       var(--shadow);
   }
+  .long {
+    width: 340px; /* model names are long */
+  }
   input {
     width: 100%;
     height: 30px;
@@ -152,6 +155,7 @@
   }
   .items {
     display: grid;
+    grid-auto-rows: max-content; /* a long name grows its row */
     gap: 1px;
     max-height: 220px;
     overflow: auto;
