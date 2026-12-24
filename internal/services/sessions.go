@@ -18,7 +18,8 @@ type Sessions struct {
 	agents    Agents
 	sink      Sink
 	worktrees string
-	backups   string // copies of rejected files
+	backups   string     // copies of rejected files
+	sending   sync.Mutex // one push or pull request at a time
 
 	// ops serializes start, stop and delete. Output forwarders never take it,
 	// so it can be held while waiting for one to finish.
