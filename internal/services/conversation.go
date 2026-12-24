@@ -26,6 +26,7 @@ type chat struct {
 	conv    drivers.Conversation
 	agent   string             // provider of conv
 	stale   bool               // conv is replaced before the next message
+	browser string             // browser address conv was opened with
 	done    chan struct{}      // closed when the consumer returns
 	opening context.CancelFunc // cancels an opening in progress
 	busy    bool               // a turn is running
@@ -115,8 +116,13 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 		return core.ErrOutsidePath
 	}
 
+	// Before the agent is touched: a browser that fails leaves it as it was.
+	browser, cancelled, err := s.browserFor(id, c, text)
+	if err != nil || cancelled {
+		return err
+	}
 	c.mu.Lock()
-	conv, stale, done := c.conv, c.stale, c.done
+	conv, stale, done := c.conv, c.stale || c.browser != browser, c.done
 	c.mu.Unlock()
 	if conv != nil && stale {
 		_ = conv.Stop()
@@ -128,7 +134,7 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 		if past, err = s.past(id); err != nil {
 			return err
 		}
-		if conv, err = s.openAgent(v, c); err != nil {
+		if conv, err = s.openAgent(v, c, browser); err != nil {
 			return err
 		}
 		if conv == nil { // cancelled while opening: nothing was sent
@@ -139,6 +145,11 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 		}
 	}
 
+	if browser != "" {
+		if err := s.store.SetSetting(browserSession+id, "on"); err != nil {
+			return err
+		}
+	}
 	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -147,6 +158,43 @@ func (s *Sessions) deliver(id string, c *chat, text string) error {
 	s.setStatus(id, core.StatusRunning, 0)
 	conv.Prompt(sent, past...)
 	return nil
+}
+
+// browserFor returns the address of the browser this message's agent gets, or
+// "". Cancelled: the user stopped while it was opening, and has the message back.
+func (s *Sessions) browserFor(id string, c *chat, text string) (address string, cancelled bool, err error) {
+	if s.Browser == nil {
+		return "", false, nil
+	}
+	on, err := s.BrowserOn(id)
+	if err != nil || (!on && !mentions(text, browserCommand)) {
+		return "", false, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	c.mu.Lock()
+	c.opening = cancel
+	c.mu.Unlock()
+	address, err = s.Browser.Ready(ctx)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.opening = nil
+	if errors.Is(ctx.Err(), context.Canceled) {
+		s.giveBack(id, c, text)
+		return "", true, nil
+	}
+	return address, false, err
+}
+
+// BrowserOn says the session's agent has the browser.
+func (s *Sessions) BrowserOn(id string) (bool, error) {
+	value, err := s.store.Setting(browserSession + id)
+	return value == "on", err
+}
+
+// BrowserOff takes the browser from the session, from its next message on.
+func (s *Sessions) BrowserOff(id string) error {
+	return s.store.SetSetting(browserSession+id, "")
 }
 
 // past is the history a new agent conversation needs: none when the previous
@@ -165,7 +213,7 @@ func (s *Sessions) past(id string) ([]string, error) {
 
 // openAgent must be called with c.open held. A nil conversation and no error
 // means the user cancelled.
-func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, error) {
+func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.Conversation, error) {
 	ref, err := s.store.AgentRef(v.ID)
 	if err != nil {
 		return nil, err
@@ -186,7 +234,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 	s.setStatus(v.ID, core.StatusStarting, 0)
 
 	conv, err := s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-		Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll,
+		Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser,
 	})
 	if errors.Is(err, core.ErrAuthRequired) {
 		err = core.ErrLoginRequired
@@ -218,7 +266,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat) (drivers.Conversation, err
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
-	c.agent, c.stale = v.AgentID, false
+	c.agent, c.stale, c.browser = v.AgentID, false, browser
 	go s.consume(v, c, conv, c.done)
 	return conv, nil
 }

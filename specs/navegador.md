@@ -1,6 +1,6 @@
 # Navegador (`@luna-browser`)
 
-**Status: aguardando aprovação.** Cenários "Navegador: …" do [mockup](mockup/index.html).
+**Status: etapa 1 aprovada em 2026-12-24 e implementada.** Cenários "Navegador: …" do [mockup](mockup/index.html).
 
 A Luna liga ao agente o servidor MCP de um navegador do usuário. A Luna não controla o navegador por conta própria nem publica extensão.
 
@@ -26,10 +26,10 @@ A Luna liga ao agente o servidor MCP de um navegador do usuário. A Luna não co
 | Ligar no agente | o servidor entra em `mcpServers` (HTTP) ao abrir a sessão. No meio da conversa, a Luna reabre o processo do agente retomando a mesma conversa. Durante um turno, vale na próxima mensagem |
 | Agente sem MCP por HTTP | aviso na conversa; a mensagem não é enviada |
 | Lembrar | por sessão, no banco, até o usuário desligar |
-| Desligar | ícone na caixa de mensagem; reabre o agente sem o servidor |
+| Desligar | ícone na caixa de mensagem; vale a partir da próxima mensagem, quando o agente é reaberto sem o servidor |
 | Falha | a mensagem não é enviada e fica na caixa; aviso com "Tentar de novo" |
 
-Verificado em 2026-12-24 (resposta do `initialize`): Claude e Codex aceitam MCP por HTTP. OpenCode e Antigravity **não foram verificados**; confirmar antes de ligar o comando neles.
+Verificado em 2026-12-24: Claude e Codex abrem sessão com o servidor (`session/new`). OpenCode e Antigravity **não foram verificados**; a Luna confere a capacidade ao abrir o agente e, se faltar, avisa em vez de enviar.
 
 ### Guia enviado ao agente
 

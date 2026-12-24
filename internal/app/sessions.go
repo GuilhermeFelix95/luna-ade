@@ -61,6 +61,12 @@ func (s *Sessions) Resize(id string, cols, rows uint16) error {
 // Prompt sends a message to the session's agent.
 func (s *Sessions) Prompt(id, text string) error { return s.service.Prompt(id, text) }
 
+// BrowserOn says the session's agent has the user's browser.
+func (s *Sessions) BrowserOn(id string) (bool, error) { return s.service.BrowserOn(id) }
+
+// BrowserOff takes the browser from the session.
+func (s *Sessions) BrowserOff(id string) error { return s.service.BrowserOff(id) }
+
 // Queue returns the messages waiting for the turn to end.
 func (s *Sessions) Queue(id string) []string { return s.service.Queue(id) }
 

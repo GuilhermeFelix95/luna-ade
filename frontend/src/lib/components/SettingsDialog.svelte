@@ -4,6 +4,7 @@
   import { app, loadConnections, loadPreferences, setOpenAs } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
+  import BrowserPage from './BrowserPage.svelte';
   import Icon from './Icon.svelte';
   import LoginTerminal from './LoginTerminal.svelte';
   import PluginsPage from './PluginsPage.svelte';
@@ -68,7 +69,8 @@
     },
   ]);
   const cli = $derived(clis.find((c) => c.id === section));
-  const title = $derived(cli?.name ?? (section === 'plugins' ? texts.plugins : texts.general));
+  const pages: Record<string, string> = { plugins: texts.plugins, browser: texts.browser };
+  const title = $derived(cli?.name ?? pages[section] ?? texts.general);
   const themes = $derived(
     plugins.list
       .filter((p) => p.enabled && !p.error)
@@ -122,6 +124,9 @@
     <button aria-current={section === 'plugins'} onclick={() => show('plugins')}>
       {texts.plugins}
     </button>
+    <button aria-current={section === 'browser'} onclick={() => show('browser')}>
+      {texts.browser}
+    </button>
     <p>{texts.clis}</p>
     {#each clis as item (item.id)}
       <button
@@ -151,6 +156,8 @@
       {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
       {#if section === 'plugins'}
         <PluginsPage />
+      {:else if section === 'browser'}
+        <BrowserPage />
       {:else if !cli}
         <section>
           <h4>{texts.openAs}</h4>

@@ -52,6 +52,7 @@ type ConversationConfig struct {
 	Dir      string
 	ResumeID string // empty: new conversation
 	AllowAll bool   // act without asking, as the user chose for the session
+	Browser  string // address of the browser's MCP server, or ""
 }
 
 // Conversation is a running agent that takes prompts.

@@ -52,6 +52,8 @@ type Sessions struct {
 	PluginDir string
 	// ImageDir keeps the pictures the agents send; empty: they are dropped.
 	ImageDir string
+	// Browser gives @luna-browser its browser; nil: the command does nothing.
+	Browser *Browser
 }
 
 // Agents are the processes a session can run.
@@ -295,6 +297,9 @@ func (s *Sessions) Delete(id string) error {
 		if err := os.RemoveAll(filepath.Join(s.ImageDir, v.ID)); err != nil {
 			return err
 		}
+	}
+	if err := s.BrowserOff(id); err != nil {
+		return err
 	}
 	return s.store.DeleteSession(id)
 }

@@ -87,11 +87,17 @@ func main() {
 	}
 	sessions.PluginDir = filepath.Join(data, "plugins")
 	sessions.ImageDir = images
+	home, err := os.UserHomeDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	sessions.Browser = services.NewBrowser(store, home)
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
 	wails.RegisterService(application.NewService(app.NewUsage(paths)))
 	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
+	wails.RegisterService(application.NewService(app.NewBrowser(sessions.Browser)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog

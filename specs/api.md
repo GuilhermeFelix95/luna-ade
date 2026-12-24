@@ -141,3 +141,7 @@ O item `tool` leva `input`, `output` (até 8 KB cada) e `images`, nomes `sessão
 ## Sessões no terminal
 
 Os agentes `claude-terminal`, `codex-terminal`, `opencode-terminal` e `antigravity-terminal` rodam `claude`, `codex`, `opencode` e `agy` sem argumentos, na pasta da sessão. `allowAll` é sempre falso: as permissões são as da própria CLI.
+
+## Navegador
+
+`Sessions.BrowserOn(id)`, `Sessions.BrowserOff(id)`, `Browser.Status()`, `Browser.SetAddress(endereço)` (só desta máquina), `Browser.Open()`. Regras em [navegador.md](navegador.md).
