@@ -13,6 +13,9 @@
   const programs = $derived([
     { id: 'claude', label: texts.claudePath, found: preferences?.claude },
     { id: 'claude-agent-acp', label: texts.adapterPath, found: preferences?.adapter },
+    { id: 'codex', label: texts.codexPath, found: preferences?.codex },
+    { id: 'codex-acp', label: texts.codexAdapterPath, found: preferences?.codexAdapter },
+    { id: 'opencode', label: texts.openCodePath, found: preferences?.openCode },
     { id: 'editor', label: texts.editorPath, found: preferences?.editor },
   ]);
 

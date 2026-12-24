@@ -23,6 +23,21 @@ Um projeto só pode ser removido da Luna depois que todas as suas sessões, incl
 11. Parar ou cancelar responde as aprovações pendentes como canceladas.
 12. A Luna só controla o que o agente submete a ela. Quais ações pedem permissão depende do agente e do modo dele; no terminal, as permissões são inteiramente da CLI.
 
+### Modos de permissão (M6)
+
+Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substituem a última frase sobre o modo na regra 9. Cada sessão tem um modo, escolhido pelo usuário na criação: **Pedir permissão** (padrão) ou **Permitir tudo**. A Luna nunca escolhe "Permitir tudo" sozinha, e uma CLI em que o modo pedido não possa ser garantido não abre.
+
+| Agente | Pedir permissão | Permitir tudo |
+|---|---|---|
+| Claude (conversa) | modo `default` | modo `bypassPermissions` |
+| Claude (terminal) | `--permission-mode default` | `--dangerously-skip-permissions` |
+| Codex (conversa) | modo `read-only`: escrever ou sair do sandbox pede aprovação; leitura roda direto | modo `agent-full-access` |
+| OpenCode (conversa) | regras `ask` injetadas pela Luna, ignorando a configuração do projeto | regras `allow` |
+
+- Codex: usa o login já feito com `codex login`; a Luna não lê nem guarda essa credencial.
+- OpenCode: usa as credenciais do próprio `opencode auth login`.
+- OpenCode em "Pedir permissão": ler, listar e buscar rodam direto; ler arquivos `.env` e todo o resto pedem aprovação. As regras entram por `OPENCODE_CONFIG_CONTENT`, acima das configurações global e do projeto; uma configuração gerenciada pelo sistema (`/etc/opencode`) ainda vale mais.
+
 ## Autenticação
 
 13. A Luna não oferece login do claude.ai, não lê, guarda nem repassa tokens de assinatura.

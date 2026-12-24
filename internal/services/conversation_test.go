@@ -43,7 +43,7 @@ func (f fixture) conversation(t *testing.T) core.Session {
 	if err := f.projects.Trust(p.ID); err != nil {
 		t.Fatal(err)
 	}
-	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "conversa")
+	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "conversa", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,5 +185,39 @@ func TestRefusedKeyIsExplained(t *testing.T) {
 	f.until(t, v.ID, core.StatusIdle)
 	if got := f.history(t, v.ID); got != "user:reject key\nerror:"+keyRefused+"\n" {
 		t.Errorf("history %q", got)
+	}
+}
+
+// Codex and OpenCode use their own login: no key in Luna.
+func TestOtherAgentsNeedNoKeyAndKeepTheMode(t *testing.T) {
+	f := newFixture(t, "true")
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.projects.Trust(p.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, agent := range []string{core.AgentCodex, core.AgentOpenCode} {
+		v, err := f.sessions.Create(p.ID, agent, agent, agent == core.AgentCodex)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.sessions.Prompt(v.ID, "olá"); err != nil {
+			t.Fatal(agent, err)
+		}
+		f.until(t, v.ID, core.StatusIdle)
+		if got := f.history(t, v.ID); !strings.Contains(got, "echo: olá") {
+			t.Errorf("history %q", got)
+		}
+	}
+	all, err := f.sessions.List()
+	if err != nil || len(all) != 2 {
+		t.Fatal(all, err)
+	}
+	for _, v := range all {
+		if v.AllowAll != (v.AgentID == core.AgentCodex) {
+			t.Errorf("%s allowAll %v", v.AgentID, v.AllowAll)
+		}
 	}
 }

@@ -123,6 +123,10 @@ dialog h2 {
   margin-bottom: 8px;
 }
 
+dialog input[type='radio'] {
+  padding: 0;
+}
+
 dialog .detail {
   color: var(--muted);
   white-space: pre-line;

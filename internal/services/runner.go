@@ -60,12 +60,12 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 		return core.ErrOutsidePath
 	}
 	s.stop(id)
-	shell := v.AgentID == core.AgentClaudeACP
+	shell := core.IsConversation(v.AgentID)
 	driver := s.agents.CLI
 	if shell {
 		driver = s.agents.Shell
 	}
-	run, err := driver.Start(ctx, drivers.StartConfig{
+	run, err := driver.Start(ctx, drivers.StartConfig{AllowAll: v.AllowAll,
 		Dir:  v.Worktree,
 		Env:  append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor"),
 		Cols: cols,

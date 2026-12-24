@@ -29,4 +29,8 @@ var (
 	ErrRepoChanged   = errors.New("repo_changed")
 	ErrNoGitHubCLI   = errors.New("gh_unavailable")
 	ErrNotPushed     = errors.New("not_pushed")
+	ErrLoginRequired = errors.New("login_required")
+	ErrNoCodex       = errors.New("codex_not_found")
+	ErrNoCodexACP    = errors.New("codex_adapter_not_found")
+	ErrNoOpenCode    = errors.New("opencode_not_found")
 )

@@ -19,8 +19,6 @@ import (
 )
 
 const (
-	// askMode is the permission mode in which the agent asks before acting.
-	askMode      = sdk.SessionModeId("default")
 	startTimeout = time.Minute
 	stopGrace    = 2 * time.Second
 )
@@ -30,6 +28,9 @@ type Driver struct {
 	Path string
 	Args []string
 	Env  []string // complete environment of the process
+	// Mode is the permission mode the session must be in. Empty only for agents
+	// whose permissions are set by Env.
+	Mode string
 }
 
 // Open starts the agent, then creates or resumes a conversation in cfg.Dir.
@@ -41,7 +42,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 	}
 	ctx, cancel := context.WithTimeout(ctx, startTimeout)
 	defer cancel()
-	if err := c.handshake(ctx, cfg); err != nil {
+	if err := c.handshake(ctx, cfg, sdk.SessionModeId(d.Mode)); err != nil {
 		_ = c.Stop()
 		var rpc *sdk.RequestError
 		if errors.As(err, &rpc) && rpc.Code == -32000 { // ACP auth_required
@@ -92,7 +93,7 @@ func (d Driver) spawn(dir string) (*conversation, error) {
 }
 
 // handshake declares no fs or terminal capability: the agent uses its own tools.
-func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationConfig) error {
+func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationConfig, mode sdk.SessionModeId) error {
 	init, err := c.conn.Initialize(ctx, sdk.InitializeRequest{ProtocolVersion: sdk.ProtocolVersionNumber})
 	if err != nil {
 		return err
@@ -114,20 +115,26 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 		}
 		c.id, modes = res.SessionId, res.Modes
 	}
-	return c.askBeforeActing(ctx, modes)
+	return c.enforce(ctx, mode, modes)
 }
 
-// askBeforeActing puts the agent in the mode that asks for permission: its own
-// default may approve by itself (specs/regras-de-negocio.md, rule 9).
-func (c *conversation) askBeforeActing(ctx context.Context, modes *sdk.SessionModeState) error {
-	if modes == nil || modes.CurrentModeId == askMode {
+// enforce puts the agent in the permission mode the user chose: its own default
+// may approve by itself (specs/regras-de-negocio.md, rule 9). An agent that
+// cannot be put in it does not open.
+func (c *conversation) enforce(ctx context.Context, mode sdk.SessionModeId, modes *sdk.SessionModeState) error {
+	if mode == "" {
 		return nil
 	}
-	for _, m := range modes.AvailableModes {
-		if m.Id == askMode {
-			_, err := c.conn.SetSessionMode(ctx, sdk.SetSessionModeRequest{SessionId: c.id, ModeId: askMode})
-			return err
+	if modes != nil {
+		if modes.CurrentModeId == mode {
+			return nil
+		}
+		for _, m := range modes.AvailableModes {
+			if m.Id == mode {
+				_, err := c.conn.SetSessionMode(ctx, sdk.SetSessionModeRequest{SessionId: c.id, ModeId: mode})
+				return err
+			}
 		}
 	}
-	return errors.New("the agent offers no mode that asks for permission")
+	return fmt.Errorf("the agent does not offer the permission mode %q", mode)
 }

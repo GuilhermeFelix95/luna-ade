@@ -14,6 +14,8 @@ const (
 const (
 	AgentClaudeACP      = "claude-acp"      // conversation, user's API key
 	AgentClaudeTerminal = "claude-terminal" // original CLI, user's login
+	AgentCodex          = "codex-acp"       // conversation, user's codex login
+	AgentOpenCode       = "opencode-acp"    // conversation, user's opencode login
 )
 
 // Project is a local git repository. Times are Unix seconds.
@@ -36,9 +38,11 @@ type Session struct {
 	BaseCommit string `json:"baseCommit"`
 	Worktree   string `json:"worktree"`
 	Status     string `json:"status"`
-	CreatedAt  int64  `json:"createdAt"`
-	UpdatedAt  int64  `json:"updatedAt"`
-	ArchivedAt int64  `json:"archivedAt"`
+	// AllowAll: the user chose to let the agent act without asking.
+	AllowAll   bool  `json:"allowAll"`
+	CreatedAt  int64 `json:"createdAt"`
+	UpdatedAt  int64 `json:"updatedAt"`
+	ArchivedAt int64 `json:"archivedAt"`
 }
 
 // Types of conversation items.
@@ -81,4 +85,13 @@ type Option struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Kind string `json:"kind"`
+}
+
+// IsConversation reports whether the agent is driven by ACP.
+func IsConversation(agentID string) bool {
+	switch agentID {
+	case AgentClaudeACP, AgentCodex, AgentOpenCode:
+		return true
+	}
+	return false
 }

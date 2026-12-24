@@ -29,6 +29,10 @@ type Preferences struct {
 	Adapter Program `json:"adapter"`
 	Editor  Program `json:"editor"`
 	HasKey  bool    `json:"hasKey"`
+
+	Codex        Program `json:"codex"`
+	CodexAdapter Program `json:"codexAdapter"`
+	OpenCode     Program `json:"openCode"`
 }
 
 func (s *Settings) program(name string) Program {
@@ -51,6 +55,10 @@ func (s *Settings) Get() (Preferences, error) {
 		Adapter: s.program(services.ProgramAdapter),
 		Editor:  s.program(services.ProgramEditor),
 		HasKey:  hasKey,
+
+		Codex:        s.program(services.ProgramCodex),
+		CodexAdapter: s.program(services.ProgramCodexAdapter),
+		OpenCode:     s.program(services.ProgramOpenCode),
 	}, err
 }
 

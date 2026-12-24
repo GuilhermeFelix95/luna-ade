@@ -29,3 +29,19 @@ next:
 		"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1",
 	)
 }
+
+// ClaudeMode is the adapter's permission mode for the user's choice.
+func ClaudeMode(allowAll bool) string {
+	if allowAll {
+		return "bypassPermissions"
+	}
+	return "default"
+}
+
+// ClaudeCLIArgs set the same choice in the claude terminal.
+func ClaudeCLIArgs(allowAll bool) []string {
+	if allowAll {
+		return []string{"--dangerously-skip-permissions"}
+	}
+	return []string{"--permission-mode", "default"}
+}

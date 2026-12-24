@@ -117,6 +117,10 @@ li.pad{padding:4px 7px}
 #view{display:flex;flex-direction:column}
 #view>*{flex-shrink:0}
 .thread{width:100%}
+.perm{border:0;margin-top:10px;display:grid;gap:4px}.perm legend{margin-bottom:4px}dialog .perm label{display:flex;gap:8px;align-items:center;margin:0}
+dialog .perm input{width:auto}
+.warn{color:var(--del);font-size:12px}.perm .warn{display:none}.perm:has(input[value=all]:checked) .warn{display:block}
+.allowall{color:var(--del);font-weight:600}
 </style>
 </head>
 <body>
@@ -199,7 +203,11 @@ li.pad{padding:4px 7px}
   <p>O worktree separa os arquivos das sessões, mas não restringe o que o agente acessa.</p>
   <div class="row"><button class="primary">Entendi</button></div></form></dialog>
 <dialog id="newsess"><form method="dialog"><h2>Nova sessão</h2>
-  <label>Agente<select><option>Claude Code (conversa, usa chave de API)</option><option>Claude Code (terminal, usa seu login)</option></select></label>
+  <label>Agente<select><option>Claude Code (conversa, usa chave de API)</option><option>Claude Code (terminal, usa seu login)</option><option>Codex (conversa, usa o login do codex)</option><option>OpenCode (conversa, usa o login do opencode)</option></select></label>
+  <fieldset class="perm"><legend>Permissões</legend>
+  <label><input type="radio" name="perm" value="ask" checked> Pedir permissão</label>
+  <label><input type="radio" name="perm" value="all"> Permitir tudo</label>
+  <p class="warn">O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele.</p></fieldset>
   <label>Título<input value="Validar CPF no cadastro"></label>
   <p class="muted">A sessão parte do último commit. Alterações não commitadas não vão junto.</p>
   <div class="row"><button>Cancelar</button><button class="primary" value="ok">Criar sessão</button></div></form></dialog>
@@ -234,7 +242,7 @@ const LABEL = {starting:'Iniciando',running:'Rodando',waiting_approval:'Aguardan
 const sessions = [
   {id:1,p:'api-pedidos',t:'Paginação em /pedidos',s:'waiting_approval',acp:true,b:'luna/paginacao-pedidos-7f3a'},
   {id:2,p:'api-pedidos',t:'Corrigir timeout do webhook',s:'running',acp:true,b:'luna/timeout-webhook-19bc'},
-  {id:3,p:'api-pedidos',t:'Atualizar dependências',s:'idle',acp:false,b:'luna/atualizar-deps-c402'},
+  {id:3,p:'api-pedidos',t:'Atualizar dependências',s:'idle',acp:false,all:true,b:'luna/atualizar-deps-c402'},
   {id:4,p:'site',t:'Página de preços',s:'exited',acp:false,b:'luna/pagina-precos-88de'}];
 const files = [
   {n:'internal/orders/handler.go',k:'M',st:'pendente',d:['h@@ -14,7 +14,9 @@ func (h *Handler) List(w, r)',' \tctx := r.Context()','-\torders, err := h.repo.All(ctx)','+\tpage := parsePage(r.URL.Query())','+\torders, err := h.repo.List(ctx, page)',' \tif err != nil {']},
@@ -275,14 +283,14 @@ function render(){
   $('tree').innerHTML = first ? '<p class="muted" style="padding:6px">Adicione um repositório para começar.</p>' :
     ['api-pedidos','site'].map(p=>`<div class="proj" style="display:flex;justify-content:space-between"><span>${p}</span><span title="Remover o projeto ${p}" aria-hidden="true">×</span></div>`+
       (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
-      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span>${esc(x.t)}<small>${LABEL[v]}</small></span></button>`}).join(''))).join('');
+      sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span>${esc(x.t)}<small>${LABEL[v]}${x.all?' · <span class="allowall">Permitir tudo</span>':''}</small></span></button>`}).join(''))).join('');
   $('newBtn').disabled = first;
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
   if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Adicione um repositório para começar.','<button class="primary" data-open="trust">Adicionar projeto</button>'); }
   else{
     if(!s.acp) tab='term';
     $('title').textContent=s.t;
-    $('meta').textContent=(s.acp?'Claude Code, conversa':'Claude Code, terminal')+', '+s.b;
+    $('meta').innerHTML=(s.acp?'Claude Code, conversa':'Claude Code, terminal')+', '+s.b+(s.all?', <span class="allowall">Permitir tudo</span>':'');
     $('tab-chat').hidden=!s.acp;
     ['chat','term'].forEach(k=>$('tab-'+k).setAttribute('aria-selected',tab===k));
     $('view').className='scroll'+(tab==='term'?' term mono':'');

@@ -72,3 +72,4 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 - Mensagens em streaming são gravadas já consolidadas, não token a token.
 - Saída de terminal não é persistida (pode conter segredos); fica só num buffer em memória com limite de 1 MB por sessão.
 - Projeto removido apaga registros da Luna, nunca o repositório do usuário.
+- Versão 4: coluna `sessions.allow_all` (0 = pedir permissão) e agentes `codex-acp` e `opencode-acp`.

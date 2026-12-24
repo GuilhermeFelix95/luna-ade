@@ -39,7 +39,8 @@ func (a *agent) Initialize(context.Context, sdk.InitializeRequest) (sdk.Initiali
 // modes mimics the Claude adapter, which may start in a mode that does not ask.
 func modes() *sdk.SessionModeState {
 	return &sdk.SessionModeState{CurrentModeId: "auto", AvailableModes: []sdk.SessionMode{
-		{Id: "auto", Name: "Auto"}, {Id: "default", Name: "Ask"},
+		{Id: "auto", Name: "Auto"}, {Id: "default", Name: "Ask"}, {Id: "bypassPermissions", Name: "Bypass"},
+		{Id: "read-only", Name: "Read only"}, {Id: "agent-full-access", Name: "Full access"},
 	}}
 }
 

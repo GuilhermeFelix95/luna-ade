@@ -68,6 +68,11 @@ CREATE TABLE accepted (
   fingerprint  TEXT NOT NULL,
   PRIMARY KEY (session_id, path)
 );
+`, `
+ALTER TABLE sessions ADD COLUMN allow_all INTEGER NOT NULL DEFAULT 0;
+INSERT INTO agents (id, name, mode, command, builtin) VALUES
+('codex-acp', 'Codex (conversa)', 'acp', 'codex-acp', 1),
+('opencode-acp', 'OpenCode (conversa)', 'acp', 'opencode', 1);
 `}
 
 // Store is a SQLite database.
@@ -171,11 +176,11 @@ func (s *Store) RemoveProject(id string) error {
 	return one(s.db.Exec("DELETE FROM projects WHERE id = ?", id))
 }
 
-const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(archived_at, 0)"
+const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(archived_at, 0), allow_all"
 
 func scanSession(row interface{ Scan(...any) error }) (v core.Session, err error) {
 	err = row.Scan(&v.ID, &v.ProjectID, &v.AgentID, &v.Title, &v.Branch, &v.BaseCommit,
-		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.ArchivedAt)
+		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.ArchivedAt, &v.AllowAll)
 	return v, notFound(err)
 }
 
@@ -191,9 +196,9 @@ func (s *Store) Session(id string) (core.Session, error) {
 
 // AddSession inserts v.
 func (s *Store) AddSession(v core.Session) error {
-	_, err := s.db.Exec(`INSERT INTO sessions (id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		v.ID, v.ProjectID, v.AgentID, v.Title, v.Branch, v.BaseCommit, v.Worktree, v.Status, v.CreatedAt, v.UpdatedAt)
+	_, err := s.db.Exec(`INSERT INTO sessions (id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, allow_all)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		v.ID, v.ProjectID, v.AgentID, v.Title, v.Branch, v.BaseCommit, v.Worktree, v.Status, v.CreatedAt, v.UpdatedAt, v.AllowAll)
 	return err
 }
 

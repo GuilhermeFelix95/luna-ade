@@ -137,3 +137,20 @@ Enter envia, Shift+Enter quebra a linha.
 | Aviso | toast | linha abaixo dos botões; o link do PR é texto selecionável |
 | Estado do arquivo | pendente / aceito | também "no commit" |
 | Linha do rodapé | "Só arquivos aceitos entram no commit." | "N de M aceitos." e, com algo para commitar, "K para o commit." |
+
+## Acréscimos do M6
+
+**Status: aprovado (2026-12-23).**
+
+| Onde | O quê |
+|---|---|
+| Nova sessão, agente | além do Claude: "Codex (conversa, usa o login do codex)" e "OpenCode (conversa, usa o login do opencode)" |
+| Nova sessão, permissões | "Pedir permissão" (padrão) ou "Permitir tudo"; ao marcar a segunda, aviso em vermelho: "O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele." |
+| Sessão em "Permitir tudo" | a expressão em vermelho na barra lateral e no cabeçalho |
+
+O modo é escolhido na criação e vale até excluir a sessão. A escolha volta a "Pedir permissão" a cada nova sessão.
+
+- Configurações ganhou os caminhos de `codex`, `codex-acp` e `opencode`.
+- Sem o programa, a conversa mostra qual falta e o botão "Abrir Configurações". Codex e OpenCode não pedem chave de API.
+- No cabeçalho, "Permitir tudo" vem antes do nome do agente, para não ser cortado em janela estreita.
+- Login recusado: "O agente recusou o login. Entre de novo no terminal (codex login ou opencode auth login)."

@@ -34,6 +34,9 @@ export const texts = {
   settings: 'Configurações',
   claudePath: 'Caminho do claude',
   adapterPath: 'Caminho do claude-agent-acp',
+  codexPath: 'Caminho do codex',
+  codexAdapterPath: 'Caminho do codex-acp',
+  openCodePath: 'Caminho do opencode',
   notFound: 'Não encontrado',
   choose: 'Escolher…',
   apiKey: 'Chave de API da Anthropic',
@@ -85,8 +88,20 @@ export const texts = {
   agentOptions: {
     'claude-acp': 'Claude Code (conversa, usa chave de API)',
     'claude-terminal': 'Claude Code (terminal, usa seu login)',
+    'codex-acp': 'Codex (conversa, usa o login do codex)',
+    'opencode-acp': 'OpenCode (conversa, usa o login do opencode)',
   },
-  agentKind: { 'claude-acp': 'Claude Code, conversa', 'claude-terminal': 'Claude Code, terminal' },
+  agentKind: {
+    'claude-acp': 'Claude Code, conversa',
+    'claude-terminal': 'Claude Code, terminal',
+    'codex-acp': 'Codex, conversa',
+    'opencode-acp': 'OpenCode, conversa',
+  },
+  permissions: 'Permissões',
+  askPermission: 'Pedir permissão',
+  allowAll: 'Permitir tudo',
+  allowAllWarning:
+    'O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele.',
   project: 'Projeto',
   title: 'Título',
   newSession: 'Nova sessão',
@@ -118,6 +133,11 @@ export const texts = {
   close: 'Fechar',
   errors: {
     agent_not_found: 'Claude Code não encontrado. Informe o caminho em Configurações.',
+    codex_not_found: 'Codex não encontrado. Informe o caminho em Configurações.',
+    codex_adapter_not_found:
+      'Adaptador do Codex não encontrado. Informe o caminho em Configurações.',
+    opencode_not_found: 'OpenCode não encontrado. Informe o caminho em Configurações.',
+    login_required: 'Faça o login no terminal: codex login ou opencode auth login.',
     adapter_not_found: 'Adaptador do Claude não encontrado. Informe o caminho em Configurações.',
     auth_required: 'A chave de API foi recusada ou não existe. Confira em Configurações.',
     busy: 'Aguarde o agente terminar ou clique em Parar.',
