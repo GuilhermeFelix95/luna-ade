@@ -175,6 +175,20 @@ func (s *Sessions) SaveFile(id, path, text, print string) (string, error) {
 	return s.service.SaveFile(id, path, text, print)
 }
 
+// NewEntry makes an empty file or folder.
+func (s *Sessions) NewEntry(id, path string, dir bool) error {
+	return s.service.NewEntry(id, path, dir)
+}
+
+// Move renames or moves a file or folder.
+func (s *Sessions) Move(id, from, to string) error { return s.service.Move(id, from, to) }
+
+// Trash sends a file or folder to the system trash.
+func (s *Sessions) Trash(id, path string) error { return s.service.Trash(id, path) }
+
+// Folders lists where something can be moved to.
+func (s *Sessions) Folders(id string) ([]string, error) { return s.service.Folders(id) }
+
 // Existing tells which of the names are files of the session's folder.
 func (s *Sessions) Existing(id string, names []string) (map[string]string, error) {
 	return s.service.Existing(id, names)

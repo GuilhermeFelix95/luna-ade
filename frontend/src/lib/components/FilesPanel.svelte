@@ -1,21 +1,16 @@
-<script module lang="ts">
-  // What was left open in each session's tree, while the app runs.
-  const expanded = new Map<string, Set<string>>();
-</script>
-
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-  import { Events } from '@wailsio/runtime';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
-  import type { Entry, FileContent } from '../../../bindings/luna/internal/services';
+  import type { FileContent } from '../../../bindings/luna/internal/services';
+  import { onAgentAction } from '../agentactions.ts';
   import { diskChange, editKey } from '../edits.ts';
   import { linkTarget } from '../files.ts';
   import { setFileLinks } from '../filelinks.ts';
   import { app, openFile } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
+  import FileTree from './FileTree.svelte';
   import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
 
@@ -23,11 +18,10 @@
   let { session, project }: { session: Session; project: string } = $props();
 
   const id = untrack(() => session.id);
-  const open = new SvelteSet(expanded.get(id));
-  const folders = new SvelteMap<string, Entry[]>(); // the content of each open one
   let showIgnored = $state(false);
   let content = $state.raw<FileContent | null>(null);
   let asText = $state(false);
+  let created = ''; // a new file opens in the editor, not formatted
   let failure = $state('');
 
   const file = $derived(app.openFiles[id] ?? '');
@@ -93,10 +87,6 @@
     }
   }
 
-  async function load(dir: string) {
-    folders.set(dir, (await Sessions.Browse(id, dir, showIgnored)) ?? []);
-  }
-
   const read = (path: string) =>
     attempt(async () => {
       const next = await Sessions.ReadFile(id, path);
@@ -106,84 +96,33 @@
       if (next.kind === 'text' && app.edits[key]?.text === next.text) delete app.edits[key];
     });
 
-  async function refresh() {
-    if (file) await read(file);
-    else {
-      await attempt(async () => {
-        await load('');
-        // A folder that is gone is just closed.
-        for (const dir of open) await load(dir).catch(() => open.delete(dir));
-      });
-    }
-  }
-
-  function toggle(dir: string) {
-    if (!open.delete(dir)) {
-      open.add(dir);
-      void attempt(() => load(dir));
-    }
-    expanded.set(id, new Set(open));
-  }
+  const refresh = () => (file ? read(file) : undefined);
 
   // Also when the conversation moves to a copy, which is another folder.
   $effect(() => {
-    void [file, showIgnored, session.branch, session.status];
+    void [file, session.branch, session.status];
     untrack(() => void refresh());
   });
 
   $effect(() => {
     void file;
     content = null;
-    asText = false;
+    asText = !!file && created === file;
+    created = '';
     saved = false;
     failure = '';
   });
 
-  onMount(() => {
-    let timer = 0;
-    // What the agent does may create or change files.
-    const off = Events.On('session.item', ({ data }) => {
-      if (data.sessionId !== id || data.item.type !== 'tool' || data.item.status !== 'completed') {
-        return;
-      }
-      timer ||= window.setTimeout(() => {
-        timer = 0;
-        void refresh();
-      }, 1000);
-    });
-    return () => {
-      off();
-      clearTimeout(timer);
-    };
-  });
+  onMount(() => onAgentAction(id, () => void refresh()));
 </script>
-
-{#snippet tree(dir: string, depth: number)}
-  {#each folders.get(dir) ?? [] as entry (entry.path)}
-    <button
-      class={['entry', { ignored: entry.ignored }]}
-      style:padding-left={`${8 + depth * 18}px`}
-      aria-expanded={entry.dir ? open.has(entry.path) : undefined}
-      title={entry.path}
-      onclick={() => (entry.dir ? toggle(entry.path) : openFile(id, entry.path))}
-    >
-      <Icon name={entry.dir ? (open.has(entry.path) ? 'down' : 'folder') : 'file'} />
-      <span>{entry.name}</span>
-      {#if app.edits[editKey(id, entry.path)]}
-        <i class="dot" title={texts.unsaved}></i>
-      {/if}
-    </button>
-    {#if entry.dir && open.has(entry.path)}
-      {@render tree(entry.path, depth + 1)}
-    {/if}
-  {/each}
-{/snippet}
 
 <svelte:window {onkeydown} />
 
 <div class="files">
-  <div class="head">
-    {#if file}
+  {#if !file}
+    <FileTree {session} {project} bind:showIgnored oncreated={(path) => (created = path)} />
+  {:else}
+    <div class="head">
       <button
         class="quiet icon"
         aria-label={texts.backToTree}
@@ -225,22 +164,8 @@
       >
         <Icon name="external" />
       </button>
-    {:else}
-      <span class="name">{project}</span>
-      <button
-        class="quiet icon"
-        aria-pressed={showIgnored}
-        aria-label={texts.showIgnored}
-        title={texts.showIgnored}
-        onclick={() => (showIgnored = !showIgnored)}
-      >
-        <Icon name="eye" />
-      </button>
-      <button class="quiet icon" aria-label={texts.refresh} title={texts.refresh} onclick={refresh}>
-        <Icon name="refresh" />
-      </button>
-    {/if}
-  </div>
+    </div>
+  {/if}
   {#if failure}<p class="note danger" role="alert">{failure}</p>{/if}
   {#if file && saved}<p class="muted saved" role="status">{texts.fileSaved}</p>{/if}
   {#if file && change}
@@ -256,13 +181,7 @@
       </div>
     </div>
   {/if}
-  {#if !file}
-    {#if folders.get('')?.length === 0}
-      <p class="note">{texts.emptyFolder}</p>
-    {:else}
-      <div class="body tree">{@render tree('', 0)}</div>
-    {/if}
-  {:else if isText}
+  {#if file && isText}
     {#if markdown && !asText}
       <!-- What is in the file is shown as elements, never as HTML. -->
       <div class="body"><Markdown {text} /></div>
@@ -327,38 +246,6 @@
     overflow: auto;
     padding: 4px 6px;
   }
-  .tree {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-  .entry {
-    display: flex;
-    flex: none;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 8px;
-    min-height: 28px;
-    font-weight: 400;
-    background: none;
-  }
-  .entry:hover {
-    background: var(--raise);
-  }
-  .entry span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .entry :global(svg) {
-    width: 14px;
-    height: 14px;
-    flex: none;
-    color: var(--muted);
-  }
-  .ignored {
-    opacity: 0.55;
-  }
   img {
     max-width: 100%;
   }
@@ -368,9 +255,6 @@
     flex: none;
     background: var(--accent);
     border-radius: 50%;
-  }
-  .entry .dot {
-    margin-left: auto;
   }
   .save {
     min-height: 24px;
