@@ -10,6 +10,7 @@
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import { unsavedFiles } from './lib/edits.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
+  import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
@@ -88,9 +89,7 @@
       app.newIn = id;
     });
 
-  function addSession() {
-    app.newIn = selected?.projectId ?? project?.id ?? '';
-  }
+  const addSession = () => (app.picking = true);
 
   async function create(projectId: string, choice: Choice) {
     let id = '';
@@ -161,13 +160,8 @@
     });
 </script>
 
-<Sidebar
-  onaddproject={addProject}
-  onaddsession={addSession}
-  onremove={removeProject}
-  onarchive={archive}
-  ondelete={remove}
-/>
+<ProjectPicker onpick={(id) => (app.newIn = id)} onopen={addProject} />
+<Sidebar onaddsession={addSession} onremove={removeProject} onarchive={archive} ondelete={remove} />
 <main data-luna="main" class={{ alone: !selected }}>
   <UpdateNotice />
   {#if app.error}

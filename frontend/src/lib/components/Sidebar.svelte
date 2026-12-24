@@ -10,13 +10,11 @@
   import ProjectIcon from './ProjectIcon.svelte';
 
   let {
-    onaddproject,
     onaddsession,
     onremove,
     onarchive,
     ondelete,
   }: {
-    onaddproject: () => void;
     onaddsession: () => void;
     onremove: (project: Project) => void;
     onarchive: (session: Session) => void;
@@ -73,13 +71,7 @@
       <Icon name={app.projectsCollapsed ? 'right' : 'left'} />
     </button>
   </div>
-  <button
-    class="new"
-    title={texts.newSession}
-    aria-label={texts.newSession}
-    disabled={!app.projects.length}
-    onclick={onaddsession}
-  >
+  <button class="new" title={texts.newSession} aria-label={texts.newSession} onclick={onaddsession}>
     <Icon name="plus" />
     {#if !app.projectsCollapsed}{texts.newSession}{/if}
   </button>
@@ -186,15 +178,6 @@
     {/each}
   </div>
   <div class="foot">
-    <button
-      class="quiet open"
-      title={texts.addProject}
-      aria-label={texts.addProject}
-      onclick={onaddproject}
-    >
-      <Icon name="folder" />
-      {#if !app.projectsCollapsed}{texts.addProject}{/if}
-    </button>
     <button
       class="quiet icon"
       title={texts.usage}
@@ -409,10 +392,6 @@
     align-items: center;
     gap: 2px;
   }
-  .open {
-    flex: 1;
-    justify-content: flex-start;
-  }
   .collapsed {
     width: 52px;
     padding: 8px 8px 0;
@@ -437,11 +416,5 @@
   }
   .collapsed .foot {
     flex-direction: column;
-  }
-  .collapsed .open {
-    flex: none;
-    width: 28px;
-    padding: 0;
-    justify-content: center;
   }
 </style>

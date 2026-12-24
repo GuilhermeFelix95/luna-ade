@@ -43,7 +43,7 @@
       app.sessions.some(
         (s) =>
           s.id !== session.id &&
-          s.projectId === session.projectId &&
+          s.worktree === session.worktree &&
           !s.branch &&
           !s.archivedAt &&
           !['exited', 'error'].includes(s.status),

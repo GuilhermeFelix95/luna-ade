@@ -58,7 +58,7 @@
 
 <button
   type="button"
-  class={['tree', { on }]}
+  class={['chip', 'tree', { on }]}
   aria-pressed={on}
   aria-disabled={off}
   aria-label={hint}
@@ -66,6 +66,7 @@
   onclick={() => !off && (asking = true)}
 >
   <Icon name="branch" />
+  <span>{texts.worktree}</span>
 </button>
 {#if asking && needsCommit}
   <FirstCommitDialog projectId={session.projectId} moving onanswer={answer} />
@@ -79,14 +80,6 @@
 {/if}
 
 <style>
-  .tree {
-    width: 30px;
-    flex: none;
-    padding: 0;
-    color: var(--muted);
-    background: var(--surface);
-    border-radius: 999px;
-  }
   .tree[aria-disabled='true'] {
     cursor: default;
   }
@@ -94,10 +87,11 @@
     opacity: 0.45;
   }
   .tree[aria-disabled='true']:hover {
+    background: none;
     filter: none;
   }
   .tree.on {
-    color: var(--on-accent);
-    background: var(--accent);
+    color: var(--accent);
+    background: var(--raise);
   }
 </style>

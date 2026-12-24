@@ -14,6 +14,7 @@
   import Approval from './Approval.svelte';
   import Attachments from './Attachments.svelte';
   import UserMessage from './UserMessage.svelte';
+  import FolderButton from './FolderButton.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import ContextMeter from './ContextMeter.svelte';
   import Icon from './Icon.svelte';
@@ -285,7 +286,6 @@
         status={session.status}
         onfail={(text) => (failure = text)}
       />
-      <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
       <BrowserButton
         {session}
         {opening}
@@ -303,6 +303,10 @@
         <Icon name={stops ? 'stop' : 'up'} />
       </button>
     </div>
+  </div>
+  <div class="under below">
+    <FolderButton name={app.projects.find((p) => p.id === session.projectId)?.name ?? ''} />
+    <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
   </div>
 {/if}
 
@@ -349,10 +353,15 @@
     flex: none;
     width: calc(100% - 40px);
     max-width: 700px;
-    margin: 0 auto 16px;
+    margin: 0 auto 6px;
     padding: 8px;
     background: var(--raise);
     border-radius: 14px;
+  }
+  .below {
+    width: calc(100% - 40px);
+    max-width: 700px;
+    margin: 0 auto 10px;
   }
   .composer:focus-within {
     box-shadow: 0 0 0 1px var(--accent);

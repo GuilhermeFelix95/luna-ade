@@ -13,6 +13,7 @@ export const app = $state({
   selected: '',
   // Project a new session is being written for.
   newIn: '',
+  picking: false, // the window that chooses where a new session goes
   showArchived: false,
   exitCodes: {} as Record<string, number>,
   shellCodes: {} as Record<string, number>,
