@@ -130,3 +130,17 @@ func TestChosenModeIsEnforced(t *testing.T) {
 		t.Fatal("opened without the chosen mode")
 	}
 }
+
+// codex-acp asks to edit naming only the paths: the user must see them.
+func TestEditApprovalNamesTheFiles(t *testing.T) {
+	c := open(t, "")
+	var detail string
+	turn(t, c, "edit a.txt", func(p drivers.Permission) {
+		detail = p.Detail
+		t.Logf("title %q detail %q", p.Title, p.Detail)
+		_ = c.Respond(p.RequestID, "deny")
+	})
+	if detail != "a.txt\nb.txt" {
+		t.Fatalf("detail %q", detail)
+	}
+}

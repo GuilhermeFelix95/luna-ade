@@ -162,8 +162,7 @@ func (c *conversation) RequestPermission(ctx context.Context, req sdk.RequestPer
 	c.mu.Unlock()
 
 	title, _ := req.ToolCall.Title.Value()
-	input, _ := req.ToolCall.RawInput.Value()
-	c.emit(drivers.Permission{RequestID: id, Title: title, Detail: describe(input), Options: options})
+	c.emit(drivers.Permission{RequestID: id, Title: title, Detail: detail(req.ToolCall), Options: options})
 
 	cancelled := sdk.RequestPermissionResponse{Outcome: sdk.NewRequestPermissionOutcomeCancelled()}
 	select {

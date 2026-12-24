@@ -104,3 +104,4 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 
 Eventos: `login.output` `{data}` (base64) e `login.exit` `{exitCode}`.
 
+Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit=optional @agentclientprotocol/codex-acp@2.17.0` em `~/.local/share/codex-acp/2.17.0`, com link em `~/.local/bin/codex-acp`.

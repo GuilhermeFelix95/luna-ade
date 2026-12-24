@@ -18,7 +18,8 @@ type agent struct {
 
 // Run serves the agent on stdio until the client disconnects.
 //
-// Prompts: "reject key" fails as a refused API key does; "run X" asks permission to run X; "env NAME" answers with that
+// Prompts: "reject key" fails as a refused API key does; "run X" asks permission to run X;
+// "edit X" asks to edit X naming only its path, as codex-acp does; "env NAME" answers with that
 // variable; "wait" blocks until cancelled; anything else is echoed in two
 // chunks after a plan and a tool call.
 func Run() {
@@ -89,6 +90,19 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		case <-stop:
 		}
 		done.StopReason = sdk.StopReasonCancelled
+	case strings.HasPrefix(text, "edit "):
+		res, err := a.conn.RequestPermission(ctx, sdk.RequestPermissionRequest{
+			SessionId: r.SessionId,
+			ToolCall: sdk.ToolCallUpdate{
+				ToolCallId: "t2",
+				Title:      sdk.PatchSet("Edit files"),
+				Locations:  sdk.PatchSet([]sdk.ToolCallLocation{{Path: text[5:]}, {Path: "b.txt"}}),
+			},
+			Options: []sdk.PermissionOption{{OptionId: "deny", Name: "Negar", Kind: sdk.PermissionOptionKindRejectOnce}},
+		})
+		if err != nil || res.Outcome.Selected == nil {
+			return done, err
+		}
 	case strings.HasPrefix(text, "run "):
 		input, _ := json.Marshal(map[string]string{"command": text[4:]})
 		send(sdk.StartToolCall("t1", "Executar comando", sdk.WithStartStatus(sdk.ToolCallStatusPending)))
