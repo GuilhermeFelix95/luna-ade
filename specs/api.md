@@ -177,4 +177,4 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 
 ## Organizar arquivos
 
-`Sessions.NewEntry(id, caminho, pasta)`, `Sessions.Move(id, de, para)` e `Sessions.Trash(id, caminho)` recebem caminhos relativos à pasta da sessão. `Sessions.Folders(id)` lista até 500 pastas não ignoradas, como destinos de "Mover para…". Erros: `already_exists`, `bad_name`, `protected_path` (`.git`), `outside_path`, `not_found`, `no_permission`, `trash_failed`. A lixeira é a do sistema, via `gio trash --`; a Luna nunca apaga de vez.
+`Sessions.NewEntry(id, caminho, pasta)`, `Sessions.Move(id, de, para)` e `Sessions.Trash(id, caminho)` recebem caminhos relativos à pasta da sessão. `Sessions.Folders(id)` lista até 500 pastas não ignoradas, como destinos de "Mover para…". Erros: `already_exists`, `bad_name`, `protected_path` (`.git`), `path_outside_worktree`, `not_found`, `no_permission`, `trash_failed`. A lixeira é a do sistema, via `gio trash --`; a Luna nunca apaga de vez.
