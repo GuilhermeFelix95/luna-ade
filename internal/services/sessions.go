@@ -18,6 +18,7 @@ type Sessions struct {
 	agents    Agents
 	sink      Sink
 	worktrees string
+	backups   string // copies of rejected files
 
 	// ops serializes start, stop and delete. Output forwarders never take it,
 	// so it can be held while waiting for one to finish.
@@ -52,7 +53,8 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		return nil, err
 	}
 	return &Sessions{store: store, agents: agents, sink: sink, worktrees: worktrees,
-		liv: map[string]*live{}, chats: map[string]*chat{}}, nil
+		backups: filepath.Join(filepath.Dir(worktrees), "backups"),
+		liv:     map[string]*live{}, chats: map[string]*chat{}}, nil
 }
 
 // List returns all sessions, archived ones included.

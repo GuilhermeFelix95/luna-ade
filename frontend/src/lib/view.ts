@@ -55,3 +55,17 @@ export function mergeItem<T extends { seq: number; rev: number }>(items: T[], it
   if (items[at].seq !== item.seq) return items.toSpliced(at, 0, item);
   return items[at].rev > item.rev ? items : items.toSpliced(at, 1, item);
 }
+
+// Turns a unified diff into lines to show, without git's header lines.
+export function diffLines(diff: string, limit: number) {
+  const all = diff.split('\n');
+  const start = all.findIndex((l) => l.startsWith('@@'));
+  const body = start < 0 ? [] : all.slice(start);
+  if (body.at(-1) === '') body.pop();
+  const kind = (l: string) =>
+    l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : l.startsWith('@@') ? 'hunk' : '';
+  return {
+    lines: body.slice(0, limit).map((text) => ({ text, kind: kind(text) })),
+    cut: body.length > limit,
+  };
+}

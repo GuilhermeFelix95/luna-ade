@@ -55,7 +55,7 @@ func main() {
 		log.Fatal(err)
 	}
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
-	wails.RegisterService(application.NewService(app.NewSessions(sessions)))
+	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths, sessions)))
 	wails.RegisterService(application.NewService(&app.Window{}))
 

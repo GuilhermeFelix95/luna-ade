@@ -1,5 +1,7 @@
 /* Tokens from specs/ui.md */
 :root {
+  /* Composer and panel footer share this height. */
+  --bottom: 116px;
   --bg: #1a2130;
   --panel: #222b3d;
   --side: #151b28;
@@ -10,6 +12,9 @@
   --on-accent: #101a2e;
   --error: #ff9a9a;
   --moon: #f2c166;
+  --add: #7fd6a4;
+  --add-bg: #1d3a34;
+  --del-bg: #43262f;
   color-scheme: dark;
 }
 
@@ -25,6 +30,9 @@
     --on-accent: #fff;
     --error: #a32626;
     --moon: #8a5a00;
+    --add: #17663c;
+    --add-bg: #ddf3e6;
+    --del-bg: #fbe3e3;
     color-scheme: light;
   }
 }
@@ -43,7 +51,8 @@ body,
 
 #app {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  /* The third column is as wide as the changes panel, open or collapsed. */
+  grid-template-columns: 220px minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
 }
 

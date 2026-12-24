@@ -51,9 +51,9 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | `Conversation` | mensagens, chamadas de ferramenta, plano, campo de mensagem |
 | `Approval` | ação, comando ou entrada completa, opções do agente |
 | `TerminalView` | xterm.js |
-| `ChangesPanel` / `DiffView` | arquivos e diff unificado, somente leitura, "Abrir no editor" |
+| `ChangesPanel` | arquivos e diff unificado, somente leitura, "Abrir no editor", recolhível |
 | `GitActions` | commit, push, PR |
-| `SettingsDialog` | caminhos, chave de API; editor externo no M4 |
+| `SettingsDialog` | caminhos (claude, adaptador, editor externo), chave de API |
 
 ## Estados
 
@@ -112,3 +112,15 @@ O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. 
 | Resposta do agente | parágrafos | texto puro, sem Markdown |
 
 Enter envia, Shift+Enter quebra a linha.
+
+## Diferenças do M4
+
+**Status: aprovado em 2026-12-23.**
+
+| Onde | Mockup aprovado | Implementado |
+|---|---|---|
+| Painel, cabeçalho | título e recolher | também "Atualizar" |
+| Commit, push e PR | no rodapé do painel | ficam para o M5; o rodapé mostra "N de M aceitos" e "Só arquivos aceitos entram no commit." |
+| Estado do arquivo | pendente / aceito | igual; rejeitado sai da lista |
+| Avisos | não previstos | "Sem diferença de texto: …", "Diff cortado por ser grande. …" |
+| Projeto sem confiança | — | o painel mostra o erro e não roda o git |

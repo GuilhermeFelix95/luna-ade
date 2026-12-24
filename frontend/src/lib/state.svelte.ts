@@ -13,6 +13,7 @@ export const app = $state({
   shellCodes: {} as Record<string, number>,
   preferences: null as Preferences | null,
   settingsOpen: false,
+  panelCollapsed: false,
   drafts: {} as Record<string, string>,
   error: '',
 });

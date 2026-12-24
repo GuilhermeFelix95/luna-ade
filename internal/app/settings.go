@@ -27,6 +27,7 @@ type Program struct {
 type Preferences struct {
 	Claude  Program `json:"claude"`
 	Adapter Program `json:"adapter"`
+	Editor  Program `json:"editor"`
 	HasKey  bool    `json:"hasKey"`
 }
 
@@ -34,6 +35,10 @@ func (s *Settings) program(name string) Program {
 	path, err := s.paths.Find(name)
 	if err != nil {
 		return Program{}
+	}
+	// The editor is not run just to be asked its version: it may open a window.
+	if name == services.ProgramEditor {
+		return Program{Path: path}
 	}
 	return Program{Path: path, Version: s.paths.Version(path)}
 }
@@ -44,6 +49,7 @@ func (s *Settings) Get() (Preferences, error) {
 	return Preferences{
 		Claude:  s.program(services.ProgramClaude),
 		Adapter: s.program(services.ProgramAdapter),
+		Editor:  s.program(services.ProgramEditor),
 		HasKey:  hasKey,
 	}, err
 }

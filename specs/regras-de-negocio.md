@@ -38,6 +38,14 @@ Um projeto só pode ser removido da Luna depois que todas as suas sessões, incl
 20. **Aceitar** marca o arquivo para o commit (stage).
 21. **Rejeitar** volta o arquivo ao estado do `base_commit`. Exige confirmação e salva antes um backup em `backups/`.
 22. Arquivo alterado depois de aceito volta a "pendente".
+- "Aceito" é decisão do usuário guardada pela Luna; `git add` ou commit feito pelo agente não aceita nada.
+- Aceitar e rejeitar valem para o conteúdo mostrado na tela: se o arquivo mudou, a ação é recusada (`file_changed`).
+- A UI só age sobre caminhos presentes na lista de alterações; a Luna não segue links para fora do worktree.
+- Rejeitar é recusado (`unsupported_file`) se o caminho virou pasta ou está bloqueado por um arquivo, para nada ser apagado sem backup.
+- Arquivos ignorados pelo git não aparecem. Renomeação aparece como removido + novo.
+- Diff e restauração exigem projeto com confiança, pois o git pode executar filtros e hooks do repositório.
+- Diff mostrado até 512 KB e 3000 linhas; acima disso, aviso para abrir no editor.
+- Editor externo: o escolhido em Configurações ou o primeiro achado entre `code`, `codium`, `zed`, `gnome-text-editor`, `gedit`, `kate`.
 
 ## Git e PR
 

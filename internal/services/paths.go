@@ -16,7 +16,12 @@ import (
 const (
 	ProgramClaude  = "claude"
 	ProgramAdapter = "claude-agent-acp"
+	ProgramEditor  = "editor" // any of editors, unless chosen
 )
+
+// editors are graphical ones known to open a file given as argument. Terminal
+// editors and xdg-open are left out: the latter may run what it opens.
+var editors = []string{"code", "codium", "zed", "gnome-text-editor", "gedit", "kate"}
 
 // Paths finds those programs.
 type Paths struct{ store *sqlite.Store }
@@ -27,9 +32,12 @@ func NewPaths(store *sqlite.Store) *Paths { return &Paths{store} }
 // Find returns the chosen path, or looks in PATH and ~/.local/bin: apps opened
 // from the desktop menu do not always have the latter in PATH.
 func (p *Paths) Find(program string) (string, error) {
-	missing := core.ErrAgentNotFound
-	if program == ProgramAdapter {
+	names, missing := []string{program}, core.ErrAgentNotFound
+	switch program {
+	case ProgramAdapter:
 		missing = core.ErrNoAdapter
+	case ProgramEditor:
+		names, missing = editors, core.ErrNoEditor
 	}
 	chosen, err := p.store.Setting(program + "_path")
 	if err != nil {
@@ -37,9 +45,11 @@ func (p *Paths) Find(program string) (string, error) {
 	}
 	candidates := []string{chosen}
 	if chosen == "" {
-		candidates = []string{program}
+		candidates = names
 		if home, err := os.UserHomeDir(); err == nil {
-			candidates = append(candidates, filepath.Join(home, ".local", "bin", program))
+			for _, name := range names {
+				candidates = append(candidates, filepath.Join(home, ".local", "bin", name))
+			}
 		}
 	}
 	for _, c := range candidates {
@@ -52,7 +62,7 @@ func (p *Paths) Find(program string) (string, error) {
 
 // Choose records the path the user picked for a program.
 func (p *Paths) Choose(program, path string) error {
-	if program != ProgramClaude && program != ProgramAdapter {
+	if program != ProgramClaude && program != ProgramAdapter && program != ProgramEditor {
 		return core.ErrNotFound
 	}
 	return p.store.SetSetting(program+"_path", path)

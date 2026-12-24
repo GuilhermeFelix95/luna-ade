@@ -40,7 +40,7 @@ cmd/luna/                 main
 frontend/embed.go         embute o frontend compilado no binário
 internal/app/             bindings Wails
 internal/core/            tipos de domínio
-internal/services/        session, project, diff, git, approval
+internal/services/        session, project, conversation, review (diffs), approval
 internal/drivers/         driver.go, acp/, terminal/
 internal/store/           sqlite/, secrets/
 internal/git/             chamadas ao git
@@ -94,6 +94,14 @@ O limite de RAM foi elevado de 150 para **250 MB** em 2026-12-23: a base do WebK
 | Instalador | 6,2 MB | 30 MB |
 | Abertura | 346 a 387 ms | 1 s |
 | RAM ociosa | 206 a 210 MB | 250 MB |
+
+### Medição do M4 (2026-12-23, mesma máquina, sem sessão aberta)
+
+| Métrica | Medido | Limite |
+|---|---|---|
+| Instalador | 6,2 MB | 30 MB |
+| Abertura | 353 a 366 ms | 1 s |
+| RAM ociosa | 208 a 210 MB | 250 MB |
 
 Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 eventos por segundo por sessão); listas longas usam renderização virtual; só a sessão visível é renderizada.
 
