@@ -305,7 +305,9 @@
     </div>
   </div>
   <div class="under below">
-    <FolderButton name={app.projects.find((p) => p.id === session.projectId)?.name ?? ''} />
+    <FolderButton
+      name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
+    />
     <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
   </div>
 {/if}

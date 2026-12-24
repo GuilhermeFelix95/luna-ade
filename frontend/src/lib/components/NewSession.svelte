@@ -14,6 +14,7 @@
     providerIds,
     terminalAgent,
   } from '../view.ts';
+  import { noProject } from '../projects.ts';
   import { marked } from '../attachments.ts';
   import Attachments from './Attachments.svelte';
   import CommandMenu from './CommandMenu.svelte';
@@ -78,8 +79,11 @@
     if (!app.settingsOpen) void attempt(loadConnections);
   });
 
+  const none = $derived(project.id === noProject);
+
   $effect(() => {
     const id = project.id;
+    if (id === noProject) return;
     void attempt(async () => (folder = await Sessions.Inspect(id)));
   });
 
@@ -138,11 +142,13 @@
   <label
     class={['chip', 'tree', { on: isolate }]}
     title={
-      folder?.needsCommit
-        ? texts.needsCommit
-        : folder?.canIsolate
-          ? texts.copyHint
-          : texts.errors.no_commits
+      none
+        ? texts.noProjectNoCopy
+        : folder?.needsCommit
+          ? texts.needsCommit
+          : folder?.canIsolate
+            ? texts.copyHint
+            : texts.errors.no_commits
     }
   >
     <input type="checkbox" bind:checked={isolate} disabled={!canCopy} aria-label={texts.isolate} />
@@ -165,7 +171,13 @@
 <div class="page">
   <div data-luna="new-session" class="box">
     <img data-luna="logo" class="mascot" src={panther} alt="" width="72" height="72" />
-    <h2>{term ? texts.whichCli(project.name) : texts.whatToDo(project.name)}</h2>
+    <h2>
+      {#if term}
+        {texts.whichCli(project.name)}
+      {:else}
+        {none ? texts.whatToDoFree : texts.whatToDo(project.name)}
+      {/if}
+    </h2>
     {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
     {#if term}
       <div class="card">

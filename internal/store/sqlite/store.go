@@ -79,6 +79,9 @@ INSERT INTO agents (id, name, mode, command, builtin) VALUES
 ('codex-terminal', 'Codex (terminal)', 'terminal', 'codex', 1),
 ('opencode-terminal', 'OpenCode (terminal)', 'terminal', 'opencode', 1),
 ('antigravity-terminal', 'Antigravity (terminal)', 'terminal', 'agy', 1);
+`, `
+-- Where sessions with no project belong. It is never listed or returned.
+INSERT INTO projects (id, name, path, created_at) VALUES ('', '', '', 0);
 `}
 
 // Store is a SQLite database.
@@ -147,12 +150,12 @@ func scanProject(row interface{ Scan(...any) error }) (p core.Project, err error
 
 // Projects returns all projects, oldest first.
 func (s *Store) Projects() ([]core.Project, error) {
-	return list(s.db, "SELECT "+projectColumns+" FROM projects ORDER BY created_at, name", scanProject)
+	return list(s.db, "SELECT "+projectColumns+" FROM projects WHERE id <> '' ORDER BY created_at, name", scanProject)
 }
 
 // Project returns one project.
 func (s *Store) Project(id string) (core.Project, error) {
-	return scanProject(s.db.QueryRow("SELECT "+projectColumns+" FROM projects WHERE id = ?", id))
+	return scanProject(s.db.QueryRow("SELECT "+projectColumns+" FROM projects WHERE id = ? AND id <> ''", id))
 }
 
 // AddProject inserts p, or returns the project already at that path.
@@ -174,7 +177,7 @@ func (s *Store) RemoveProject(id string) error {
 	if n > 0 {
 		return core.ErrHasSessions
 	}
-	return one(s.db.Exec("DELETE FROM projects WHERE id = ?", id))
+	return one(s.db.Exec("DELETE FROM projects WHERE id = ? AND id <> ''", id))
 }
 
 const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(archived_at, 0), allow_all"

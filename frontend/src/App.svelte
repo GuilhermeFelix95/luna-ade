@@ -26,6 +26,7 @@
     showPanel,
   } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
+  import { noProject, projectless } from './lib/projects.ts';
   import { loadUsage } from './lib/usage.svelte.ts';
 
   interface Question {
@@ -42,7 +43,11 @@
   );
   // With no session on screen, a new one is offered.
   const project = $derived(
-    selected ? undefined : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
+    selected
+      ? undefined
+      : app.newIn === noProject
+        ? projectless(noProject, texts.noProject)
+        : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
   );
   const chat = $derived(!!selected && !isTerminal(selected.agentId));
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
@@ -96,7 +101,7 @@
     await attempt(async () => {
       const title = choice.title ?? choice.message.split('\n')[0].slice(0, 60);
       const session = await Sessions.Create(
-        projectId,
+        projectId === noProject ? '' : projectId,
         choice.agentId,
         title,
         choice.allowAll,
@@ -148,9 +153,11 @@
       const loss = await Sessions.DeletePreview(session.id);
       const ok = await ask({
         title: texts.deleteTitle(session.title),
-        body: session.branch
-          ? texts.deleteBody(session.branch, loss.uncommitted, loss.unpushed)
-          : texts.deleteFolderBody,
+        body: !session.projectId
+          ? texts.deleteScratchBody
+          : session.branch
+            ? texts.deleteBody(session.branch, loss.uncommitted, loss.unpushed)
+            : texts.deleteFolderBody,
         confirm: texts.delete,
       });
       if (!ok) return;
@@ -177,7 +184,11 @@
         <div class="meta">
           {#if selected.allowAll}<strong class="danger">{texts.allowAll}</strong>,{/if}
           {agentKind(selected.agentId)},
-          {selected.branch ? texts.inCopy(selected.branch) : texts.inFolder}
+          {!selected.projectId
+            ? texts.withoutProject
+            : selected.branch
+              ? texts.inCopy(selected.branch)
+              : texts.inFolder}
         </div>
       </div>
       {#if plugins.buttons.length}

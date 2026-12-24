@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { byRecentUse, matching } from '../projects.ts';
+  import { byRecentUse, matching, noProject } from '../projects.ts';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
 
-  // Where a new session goes: a saved project or a folder to open.
+  // Where a new session goes: a saved project, none, or a folder to open.
   let { onpick, onopen }: { onpick: (projectId: string) => void; onopen: () => void } = $props();
 
   let dialog: HTMLDialogElement;
@@ -83,6 +83,10 @@
       {/each}
     </div>
     <hr />
+    <button class="opt quiet" onclick={() => choose(() => onpick(noProject))}>
+      <Icon name="plus" />
+      <span>{texts.noProject}<small>{texts.noProjectHint}</small></span>
+    </button>
     <button class="opt quiet" onclick={() => choose(onopen)}>
       <Icon name="folder" />
       <span>{texts.openProject}<small>{texts.openProjectHint}</small></span>

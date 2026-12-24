@@ -27,6 +27,7 @@ type Sessions struct {
 	worktrees string
 	backups   string     // copies of rejected files
 	snapshots string     // shadow repositories of folder sessions
+	scratches string     // folders of sessions with no project
 	sending   sync.Mutex // one push or pull request at a time
 
 	// ops serializes start, stop and delete. Output forwarders never take it,
@@ -78,6 +79,7 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 	return &Sessions{ctx: ctx, cancel: cancel, store: store, agents: agents, sink: sink, worktrees: worktrees,
 		backups:   filepath.Join(filepath.Dir(worktrees), "backups"),
 		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
+		scratches: filepath.Join(filepath.Dir(worktrees), "scratch"),
 		liv:       map[string]*live{}, chats: map[string]*chat{},
 		probed: map[string]probed{}, asked: map[string]bool{}, fresh: map[string]bool{}}, nil
 }
@@ -87,11 +89,17 @@ func (s *Sessions) List() ([]core.Session, error) { return s.store.Sessions() }
 
 // Create starts a session in the project's folder, keeping a snapshot to undo
 // changes with. With isolate it gets a branch and worktree from the current
-// commit instead.
+// commit instead. With no projectID it gets an empty folder of its own, which
+// cannot be isolated.
 func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bool) (core.Session, error) {
-	p, err := s.store.Project(projectID)
-	if err != nil {
-		return core.Session{}, err
+	var p core.Project
+	var err error
+	if projectID != "" {
+		if p, err = s.store.Project(projectID); err != nil {
+			return core.Session{}, err
+		}
+	} else if isolate {
+		return core.Session{}, core.ErrNoCommits
 	}
 	// A conversation waits for its first prompt; a CLI starts when shown.
 	status := core.StatusStarting
@@ -101,10 +109,15 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	case !core.IsTerminal(agentID):
 		return core.Session{}, core.ErrAgentNotFound
 	}
+	id := newID()
+	if projectID == "" {
+		if p, err = s.newScratch(id); err != nil {
+			return core.Session{}, err
+		}
+	}
 	if info, err := os.Stat(p.Path); err != nil || !info.IsDir() {
 		return core.Session{}, core.ErrNotADir
 	}
-	id := newID()
 	title = strings.TrimSpace(title)
 	if title == "" {
 		title = "Sessão " + id[:4]
@@ -198,9 +211,18 @@ func (s *Sessions) workdir(v core.Session, p core.Project) error {
 	return core.ErrOutsidePath
 }
 
-// discard removes what Luna made for the session. The project's own folder is
-// never touched.
+// discard removes what Luna made for the session, the folder of one with no
+// project included. A project's own folder is never touched.
 func (s *Sessions) discard(v core.Session, p core.Project) error {
+	if v.ProjectID == "" {
+		own, err := s.scratch(v.ID)
+		if err != nil {
+			return err
+		}
+		if err := os.RemoveAll(own.Path); err != nil {
+			return err
+		}
+	}
 	if v.Branch == "" {
 		return os.RemoveAll(s.tree(v).Shadow)
 	}
@@ -313,7 +335,7 @@ func (s *Sessions) load(id string) (core.Session, core.Project, error) {
 	if err != nil {
 		return v, core.Project{}, err
 	}
-	p, err := s.store.Project(v.ProjectID)
+	p, err := s.folderOf(v)
 	return v, p, err
 }
 

@@ -3,6 +3,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
+  import { projectless } from '../projects.ts';
   import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
@@ -46,6 +47,10 @@
 
   const sessionsOf = (id: string) =>
     app.sessions.filter((s) => s.projectId === id && (app.showArchived || !s.archivedAt));
+  // Sessions with no project are a group of their own, at the end.
+  const groups = $derived(
+    sessionsOf('').length ? [...app.projects, projectless('', texts.noProject)] : app.projects,
+  );
   const open = (id: string) => {
     app.selected = id;
     app.newIn = '';
@@ -76,28 +81,30 @@
     {#if !app.projectsCollapsed}{texts.newSession}{/if}
   </button>
   <div class="tree">
-    {#each app.projects as project (project.id)}
+    {#each groups as project (project.id)}
       {#if !app.projectsCollapsed}
         <div class="project">
           <span title={project.path}>{project.name}</span>
-          <span class="tools">
-            <button
-              class="quiet icon"
-              aria-label={texts.newSessionIn(project.name)}
-              title={texts.newSessionIn(project.name)}
-              onclick={() => (app.newIn = project.id)}
-            >
-              <Icon name="plus" />
-            </button>
-            <button
-              class="quiet icon"
-              aria-label={texts.removeProject(project.name)}
-              title={texts.removeProject(project.name)}
-              onclick={() => onremove(project)}
-            >
-              <Icon name="close" />
-            </button>
-          </span>
+          {#if project.id}
+            <span class="tools">
+              <button
+                class="quiet icon"
+                aria-label={texts.newSessionIn(project.name)}
+                title={texts.newSessionIn(project.name)}
+                onclick={() => (app.newIn = project.id)}
+              >
+                <Icon name="plus" />
+              </button>
+              <button
+                class="quiet icon"
+                aria-label={texts.removeProject(project.name)}
+                title={texts.removeProject(project.name)}
+                onclick={() => onremove(project)}
+              >
+                <Icon name="close" />
+              </button>
+            </span>
+          {/if}
         </div>
         {#if project.missing}<p class="missing">{texts.missingFolder}</p>{/if}
       {/if}

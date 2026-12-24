@@ -543,7 +543,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 ## Projetos, pasta e worktree
 
-**Status: aguardando aprovação.** Cenários "Projetos: …" e "Sem projeto: …" no mockup. Substitui "Abrir pasta" no rodapé da barra lateral e o ícone de worktree dentro da caixa de mensagem.
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Projetos: …" e "Sem projeto: …" no mockup. Substitui "Abrir pasta" no rodapé da barra lateral e o ícone de worktree dentro da caixa de mensagem.
 
 | Item | Regra |
 |---|---|

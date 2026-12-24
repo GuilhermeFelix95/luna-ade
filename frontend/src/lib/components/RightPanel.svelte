@@ -203,7 +203,7 @@
   {#if open && tab === 'files'}
     <FilesPanel
       {session}
-      project={app.projects.find((p) => p.id === session.projectId)?.name ?? ''}
+      project={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
     />
   {/if}
   {#if open && extra}

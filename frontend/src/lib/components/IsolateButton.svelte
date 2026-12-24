@@ -24,16 +24,19 @@
   const hint = $derived(
     on
       ? texts.inCopyHint(session.branch)
-      : !canIsolate && !needsCommit
-        ? texts.errors.no_commits
-        : busy
-          ? texts.isolateWait
-          : needsCommit
-            ? texts.needsCommit
-            : texts.isolate,
+      : !session.projectId
+        ? texts.noProjectNoCopy
+        : !canIsolate && !needsCommit
+          ? texts.errors.no_commits
+          : busy
+            ? texts.isolateWait
+            : needsCommit
+              ? texts.needsCommit
+              : texts.isolate,
   );
 
   $effect(() => {
+    if (!session.projectId) return;
     Sessions.Inspect(session.projectId).then(
       (folder) => ([canIsolate, needsCommit] = [folder.canIsolate, folder.needsCommit]),
       () => (canIsolate = needsCommit = false),
