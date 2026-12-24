@@ -154,3 +154,26 @@ O modo é escolhido na criação e vale até excluir a sessão. A escolha volta 
 - Sem o programa, a conversa mostra qual falta e o botão "Abrir Configurações". Codex e OpenCode não pedem chave de API.
 - No cabeçalho, "Permitir tudo" vem antes do nome do agente, para não ser cortado em janela estreita.
 - Login recusado: "O agente recusou o login. Entre de novo no terminal (codex login ou opencode auth login)."
+
+## Conexões e barras recolhíveis
+
+**Status: aprovado (2026-12-23) e implementado.** Ver o mockup.
+
+| Onde | O quê |
+|---|---|
+| Configurações, "Conexões" | uma linha por agente, com o estado: "Conectado", "Chave guardada", "Sem chave", "Sem login" ou "Não encontrado" |
+| Claude, conversa | campo da chave de API e "Remover chave" |
+| Claude, terminal | só o estado e a instrução "Para entrar ou sair, use /login e /logout dentro do claude." (a Luna não oferece login do claude.ai, regra 13) |
+| Codex e OpenCode | "Conectar" abre um terminal dentro das Configurações rodando o login da própria CLI (`codex login`, `opencode auth login`); "Cancelar" encerra |
+| Configurações, "Caminhos dos programas" | recolhido por padrão |
+| Barra esquerda | botão "Recolher projetos" / "Mostrar projetos"; recolhida (44 px), mostra só as luas das sessões, com título e estado na dica |
+| Painel da direita | continua recolhível |
+| As duas barras | a Luna lembra o estado ao reabrir |
+
+Diferenças em relação ao mockup:
+
+- Editor externo: caminho com "Escolher…", como antes (a interface não recebe caminho digitado).
+- Os botões continuam "Fechar" e "Salvar"; "Salvar" só guarda a chave.
+- Ao terminar o login, o botão vira "Fechar" e o estado é consultado de novo.
+- Codex sem o `codex-acp`: a linha avisa que falta o adaptador.
+- Enquanto a CLI não responde: "Verificando…".

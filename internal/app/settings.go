@@ -3,6 +3,8 @@ package app
 import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"luna/internal/drivers"
+	"luna/internal/drivers/terminal"
 	"luna/internal/services"
 )
 
@@ -10,11 +12,33 @@ import (
 type Settings struct {
 	paths    *services.Paths
 	sessions *services.Sessions
+	login    *services.Login
 }
 
 // NewSettings binds the preferences.
 func NewSettings(paths *services.Paths, sessions *services.Sessions) *Settings {
-	return &Settings{paths, sessions}
+	return &Settings{paths, sessions, services.NewLogin(paths, Events{},
+		func(path string, args []string) drivers.Driver { return terminal.Driver{Path: path, Args: args} })}
+}
+
+// Connections says which CLIs are logged in. It runs them, so it takes a while.
+func (s *Settings) Connections() services.Connections { return s.paths.Connections() }
+
+// StartLogin runs the login command of "codex" or "opencode".
+func (s *Settings) StartLogin(program string, cols, rows uint16) error {
+	return s.login.Start(program, cols, rows)
+}
+
+// WriteLogin sends what the user typed in the login terminal.
+func (s *Settings) WriteLogin(data string) error { return s.login.Write(data) }
+
+// StopLogin ends the login command.
+func (s *Settings) StopLogin() { s.login.Stop() }
+
+// ServiceShutdown ends a login left open when the app quits.
+func (s *Settings) ServiceShutdown() error {
+	s.login.Stop()
+	return nil
 }
 
 // Program is where a program was found; empty if it was not.

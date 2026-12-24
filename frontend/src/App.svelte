@@ -9,7 +9,7 @@
   import NewSessionDialog from './lib/components/NewSessionDialog.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
-  import { app, attempt, listen, loadPreferences, reload } from './lib/state.svelte.ts';
+  import { app, attempt, listen, loadLayout, loadPreferences, reload } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
 
   interface Question {
@@ -38,6 +38,7 @@
     const off = listen();
     void attempt(reload);
     void attempt(loadPreferences);
+    void attempt(loadLayout);
     requestAnimationFrame(() => void Window.Ready());
     return off;
   });

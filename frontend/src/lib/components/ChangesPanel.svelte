@@ -4,7 +4,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
   import type { Diff, File, Publication } from '../../../bindings/luna/internal/services';
-  import { app } from '../state.svelte.ts';
+  import { app, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { diffLines, errorText } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -124,7 +124,10 @@
       class="quiet"
       aria-label={app.panelCollapsed ? texts.expand : texts.collapse}
       title={app.panelCollapsed ? texts.expand : texts.collapse}
-      onclick={() => (app.panelCollapsed = !app.panelCollapsed)}
+      onclick={() => {
+        app.panelCollapsed = !app.panelCollapsed;
+        saveLayout();
+      }}
     >
       {app.panelCollapsed ? '⟨' : '⟩'}
     </button>

@@ -37,10 +37,22 @@ type Item struct {
 }
 
 func init() {
+	application.RegisterEvent[LoginExit]("login.exit")
+	application.RegisterEvent[LoginOutput]("login.output")
 	application.RegisterEvent[ShellExit]("shell.exit")
 	application.RegisterEvent[Item]("session.item")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
+}
+
+// LoginOutput is what a login command shows; Data is base64.
+type LoginOutput struct {
+	Data string `json:"data"`
+}
+
+// LoginExit reports the end of a login command.
+type LoginExit struct {
+	ExitCode int `json:"exitCode"`
 }
 
 // Events sends service notifications to the UI.
@@ -66,3 +78,11 @@ func (Events) ShellExit(sessionID string, exitCode int) {
 func (Events) Item(sessionID string, item core.Item) {
 	application.Get().Event.Emit("session.item", Item{sessionID, item})
 }
+
+// LoginOutput implements services.LoginSink.
+func (Events) LoginOutput(data []byte) {
+	application.Get().Event.Emit("login.output", LoginOutput{base64.StdEncoding.EncodeToString(data)})
+}
+
+// LoginExit implements services.LoginSink.
+func (Events) LoginExit(code int) { application.Get().Event.Emit("login.exit", LoginExit{code}) }

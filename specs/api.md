@@ -94,3 +94,13 @@ Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrus
 | `opencode-acp` | `opencode-cli acp` | `opencode auth login` | `OPENCODE_CONFIG_CONTENT` e `OPENCODE_DISABLE_PROJECT_CONFIG=1` |
 
 Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procurado é `/usr/share/opencode/opencode-cli` ou `~/.opencode/bin/opencode`; `opencode` no PATH fica por último, porque o app desktop instala uma janela com esse nome.
+
+## Conexões e janela
+
+| Serviço | Métodos |
+|---|---|
+| Settings | `Connections()` → `{claude, codex, openCode}`, cada um `connected`, `disconnected` ou `missing`; `StartLogin(program, cols, rows)` (só `codex` e `opencode`), `WriteLogin(data)`, `StopLogin()` |
+| Window | `Ready()`, `Layout()`, `SetLayout({left, right})` |
+
+Eventos: `login.output` `{data}` (base64) e `login.exit` `{exitCode}`.
+
