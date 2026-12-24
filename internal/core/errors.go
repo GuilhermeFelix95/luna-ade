@@ -19,6 +19,7 @@ var (
 	ErrNoAdapter     = errors.New("adapter_not_found")
 	ErrBusy          = errors.New("busy")
 	ErrAgentFailed   = errors.New("agent_failed")
+	ErrAgentTimeout  = errors.New("agent_timeout")
 	ErrFileChanged   = errors.New("file_changed")
 	ErrUnsupported   = errors.New("unsupported_file")
 	ErrNoEditor      = errors.New("editor_not_found")

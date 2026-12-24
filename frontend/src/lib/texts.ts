@@ -220,6 +220,7 @@ export const texts = {
     codex_adapter_not_found:
       'Adaptador do Codex não encontrado. Informe o caminho em Configurações.',
     opencode_not_found: 'OpenCode não encontrado. Informe o caminho em Configurações.',
+    agent_timeout: 'O agente não respondeu em 1 minuto. Tente de novo.',
     antigravity_not_found: 'Antigravity não encontrado. Informe o caminho em Configurações.',
     login_required:
       'Faça o login no terminal: claude auth login, codex login, opencode auth login ou agy login.',

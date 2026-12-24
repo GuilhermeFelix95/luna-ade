@@ -48,6 +48,9 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 		if errors.As(err, &rpc) && rpc.Code == -32000 { // ACP auth_required
 			return nil, core.ErrAuthRequired
 		}
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, core.ErrAgentTimeout
+		}
 		return nil, fmt.Errorf("%w: %v %s", core.ErrAgentFailed, err, c.stderr.String())
 	}
 	return c, nil
