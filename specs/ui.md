@@ -448,3 +448,23 @@ Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
 | Clicar na imagem | abre em tela cheia, sobre toda a janela |
 | Fechar | ✕, `Esc` ou clique em qualquer ponto |
 | Lembrar | recolhida vale enquanto a conversa está na tela |
+
+## Arquivos, etapa 1: ver
+
+**Status: aguardando aprovação.** Cenários "Arquivos: …" no mockup.
+
+Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta), editar (CodeMirror 6, `Ctrl+S`) e organizar (criar, renomear, mover, excluir para a lixeira). Muda o plano original "só leitura, editar fora".
+
+| Item | Regra |
+|---|---|
+| Aba "Arquivos" | terceira aba da barra direita, e ícone de pasta na barra recolhida |
+| Abas do painel | só a aba ativa mostra o nome; as outras, só o ícone com o nome ao passar o mouse |
+| Árvore | pasta da sessão (ou da cópia), pastas fechadas no início, pastas antes dos arquivos |
+| Ignorados | `.git` e o que o `.gitignore` cobre ficam escondidos; botão de olho "Mostrar ignorados" os mostra apagados |
+| Atualizar | botão "Atualizar", e ao terminar uma ação do agente |
+| Abrir | um arquivo por vez, no lugar da árvore; "Voltar para a árvore", pasta e nome no topo, "Abrir no editor" |
+| Markdown | abre formatado; botão "Ver como texto". Links vão para o navegador; link para arquivo do projeto abre na aba; nada remoto é carregado |
+| Outros | texto e código como texto; PNG, JPEG, GIF e WebP como imagem (até 10 MB); SVG como texto |
+| Na conversa | nome de arquivo nas ações e nas respostas fica clicável, só se o arquivo existe na pasta da sessão. A aba não abre sozinha |
+| Estados | "A pasta está vazia.", "Grande demais ou binário para mostrar aqui." (texto acima de 1 MB), "Este arquivo não existe mais." |
+| Segurança | a Luna só lê dentro da pasta da sessão; atalho que aponta para fora não é seguido; conteúdo nunca vira HTML |
