@@ -55,13 +55,15 @@ func (r *recorder) Context(string, core.ContextUsage) {}
 
 func (r *recorder) Queue(string, []string) {}
 
-func (r *recorder) Returned(id string, texts []string) {
+func (r *recorder) Returned(id string, messages []core.Message) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.returned == nil {
 		r.returned = map[string][]string{}
 	}
-	r.returned[id] = append(r.returned[id], texts...)
+	for _, m := range messages {
+		r.returned[id] = append(r.returned[id], m.Text)
+	}
 }
 
 func (r *recorder) Item(id string, item core.Item) {

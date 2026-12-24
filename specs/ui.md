@@ -525,7 +525,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 ## Anexos na mensagem
 
-**Status: aguardando aprovação.** Cenários "Anexos: …" no mockup. Vale para o chat e para a nova sessão; a CLI no terminal fica para depois.
+**Status: aprovado em 2026-12-24 e implementado.** Arrastar um arquivo de fora ainda precisa ser conferido numa sessão gráfica real (a janela de teste não permite). Cenários "Anexos: …" no mockup. Vale para o chat e para a nova sessão; a CLI no terminal fica para depois.
 
 | Item | Regra |
 |---|---|

@@ -60,8 +60,9 @@ type ConversationConfig struct {
 type Conversation interface {
 	Events() <-chan Event // closed when the process ends
 	// Prompt starts a turn and returns at once; TurnEnd reports its end.
-	// More is sent along with the message, as further blocks of the same prompt.
-	Prompt(text string, more ...string)
+	// Files go where the text marks them; more is sent along with the message,
+	// as further blocks of the same prompt.
+	Prompt(text string, files []File, more ...string)
 	// Cancel ends the turn and answers pending requests as cancelled.
 	Cancel() error
 	Respond(requestID, optionID string) error
@@ -89,6 +90,12 @@ type ToolCall struct {
 	ID, Title, Status string
 	Input, Output     string
 	Images            []Image
+}
+
+// File is an attachment of the user's message, at [Mark] in its text.
+type File struct {
+	Mark, Name, Path string
+	Mime             string // set for pictures
 }
 
 // Image is a picture a tool returned.

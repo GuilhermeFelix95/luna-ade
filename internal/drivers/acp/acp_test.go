@@ -41,7 +41,7 @@ func open(t *testing.T, resume string) drivers.Conversation {
 // turn sends a prompt and collects the answer, replying to permissions.
 func turn(t *testing.T, c drivers.Conversation, prompt string, onPermission func(drivers.Permission)) string {
 	t.Helper()
-	c.Prompt(prompt)
+	c.Prompt(prompt, nil)
 	var said strings.Builder
 	timeout := time.After(10 * time.Second)
 	for {

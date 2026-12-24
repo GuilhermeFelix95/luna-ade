@@ -103,6 +103,7 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 	if err != nil {
 		return err
 	}
+	c.seesImages = init.AgentCapabilities.PromptCapabilities.Image
 	servers := []sdk.McpServer{}
 	if cfg.Browser != "" {
 		if !init.AgentCapabilities.McpCapabilities.Http {

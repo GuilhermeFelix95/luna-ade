@@ -23,11 +23,12 @@ type pending struct {
 }
 
 type conversation struct {
-	cmd     *exec.Cmd
-	conn    *sdk.ClientSideConnection
-	stderr  *tail
-	id      sdk.SessionId
-	resumed bool
+	seesImages bool // the agent takes pictures in a prompt
+	cmd        *exec.Cmd
+	conn       *sdk.ClientSideConnection
+	stderr     *tail
+	id         sdk.SessionId
+	resumed    bool
 
 	events   chan drivers.Event
 	sending  sync.RWMutex // held while sending, so events closes safely
@@ -113,9 +114,9 @@ func (c *conversation) Stop() error {
 }
 
 // Prompt implements drivers.Conversation.
-func (c *conversation) Prompt(text string, more ...string) {
+func (c *conversation) Prompt(text string, files []drivers.File, more ...string) {
 	// The message goes first: agents read a command at the start of it.
-	blocks := []sdk.ContentBlock{sdk.TextBlock(text)}
+	blocks := promptBlocks(text, files, c.seesImages)
 	for _, m := range more {
 		blocks = append(blocks, sdk.TextBlock(m))
 	}

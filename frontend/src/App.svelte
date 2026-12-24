@@ -108,13 +108,16 @@
       // Kept as the session's draft until the agent takes it.
       app.drafts[id] = choice.message;
       app.drafts[projectId] = '';
+      app.attached[id] = choice.files ?? [];
+      app.attached[projectId] = [];
       app.selected = id;
       app.newIn = '';
     });
     if (!id || !choice.message) return;
     void attempt(async () => {
-      await sendMessage(id, choice.message);
+      await sendMessage(id, choice.message, app.attached[id]);
       app.drafts[id] = '';
+      app.attached[id] = [];
     });
   }
 

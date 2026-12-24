@@ -88,6 +88,9 @@ func main() {
 	}
 	sessions.PluginDir = filepath.Join(data, "plugins")
 	sessions.ImageDir = images
+	if err := sessions.ClearAttachments(); err != nil {
+		log.Fatal(err)
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		log.Fatal(err)
@@ -95,7 +98,8 @@ func main() {
 	sessions.Browser = services.NewBrowser(store, home)
 	sessions.Home = home
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
-	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
+	conversations := app.NewSessions(sessions, paths)
+	wails.RegisterService(application.NewService(conversations))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
 	wails.RegisterService(application.NewService(app.NewUsage(paths)))
 	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
@@ -116,7 +120,9 @@ func main() {
 		MinHeight:        784,
 		BackgroundColour: application.NewRGB(26, 33, 48),
 		URL:              "/",
+		EnableFileDrop:   true,
 	})
+	window.OnWindowEvent(events.Common.WindowFilesDropped, app.DropHandler(conversations))
 	// With files not saved, the UI asks before the window goes.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if shown.HoldsClose() {

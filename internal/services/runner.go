@@ -29,7 +29,7 @@ type Sink interface {
 	Context(sessionID string, usage core.ContextUsage)
 	// Queue reports the messages waiting; Returned gives back unsent ones.
 	Queue(sessionID string, texts []string)
-	Returned(sessionID string, texts []string)
+	Returned(sessionID string, messages []core.Message)
 }
 
 // Snapshot is the output of a session up to Seq.

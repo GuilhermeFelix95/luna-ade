@@ -4,7 +4,8 @@
 
   // A picture an agent sent, kept by Luna. It can be folded away; a click shows
   // it over the whole window.
-  let { name }: { name: string } = $props();
+  // inline: in the text of a message. thumb: in the message box.
+  let { name, look = 'fold' }: { name: string; look?: 'fold' | 'inline' | 'thumb' } = $props();
 
   let full = $state(false);
   let dialog = $state<HTMLDialogElement>();
@@ -13,12 +14,20 @@
   });
 </script>
 
-<details open>
-  <summary>{texts.image}</summary>
-  <button class="shot" aria-label={texts.enlargeImage} onclick={() => (full = true)}>
+{#snippet shot()}
+  <button class={['shot', look]} aria-label={texts.enlargeImage} onclick={() => (full = true)}>
     <img src={`/session-images/${name}`} alt={texts.agentImage} />
   </button>
-</details>
+{/snippet}
+
+{#if look === 'fold'}
+  <details open>
+    <summary>{texts.image}</summary>
+    {@render shot()}
+  </details>
+{:else}
+  {@render shot()}
+{/if}
 
 {#if full}
   <!-- Escape closes it natively; any click does too. -->
@@ -54,6 +63,21 @@
     height: auto;
     border-radius: 12px;
     box-shadow: 0 0 0 1px var(--line);
+  }
+  .inline {
+    /* Not a percentage: the bubble takes its width from what it holds. */
+    width: 220px;
+    max-width: 100%;
+    margin: 6px 0;
+  }
+  .thumb {
+    width: 76px;
+    height: 46px;
+  }
+  .thumb img {
+    height: 46px;
+    object-fit: cover;
+    border-radius: 9px;
   }
   dialog {
     width: 100vw;
