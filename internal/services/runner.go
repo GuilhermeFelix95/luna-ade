@@ -26,6 +26,7 @@ type Sink interface {
 	// not change the session's status.
 	ShellExit(sessionID string, exitCode int)
 	Item(sessionID string, item core.Item)
+	Context(sessionID string, usage core.ContextUsage)
 }
 
 // Snapshot is the output of a session up to Seq.

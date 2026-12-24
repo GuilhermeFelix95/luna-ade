@@ -2,6 +2,8 @@
 :root {
   /* Composer and panel footer share this height. */
   --bottom: 120px;
+  /* Side bars opening and closing. */
+  --slide: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --canvas: #181924;
   --surface: #20212e;
   --raise: #292b3b;
@@ -219,4 +221,21 @@ dialog .actions {
   justify-content: flex-end;
   gap: 6px;
   margin-top: 18px;
+}
+
+/* Two names for one fade, so that switching between them plays it again. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes appear-again {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --slide: 0s;
+  }
 }

@@ -17,7 +17,7 @@
 
   let count = $state(0);
   let changes = $state<ReturnType<typeof ChangesPanel>>();
-  let dragging = false;
+  let dragging = $state(false);
 
   const changed = $derived(count ? texts.changedFiles(count) : texts.changes);
 
@@ -34,7 +34,12 @@
   }
 </script>
 
-<aside style:width={open ? `${app.panelWidth}px` : '44px'} aria-label={texts.panel}>
+<aside
+  class={{ open, dragging }}
+  style:width={open ? `${app.panelWidth}px` : '44px'}
+  style:--content={`${app.panelWidth - 16}px`}
+  aria-label={texts.panel}
+>
   {#if open}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
@@ -142,12 +147,26 @@
     min-width: 0;
     min-height: 0;
     padding: 8px 8px 0;
+    overflow: hidden;
+    transition: width var(--slide);
+  }
+  .dragging {
+    transition: none; /* the width follows the pointer */
+  }
+  /* The contents keep their final width while the panel moves: nothing rewraps
+     and the terminal is not resized on the way. */
+  .open > :not(.resize) {
+    min-width: var(--content);
+    animation: appear var(--slide);
+  }
+  .rail {
+    animation: appear var(--slide);
   }
   .resize {
     position: absolute;
     top: 8px;
     bottom: 0;
-    left: -4px;
+    left: 0;
     z-index: 2;
     width: 8px;
     border-radius: 4px;

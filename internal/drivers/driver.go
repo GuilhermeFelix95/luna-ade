@@ -84,6 +84,9 @@ type Text struct {
 // ToolCall reports a tool use. Empty fields keep their previous value.
 type ToolCall struct{ ID, Title, Status string }
 
+// Context is how full the agent's context window is, as the agent reports it.
+type Context struct{ Usage core.ContextUsage }
+
 // Plan replaces the agent's plan.
 type Plan struct{ Entries []core.PlanEntry }
 
@@ -98,6 +101,7 @@ type TurnEnd struct{ Err error }
 
 func (Text) event()       {}
 func (ToolCall) event()   {}
+func (Context) event()    {}
 func (Plan) event()       {}
 func (Permission) event() {}
 func (TurnEnd) event()    {}

@@ -100,6 +100,8 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		for _, b := range r.Prompt[1:] {
 			say(b.Text.Text)
 		}
+	case text == "usage":
+		send(sdk.SessionUpdate{UsageUpdate: &sdk.SessionUsageUpdate{SessionUpdate: "usage_update", Used: 110000, Size: 272000}})
 	case text == "model":
 		say(a.model + " " + a.effort)
 	case text == "mode":

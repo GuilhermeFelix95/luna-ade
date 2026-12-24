@@ -21,3 +21,10 @@ type TokenUsage struct {
 	Today int64 `json:"today"`
 	Week  int64 `json:"week"`
 }
+
+// ContextUsage is how full a conversation's context window is, in tokens. Zero
+// means the agent has not said.
+type ContextUsage struct {
+	Used int64 `json:"used"`
+	Size int64 `json:"size"`
+}

@@ -314,7 +314,7 @@ Confirmação: "Levar esta conversa para uma cópia?". Da próxima mensagem em d
 
 ## Barras fluidas e medidor de contexto
 
-**Status: aguardando aprovação.** Mockup: `specs/mockup/index.html`, botões de recolher e cenários "Contexto …".
+**Status: aprovado em 2026-12-24.** Mockup: `specs/mockup/index.html`, botões de recolher e cenários "Contexto …".
 
 ### Barras da esquerda e da direita
 

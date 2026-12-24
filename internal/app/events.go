@@ -42,6 +42,7 @@ func init() {
 	application.RegisterEvent[ShellExit]("shell.exit")
 	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
+	application.RegisterEvent[Context]("session.context")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
 }
@@ -66,6 +67,12 @@ type LoginExit struct {
 	ExitCode int `json:"exitCode"`
 }
 
+// Context is how full a session's context window is.
+type Context struct {
+	SessionID string            `json:"sessionId"`
+	Usage     core.ContextUsage `json:"usage"`
+}
+
 // Events sends service notifications to the UI.
 type Events struct{}
 
@@ -83,6 +90,11 @@ func (Events) Status(sessionID, status string, exitCode int) {
 // ShellExit implements services.Sink.
 func (Events) ShellExit(sessionID string, exitCode int) {
 	application.Get().Event.Emit("shell.exit", ShellExit{sessionID, exitCode})
+}
+
+// Context implements services.Sink.
+func (Events) Context(sessionID string, usage core.ContextUsage) {
+	application.Get().Event.Emit("session.context", Context{sessionID, usage})
 }
 
 // Item implements services.Sink.

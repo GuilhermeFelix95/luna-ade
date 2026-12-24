@@ -145,6 +145,8 @@ export const texts = {
   whatToDo: (name: string) => `O que vamos fazer em ${name}?`,
   describeHere: 'Descreva a tarefa. Enter cria a sessão e envia. @ usa skills.',
   isolate: 'Isolar numa cópia',
+  context: (used: string, size: string, percent: number) =>
+    `Contexto: ${used} de ${size} tokens (${percent}%)`,
   inCopyHint: (branch: string) => `Numa cópia isolada: ${branch}`,
   isolateWait: 'Espere a resposta terminar para isolar numa cópia.',
   moveTitle: 'Levar esta conversa para uma cópia?',

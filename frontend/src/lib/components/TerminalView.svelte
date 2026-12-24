@@ -48,7 +48,16 @@
     // Input to a process that ended is rejected; there is nothing to do.
     term.onData((data) => void Sessions.Write(id, data).catch(() => {}));
     term.onResize(({ cols, rows }) => void Sessions.Resize(id, cols, rows).catch(() => {}));
-    const observer = new ResizeObserver(() => fit.fit());
+    // The first fit is at once; later ones wait for the size to settle, as the
+    // side bars move.
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    let fitted = false;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(settle);
+      if (fitted) settle = setTimeout(() => fit.fit(), 80);
+      else fit.fit();
+      fitted = true;
+    });
     observer.observe(element);
 
     const start = async () => {
@@ -79,6 +88,7 @@
 
     return () => {
       observer.disconnect();
+      clearTimeout(settle);
       off();
       term.dispose();
     };
