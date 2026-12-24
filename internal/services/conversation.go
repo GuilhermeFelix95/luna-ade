@@ -14,6 +14,8 @@ import (
 // emitEvery limits how often a streaming message is sent to the UI.
 const emitEvery = 80 * time.Millisecond
 
+const keyRefused = "A chave de API foi recusada. Confira em Configurações."
+
 const notResumed = "A conversa anterior não pôde ser retomada: o agente não se lembra dela."
 
 // chat is the conversation of one session while Luna runs.
@@ -250,7 +252,11 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 	case drivers.TurnEnd:
 		s.endTurn(id, c)
 		if e.Err != nil {
-			s.save(id, c.add(core.Item{Type: core.ItemError, Text: e.Err.Error()}))
+			text := e.Err.Error()
+			if errors.Is(e.Err, core.ErrAuthRequired) {
+				text = keyRefused
+			}
+			s.save(id, c.add(core.Item{Type: core.ItemError, Text: text}))
 		}
 		s.setStatus(id, core.StatusIdle, 0)
 	}

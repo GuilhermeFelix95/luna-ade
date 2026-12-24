@@ -46,7 +46,8 @@ M1 decide a stack: se o orçamento de RAM for inviável com WebKitGTK, parar e r
 - [x] Acréscimos do M2 na interface aprovados ([ui.md](ui.md#acréscimos-do-m2)).
 - [ ] Retomar a conversa do Claude ao reiniciar uma sessão de terminal.
 - [x] Chave do adaptador: `ANTHROPIC_API_KEY`; modos `default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions` (a Luna usa `default`).
-- [ ] M3: teste com o adaptador real e uma chave de API (até aqui, só com o agente falso de `internal/drivers/acp/acptest`).
+- [x] M3: adaptador real 0.119.2 sem chave (recusa a assinatura) e com chave inválida (`LUNA_REAL_ADAPTER=... go test -run TestRealAdapter ./internal/drivers/acp/`).
+- [ ] M3: resposta, aprovação e cancelamento reais, com uma chave de API válida.
 - [ ] Aprovar as diferenças do M3 em relação ao mockup ([ui.md](ui.md#diferenças-do-m3)).
 - [ ] Renderizar Markdown nas respostas (hoje é texto puro).
 - [ ] Verificar o nome "Luna" antes de publicar.

@@ -172,3 +172,18 @@ func TestShellExitKeepsConversationStatus(t *testing.T) {
 		t.Errorf("status %q", got[0].Status)
 	}
 }
+
+func TestRefusedKeyIsExplained(t *testing.T) {
+	f := newFixture(t, "true")
+	v := f.conversation(t)
+	if err := f.sessions.SetKey("bad-key"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.sessions.Prompt(v.ID, "reject key"); err != nil {
+		t.Fatal(err)
+	}
+	f.until(t, v.ID, core.StatusIdle)
+	if got := f.history(t, v.ID); got != "user:reject key\nerror:"+keyRefused+"\n" {
+		t.Errorf("history %q", got)
+	}
+}

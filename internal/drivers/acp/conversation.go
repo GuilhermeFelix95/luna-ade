@@ -106,8 +106,13 @@ func (c *conversation) Prompt(text string) {
 		})
 		// Some agents answer a cancelled turn with an error, not a stop reason.
 		var rpc *sdk.RequestError
-		if errors.As(err, &rpc) && rpc.Code == -32800 {
-			err = nil
+		if errors.As(err, &rpc) {
+			switch rpc.Code {
+			case -32800: // cancelled
+				err = nil
+			case -32000: // ACP auth_required
+				err = core.ErrAuthRequired
+			}
 		}
 		c.emit(drivers.TurnEnd{Err: err})
 	}()

@@ -18,7 +18,7 @@ type agent struct {
 
 // Run serves the agent on stdio until the client disconnects.
 //
-// Prompts: "run X" asks permission to run X; "env NAME" answers with that
+// Prompts: "reject key" fails as a refused API key does; "run X" asks permission to run X; "env NAME" answers with that
 // variable; "wait" blocks until cancelled; anything else is echoed in two
 // chunks after a plan and a tool call.
 func Run() {
@@ -75,6 +75,8 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 	done := sdk.PromptResponse{StopReason: sdk.StopReasonEndTurn}
 	text := r.Prompt[0].Text.Text
 	switch {
+	case text == "reject key":
+		return done, sdk.NewAuthRequired(nil)
 	case strings.HasPrefix(text, "env "):
 		say(os.Getenv(text[4:]))
 	case text == "mode":
