@@ -288,3 +288,13 @@ Sempre da própria CLI, sem prompt ao modelo. A Luna não lê token de login nem
 ### Lista dos seletores
 
 A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a linha quebra e aumenta a própria linha, sem cobrir a seguinte. A pílula vai até 260 px e corta com reticências.
+
+## Permissão e cópia como ícones
+
+**Status: aguardando aprovação.** Cenários "Nova sessão" do [mockup](mockup/index.html).
+
+| Controle | O quê |
+|---|---|
+| Permissão | dois ícones num só grupo: escudo (Pedir permissão, padrão) e raio (Permitir tudo, vermelho quando escolhido) |
+| Cópia isolada | um ícone de branch que liga e desliga; ligado fica na cor de destaque; sem git fica apagado |
+| Texto | o nome aparece na dica ao passar o mouse e é lido por leitor de tela |
