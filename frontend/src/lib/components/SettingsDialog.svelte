@@ -13,6 +13,7 @@
   const programs = $derived([
     { id: 'claude', label: texts.claudePath, found: preferences?.claude },
     { id: 'claude-agent-acp', label: texts.adapterPath, found: preferences?.adapter },
+    { id: 'editor', label: texts.editorPath, found: preferences?.editor },
   ]);
 
   onMount(() => {

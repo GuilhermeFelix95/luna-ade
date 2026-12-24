@@ -61,6 +61,13 @@ CREATE TABLE events (
   PRIMARY KEY (session_id, seq)
 );
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`, `
+CREATE TABLE accepted (
+  session_id   TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  path         TEXT NOT NULL,
+  fingerprint  TEXT NOT NULL,
+  PRIMARY KEY (session_id, path)
+);
 `}
 
 // Store is a SQLite database.
@@ -303,5 +310,34 @@ func (s *Store) Setting(key string) (string, error) {
 // SetSetting stores a preference.
 func (s *Store) SetSetting(key, value string) error {
 	_, err := s.db.Exec("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value)
+	return err
+}
+
+// Accepted maps each file the user accepted to the content seen then.
+func (s *Store) Accepted(sessionID string) (map[string]string, error) {
+	rows, err := s.db.Query("SELECT path, fingerprint FROM accepted WHERE session_id = ?", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	accepted := map[string]string{}
+	for rows.Next() {
+		var path, fingerprint string
+		if err := rows.Scan(&path, &fingerprint); err != nil {
+			return nil, err
+		}
+		accepted[path] = fingerprint
+	}
+	return accepted, rows.Err()
+}
+
+// SetAccepted records an acceptance; an empty fingerprint removes it.
+func (s *Store) SetAccepted(sessionID, path, fingerprint string) error {
+	if fingerprint == "" {
+		_, err := s.db.Exec("DELETE FROM accepted WHERE session_id = ? AND path = ?", sessionID, path)
+		return err
+	}
+	_, err := s.db.Exec(`INSERT INTO accepted (session_id, path, fingerprint) VALUES (?, ?, ?)
+		ON CONFLICT(session_id, path) DO UPDATE SET fingerprint = excluded.fingerprint`, sessionID, path, fingerprint)
 	return err
 }

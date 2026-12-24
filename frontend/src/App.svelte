@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
   import type { Project, Session } from '../bindings/luna/internal/core';
+  import ChangesPanel from './lib/components/ChangesPanel.svelte';
   import Conversation from './lib/components/Conversation.svelte';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
@@ -211,6 +212,11 @@
     </div>
   {/if}
 </main>
+{#if selected}
+  {#key selected.id}
+    <ChangesPanel session={selected} />
+  {/key}
+{/if}
 
 {#if question}
   <ConfirmDialog {...question} onanswer={question.answer} />

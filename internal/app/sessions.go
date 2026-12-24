@@ -9,10 +9,15 @@ import (
 )
 
 // Sessions is bound to the frontend.
-type Sessions struct{ service *services.Sessions }
+type Sessions struct {
+	service *services.Sessions
+	paths   *services.Paths
+}
 
 // NewSessions binds the session use cases.
-func NewSessions(service *services.Sessions) *Sessions { return &Sessions{service} }
+func NewSessions(service *services.Sessions, paths *services.Paths) *Sessions {
+	return &Sessions{service, paths}
+}
 
 // Attachment is what the UI needs to show a session.
 type Attachment struct {
@@ -61,6 +66,33 @@ func (s *Sessions) Respond(id, requestID, optionID string) error {
 
 // History returns the session's conversation.
 func (s *Sessions) History(id string) ([]core.Item, error) { return s.service.History(id) }
+
+// Files lists the session's changed files.
+func (s *Sessions) Files(id string) ([]services.File, error) { return s.service.Files(id) }
+
+// FileDiff returns one changed file's diff.
+func (s *Sessions) FileDiff(id, path string) (services.Diff, error) {
+	return s.service.FileDiff(id, path)
+}
+
+// Accept stages a file whose content the user saw.
+func (s *Sessions) Accept(id, path, fingerprint string) error {
+	return s.service.Accept(id, path, fingerprint)
+}
+
+// Reject restores a file, keeping a backup.
+func (s *Sessions) Reject(id, path, fingerprint string) error {
+	return s.service.Reject(id, path, fingerprint)
+}
+
+// Edit opens a changed file in the external editor.
+func (s *Sessions) Edit(id, path string) error {
+	editor, err := s.paths.Find(services.ProgramEditor)
+	if err != nil {
+		return err
+	}
+	return s.service.Edit(id, path, editor)
+}
 
 // Stop ends the process.
 func (s *Sessions) Stop(id string) { s.service.Stop(id) }

@@ -1,0 +1,291 @@
+package services
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"luna/internal/core"
+	"luna/internal/git"
+)
+
+// maxDiff bounds what is sent to the UI for one file.
+const maxDiff = 512 * 1024
+
+// File is a changed file of a session, compared with its base commit.
+type File struct {
+	Path     string `json:"path"`
+	Status   string `json:"status"` // M, A or D
+	Accepted bool   `json:"accepted"`
+}
+
+// Diff is one file's change. Fingerprint identifies the content it shows.
+type Diff struct {
+	Text        string `json:"text"`
+	Truncated   bool   `json:"truncated"`
+	Fingerprint string `json:"fingerprint"`
+}
+
+// reviewable returns the session, refusing to run git where the project is not
+// trusted: diffs and checkouts may run the repository's filters and hooks.
+func (s *Sessions) reviewable(id string) (core.Session, error) {
+	v, p, err := s.load(id)
+	switch {
+	case err != nil:
+		return v, err
+	case p.TrustedAt == 0:
+		return v, core.ErrUntrusted
+	case !s.owns(v.Worktree):
+		return v, core.ErrOutsidePath
+	}
+	return v, nil
+}
+
+// Files lists the changed files. A file is accepted only while it has the
+// content the user accepted, whatever the agent did to the git index.
+func (s *Sessions) Files(id string) ([]File, error) {
+	v, err := s.reviewable(id)
+	if err != nil {
+		return nil, err
+	}
+	changes, err := git.Changes(v.Worktree, v.BaseCommit)
+	if err != nil {
+		return nil, err
+	}
+	accepted, err := s.store.Accepted(id)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(v.Worktree)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	files := make([]File, len(changes))
+	for i, c := range changes {
+		files[i] = File{Path: c.Path, Status: c.Status}
+		if want := accepted[c.Path]; want != "" {
+			got, err := fingerprint(root, c.Path)
+			files[i].Accepted = err == nil && got == want
+		}
+	}
+	return files, nil
+}
+
+// changed opens the worktree if file is one of its changes: the UI cannot name
+// any other path.
+func (s *Sessions) changed(id, file string) (core.Session, *os.Root, error) {
+	v, err := s.reviewable(id)
+	if err != nil {
+		return v, nil, err
+	}
+	changes, err := git.Changes(v.Worktree, v.BaseCommit)
+	if err != nil {
+		return v, nil, err
+	}
+	if !slices.ContainsFunc(changes, func(c git.Change) bool { return c.Path == file }) {
+		return v, nil, core.ErrFileChanged
+	}
+	root, err := os.OpenRoot(v.Worktree)
+	return v, root, err
+}
+
+// FileDiff returns the diff of one changed file.
+func (s *Sessions) FileDiff(id, file string) (Diff, error) {
+	v, root, err := s.changed(id, file)
+	if err != nil {
+		return Diff{}, err
+	}
+	defer func() { _ = root.Close() }()
+	print, err := fingerprint(root, file)
+	if err != nil {
+		return Diff{}, err
+	}
+	text, truncated, err := git.Diff(v.Worktree, v.BaseCommit, file, maxDiff)
+	return Diff{text, truncated, print}, err
+}
+
+// seen is changed, plus the check that the content is still what the user saw.
+func (s *Sessions) seen(id, file, print string) (core.Session, *os.Root, error) {
+	v, root, err := s.changed(id, file)
+	if err != nil {
+		return v, nil, err
+	}
+	now, err := fingerprint(root, file)
+	if err == nil && now != print {
+		err = core.ErrFileChanged
+	}
+	if err != nil {
+		_ = root.Close()
+		return v, nil, err
+	}
+	return v, root, nil
+}
+
+// Accept stages the file for the commit.
+func (s *Sessions) Accept(id, file, print string) error {
+	s.ops.Lock()
+	defer s.ops.Unlock()
+	v, root, err := s.seen(id, file, print)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	if err := git.Stage(v.Worktree, file); err != nil {
+		return err
+	}
+	return s.store.SetAccepted(id, file, print)
+}
+
+// Reject restores the file to the base commit, after saving a copy of it.
+func (s *Sessions) Reject(id, file, print string) error {
+	s.ops.Lock()
+	defer s.ops.Unlock()
+	v, root, err := s.seen(id, file, print)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	// Restoring over a folder, or under a file, would destroy without a copy.
+	info, blocked, err := lstat(root, file)
+	if err != nil {
+		return err
+	}
+	inBase := git.InCommit(v.Worktree, v.BaseCommit, file)
+	if (info != nil && info.IsDir()) || (blocked && inBase) {
+		return core.ErrUnsupported
+	}
+	if info != nil {
+		if err := s.backup(root, id, file, info); err != nil {
+			return err
+		}
+	}
+	if inBase {
+		err = git.Restore(v.Worktree, v.BaseCommit, file)
+	} else if err = git.Forget(v.Worktree, file); err == nil && info != nil {
+		err = root.Remove(file)
+	}
+	if err != nil {
+		return err
+	}
+	return s.store.SetAccepted(id, file, "")
+}
+
+// backup saves a rejected file under backups/<session>/<time>/. A symlink is
+// saved as a text file holding its target.
+func (s *Sessions) backup(root *os.Root, id, file string, info fs.FileInfo) error {
+	if !filepath.IsLocal(file) {
+		return core.ErrOutsidePath
+	}
+	dst := filepath.Join(s.backups, id, strconv.FormatInt(time.Now().UnixNano(), 10), filepath.FromSlash(file))
+	link := info.Mode()&fs.ModeSymlink != 0
+	if link {
+		dst += ".symlink"
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+		return err
+	}
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	return errors.Join(copyContent(out, root, file, link), out.Close())
+}
+
+func copyContent(w io.Writer, root *os.Root, file string, link bool) error {
+	if link {
+		target, err := root.Readlink(file)
+		if err == nil {
+			_, err = io.WriteString(w, target)
+		}
+		return err
+	}
+	in, err := root.Open(file)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(w, in)
+	return errors.Join(err, in.Close())
+}
+
+// lstat describes file without following symlinks. info is nil if it does not
+// exist; blocked if something that is not a folder is in the way.
+func lstat(root *os.Root, file string) (info fs.FileInfo, blocked bool, err error) {
+	parts := strings.Split(path.Clean(file), "/")
+	for i := range parts {
+		info, err = root.Lstat(path.Join(parts[:i+1]...))
+		switch {
+		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+			return nil, false, nil
+		case err != nil:
+			return nil, false, err
+		case i < len(parts)-1 && !info.IsDir():
+			return nil, true, nil
+		}
+	}
+	return info, false, nil
+}
+
+// fingerprint identifies the current state of a file in the worktree.
+func fingerprint(root *os.Root, file string) (string, error) {
+	info, _, err := lstat(root, file)
+	switch {
+	case err != nil:
+		return "", err
+	case info == nil:
+		return "deleted", nil
+	case info.IsDir(): // a nested repository
+		return "folder", nil
+	}
+	hash := sha256.New()
+	link := info.Mode()&fs.ModeSymlink != 0
+	if err := copyContent(hash, root, file, link); err != nil {
+		return "", err
+	}
+	kind := "file:"
+	if link {
+		kind = "link:"
+	} else if info.Mode()&0o111 != 0 {
+		kind = "exec:"
+	}
+	return kind + hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// Edit opens a changed file in the external editor.
+func (s *Sessions) Edit(id, file, editor string) error {
+	v, root, err := s.changed(id, file)
+	if err != nil {
+		return err
+	}
+	_ = root.Close()
+	// The editor follows symlinks, so the real target must be in the worktree.
+	top, err := filepath.EvalSymlinks(v.Worktree)
+	if err != nil {
+		return err
+	}
+	target, err := filepath.EvalSymlinks(filepath.Join(v.Worktree, filepath.FromSlash(file)))
+	if err != nil {
+		return core.ErrUnsupported
+	}
+	if rel, err := filepath.Rel(top, target); err != nil || !filepath.IsLocal(rel) {
+		return core.ErrOutsidePath
+	}
+	cmd := exec.Command(editor, target)
+	cmd.Dir = v.Worktree
+	if err := cmd.Start(); err != nil {
+		return core.ErrNoEditor
+	}
+	go func() { _ = cmd.Wait() }() // reap it
+	return nil
+}

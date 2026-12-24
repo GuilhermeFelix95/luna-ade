@@ -198,11 +198,15 @@
   }
   .composer {
     display: flex;
-    align-items: flex-end;
+    height: var(--bottom);
+    align-items: stretch;
     gap: 8px;
     flex: none;
     padding: 10px 14px;
     border-top: 1px solid var(--line);
+  }
+  .composer button {
+    align-self: flex-end;
   }
   textarea {
     flex: 1;

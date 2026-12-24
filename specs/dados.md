@@ -64,7 +64,9 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 - Migrações numeradas (`PRAGMA user_version`) e aplicadas na abertura, numa transação. A versão 1 cria `projects`, `agents` e `sessions`; a 2 cria `events`, `settings` e o agente `claude-acp`.
 - Cada linha de `events` é um item da conversa (`user`, `message`, `thought`, `tool`, `plan`, `approval`, `error`) e é substituída quando o item muda. Pode conter trechos de código e comandos do projeto.
-- `settings` guarda só preferências (hoje, `claude_path` e `claude-agent-acp_path`).
+- `settings` guarda só preferências (`claude_path`, `claude-agent-acp_path`, `editor_path`).
+- A versão 3 cria `accepted` (`session_id`, `path`, `fingerprint`): o conteúdo que o usuário aceitou de cada arquivo.
+- Backup de rejeição: `backups/<session_id>/<instante em ns>/<caminho do arquivo>`, permissão 0600; link simbólico vira `<caminho>.symlink` com o destino. Os backups ficam mesmo depois de excluir a sessão.
 - Ao abrir, toda sessão passa a `exited`: nenhum processo sobrevive ao fechamento.
 - `XDG_DATA_HOME`, se absoluto, substitui `~/.local/share`.
 - Mensagens em streaming são gravadas já consolidadas, não token a token.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { texts } from './texts.ts';
-import { decodeBase64, errorText, joiner, mergeItem, withStatus } from './view.ts';
+import { decodeBase64, errorText, joiner, mergeItem, withStatus, diffLines } from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
   assert.deepEqual([...decodeBase64('w6E=')], [0xc3, 0xa1]);
@@ -57,4 +57,16 @@ test('conversation items keep their order and newest version', () => {
   items = mergeItem(items, item(2, 2)); // stale history arriving after the event
   items = mergeItem(items, item(3, 1));
   assert.deepEqual(items, [item(0, 1), item(1, 1), item(2, 3), item(3, 1)]);
+});
+
+test('a diff is shown without headers, with each line classified', () => {
+  const diff = 'diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n---old\n+++new\n same\n';
+  const { lines, cut } = diffLines(diff, 10);
+  assert.deepEqual(
+    lines.map((l) => l.kind),
+    ['hunk', 'del', 'add', ''],
+  );
+  assert.equal(cut, false);
+  assert.equal(diffLines(diff, 2).cut, true);
+  assert.deepEqual(diffLines('Binary files differ\n', 10).lines, []);
 });

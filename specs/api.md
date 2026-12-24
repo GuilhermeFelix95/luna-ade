@@ -71,7 +71,7 @@ Chamadas (bindings Wails):
 |---|---|
 | Projects | `List`, `Add()`, `Init()`, `Trust(id)`, `Remove(id)` |
 | Sessions | `List`, `Create(projectID, agentID, title)`, `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)` |
-| Diffs (M4) | `Files(id)`, `File(id, path)`, `Accept(id, path)`, `Reject(id, path)` |
+| Diffs (em Sessions) | `Files(id)`, `FileDiff(id, path)`, `Accept(id, path, fingerprint)`, `Reject(id, path, fingerprint)`, `Edit(id, path)` |
 | Git (M5) | `Commit(id, message)`, `Push(id)`, `CreatePR(id, title, body)` |
 | Settings | `Get()` (caminhos, versões, `hasKey`), `PickPath(programa)` (seletor nativo), `SetKey(chave)` (vazia remove) |
 
@@ -81,6 +81,6 @@ Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no 
 
 Não existe método que devolva um segredo para a UI.
 
-Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`; no M4, `diff.changed`.
+Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`. Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
 
-Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `project_has_sessions`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `file_changed`, `unsupported_file`, `editor_not_found`, `project_has_sessions`, `internal`).
