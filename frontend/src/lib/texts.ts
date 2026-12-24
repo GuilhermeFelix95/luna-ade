@@ -157,7 +157,11 @@ export const texts = {
   noLogin: (name: string) => `${name} sem login.`,
   runClaudeLogin: 'Rode claude auth login no terminal.',
   permissions: 'Permissões',
-  connections: 'Conexões',
+  settingsNav: 'Seções das Configurações',
+  general: 'Geral',
+  clis: 'CLIs',
+  account: 'Conta',
+  programs: 'Programas',
   claude: 'Claude',
   claudeLoginNote: 'Usa o login do claude na sua máquina.',
   connection: {
@@ -172,8 +176,7 @@ export const texts = {
     const account = id === 'agy' ? ' da sua conta Google' : '';
     return `A Luna roda "${command}" aqui; o ${id} guarda a credencial${account}.`;
   },
-  installNote: (name: string) => `Instale o ${name} ou informe onde está o programa.`,
-  programPaths: 'Caminhos dos programas',
+  installNote: (name: string) => `Instale o ${name} ou informe abaixo onde está o programa.`,
   collapseProjects: 'Recolher projetos',
   showProjects: 'Mostrar projetos',
   askPermission: 'Pedir permissão',
@@ -220,6 +223,7 @@ export const texts = {
     codex_adapter_not_found:
       'Adaptador do Codex não encontrado. Informe o caminho em Configurações.',
     opencode_not_found: 'OpenCode não encontrado. Informe o caminho em Configurações.',
+    agent_timeout: 'O agente não respondeu em 1 minuto. Tente de novo.',
     antigravity_not_found: 'Antigravity não encontrado. Informe o caminho em Configurações.',
     login_required:
       'Faça o login no terminal: claude auth login, codex login, opencode auth login ou agy login.',

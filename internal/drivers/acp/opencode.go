@@ -49,5 +49,8 @@ func OpenCodeEnv(base []string, allowAll bool) []string {
 		"OPENCODE_CONFIG_CONTENT="+openCodeConfig(allowAll, openCodeProviders(base)),
 		"OPENCODE_DISABLE_PROJECT_CONFIG=1",
 		"OPENCODE_CONFIG_PROJECT_DISABLE=1",
+		// Without a free inotify instance its watcher keeps a conversation from
+		// ever opening. The agent reads files from disk either way.
+		"OPENCODE_DISABLE_FILEWATCHER=1",
 	)
 }
