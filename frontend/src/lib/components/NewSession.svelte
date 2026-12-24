@@ -16,6 +16,7 @@
     type Provider,
   } from '../view.ts';
   import CommandMenu from './CommandMenu.svelte';
+  import FirstCommitDialog from './FirstCommitDialog.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import Picker from './Picker.svelte';
@@ -78,9 +79,23 @@
     void attempt(async () => (folder = await Sessions.Inspect(id)));
   });
 
+  const canCopy = $derived(!!folder && (folder.canIsolate || folder.needsCommit));
+  // Set while the first commit is being asked about.
+  let asking = $state<(made: boolean) => void>();
+
+  // Whether to go on: a copy of a project with no commit needs one first.
+  async function committed() {
+    if (!isolate || !folder?.needsCommit) return true;
+    const made = await new Promise<boolean>((resolve) => (asking = resolve));
+    asking = undefined;
+    if (made) folder = await Sessions.Inspect(project.id);
+    return made;
+  }
+
   async function create() {
     if (!ready) return;
     creating = true;
+    if (!(await committed())) return void (creating = false);
     await oncreate({
       agentId,
       message,
@@ -93,6 +108,7 @@
   async function openTerminal() {
     if (creating || blocked || project.missing) return;
     creating = true;
+    if (!(await committed())) return void (creating = false);
     const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     await oncreate({
       agentId: terminalAgent(agentId),
@@ -114,16 +130,24 @@
 </script>
 
 {#snippet tree()}
-  <label class="tree" title={folder?.canIsolate ? texts.copyHint : texts.errors.no_commits}>
-    <input
-      type="checkbox"
-      bind:checked={isolate}
-      disabled={!folder?.canIsolate}
-      aria-label={texts.isolate}
-    />
+  <label
+    class="tree"
+    title={
+      folder?.needsCommit
+        ? texts.needsCommit
+        : folder?.canIsolate
+          ? texts.copyHint
+          : texts.errors.no_commits
+    }
+  >
+    <input type="checkbox" bind:checked={isolate} disabled={!canCopy} aria-label={texts.isolate} />
     <Icon name="branch" />
   </label>
 {/snippet}
+
+{#if asking}
+  <FirstCommitDialog projectId={project.id} moving={false} onanswer={asking} />
+{/if}
 
 <div class="page">
   <div data-luna="new-session" class="box">

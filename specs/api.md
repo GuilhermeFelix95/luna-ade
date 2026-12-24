@@ -158,3 +158,7 @@ Duas sessões da mesma CLI na mesma pasta ao mesmo tempo: o Codex abre a lista (
 ## Navegador
 
 `Sessions.BrowserOn(id)`, `Sessions.BrowserOff(id)`, `Browser.Status()`, `Browser.SetAddress(endereço)` (só desta máquina), `Browser.Open()`. Regras em [navegador.md](navegador.md).
+
+## Primeiro commit
+
+`Sessions.Inspect` devolve `needsCommit`. `Sessions.FirstCommitPreview(projeto)` lista o que entraria; `Sessions.CreateFirstCommit(projeto)` cria o commit, só após a confirmação.

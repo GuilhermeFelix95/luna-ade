@@ -2,7 +2,7 @@
 
 ## Projetos
 
-1. Um projeto é qualquer pasta. A Luna não roda `git init` nem cria commits nela.
+1. Um projeto é qualquer pasta. A Luna não roda `git init`. Só cria commit nela no primeiro, para isolar numa cópia, e quando o usuário confirma ([ui.md](ui.md#primeiro-commit-para-isolar)).
 2. Não há aviso de confiança (ver [Fluxo simples](#fluxo-simples-aprovado-em-2026-12-24)).
 
 ## Sessões
@@ -86,7 +86,7 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 
 Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 
-- Um projeto é qualquer pasta. A Luna não roda `git init` nem cria commits nela.
+- Um projeto é qualquer pasta. A Luna não roda `git init`. Só cria commit nela no primeiro, para isolar numa cópia, e quando o usuário confirma ([ui.md](ui.md#primeiro-commit-para-isolar)).
 - Não há aviso de confiança. Consequência aceita pelo usuário (2026-12-24): hooks e configurações de um repositório de terceiros podem executar comandos sem aviso.
 - Por padrão o agente edita a própria pasta. Para o diff e o desfazer, a Luna guarda um retrato dela num repositório git próprio, fora da pasta, respeitando o `.gitignore`. Aceitar atualiza o retrato daquele arquivo; rejeitar restaura, com backup.
 - "Isolar numa cópia" mantém o worktree e a branch atuais; exige git com commit. Commit, push e PR só existem nela.
