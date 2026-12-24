@@ -42,6 +42,8 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-24: sem ferramenta de design; mockups em HTML em `specs/mockup/`, sem importação de componentes.
 - 2026-12-24: peça nova, lista suspensa em pílula (com busca acima de 8 itens), para provedor, modelo e effort.
 - 2026-12-24: Claude sem login mostra a instrução do terminal, sem botão (a Luna não oferece login do claude.ai).
+- 2026-12-24: marca passa a ser uma pantera (desenho enviado pelo usuário); a lua segue só como estado das sessões.
+- 2026-12-24: barras laterais recolhidas por padrão; terminal e alterações dividem a barra direita.
 
 ## Open questions
 

@@ -77,3 +77,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ## Retratos
 
 Sessões na pasta do projeto guardam um repositório git em `<dados>/snapshots/<id da sessão>`; o índice dele é o estado aceito. É apagado ao excluir a sessão.
+
+## Listas dos agentes
+
+Em `settings`, chave `catalog <agente> <modelo>`: modelos, effort, skills e comandos da última consulta, em JSON. São mostrados na hora e conferidos em segundo plano (ao abrir a Luna e depois de atualizar um programa). Se a consulta falhar, a cópia salva continua valendo. Não há segredo ali.

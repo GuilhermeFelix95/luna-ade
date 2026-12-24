@@ -94,3 +94,21 @@ Substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
 - "Isolar" só vale quando a pasta aberta é a raiz do repositório.
 - Acima de 20 mil arquivos ou 500 MB (sem contar ignorados), ou se o git não conseguir ler a pasta, a sessão é criada sem diff e sem desfazer.
 - O retrato é da pasta inteira: mudanças feitas por você ou por outra sessão também aparecem. Repositórios dentro da pasta não são revisados arquivo a arquivo.
+
+## Troca de modelo ou provedor no meio da conversa (aprovado em 2026-12-24)
+
+- A próxima mensagem abre uma conversa nova no agente escolhido, com um recorte do histórico que a Luna guarda: pedido original, mensagens recentes e ferramentas usadas, até cerca de 16 mil tokens. Conversa curta vai inteira. A mensagem nova nunca é cortada.
+- Nenhum modelo é chamado para resumir e o agente anterior não é usado, então funciona sem cota nele.
+- Raciocínio e saída bruta de ferramentas não vão. O que ficou de fora não pode ser buscado pelo agente.
+- O recorte não aparece na conversa. Effort troca sem recorte.
+
+
+## Modelos do OpenCode
+
+A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou `.jsonc`) global do usuário. Sem nenhum declarado, ou se o usuário já usa `enabled_providers`, mostra o que o OpenCode oferecer. A Luna lê apenas os nomes dos provedores.
+
+## Atualização do Claude Code e do Codex
+
+- Ao abrir, a Luna consulta `registry.npmjs.org` (só o nome do pacote). É a única conexão que ela faz por conta própria.
+- Nada é instalado sem o clique em "Atualizar". O atualizador é o do próprio programa (`claude update`, `codex update`), com limite de 5 minutos.
+- Depois de atualizar, a conversa em andamento é retomada no programa novo na próxima mensagem.

@@ -37,10 +37,14 @@ type conversation struct {
 
 	mode sdk.SessionModeId // permission mode to keep; "" when set by the environment
 
-	mu      sync.Mutex
-	config  []sdk.SessionConfigOption
-	pending map[string]pending
-	last    int // request counter
+	listed  chan struct{} // closed when the commands arrive
+	listing sync.Once
+
+	mu       sync.Mutex
+	commands []core.Command
+	config   []sdk.SessionConfigOption
+	pending  map[string]pending
+	last     int // request counter
 }
 
 func (c *conversation) Events() <-chan drivers.Event { return c.events }
@@ -101,11 +105,16 @@ func (c *conversation) Stop() error {
 }
 
 // Prompt implements drivers.Conversation.
-func (c *conversation) Prompt(text string) {
+func (c *conversation) Prompt(text string, more ...string) {
+	// The message goes first: agents read a command at the start of it.
+	blocks := []sdk.ContentBlock{sdk.TextBlock(text)}
+	for _, m := range more {
+		blocks = append(blocks, sdk.TextBlock(m))
+	}
 	go func() {
 		// The SDK returns only after the updates sent before the response.
 		_, err := c.conn.Prompt(context.Background(), sdk.PromptRequest{
-			SessionId: c.id, Prompt: []sdk.ContentBlock{sdk.TextBlock(text)},
+			SessionId: c.id, Prompt: blocks,
 		})
 		// Some agents answer a cancelled turn with an error, not a stop reason.
 		var rpc *sdk.RequestError
@@ -185,6 +194,8 @@ func (c *conversation) RequestPermission(ctx context.Context, req sdk.RequestPer
 // SessionUpdate implements sdk.Client.
 func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotification) error {
 	switch u := n.Update; {
+	case u.AvailableCommandsUpdate != nil:
+		c.setCommands(u.AvailableCommandsUpdate.AvailableCommands)
 	case u.ConfigOptionUpdate != nil:
 		c.setConfig(u.ConfigOptionUpdate.ConfigOptions)
 	case u.AgentMessageChunk != nil:

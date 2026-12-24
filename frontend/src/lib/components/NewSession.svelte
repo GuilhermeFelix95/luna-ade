@@ -1,11 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import panther from '../pantera.svg';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { blockedReason } from '../view.ts';
+  import { blockedReason, providerEntries, providerIds, type Provider } from '../view.ts';
+  import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import Picker from './Picker.svelte';
@@ -26,8 +28,6 @@
     oncreate: (choice: Choice) => Promise<void>;
   } = $props();
 
-  type Provider = keyof typeof texts.providers;
-  const providers = Object.keys(texts.providers) as Provider[];
   const installed = (id: string) => !blockedReason(id, app.preferences);
 
   // The provider of the last session is proposed, if it can still be used.
@@ -35,15 +35,17 @@
   let picked = $state(
     untrack(() => {
       const last = app.sessions.at(-1)?.agentId;
-      return providers.find((id) => id === last) ?? 'claude-acp';
+      return providerIds.find((id) => id === last) ?? 'claude-acp';
     }),
   );
-  const agentId = $derived(installed(picked) ? picked : (providers.find(installed) ?? picked));
+  const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
   let permission = $state('ask');
   let isolate = $state(false);
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
   let failure = $state('');
+  let field = $state<HTMLTextAreaElement>();
+  let menu = $state<ReturnType<typeof CommandMenu>>();
 
   const blocked = $derived(blockedReason(agentId, app.preferences));
   // OpenCode also runs providers that need no login of its own.
@@ -77,6 +79,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
+    if (menu?.key(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       void create();
@@ -86,12 +89,16 @@
 
 <div class="page">
   <div class="box">
-    <span class="sky" aria-hidden="true"></span>
+    <img class="mascot" src={panther} alt="" width="72" height="72" />
     <h2>{texts.whatToDo(project.name)}</h2>
     {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
     <div class="card">
+      {#if !blocked}
+        <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[project.id]} />
+      {/if}
       <!-- svelte-ignore a11y_autofocus -->
       <textarea
+        bind:this={field}
         autofocus
         aria-label={texts.message}
         placeholder={texts.describeHere}
@@ -104,11 +111,7 @@
             label={texts.agent}
             value={agentId}
             shown={texts.providers[agentId]}
-            entries={providers.map((id) => ({
-              id,
-              name: texts.providers[id],
-              off: !installed(id),
-            }))}
+            entries={providerEntries(app.preferences)}
             onpick={(id) => {
               picked = id as Provider;
               failure = '';
@@ -183,12 +186,8 @@
     margin: auto;
     text-align: center;
   }
-  .sky {
-    width: 44px;
-    height: 44px;
+  .mascot {
     margin: 0 auto;
-    border-radius: 50%;
-    box-shadow: inset -14px 7px 0 0 var(--moon);
   }
   h2 {
     font-size: 24px;
@@ -198,6 +197,7 @@
     overflow-wrap: anywhere;
   }
   .card {
+    position: relative;
     padding: 10px;
     text-align: left;
     background: var(--raise);

@@ -206,6 +206,10 @@ func (s *Sessions) stop(id string) {
 
 // Shutdown ends every process.
 func (s *Sessions) Shutdown() {
+	s.catalog.Lock()
+	s.cancel()
+	s.catalog.Unlock()
+	s.background.Wait()
 	s.ops.Lock()
 	defer s.ops.Unlock()
 	s.mu.Lock()

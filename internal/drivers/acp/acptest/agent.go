@@ -22,7 +22,7 @@ type agent struct {
 //
 // Prompts: "reject key" fails as a refused API key does; "run X" asks permission to run X;
 // "edit X" asks to edit X naming only its path, as codex-acp does; "env NAME" answers with that
-// variable; "model" answers with the model and effort in use; "wait" blocks until cancelled; anything else is echoed in two
+// variable; "context" answers with what came along with the message; "model" answers with the model and effort in use; "wait" blocks until cancelled; anything else is echoed in two
 // chunks after a plan and a tool call.
 func Run() {
 	a := &agent{mode: "auto", model: "big", effort: "low", cancel: make(chan struct{}, 1)}
@@ -47,11 +47,24 @@ func modes() *sdk.SessionModeState {
 	}}
 }
 
-func (a *agent) NewSession(context.Context, sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+// list publishes the commands, one of them a skill as codex-acp names it.
+func (a *agent) list(ctx context.Context) {
+	_ = a.conn.SessionUpdate(ctx, sdk.SessionNotification{SessionId: "conversation-1", Update: sdk.SessionUpdate{
+		AvailableCommandsUpdate: &sdk.SessionAvailableCommandsUpdate{AvailableCommands: []sdk.AvailableCommand{
+			{Name: "craft", Description: "Desenhar telas"},
+			{Name: "compact", Description: "Resumir a conversa"},
+			{Name: "$review-skill", Description: "Revisar"},
+		}},
+	}})
+}
+
+func (a *agent) NewSession(ctx context.Context, _ sdk.NewSessionRequest) (sdk.NewSessionResponse, error) {
+	a.list(ctx)
 	return sdk.NewSessionResponse{SessionId: "conversation-1", Modes: modes(), ConfigOptions: a.config()}, nil
 }
 
-func (a *agent) ResumeSession(context.Context, sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+func (a *agent) ResumeSession(ctx context.Context, _ sdk.ResumeSessionRequest) (sdk.ResumeSessionResponse, error) {
+	a.list(ctx)
 	return sdk.ResumeSessionResponse{Modes: modes(), ConfigOptions: a.config()}, nil
 }
 
@@ -83,6 +96,10 @@ func (a *agent) Prompt(ctx context.Context, r sdk.PromptRequest) (sdk.PromptResp
 		return done, sdk.NewAuthRequired(nil)
 	case strings.HasPrefix(text, "env "):
 		say(os.Getenv(text[4:]))
+	case text == "context":
+		for _, b := range r.Prompt[1:] {
+			say(b.Text.Text)
+		}
 	case text == "model":
 		say(a.model + " " + a.effort)
 	case text == "mode":

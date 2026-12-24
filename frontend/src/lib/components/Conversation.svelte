@@ -3,22 +3,26 @@
   import { onMount, tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
-  import { app, attempt } from '../state.svelte.ts';
+  import { app, attempt, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { blockedReason, errorText, mergeItem } from '../view.ts';
+  import { blockedReason, errorText, mergeItem, providerEntries } from '../view.ts';
   import Approval from './Approval.svelte';
+  import CommandMenu from './CommandMenu.svelte';
   import Icon from './Icon.svelte';
   import ModelPicker from './ModelPicker.svelte';
+  import Picker from './Picker.svelte';
 
   // The parent recreates this component for each session.
   let { session, onterminal }: { session: Session; onterminal: () => void } = $props();
 
   let items = $state.raw<Item[]>([]);
   let thread: HTMLDivElement;
+  let field = $state<HTMLTextAreaElement>();
+  let menu = $state<ReturnType<typeof CommandMenu>>();
   let failure = $state('');
   let sending = $state(false);
 
-  const provider = $derived(session.agentId as keyof typeof texts.agentKind);
+  const provider = $derived(session.agentId as keyof typeof texts.providers);
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
 
@@ -43,6 +47,17 @@
     return off;
   });
 
+  // Takes effect on the next message; the history goes along (no notice).
+  async function switchTo(agentId: string) {
+    failure = '';
+    try {
+      await Sessions.Switch(session.id, agentId);
+      await reload();
+    } catch (error) {
+      failure = errorText(error);
+    }
+  }
+
   async function send() {
     const text = app.drafts[session.id]?.trim();
     if (!text || busy || sending) return;
@@ -58,6 +73,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
+    if (menu?.key(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       void send();
@@ -119,7 +135,15 @@
 {#if failure}<p class="failure bar" role="alert">{failure}</p>{/if}
 {#if !blocked && !session.archivedAt}
   <div class="composer">
+    <CommandMenu
+      bind:this={menu}
+      agentId={session.agentId}
+      sessionId={session.id}
+      {field}
+      bind:text={app.drafts[session.id]}
+    />
     <textarea
+      bind:this={field}
       rows="2"
       aria-label={texts.message}
       placeholder={texts.message}
@@ -127,7 +151,14 @@
       {onkeydown}
     ></textarea>
     <div class="controls">
-      <span class="fixed" title={texts.fixedAgent}>{texts.agentKind[provider]}</span>
+      <Picker
+        label={texts.agent}
+        value={session.agentId}
+        shown={texts.providers[provider]}
+        entries={providerEntries(app.preferences)}
+        onpick={switchTo}
+        onsetup={() => (app.settingsOpen = true)}
+      />
       <ModelPicker
         agentId={session.agentId}
         sessionId={session.id}
@@ -211,6 +242,7 @@
     padding: 6px 14px;
   }
   .composer {
+    position: relative;
     flex: none;
     width: calc(100% - 40px);
     max-width: 700px;
@@ -238,15 +270,6 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-  }
-  .fixed {
-    display: inline-flex;
-    align-items: center;
-    height: 30px;
-    padding: 0 12px;
-    color: var(--muted);
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--line);
   }
   .send {
     width: 34px;

@@ -10,38 +10,65 @@ import (
 )
 
 // Window receives UI lifecycle notices and keeps how it was laid out.
-type Window struct{ store *sqlite.Store }
+type Window struct {
+	store *sqlite.Store
+	// OnReady, if set, is called after the first paint.
+	OnReady func()
+}
 
 // NewWindow binds the window.
-func NewWindow(store *sqlite.Store) *Window { return &Window{store} }
+func NewWindow(store *sqlite.Store) *Window { return &Window{store: store} }
 
-// Layout says which side bars are collapsed.
+// Layout says which side bars are collapsed, and the width of the right one
+// (zero: the UI's default).
 type Layout struct {
 	Left  bool `json:"left"`
 	Right bool `json:"right"`
+	Width int  `json:"width"`
 }
+
+// open is what a side bar the user opened is stored as: both start collapsed.
+const open = "open"
 
 // Layout returns the side bars as the user left them.
 func (w *Window) Layout() (Layout, error) {
-	left, err := w.store.Setting("left_collapsed")
-	if err != nil {
-		return Layout{}, err
+	var values [3]string
+	for i, key := range []string{"left_bar", "right_bar", "right_width"} {
+		var err error
+		if values[i], err = w.store.Setting(key); err != nil {
+			return Layout{}, err
+		}
 	}
-	right, err := w.store.Setting("right_collapsed")
-	return Layout{left == "true", right == "true"}, err
+	width, _ := strconv.Atoi(values[2]) // unset or unreadable: the default
+	return Layout{values[0] != open, values[1] != open, width}, nil
 }
 
 // SetLayout remembers them.
 func (w *Window) SetLayout(layout Layout) error {
-	if err := w.store.SetSetting("left_collapsed", strconv.FormatBool(layout.Left)); err != nil {
-		return err
+	state := func(collapsed bool) string {
+		if collapsed {
+			return "collapsed"
+		}
+		return open
 	}
-	return w.store.SetSetting("right_collapsed", strconv.FormatBool(layout.Right))
+	for key, value := range map[string]string{
+		"left_bar":    state(layout.Left),
+		"right_bar":   state(layout.Right),
+		"right_width": strconv.Itoa(layout.Width),
+	} {
+		if err := w.store.SetSetting(key, value); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Ready is called after the first paint. With LUNA_MEASURE set it logs the
 // time, for scripts/measure.sh.
-func (*Window) Ready() {
+func (w *Window) Ready() {
+	if w.OnReady != nil {
+		w.OnReady()
+	}
 	if os.Getenv("LUNA_MEASURE") != "" {
 		log.Printf("measure: ready_unix_ms=%d", time.Now().UnixMilli())
 	}

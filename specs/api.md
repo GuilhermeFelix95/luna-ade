@@ -24,10 +24,11 @@ type Converser interface {
 }
 type Conversation interface {
     Events() <-chan Event
-    Prompt(text string) // assíncrono; TurnEnd avisa o fim
+    Prompt(text string, more ...string) // assíncrono; TurnEnd avisa o fim
     Cancel() error
     Respond(requestID, optionID string) error // só aceita opção oferecida
     Options() core.ModelOptions // modelos e effort oferecidos e em uso
+    Commands(ctx context.Context) []core.Command // skills e comandos publicados pelo agente
     SetOption(ctx context.Context, kind, value string) error // "model" ou "effort"
     Stop() error
     Ref() string // id da conversa no agente
@@ -72,7 +73,7 @@ Chamadas (bindings Wails):
 | Serviço | Métodos |
 |---|---|
 | Projects | `List`, `Add()` (devolve o id, vazio se cancelado), `Remove(id)` |
-| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)` |
+| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)`, `Commands(agentID, sessionID)`, `Switch(id, agentID)` |
 | Diffs (em Sessions) | `Files(id)`, `FileDiff(id, path)`, `Accept(id, path, fingerprint)`, `Reject(id, path, fingerprint)`, `Edit(id, path)` |
 | Git (em Sessions) | `Publication(id)`, `Commit(id, message)`, `Push(id, head, url)`, `CreatePR(id, title, body)` (devolve a URL do PR) |
 | Settings | `Get()` (caminhos e versões), `PickPath(programa)` (seletor nativo) |
@@ -102,7 +103,8 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 | Serviço | Métodos |
 |---|---|
 | Settings | `Connections()` → `{claude, codex, openCode}`, cada um `connected`, `disconnected` ou `missing`; `StartLogin(program, cols, rows)` (só `codex` e `opencode`), `WriteLogin(data)`, `StopLogin()` |
-| Window | `Ready()`, `Layout()`, `SetLayout({left, right})` |
+| Updates | `Check()`, `Run(program)` (`claude` ou `codex`; nunca recebe caminho) |
+| Window | `Ready()`, `Layout()`, `SetLayout({left, right, width})` |
 
 Eventos: `login.output` `{data}` (base64) e `login.exit` `{exitCode}`.
 
@@ -113,3 +115,9 @@ Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit
 - Os três adaptadores publicam as listas em `configOptions` de `session/new` e `session/resume` (conferido em 2026-12-24 com `claude-agent-acp` 0.119.2, `codex-acp` 2.17.0 e `opencode-cli acp`).
 - Sem sessão aberta, a Luna abre o agente numa pasta temporária vazia, lê as listas, encerra e guarda a resposta enquanto roda (uma por agente e modelo). Nenhuma mensagem é enviada.
 - A escolha é salva em `settings` (`<agentID>_model`, `<agentID>_effort`) e aplicada ao abrir o agente; valor que ele não oferece mais é ignorado.
+
+## Menu @
+
+- Modelos, effort e a lista vêm salvos do banco e são conferidos em segundo plano, uma vez por abertura (evento `agent.catalog` se mudarem).
+- A lista vem de `available_commands_update`. Com a sessão rodando, inclui o que é do projeto; antes disso vem de um agente aberto numa pasta vazia (só o que vale em qualquer pasta), para não carregar configuração do projeto sem uma sessão.
+- No envio, `@nome` conhecido vira `/nome` (ou `$nome`, nas skills do Codex). O histórico guarda o que foi digitado. Outros `@` ficam como estão.

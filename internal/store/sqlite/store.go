@@ -297,6 +297,11 @@ func (s *Store) SetAgentRef(sessionID, ref string) error {
 	return one(s.db.Exec("UPDATE sessions SET agent_ref = ? WHERE id = ?", ref, sessionID))
 }
 
+// SetAgent changes the session's provider.
+func (s *Store) SetAgent(sessionID, agentID string) error {
+	return one(s.db.Exec("UPDATE sessions SET agent_id = ? WHERE id = ?", agentID, sessionID))
+}
+
 // Setting returns a preference, or "" if unset. Secrets never go here.
 func (s *Store) Setting(key string) (string, error) {
 	var value string

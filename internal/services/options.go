@@ -2,8 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
-	"os"
 	"time"
 
 	"luna/internal/core"
@@ -29,72 +27,28 @@ func (s *Sessions) restore(ctx context.Context, agentID string, conv drivers.Con
 	}
 }
 
-func (s *Sessions) openConv(sessionID string) drivers.Conversation {
+// openConv is the session's running conversation with that agent, if any.
+func (s *Sessions) openConv(agentID, sessionID string) drivers.Conversation {
 	if sessionID == "" {
 		return nil
 	}
 	c := s.chat(sessionID)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.agent != agentID {
+		return nil // the provider changed and the old one has not stopped yet
+	}
 	return c.conv
 }
 
 // Options returns what the agent offers. With the session's agent running, it is
 // what that conversation uses; otherwise, what the next one would use.
 func (s *Sessions) Options(agentID, sessionID string) (core.ModelOptions, error) {
-	if conv := s.openConv(sessionID); conv != nil {
+	if conv := s.openConv(agentID, sessionID); conv != nil {
 		return conv.Options(), nil
 	}
-	return s.probe(agentID)
-}
-
-// probe opens the agent in an empty folder, only to read its lists, and keeps
-// the answer while Luna runs. No prompt is sent.
-func (s *Sessions) probe(agentID string) (core.ModelOptions, error) {
-	agent := s.agents.Chats[agentID]
-	if agent == nil {
-		return core.ModelOptions{}, core.ErrAgentNotFound
-	}
-	s.probing.Lock() // one agent at a time: each one is a whole process
-	defer s.probing.Unlock()
-	// The model decides which effort levels exist.
-	key := agentID + " " + s.remembered(agentID, core.KindModel)
-	o, ok := s.probed[key]
-	if !ok {
-		var err error
-		if o, err = s.ask(agentID, agent); err != nil {
-			return o, err
-		}
-		s.probed[key] = o
-	}
-	effort := s.remembered(agentID, core.KindEffort)
-	for _, e := range o.Efforts {
-		if e.ID == effort {
-			o.Effort = effort
-		}
-	}
-	return o, nil
-}
-
-func (s *Sessions) ask(agentID string, agent drivers.Converser) (core.ModelOptions, error) {
-	dir, err := os.MkdirTemp("", "luna-options-")
-	if err != nil {
-		return core.ModelOptions{}, err
-	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	ctx := context.Background()
-	conv, err := agent.Open(ctx, drivers.ConversationConfig{Dir: dir})
-	if errors.Is(err, core.ErrAuthRequired) {
-		err = core.ErrLoginRequired
-	}
-	if err != nil {
-		return core.ModelOptions{}, err
-	}
-	defer func() { _ = conv.Stop() }()
-	ctx, cancel := context.WithTimeout(ctx, setTimeout)
-	defer cancel()
-	s.restore(ctx, agentID, conv)
-	return conv.Options(), nil
+	p, err := s.probe(agentID)
+	return p.Options, err
 }
 
 // Choose changes the model or the effort, of the running conversation too, and
@@ -103,8 +57,16 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 	if kind != core.KindModel && kind != core.KindEffort {
 		return core.ModelOptions{}, core.ErrNotFound
 	}
-	conv := s.openConv(sessionID)
+	var c *chat
+	if sessionID != "" {
+		c = s.chat(sessionID)
+		c.open.Lock() // not while the agent is opening
+		defer c.open.Unlock()
+	}
+	conv := s.openConv(agentID, sessionID)
+	current := s.remembered(agentID, core.KindModel)
 	if conv != nil {
+		current = conv.Options().Model
 		ctx, cancel := context.WithTimeout(context.Background(), setTimeout)
 		defer cancel()
 		if err := conv.SetOption(ctx, kind, value); err != nil {
@@ -118,8 +80,15 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 	if err := s.store.SetSetting(agentID+"_"+kind, value); err != nil {
 		return core.ModelOptions{}, err
 	}
+	// Another model gets a new conversation, not the whole history again.
+	if c != nil && kind == core.KindModel && value != current {
+		if err := s.forget(sessionID, c); err != nil {
+			return core.ModelOptions{}, err
+		}
+	}
 	if conv != nil {
 		return conv.Options(), nil
 	}
-	return s.probe(agentID)
+	p, err := s.probe(agentID)
+	return p.Options, err
 }

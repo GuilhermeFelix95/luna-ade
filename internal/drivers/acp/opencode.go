@@ -17,7 +17,7 @@ var openCodeAgents = []string{"build", "plan", "general", "explore"}
 
 // openCodeConfig is loaded after the user's own configuration. The last rule
 // that matches wins.
-func openCodeConfig(allowAll bool) string {
+func openCodeConfig(allowAll bool, providers []string) string {
 	rules := []rule{{"*", "*", "allow"}}
 	if !allowAll {
 		rules = []rule{
@@ -33,17 +33,20 @@ func openCodeConfig(allowAll bool) string {
 	for _, name := range openCodeAgents {
 		agents[name] = map[string]any{"permissions": rules}
 	}
-	config, _ := json.Marshal(map[string]any{
-		"default_agent": "build", "permissions": rules, "agents": agents,
-	}) // cannot fail: only strings
+	settings := map[string]any{"default_agent": "build", "permissions": rules, "agents": agents}
+	if len(providers) > 0 {
+		settings["enabled_providers"] = providers
+	}
+	config, _ := json.Marshal(settings) // cannot fail: only strings
 	return string(config)
 }
 
-// OpenCodeEnv sets the permissions, which OpenCode otherwise grants by default.
+// OpenCodeEnv sets the permissions, which OpenCode otherwise grants by default,
+// and keeps the models to the providers the user declared.
 // The project's configuration is ignored: the agent can write it.
 func OpenCodeEnv(base []string, allowAll bool) []string {
 	return with(base,
-		"OPENCODE_CONFIG_CONTENT="+openCodeConfig(allowAll),
+		"OPENCODE_CONFIG_CONTENT="+openCodeConfig(allowAll, openCodeProviders(base)),
 		"OPENCODE_DISABLE_PROJECT_CONFIG=1",
 		"OPENCODE_CONFIG_PROJECT_DISABLE=1",
 	)

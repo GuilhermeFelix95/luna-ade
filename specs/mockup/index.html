@@ -37,7 +37,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 #demo select{width:auto;padding:1px 6px}
 #demo button{height:22px}
 
-#app{flex:1;min-height:0;display:grid;--left:232px;--right:312px;--top:52px;--bottom:120px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right);padding:0 0 8px}
+#app{flex:1;min-height:0;display:grid;--left:232px;--w:380px;--right:var(--w);--top:52px;--bottom:120px;grid-template-columns:var(--left) minmax(360px,1fr) var(--right);padding:0 0 8px}
 #app.collapsed{--right:44px}
 #app.noside{--left:52px}
 #app.nochanges{--right:8px}
@@ -46,7 +46,7 @@ aside,main{min-height:0;display:flex;flex-direction:column}
 
 nav{display:flex;flex-direction:column;min-height:0;padding:8px 10px 0;gap:10px}
 .brand{display:flex;align-items:center;gap:8px;height:36px;padding-left:8px;font-size:15px;font-weight:650;letter-spacing:-.01em}
-.brand .mark{width:18px;height:18px;border-radius:50%;box-shadow:inset -6px 3px 0 0 var(--moon)}
+.brand .mark{width:22px;height:22px}
 .brand button{margin-left:auto}
 #newBtn{height:34px;background:var(--surface);box-shadow:var(--shadow);justify-content:flex-start}
 #tree{flex:1;min-height:0;overflow:auto}
@@ -65,9 +65,9 @@ nav{display:flex;flex-direction:column;min-height:0;padding:8px 10px 0;gap:10px}
 .arch{display:flex;gap:8px;align-items:center;padding:0 8px;color:var(--muted);font-size:12px}
 .arch input{width:auto}
 #app.noside nav{padding:8px 8px 0}
-#app.noside .brand{padding:0;justify-content:center}
+#app.noside .brand{padding:0;justify-content:center;flex-direction:column;height:auto;gap:6px}
 #app.noside .brand button{margin:0}
-#app.noside :is(.brand .mark,.brand b,.proj,.sess .name,.arch,#tree p,.side-foot .grow span,#newBtn span){display:none}
+#app.noside :is(.brand b,.proj,.sess .name,.arch,#tree p,.side-foot .grow span,#newBtn span){display:none}
 #app.noside .sess{justify-content:center;padding:9px 0}
 #app.noside .side-foot{flex-direction:column}
 #app.noside #newBtn{justify-content:center;padding:0}
@@ -127,13 +127,23 @@ li.pad{padding:4px 8px}
 .git{display:grid;gap:8px;padding:10px 0 0;flex:none}
 .git input{background:var(--surface)}
 .git .muted{font-size:11.5px;padding:0 4px}
-#app.collapsed #changes>:not(header),#app.collapsed #changes h2{display:none}
-#app.collapsed #changes header{padding:0;justify-content:center}
-#app.collapsed #changes header .actions{margin:0}
+#changes{position:relative}
+#changes header .tabs{margin:0;align-self:center}
+#changes .tabs button{gap:5px}
+#side{flex:1;min-height:0;overflow:auto;margin:6px 0 0;padding:10px 12px}
+.resize{position:absolute;left:-4px;top:8px;bottom:0;width:8px;cursor:col-resize;border-radius:4px;z-index:2}
+.resize:hover,.resize:focus-visible{background:var(--line)}
+.rail{display:none;flex-direction:column;align-items:center;gap:6px;padding-top:4px}
+.rail button{position:relative;width:32px;height:32px}
+.badge{position:absolute;top:-2px;right:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;line-height:15px}
+.badge:empty{display:none}
+#app.collapsed #changes{padding:8px 4px 0}
+#app.collapsed #changes>:not(.rail){display:none}
+#app.collapsed .rail{display:flex}
 
 .newbox{margin:auto;width:100%;max-width:720px;display:grid;gap:14px}
 .newbox h2{font-size:24px;font-weight:600;letter-spacing:-.022em;text-align:center;margin-bottom:8px}
-.newbox .sky{width:44px;height:44px;margin:0 auto;border-radius:50%;box-shadow:inset -14px 7px 0 0 var(--moon)}
+.newbox .sky{width:76px;height:76px;margin:0 auto}
 .card{background:var(--raise);border-radius:18px;padding:10px;box-shadow:var(--shadow)}
 .card:focus-within{box-shadow:0 0 0 1px var(--accent),var(--shadow)}
 .card textarea{background:none;border:0;resize:none;min-height:92px;font-size:14.5px;padding:6px 8px}
@@ -164,6 +174,11 @@ dialog label{display:grid;gap:5px;margin-top:12px}
 dialog .row{justify-content:flex-end;margin-top:18px}
 .warn{color:var(--del);font-size:12px}
 .allowall{color:var(--del);font-weight:600}
+#updates{flex:none;margin:10px 12px 0;padding:4px 12px;background:var(--raise);border-radius:12px;display:grid}
+#updates[hidden]{display:none}
+#updates div{display:flex;align-items:center;gap:8px;min-height:36px}
+#updates span{flex:1;min-width:0}
+#updates button.primary{width:128px;white-space:nowrap}
 #settings{width:520px;max-height:90vh;overflow:auto}
 .conn{background:var(--raise);border-radius:12px;padding:12px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
 .conn button,.conn input{background:var(--surface)}
@@ -194,6 +209,15 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 #composer textarea{display:block;width:100%;min-height:44px}
 #composer .bar{margin-top:4px}
 #composer .warn{padding:0 8px 6px}
+/* Menu @: skills e comandos do provedor. */
+.card,#composer{position:relative}
+.at{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:6;padding:6px;background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line),var(--shadow);max-height:262px;overflow:auto;display:grid;gap:1px;text-align:left}
+.at button{justify-content:flex-start;background:none;height:auto;min-height:30px;font-weight:400;gap:10px;min-width:0}
+.at button b{font-weight:600;white-space:nowrap}
+.at button span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at button[aria-selected=true]{background:var(--raise)}
+.at p{color:var(--muted);padding:6px 12px;text-align:left}
+.newbox .at p{text-align:left}
 </style>
 </head>
 <body>
@@ -216,19 +240,28 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="exit">Sessão antiga de terminal</option>
       <option value="settings">Configurações</option>
       <option value="first">Primeiro uso</option>
+      <option value="mention">Menu @: skills e comandos</option>
+      <option value="mentionNone">Menu @: nada encontrado</option>
+      <option value="switch">Trocar de provedor na conversa</option>
+      <option value="sideDiff">Barra direita aberta: alterações</option>
+      <option value="sideTerm">Barra direita aberta: terminal</option>
       <option value="starting">Iniciando o agente</option>
       <option value="diffload">Calculando diff</option>
       <option value="giterr">Erro do git e sem gh</option>
       <option value="nodir">Pasta do projeto sumiu</option>
+      <option value="update">Atualização disponível</option>
+      <option value="updating">Atualizando</option>
+      <option value="updated">Atualizado</option>
+      <option value="updateFail">Falha ao atualizar</option>
     </select>
   </label>
   <button id="theme">Alternar tema</button>
   <span>Dados fictícios. Esta barra não faz parte do app.</span>
 </div>
 
-<div id="app">
+<div id="app" class="noside collapsed">
   <nav aria-label="Projetos e sessões">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><b>Luna</b><button class="quiet icon" id="collapseLeft" aria-label="Recolher projetos" title="Recolher projetos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <div class="brand"><img class="mark" src="pantera.svg" alt=""><b>Luna</b><button class="quiet icon" id="collapseLeft" aria-label="Recolher projetos" title="Recolher projetos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
     <button id="newBtn" title="Nova sessão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova sessão</span></button>
     <div id="tree"></div>
     <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
@@ -239,6 +272,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   </nav>
 
   <main id="main">
+    <div id="updates" role="status" hidden></div>
     <header>
       <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div>
       <span class="actions">
@@ -247,16 +281,15 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
         <button class="quiet" data-open="delete">Excluir</button>
       </span>
     </header>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tab-chat">Conversa</button>
-      <button role="tab" id="tab-term">Terminal</button>
-    </div>
     <div id="view" class="scroll"></div>
     <div class="composer" id="composer"></div>
   </main>
 
   <aside id="changes" aria-label="Alterações">
-    <header><h2>Alterações</h2><span class="actions"><button class="quiet icon" id="collapse" aria-label="Recolher painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span></header>
+    <div class="resize" role="separator" aria-orientation="vertical" aria-label="Largura do painel" tabindex="0"></div>
+    <div class="rail"><button class="quiet icon" data-side="diff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/><rect x="3" y="2" width="18" height="20" rx="3"/></svg><span class="badge"></span></button><button class="quiet icon" data-side="term" id="railTerm" aria-label="Abrir terminal" title="Terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l4 4-4 4M13 16h6"/></svg></button></div>
+    <header><div class="tabs" role="tablist"><button role="tab" data-side="diff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/><rect x="3" y="2" width="18" height="20" rx="3"/></svg>Alterações</button><button role="tab" data-side="term" id="tabTerm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l4 4-4 4M13 16h6"/></svg>Terminal</button></div><span class="actions"><button class="quiet icon" id="collapse" aria-label="Recolher painel" title="Recolher painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span></header>
+    <pre id="side" class="term mono" hidden></pre>
     <ul class="files" id="files"></ul>
     <div class="row pad" id="fileActions">
       <button id="accept">Aceitar</button><button data-open="reject">Rejeitar</button>
@@ -335,6 +368,21 @@ const PROVIDERS = {
 };
 const chosen = {claude:{m:0,e:'High'},codex:{m:0,e:'Medium'},opencode:{m:0,e:'Medium'}};
 let provider = 'claude', open = '', query = '';
+let side = 'diff', at = 0;
+const COMMANDS = [['craft','Desenhar telas e componentes'],['code-review','Revisar as mudanças desde um ponto'],['compact','Resumir a conversa'],['diagnosing-bugs','Investigar um bug passo a passo'],['grill-me','Entrevistar sobre um plano'],['research','Pesquisar em fontes primárias e registrar'],['review','Revisar um pull request'],['tdd','Desenvolver começando pelos testes']];
+function mention(ta){
+  ta.parentElement.querySelector('.at')?.remove();
+  const m = ta.value.slice(0,ta.selectionStart).match(/(^|\s)@([\w-]*)$/);
+  if(!m) return;
+  const found = COMMANDS.filter(([n])=>n.includes(m[2].toLowerCase()));
+  at = Math.min(at,Math.max(found.length-1,0));
+  ta.parentElement.insertAdjacentHTML('afterbegin',`<div class="at" role="listbox" aria-label="Skills e comandos">${found.map(([n,d],i)=>`<button role="option" aria-selected="${i===at}" data-at="${n}"><b>@${n}</b><span>${d}</span></button>`).join('')||'<p>Nenhuma skill ou comando com esse nome.</p>'}</div>`);
+}
+function insert(name){
+  const list = document.querySelector('.at'), ta = list.parentElement.querySelector('textarea');
+  ta.value = ta.value.slice(0,ta.selectionStart).replace(/@[\w-]*$/,'@'+name+' ') + ta.value.slice(ta.selectionStart);
+  list.remove(); ta.focus();
+}
 const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 function menu(id,label,value,items,search){
@@ -383,8 +431,8 @@ function newSession(project){
   const git = scene!=='nogit';
   const perm = `<span class="seg" role="radiogroup" aria-label="Permissões"><label><input type="radio" name="p" id="pAsk" ${pick.all?'':'checked'}>Pedir permissão</label><label><input type="radio" name="p" id="pAll" ${pick.all?'checked':''}>Permitir tudo</label></span>`;
   const copy = `<label class="switch" title="${git?'O agente trabalha numa branch separada':'Isolar numa cópia precisa de um projeto com git e pelo menos um commit.'}"><input type="checkbox" id="nCopy" ${pick.copy&&git?'checked':''} ${git?'':'disabled'}><i></i>Isolar numa cópia</label>`;
-  return `<div class="newbox"><div class="sky" aria-hidden="true"></div><h2>O que vamos fazer em ${project}?</h2>
-  <div class="card"><textarea id="first" aria-label="Primeira mensagem" placeholder="Descreva a tarefa. Enter cria a sessão e envia."></textarea>
+  return `<div class="newbox"><img class="sky" src="pantera.svg" alt=""><h2>O que vamos fazer em ${project}?</h2>
+  <div class="card"><textarea id="first" aria-label="Primeira mensagem" placeholder="Descreva a tarefa. Enter cria a sessão e envia. @ usa skills."></textarea>
   <div class="bar">${selectors(false)}${perm}${copy}${sendBtn('create',scene==='nologin')}</div></div>
   ${loginNotice()}</div>`;
 }
@@ -402,28 +450,38 @@ function render(){
   if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Abra a pasta de um projeto para começar.','<button class="primary" data-toast="Seletor de pasta do sistema.">Abrir pasta</button>'); }
   else if(fresh){ $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=true); $('view').className='scroll'; $('view').innerHTML=newSession(creating||'api-pedidos'); }
   else{
-    if(!s.acp) tab='term';
+    tab = s.acp?'chat':'term';
     $('title').textContent=s.t;
     $('meta').innerHTML=(s.acp?PROVIDERS[provider].name:'Claude Code, terminal')+(s.copy?', cópia isolada em '+s.b:', na pasta do projeto')+(s.all?', <span class="allowall">Permitir tudo</span>':'');
-    $('tab-chat').hidden=!s.acp;
-    ['chat','term'].forEach(k=>$('tab-'+k).setAttribute('aria-selected',tab===k));
     $('view').className='scroll'+(tab==='term'?' term mono':'');
     $('view').innerHTML=tab==='chat'?chat(s):term(s);
     $('stop').disabled=['idle','exited','error'].includes(st);
   }
   $('composer').hidden = first || fresh || tab!=='chat' || scene==='archived' || scene==='starting';
   const draft = $('msgBox')?.value || '';
-  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente"></textarea><div class="bar">${selectors(true)}${sendBtn('send',st!=='idle')}</div>`;
+  $('composer').innerHTML = $('composer').hidden?'':`${scene==='changefail'?'<p class="warn">Não foi possível trocar o modelo. Continua em '+PROVIDERS[provider].models[chosen[provider].m][0]+'.</p>':''}<textarea id="msgBox" rows="2" aria-label="Mensagem" placeholder="Mensagem para o agente. @ usa skills."></textarea><div class="bar">${selectors(false)}${sendBtn('send',st!=='idle')}</div>`;
   if($('msgBox')) $('msgBox').value = draft;
   if(open && $('q')){ $('q').focus(); $('q').setSelectionRange(query.length,query.length); }
+  const oldTerm = !s.acp;
+  if(oldTerm) side='diff';
+  $('railTerm').hidden = $('tabTerm').hidden = oldTerm;
   const none = first || fresh || scene==='starting' || (cur!==1&&cur!==2);
   const inCopy = s.copy;
   $('changes').hidden = !!fresh || first; $('app').classList.toggle('nochanges', !!fresh || first);
   const msg = none?'Nenhuma alteração ainda.':scene==='diffload'?'Calculando diff…':scene==='giterr'?'git: fatal: index.lock já existe. Feche o outro processo git e tente de novo.':!files.length?'Nenhuma alteração ainda.':'';
   sel=Math.min(sel,Math.max(files.length-1,0));
   $('files').innerHTML = msg?`<li class="pad muted">${msg}</li>`:files.map((f,i)=>`<li><button class="quiet" data-file="${i}" aria-current="${i===sel}"><code>${f.k}</code><span>${f.n.split('/').pop()}</span><span class="state">${f.st}</span></button></li>`).join('');
-  $('diff').hidden=!!msg;
-  $('fileActions').hidden=!!msg; $('git').hidden=first||!inCopy;
+  const count = msg?0:files.length;
+  $('changes').querySelectorAll('.badge').forEach(e=>e.textContent=count||'');
+  const rail = $('changes').querySelector('.rail button');
+  rail.title = rail.ariaLabel = count?`Alterações, ${count} arquivos`:'Alterações';
+  $('changes').querySelectorAll('[role=tab]').forEach(e=>e.setAttribute('aria-selected',e.dataset.side===side));
+  const diffOn = side==='diff';
+  $('files').hidden=!diffOn;
+  $('side').hidden=diffOn;
+  $('side').textContent = '~/projetos/api-pedidos\n$ git status --short\n M internal/orders/handler.go\n M internal/orders/repo.go\nA  internal/orders/page.go\n$ ▌';
+  $('diff').hidden=!!msg||!diffOn;
+  $('fileActions').hidden=!!msg||!diffOn; $('git').hidden=first||!inCopy||!diffOn;
   $('diff').innerHTML = msg?'':`<div class="h">${files[sel].n}</div>`+files[sel].d.map(l=>`<div class="${{'+':'a','-':'d',h:'h'}[l[0]]||''}">${esc(l[0]==='h'?l.slice(1):l)}</div>`).join('');
   $('commit').disabled = !!msg || !files.some(f=>f.st==='aceito') || !$('msg').value.trim();
   $('push').disabled = !!msg;
@@ -436,6 +494,8 @@ document.addEventListener('click',e=>{
   if(open && !e.target.closest('.menu')){open='';query='';render()}
   if(!b) return;
   const d=b.dataset;
+  if(d.at){insert(d.at);return}
+  if(d.side){side=d.side;$('app').classList.remove('collapsed');render();return}
   if(d.menu){open=open===d.menu?'':d.menu;query='';render();return}
   if(d.set){
     if(d.set==='provider') provider=d.value;
@@ -453,16 +513,13 @@ document.addEventListener('click',e=>{
   if(d.after) setTimeout(()=>$(d.after).showModal());
   if(d.sess){cur=+d.sess;creating='';tab='chat';render()}
   if(d.file){sel=+d.file;render()}
-  if(d.tab){tab=d.tab;render()}
   if(d.answer){answer=d.answer;sessions[0].s='running';render()}
-  if(b.id==='tab-chat'){tab='chat';render()}
-  if(b.id==='tab-term'){tab='term';render()}
   if(b.id==='stop'){const s=sessions.find(x=>x.id===cur);s.s='idle';answer='Aprovação cancelada.';render()}
   if(b.id==='send') toast('Mensagem enviada.');
   if(b.id==='accept'){files[sel].st='aceito';render()}
   if(b.id==='doReject'){files.splice(sel,1);toast('Arquivo revertido.');render()}
   if(b.id==='commit'){$('msg').value='';render();toast('Commit criado.')}
-  if(b.id==='collapse'){const c=$('app').classList.toggle('collapsed');b.setAttribute('aria-label',c?'Abrir painel':'Recolher painel')}
+  if(b.id==='collapse') $('app').classList.add('collapsed');
   if(b.id==='collapseLeft'){const c=$('app').classList.toggle('noside');const t=c?'Mostrar projetos':'Recolher projetos';b.setAttribute('aria-label',t);b.title=t}
   if(b.id==='connect'){$('login').hidden=!$('login').hidden;b.textContent=$('login').hidden?'Conectar':'Cancelar'}
   if(b.id==='theme'){const r=document.documentElement,light=r.dataset.theme?r.dataset.theme==='light':matchMedia('(prefers-color-scheme:light)').matches;r.dataset.theme=light?'dark':'light'}
@@ -475,9 +532,35 @@ document.addEventListener('change',e=>{
   else return;
   render();
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;render()} if(e.target.matches('#first,#msgBox')){at=0;mention(e.target)}});
+document.addEventListener('keydown',e=>{
+  const list=document.querySelector('.at'); if(!list||!e.target.matches('#first,#msgBox')) return;
+  const n=list.querySelectorAll('button').length;
+  if(e.key==='Escape') list.remove();
+  else if(n&&(e.key==='ArrowDown'||e.key==='ArrowUp')){at=(at+(e.key==='ArrowDown'?1:n-1))%n;mention(e.target)}
+  else if(n&&(e.key==='Enter'||e.key==='Tab')) insert(list.querySelectorAll('button')[at].dataset.at);
+  else return;
+  e.preventDefault();e.stopImmediatePropagation();
+},true);
+const resize=document.querySelector('.resize');
+const width=w=>$('app').style.setProperty('--w',Math.max(300,Math.min(w,innerWidth-600))+'px');
+resize.addEventListener('pointerdown',e=>{resize.setPointerCapture(e.pointerId);resize.onpointermove=m=>width(innerWidth-m.clientX)});
+resize.addEventListener('pointerup',()=>resize.onpointermove=null);
+resize.addEventListener('keydown',e=>{const d={ArrowLeft:20,ArrowRight:-20}[e.key];if(d){e.preventDefault();width($('changes').offsetWidth+d)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open='';render()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='first'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('create').click()}});
+function updates(scene){
+  const row=(text,actions)=>`<div><span>${text}</span>${actions}</div>`;
+  const later='<button class="quiet">Depois</button>', go='<button class="primary">Atualizar</button>';
+  const codex=row('Codex 0.180.0 disponível (você tem 0.179.0)',go+later);
+  const html={
+    update:row('Claude Code 2.1.358 disponível (você tem 2.1.353)',go+later)+codex,
+    updating:row('Atualizando o Claude Code…','<button class="primary" disabled>…</button>')+codex,
+    updated:row('Claude Code atualizado para 2.1.358. As próximas mensagens já usam os modelos novos.','<button class="quiet">Fechar</button>')+codex,
+    updateFail:row('Não foi possível atualizar o Claude Code. Rode <code>claude update</code> no terminal.','<button class="primary">Tentar de novo</button>'+later),
+  }[scene];
+  $('updates').hidden=!html; $('updates').innerHTML=html||'';
+}
 $('scene').addEventListener('change',e=>{
   scene=e.target.value;creating='';open='';query='';cur=1;tab=scene==='exit'?'term':'chat';
   provider=scene==='many'?'opencode':'claude';chosen.claude.m=scene==='noeffort'?2:0;chosen.opencode.m=scene==='many'?1:0;
@@ -485,7 +568,15 @@ $('scene').addEventListener('change',e=>{
   if(scene==='many')open='model';
   if(scene==='noinstall')open='provider';
   $('settings').open&&$('settings').close();
+  if($('msgBox')) $('msgBox').value='';
+  document.querySelector('.at')?.remove();
+  $('app').classList.toggle('collapsed',!['sideDiff','sideTerm','diffload','giterr'].includes(scene));
+  side = scene==='sideTerm'?'term':'diff';
+  if(scene==='switch') open='provider';
   render();
+  updates(scene);
+  const word = {mention:'@',mentionNone:'@xyz'}[scene];
+  if(word){const ta=$('msgBox');ta.value=word;ta.focus();at=0;mention(ta)}
   if(scene==='settings')$('settings').showModal();
 });
 render();

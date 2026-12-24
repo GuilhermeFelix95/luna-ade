@@ -23,6 +23,8 @@ func main() {
 	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
 		Name: "Luna",
+		// The desktop finds the icon by this id (packaging/dev.luna.app.desktop).
+		Linux: application.LinuxOptions{ApplicationID: "dev.luna.app"},
 		// Debug logs of Wails include call arguments, such as the API key.
 		LogLevel: slog.LevelInfo,
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},
@@ -61,7 +63,12 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
 	wails.RegisterService(application.NewService(app.NewSettings(paths)))
-	wails.RegisterService(application.NewService(app.NewWindow(store)))
+	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
+	// The agents are asked for their lists only once the window has painted.
+	sessions.OnCatalog = app.Events{}.Catalog
+	shown := app.NewWindow(store)
+	shown.OnReady = sessions.Warm
+	wails.RegisterService(application.NewService(shown))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Luna",

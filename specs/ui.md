@@ -220,7 +220,7 @@ Diferenças em relação ao mockup:
 |---|---|
 | Provedores | Claude, Codex e OpenCode; um de cada. Sai "Claude Code, terminal" (sessões antigas ainda abrem) |
 | Barra da nova sessão | provedor, modelo, effort, permissão, "Isolar numa cópia", enviar |
-| Barra da conversa | provedor (fixo: "O provedor não muda depois de aberta a sessão"), modelo, effort, enviar |
+| Barra da conversa | provedor, modelo, effort, enviar |
 | Listas | pílula que abre uma lista; mais de 8 modelos ganha "Buscar modelo"; nome longo é cortado, inteiro ao passar o mouse |
 | Sem effort | o seletor some |
 | Carregando | "…" no lugar de modelo e effort; dá para enviar com o padrão |
@@ -231,3 +231,33 @@ Diferenças em relação ao mockup:
 | Memória | último modelo e effort por provedor |
 | Textos abaixo da caixa | nenhum, fora o de sem login; "Isolar numa cópia" explica ao passar o mouse |
 | Configurações | um cartão "Claude" (Conectado, Sem login, Não encontrado), sem chave de API |
+
+## Barra direita, menu @, troca de provedor e pantera
+
+**Status: aprovado em 2026-12-24.** Ver o mockup.
+
+| Onde | O quê |
+|---|---|
+| Barras laterais | começam recolhidas; a Luna lembra se forem abertas (o estado salvo antes desta versão é descartado uma vez) |
+| Abas do topo | "Conversa" e "Terminal" saem |
+| Barra direita recolhida | botão "Abrir painel" (seta, como na barra esquerda), ícone "Alterações" com o número de arquivos e ícone "Terminal"; não abre sozinha |
+| Barra direita aberta | abas "Alterações" e "Terminal", botão "Recolher painel"; 380 px, ajustável por arraste ou setas (mínimo 300), lembrada |
+| Sessão antiga de terminal | terminal no centro; a barra direita só tem "Alterações" |
+| Menu @ | ao digitar `@`: skills e comandos do provedor, com nome e descrição; filtra ao digitar; setas, Enter ou Tab escolhem, Esc fecha; vazio: "Nenhuma skill ou comando com esse nome." |
+| Caixa de mensagem | o texto de exemplo termina com "@ usa skills." |
+| Provedor na conversa | deixa de ser fixo; a troca vale a partir da próxima mensagem |
+| Troca de modelo ou provedor | a conversa nova recebe um recorte do histórico, sem nada na interface |
+| Marca | pantera enviada pelo usuário ([pantera.svg](mockup/pantera.svg)) no ícone do app, no topo da barra esquerda e na nova sessão; as fases das sessões continuam |
+| Ícone na área de trabalho | vem de `dev.luna.app.desktop`; o pacote .deb instala, e `make install-user` faz o mesmo para o build desta pasta |
+
+## Aviso de atualização
+
+**Status: aprovado em 2026-12-24.** Cenários "Atualização disponível", "Atualizando", "Atualizado" e "Falha ao atualizar" do [mockup](mockup/index.html).
+
+| Onde | O quê |
+|---|---|
+| Quando | ao abrir a Luna, ela consulta a versão mais nova do Claude Code e do Codex no registro público do npm (só o nome do pacote vai na consulta); sem rede, nada aparece |
+| Aviso | no topo da área central, uma linha por programa: "Claude Code X disponível (você tem Y)", botões "Atualizar" e "Depois" (esconde até a próxima abertura) |
+| Atualizar | roda o atualizador oficial (`claude update`, `codex update`) somente após o clique |
+| Falha | "Não foi possível atualizar o Claude Code. Rode `claude update` no terminal.", "Tentar de novo" |
+| Fora | OpenCode (instalado por pacote do sistema, exige sudo), os adaptadores ACP e a própria Luna |

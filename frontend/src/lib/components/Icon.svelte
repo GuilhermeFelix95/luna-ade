@@ -8,6 +8,8 @@
     close: 'M6 6l12 12M18 6L6 18',
     folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
     settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+    diff: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v6M9 11h6M9 17h6',
+    terminal: 'M5 8l4 4-4 4M12 17h7',
     refresh: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6',
   };
   let { name }: { name: keyof typeof paths } = $props();

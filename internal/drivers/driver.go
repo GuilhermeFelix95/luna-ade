@@ -58,11 +58,14 @@ type ConversationConfig struct {
 type Conversation interface {
 	Events() <-chan Event // closed when the process ends
 	// Prompt starts a turn and returns at once; TurnEnd reports its end.
-	Prompt(text string)
+	// More is sent along with the message, as further blocks of the same prompt.
+	Prompt(text string, more ...string)
 	// Cancel ends the turn and answers pending requests as cancelled.
 	Cancel() error
 	Respond(requestID, optionID string) error
 	Options() core.ModelOptions
+	// Commands waits, until ctx ends, for the agent to publish its commands.
+	Commands(ctx context.Context) []core.Command
 	// SetOption changes the model or the effort for the next turns. A value the
 	// agent does not offer is core.ErrNotFound.
 	SetOption(ctx context.Context, kind, value string) error

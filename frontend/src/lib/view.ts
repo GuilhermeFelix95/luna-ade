@@ -15,6 +15,43 @@ export function blockedReason(agentId: string, preferences: Preferences | null):
   return preferences.adapter.path ? '' : texts.errors.adapter_not_found;
 }
 
+export type Provider = keyof typeof texts.providers;
+export const providerIds = Object.keys(texts.providers) as Provider[];
+
+// The providers to list; the ones that cannot be used yet offer their setup.
+export function providerEntries(preferences: Preferences | null) {
+  return providerIds.map((id) => ({
+    id,
+    name: texts.providers[id],
+    off: !!blockedReason(id, preferences),
+  }));
+}
+
+// Keeps the right panel usable and leaves room for the conversation.
+export function panelWidth(wanted: number, window: number): number {
+  return Math.round(Math.max(300, Math.min(wanted, window - 600)));
+}
+
+// The "@name" being typed just before the caret.
+export function mentionAt(text: string, caret: number): { start: number; query: string } | null {
+  const m = /(?:^|\s)@([\w:.-]*)$/.exec(text.slice(0, caret));
+  return m ? { start: caret - m[1].length - 1, query: m[1] } : null;
+}
+
+// Names that start with what was typed come first.
+export function findCommands<T extends { name: string }>(commands: T[], query: string): T[] {
+  const q = query.toLowerCase();
+  const rank = (c: T) => (c.name.toLowerCase().startsWith(q) ? 0 : 1);
+  return commands
+    .filter((c) => c.name.toLowerCase().includes(q))
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+export function insertCommand(text: string, start: number, caret: number, name: string) {
+  const head = `${text.slice(0, start)}@${name} `;
+  return { text: head + text.slice(caret).replace(/^ /, ''), caret: head.length };
+}
+
 export function decodeBase64(data: string): Uint8Array {
   return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 }

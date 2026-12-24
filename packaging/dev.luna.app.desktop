@@ -5,3 +5,5 @@ Comment=Agentic Development Environment
 Exec=luna
 Terminal=false
 Categories=Development;
+Icon=dev.luna.app
+StartupWMClass=dev.luna.app

@@ -4,15 +4,23 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
   import type { Diff, File, Publication } from '../../../bindings/luna/internal/services';
-  import { app, saveLayout } from '../state.svelte.ts';
+  import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { diffLines, errorText } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import GitActions from './GitActions.svelte';
-  import Icon from './Icon.svelte';
 
-  // The parent recreates this component for each session.
-  let { session }: { session: Session } = $props();
+  // The parent recreates this component for each session. While not visible only
+  // the list of files is kept up to date, for its count.
+  let {
+    session,
+    visible,
+    oncount,
+  }: {
+    session: Session;
+    visible: boolean;
+    oncount: (files: number) => void;
+  } = $props();
 
   const refreshEvery = 1500;
   const maxLines = 3000;
@@ -58,14 +66,17 @@
     }
   }
 
-  async function refresh() {
+  export async function refresh() {
     try {
       const id = untrack(() => session.id);
       const list = (await Sessions.Files(id)) ?? [];
       files = list;
-      if (session.branch) publication = await Sessions.Publication(id);
+      oncount(list.length);
       failure = '';
-      await show(list.some((f) => f.path === selected) ? selected : (list[0]?.path ?? ''));
+      if (untrack(() => visible)) {
+        if (session.branch) publication = await Sessions.Publication(id);
+        await show(list.some((f) => f.path === selected) ? selected : (list[0]?.path ?? ''));
+      }
     } catch (error) {
       failure = errorText(error);
     }
@@ -77,13 +88,13 @@
   function later() {
     timer ||= setTimeout(() => {
       timer = undefined;
-      if (!app.panelCollapsed) void refresh();
+      void refresh();
     }, refreshEvery);
   }
 
   $effect(() => {
-    void session.status;
-    if (!app.panelCollapsed) untrack(() => void refresh());
+    void [session.status, visible];
+    untrack(() => void refresh());
   });
 
   onMount(() => {
@@ -127,85 +138,58 @@
   }
 </script>
 
-<aside class={{ collapsed: app.panelCollapsed }} aria-label={texts.changes}>
-  <header>
-    {#if !app.panelCollapsed}
-      <h2>{texts.changes}</h2>
-      <button class="quiet icon" aria-label={texts.refresh} title={texts.refresh} onclick={refresh}>
-        <Icon name="refresh" />
+<ul>
+  {#each files as file (file.path)}
+    <li>
+      <button class="quiet" aria-current={file.path === selected} onclick={() => show(file.path)}>
+        <code>{file.status}</code>
+        <span class="path">{file.path}</span>
+        <span class="state">
+          {file.committed ? texts.committed : file.accepted ? texts.accepted : texts.pending}
+        </span>
       </button>
+    </li>
+  {:else}
+    {#if !failure}
+      <li class="muted empty">{loaded ? texts.noChanges : texts.computing}</li>
     {/if}
-    <button
-      class="quiet icon"
-      aria-label={app.panelCollapsed ? texts.expand : texts.collapse}
-      title={app.panelCollapsed ? texts.expand : texts.collapse}
-      onclick={() => {
-        app.panelCollapsed = !app.panelCollapsed;
-        saveLayout();
-      }}
-    >
-      <Icon name={app.panelCollapsed ? 'left' : 'right'} />
+  {/each}
+</ul>
+{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
+{#if current}
+  <div class="actions">
+    <button disabled={!diff || acting || current.accepted} onclick={() => act(Sessions.Accept)}>
+      {texts.accept}
     </button>
-  </header>
-  {#if !app.panelCollapsed}
-    <ul>
-      {#each files as file (file.path)}
-        <li>
-          <button
-            class="quiet"
-            aria-current={file.path === selected}
-            onclick={() => show(file.path)}
-          >
-            <code>{file.status}</code>
-            <span class="path">{file.path}</span>
-            <span class="state">
-              {file.committed ? texts.committed : file.accepted ? texts.accepted : texts.pending}
-            </span>
-          </button>
-        </li>
-      {:else}
-        {#if !failure}
-          <li class="muted empty">{loaded ? texts.noChanges : texts.computing}</li>
-        {/if}
-      {/each}
-    </ul>
-    {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-    {#if current}
-      <div class="actions">
-        <button disabled={!diff || acting || current.accepted} onclick={() => act(Sessions.Accept)}>
-          {texts.accept}
-        </button>
-        <button disabled={!diff || acting} onclick={() => (reverting = true)}>
-          {texts.reject}
-        </button>
-        <button class="quiet" onclick={edit}>{texts.openEditor}</button>
-      </div>
-    {/if}
-    <!-- File content is untrusted: shown as text, never as markup. -->
-    <div class="diff">
-      {#if current && !diff}
-        <p class="muted note">{texts.computing}</p>
-      {:else if diff}
-        {#each shown.lines as line, i (i)}
-          <div class={line.kind}>{line.text}</div>
-        {:else}
-          <p class="muted note">{texts.noTextDiff}</p>
-        {/each}
-        {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
-      {/if}
-    </div>
-    {#if session.branch}
-      <footer>
-        <GitActions
-          id={session.id}
-          {publication}
-          summary={files.length ? texts.acceptedCount(done, files.length) : ''}
-          onchanged={refresh}
-        />
-      </footer>
-    {/if}
+    <button disabled={!diff || acting} onclick={() => (reverting = true)}>
+      {texts.reject}
+    </button>
+    <button class="quiet" onclick={edit}>{texts.openEditor}</button>
+  </div>
+{/if}
+<!-- File content is untrusted: shown as text, never as markup. -->
+<div class="diff">
+  {#if current && !diff}
+    <p class="muted note">{texts.computing}</p>
+  {:else if diff}
+    {#each shown.lines as line, i (i)}
+      <div class={line.kind}>{line.text}</div>
+    {:else}
+      <p class="muted note">{texts.noTextDiff}</p>
+    {/each}
+    {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
   {/if}
-</aside>
+</div>
+{#if session.branch}
+  <footer>
+    <GitActions
+      id={session.id}
+      {publication}
+      summary={files.length ? texts.acceptedCount(done, files.length) : ''}
+      onchanged={refresh}
+    />
+  </footer>
+{/if}
 
 {#if reverting}
   <ConfirmDialog
@@ -220,34 +204,6 @@
 {/if}
 
 <style>
-  aside {
-    display: flex;
-    flex-direction: column;
-    width: 312px;
-    min-width: 0;
-    min-height: 0;
-    padding: 8px 8px 0;
-  }
-  .collapsed {
-    width: 44px;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 44px;
-    flex: none;
-    padding-left: 8px;
-  }
-  .collapsed header {
-    justify-content: center;
-    padding: 0;
-  }
-  h2 {
-    flex: 1;
-    font-size: 13px;
-    font-weight: 600;
-  }
   ul {
     list-style: none;
     max-height: 34%;
