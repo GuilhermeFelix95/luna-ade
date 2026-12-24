@@ -5,6 +5,7 @@
   import { plugins } from '../plugins/plugins.svelte.ts';
   import { panelTab, panelWidth, isTerminal } from '../view.ts';
   import ChangesPanel from './ChangesPanel.svelte';
+  import FilesPanel from './FilesPanel.svelte';
   import Icon from './Icon.svelte';
   import PluginPanel from './PluginPanel.svelte';
   import TerminalView from './TerminalView.svelte';
@@ -74,17 +75,45 @@
     ></div>
     <header>
       <div class="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'diff'} onclick={() => showPanel('diff')}>
-          <Icon name="diff" />{texts.changes}
+        <button
+          role="tab"
+          aria-selected={tab === 'diff'}
+          aria-label={texts.changes}
+          title={texts.changes}
+          onclick={() => showPanel('diff')}
+        >
+          <Icon name="diff" /><span class="label">{texts.changes}</span>
         </button>
         {#if hasShell}
-          <button role="tab" aria-selected={tab === 'term'} onclick={() => showPanel('term')}>
-            <Icon name="terminal" />{texts.terminal}
+          <button
+            role="tab"
+            aria-selected={tab === 'term'}
+            aria-label={texts.terminal}
+            title={texts.terminal}
+            onclick={() => showPanel('term')}
+          >
+            <Icon name="terminal" /><span class="label">{texts.terminal}</span>
           </button>
         {/if}
+        <button
+          role="tab"
+          aria-selected={tab === 'files'}
+          aria-label={texts.filesTab}
+          title={texts.filesTab}
+          onclick={() => showPanel('files')}
+        >
+          <Icon name="folder" /><span class="label">{texts.filesTab}</span>
+        </button>
         {#each plugins.panels as panel (panel.key)}
-          <button role="tab" aria-selected={tab === panel.key} onclick={() => showPanel(panel.key)}>
-            <span class="letter" aria-hidden="true">{initial(panel.title)}</span>{panel.title}
+          <button
+            role="tab"
+            aria-selected={tab === panel.key}
+            aria-label={panel.title}
+            title={panel.title}
+            onclick={() => showPanel(panel.key)}
+          >
+            <span class="letter" aria-hidden="true">{initial(panel.title)}</span>
+            <span class="label">{panel.title}</span>
           </button>
         {/each}
       </div>
@@ -139,6 +168,14 @@
           <Icon name="terminal" />
         </button>
       {/if}
+      <button
+        class="quiet icon"
+        aria-label={texts.filesTab}
+        title={texts.filesTab}
+        onclick={() => showPanel('files')}
+      >
+        <Icon name="folder" />
+      </button>
       {#each plugins.panels as panel (panel.key)}
         <button
           class="quiet icon"
@@ -162,6 +199,12 @@
   </div>
   {#if open && tab === 'term'}
     <TerminalView {session} />
+  {/if}
+  {#if open && tab === 'files'}
+    <FilesPanel
+      {session}
+      project={app.projects.find((p) => p.id === session.projectId)?.name ?? ''}
+    />
   {/if}
   {#if open && extra}
     {#key extra}
@@ -225,6 +268,9 @@
     scrollbar-width: none;
     background: var(--raise);
     border-radius: 10px;
+  }
+  .tabs button[aria-selected='false'] .label {
+    display: none;
   }
   .letter {
     display: inline-grid;

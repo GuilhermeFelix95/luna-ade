@@ -23,7 +23,9 @@ export const app = $state({
   usageOpen: false,
   openAs: 'chat', // how new sessions open: 'chat' or 'term'
   updates: 0, // counts changes of what the agents offer
-  panelTab: 'diff', // 'diff', 'term' or a plugin's panel
+  panelTab: 'diff', // 'diff', 'term', 'files' or a plugin's panel
+  choices: { agent: '', allowAll: false }, // of the last new session
+  openFiles: {} as Record<string, string>, // the file shown in each session
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
   queues: {} as Record<string, string[]>, // messages waiting for their turn
@@ -55,18 +57,37 @@ export async function loadConnections() {
 
 export async function loadLayout() {
   app.openAs = await Window.OpenAs();
+  const { tab, ...choices } = await Window.Choices();
+  app.choices = choices;
+  app.panelTab = tab || app.panelTab;
   const layout = await Window.Layout();
   app.projectsCollapsed = layout.left;
   app.panelCollapsed = layout.right;
   app.panelWidth = panelWidth(layout.width || app.panelWidth, window.innerWidth);
 }
 
+function saveChoices() {
+  void attempt(() => Window.SetChoices({ ...app.choices, tab: app.panelTab }));
+}
+
+export function choose(choices: Partial<typeof app.choices>) {
+  Object.assign(app.choices, choices);
+  saveChoices();
+}
+
 export function showPanel(tab: string) {
   app.panelTab = tab;
+  saveChoices();
   if (app.panelCollapsed) {
     app.panelCollapsed = false;
     saveLayout();
   }
+}
+
+// Shows a file of the session in the right panel; empty goes back to the tree.
+export function openFile(sessionId: string, path: string) {
+  app.openFiles[sessionId] = path;
+  if (path) showPanel('files');
 }
 
 export function setOpenAs(value: string) {

@@ -47,6 +47,8 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-24: parar é o próprio botão de enviar; renomear, arquivar e excluir ficam na lista à esquerda, e o topo da sessão fica só com o título.
 - 2026-12-24: na barra esquerda o ícone do projeto (ou a inicial) substitui a lua; "Permitir tudo" sai da lista e fica no topo da sessão.
 - 2026-12-24: plugins mudam a Luna com tema, comandos no `@` e botões no topo da sessão; aviso curto de plugin aparece no alto da janela; painel de plugin é uma aba da barra direita, marcada pela inicial.
+- 2026-12-24: aba "Arquivos" na barra direita; só a aba ativa mostra o nome. O editor (etapa 2) usará CodeMirror 6, exceção aprovada à regra de biblioteca nova.
+- 2026-12-24: CLI, permissão e aba do painel são lembradas entre aberturas.
 
 ## Open questions
 

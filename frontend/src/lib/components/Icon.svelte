@@ -21,6 +21,10 @@
     globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
     gauge: 'M4 18a9 9 0 1 1 16 0M12 14l4-4',
     refresh: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6',
+    file: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+    eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    code: 'M8 7l-5 5 5 5M16 7l5 5-5 5',
+    external: 'M14 4h6v6M20 4l-9 9M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5',
   };
   let { name }: { name: keyof typeof paths } = $props();
 </script>

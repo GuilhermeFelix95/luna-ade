@@ -5,7 +5,8 @@ export type Inline =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
   | { type: 'strong' | 'em' | 'del'; children: Inline[] }
-  | { type: 'link'; url: string; children: Inline[] };
+  | { type: 'link'; url: string; children: Inline[] }
+  | { type: 'file'; path: string; children: Inline[] }; // a link with no scheme
 
 export type Block =
   | { type: 'p'; children: Inline[] }
@@ -37,6 +38,10 @@ const inline: { re: RegExp; node: (m: RegExpExecArray, depth: number) => Inline 
   {
     re: /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/y,
     node: (m, d) => ({ type: 'link', url: m[2], children: spans(m[1], d + 1) }),
+  },
+  {
+    re: /\[([^\]\n]+)\]\(([^)\s:]+)\)/y,
+    node: (m, d) => ({ type: 'file', path: m[2], children: spans(m[1], d + 1) }),
   },
   {
     re: new RegExp(bare.source, 'y'),

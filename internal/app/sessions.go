@@ -151,6 +151,30 @@ func (s *Sessions) Edit(id, path string) error {
 	return s.service.Edit(id, path, editor)
 }
 
+// EditFile opens a file of the session's folder in the external editor.
+func (s *Sessions) EditFile(id, path string) error {
+	editor, err := s.paths.Find(services.ProgramEditor)
+	if err != nil {
+		return err
+	}
+	return s.service.EditFile(id, path, editor)
+}
+
+// Browse lists one folder of the session's files.
+func (s *Sessions) Browse(id, dir string, showIgnored bool) ([]services.Entry, error) {
+	return s.service.Browse(id, dir, showIgnored)
+}
+
+// ReadFile returns a file of the session's folder.
+func (s *Sessions) ReadFile(id, path string) (services.FileContent, error) {
+	return s.service.ReadFile(id, path)
+}
+
+// Existing tells which of the names are files of the session's folder.
+func (s *Sessions) Existing(id string, names []string) (map[string]string, error) {
+	return s.service.Existing(id, names)
+}
+
 // Publication describes what can be committed and sent.
 func (s *Sessions) Publication(id string) (services.Publication, error) {
 	return s.service.Publication(id)

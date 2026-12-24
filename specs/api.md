@@ -162,3 +162,11 @@ Duas sessões da mesma CLI na mesma pasta ao mesmo tempo: o Codex abre a lista (
 ## Primeiro commit
 
 `Sessions.Inspect` devolve `needsCommit`. `Sessions.FirstCommitPreview(projeto)` lista o que entraria; `Sessions.CreateFirstCommit(projeto)` cria o commit, só após a confirmação.
+
+## Arquivos
+
+Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta, mostrarIgnorados)`, `Sessions.ReadFile(id, caminho)` (`text`, `image`, `binary` ou `gone`), `Sessions.Existing(id, nomes)` (quais nomes da conversa são arquivos) e `Sessions.EditFile(id, caminho)`.
+
+## Escolhas lembradas
+
+`Window.Choices` / `Window.SetChoices`: CLI, permissão da nova sessão e aba da barra direita.

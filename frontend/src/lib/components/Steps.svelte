@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { Item } from '../../../bindings/luna/internal/core';
+  import { withoutFolder } from '../files.ts';
   import { texts } from '../texts.ts';
   import Markdown from './Markdown.svelte';
+  import Mentions from './Mentions.svelte';
   import Shot from './Shot.svelte';
 
   // What the agent thought and did between two messages.
-  let { steps }: { steps: Item[] } = $props();
+  let { steps, folder }: { steps: Item[]; folder: string } = $props();
+  const title = (step: Item) => withoutFolder(step.title ?? '', folder);
 
   let open = $state(false); // the content is only built once it is asked for
   const tools = $derived(steps.filter((s) => s.type === 'tool'));
@@ -39,12 +42,12 @@
       {#each steps as step (step.seq)}
         {#if step.type === 'tool' && details(step)}
           <details class={['tool', step.status]}>
-            <summary>{step.title}</summary>
+            <summary><Mentions text={title(step)} /></summary>
             <!-- What the agent sent: shown as text only. -->
             <pre>{details(step)}</pre>
           </details>
         {:else if step.type === 'tool'}
-          <p class={['tool', step.status]}>{step.title}</p>
+          <p class={['tool', step.status]}><Mentions text={title(step)} /></p>
         {:else}
           <div class="muted"><Markdown text={step.text ?? ''} /></div>
         {/if}

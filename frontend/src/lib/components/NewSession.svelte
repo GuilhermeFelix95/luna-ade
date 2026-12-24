@@ -4,7 +4,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
-  import { app, attempt, loadConnections } from '../state.svelte.ts';
+  import { app, choose, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import {
     blockedReason,
@@ -13,7 +13,6 @@
     providerEntries,
     providerIds,
     terminalAgent,
-    type Provider,
   } from '../view.ts';
   import CommandMenu from './CommandMenu.svelte';
   import FirstCommitDialog from './FirstCommitDialog.svelte';
@@ -42,16 +41,16 @@
   const reason = $derived(term ? missingCli : blockedReason);
   const installed = (id: string) => !reason(id, app.preferences);
 
-  // The provider of the last session is proposed, if it can still be used.
-  // Permission always starts asking.
-  let picked = $state(
-    untrack(() => {
-      const last = app.sessions.at(-1)?.agentId;
-      return providerIds.find((id) => id === last || terminalAgent(id) === last) ?? 'claude-acp';
-    }),
+  // What was picked last is proposed again; before any pick, the provider of the
+  // last session, asking for permission.
+  const last = untrack(() => app.sessions.at(-1)?.agentId);
+  const picked = $derived(
+    providerIds.find((id) => id === app.choices.agent) ??
+      providerIds.find((id) => id === last || terminalAgent(id) === last) ??
+      'claude-acp',
   );
   const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
-  let permission = $state('ask');
+  const permission = $derived(app.choices.allowAll ? 'all' : 'ask');
   let isolate = $state(false);
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
@@ -163,7 +162,7 @@
               value={agentId}
               shown={texts.providers[agentId]}
               entries={providerEntries(app.preferences, missingCli)}
-              onpick={(id) => (picked = id as Provider)}
+              onpick={(id) => choose({ agent: id })}
               onsetup={() => (app.settingsOpen = true)}
             />
             <code class="muted">{texts.commandName[agentId]}</code>
@@ -196,7 +195,7 @@
               shown={texts.providers[agentId]}
               entries={providerEntries(app.preferences)}
               onpick={(id) => {
-                picked = id as Provider;
+                choose({ agent: id });
                 failure = '';
               }}
               onsetup={() => (app.settingsOpen = true)}
@@ -209,8 +208,9 @@
               <label title={texts.askPermission}>
                 <input
                   type="radio"
-                  bind:group={permission}
-                  value="ask"
+                  name="permission"
+                  checked={permission === 'ask'}
+                  onchange={() => choose({ allowAll: false })}
                   aria-label={texts.askPermission}
                 />
                 <Icon name="shield" />
@@ -218,8 +218,9 @@
               <label class="all" title={texts.allowAll}>
                 <input
                   type="radio"
-                  bind:group={permission}
-                  value="all"
+                  name="permission"
+                  checked={permission === 'all'}
+                  onchange={() => choose({ allowAll: true })}
                   aria-label={texts.allowAll}
                 />
                 <Icon name="zap" />
