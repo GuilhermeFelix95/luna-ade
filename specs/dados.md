@@ -6,6 +6,7 @@
 |---|---|
 | Banco | `~/.local/share/luna/luna.db` |
 | Worktrees | `~/.local/share/luna/worktrees/<project_id>/<session_id>/` |
+| Sessões sem projeto | `~/.local/share/luna/scratch/<session_id>/` (0700; apagada com a sessão) |
 | Backups de rejeição | `~/.local/share/luna/backups/<session_id>/` |
 | Logs | `~/.local/state/luna/logs/` (rotacionados) |
 | Segredos | a Luna não guarda nenhum; cada CLI guarda o próprio login |
@@ -63,6 +64,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ## Regras
 
 - Migrações numeradas (`PRAGMA user_version`) e aplicadas na abertura, numa transação. A versão 1 cria `projects`, `agents` e `sessions`; a 2 cria `events`, `settings` e o agente `claude-acp`.
+- Sessão sem projeto: `sessions.project_id` é `''`, que aponta para uma linha reservada em `projects` (criada por migração), nunca listada, devolvida nem removida.
 - Cada linha de `events` é um item da conversa (`user`, `message`, `thought`, `tool`, `plan`, `approval`, `error`) e é substituída quando o item muda. Pode conter trechos de código e comandos do projeto.
 - `settings` guarda só preferências (`claude_path`, `claude-agent-acp_path`, `editor_path`).
 - A versão 3 cria `accepted` (`session_id`, `path`, `fingerprint`): o conteúdo que o usuário aceitou de cada arquivo.

@@ -3,6 +3,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
+  import { projectless } from '../projects.ts';
   import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
@@ -10,13 +11,11 @@
   import ProjectIcon from './ProjectIcon.svelte';
 
   let {
-    onaddproject,
     onaddsession,
     onremove,
     onarchive,
     ondelete,
   }: {
-    onaddproject: () => void;
     onaddsession: () => void;
     onremove: (project: Project) => void;
     onarchive: (session: Session) => void;
@@ -48,6 +47,10 @@
 
   const sessionsOf = (id: string) =>
     app.sessions.filter((s) => s.projectId === id && (app.showArchived || !s.archivedAt));
+  // Sessions with no project are a group of their own, at the end.
+  const groups = $derived(
+    sessionsOf('').length ? [...app.projects, projectless('', texts.noProject)] : app.projects,
+  );
   const open = (id: string) => {
     app.selected = id;
     app.newIn = '';
@@ -73,39 +76,35 @@
       <Icon name={app.projectsCollapsed ? 'right' : 'left'} />
     </button>
   </div>
-  <button
-    class="new"
-    title={texts.newSession}
-    aria-label={texts.newSession}
-    disabled={!app.projects.length}
-    onclick={onaddsession}
-  >
+  <button class="new" title={texts.newSession} aria-label={texts.newSession} onclick={onaddsession}>
     <Icon name="plus" />
     {#if !app.projectsCollapsed}{texts.newSession}{/if}
   </button>
   <div class="tree">
-    {#each app.projects as project (project.id)}
+    {#each groups as project (project.id)}
       {#if !app.projectsCollapsed}
         <div class="project">
           <span title={project.path}>{project.name}</span>
-          <span class="tools">
-            <button
-              class="quiet icon"
-              aria-label={texts.newSessionIn(project.name)}
-              title={texts.newSessionIn(project.name)}
-              onclick={() => (app.newIn = project.id)}
-            >
-              <Icon name="plus" />
-            </button>
-            <button
-              class="quiet icon"
-              aria-label={texts.removeProject(project.name)}
-              title={texts.removeProject(project.name)}
-              onclick={() => onremove(project)}
-            >
-              <Icon name="close" />
-            </button>
-          </span>
+          {#if project.id}
+            <span class="tools">
+              <button
+                class="quiet icon"
+                aria-label={texts.newSessionIn(project.name)}
+                title={texts.newSessionIn(project.name)}
+                onclick={() => (app.newIn = project.id)}
+              >
+                <Icon name="plus" />
+              </button>
+              <button
+                class="quiet icon"
+                aria-label={texts.removeProject(project.name)}
+                title={texts.removeProject(project.name)}
+                onclick={() => onremove(project)}
+              >
+                <Icon name="close" />
+              </button>
+            </span>
+          {/if}
         </div>
         {#if project.missing}<p class="missing">{texts.missingFolder}</p>{/if}
       {/if}
@@ -186,15 +185,6 @@
     {/each}
   </div>
   <div class="foot">
-    <button
-      class="quiet open"
-      title={texts.addProject}
-      aria-label={texts.addProject}
-      onclick={onaddproject}
-    >
-      <Icon name="folder" />
-      {#if !app.projectsCollapsed}{texts.addProject}{/if}
-    </button>
     <button
       class="quiet icon"
       title={texts.usage}
@@ -409,10 +399,6 @@
     align-items: center;
     gap: 2px;
   }
-  .open {
-    flex: 1;
-    justify-content: flex-start;
-  }
   .collapsed {
     width: 52px;
     padding: 8px 8px 0;
@@ -437,11 +423,5 @@
   }
   .collapsed .foot {
     flex-direction: column;
-  }
-  .collapsed .open {
-    flex: none;
-    width: 28px;
-    padding: 0;
-    justify-content: center;
   }
 </style>

@@ -540,3 +540,21 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Fila | a mensagem na fila leva os anexos; tirar da fila os apaga |
 | Guarda | cópia na pasta de dados da Luna, por sessão; o original não é alterado; excluir a sessão apaga as cópias |
 | Segurança | o tipo de imagem é conferido pelo conteúdo, não pela extensão; o nome é saneado; a interface não envia caminho de arquivo, e a imagem é mostrada só como imagem |
+
+## Projetos, pasta e worktree
+
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Projetos: …" e "Sem projeto: …" no mockup. Substitui "Abrir pasta" no rodapé da barra lateral e o ícone de worktree dentro da caixa de mensagem.
+
+| Item | Regra |
+|---|---|
+| Rodapé da barra lateral | só os ícones de uso, arquivadas e configurações |
+| "Nova sessão" | abre a janela "Nova sessão": busca, projetos salvos (o usado por último primeiro; nome e caminho), "Sem projeto" e "Abrir pasta…" |
+| "+" de um projeto | vai direto à tela de nova sessão nele, sem janela |
+| Janela | foco na busca; setas e Enter escolhem; Esc e clique fora fecham. "Nenhum projeto com esse nome." · "Nenhum projeto salvo ainda." · pasta movida: "Pasta não encontrada: {caminho}", sem poder escolher |
+| "Abrir pasta…" | seletor de pasta do sistema; a pasta entra na lista e abre a nova sessão nela |
+| Linha abaixo da caixa | dois botões com nome: o da pasta (nome do projeto ou "Sem projeto") e "Worktree". Vale na nova sessão, na conversa e na nova sessão de terminal |
+| Botão da pasta | abre a mesma janela; numa conversa, a sessão atual não muda de pasta: a escolha começa outra |
+| Botão "Worktree" | mesmas regras e textos do antigo ícone (isolar, primeiro commit, sem volta); apagado em "Sem projeto": "Sem projeto não há cópia isolada." |
+| Sem projeto | título "O que vamos fazer?"; cabeçalho "{agente}, sem projeto"; grupo "Sem projeto" no fim da barra, só quando há sessões |
+| Excluir sessão sem projeto | "Excluir a sessão {título}? Ela não tem projeto: os arquivos criados nela também são apagados." |
+| Primeiro uso | continua o "Abrir pasta" do centro; "Nova sessão" abre a janela |

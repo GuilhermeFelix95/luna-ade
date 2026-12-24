@@ -10,6 +10,7 @@
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import { unsavedFiles } from './lib/edits.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
+  import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
@@ -25,6 +26,7 @@
     showPanel,
   } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
+  import { noProject, projectless } from './lib/projects.ts';
   import { loadUsage } from './lib/usage.svelte.ts';
 
   interface Question {
@@ -41,7 +43,11 @@
   );
   // With no session on screen, a new one is offered.
   const project = $derived(
-    selected ? undefined : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
+    selected
+      ? undefined
+      : app.newIn === noProject
+        ? projectless(noProject, texts.noProject)
+        : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
   );
   const chat = $derived(!!selected && !isTerminal(selected.agentId));
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
@@ -88,16 +94,14 @@
       app.newIn = id;
     });
 
-  function addSession() {
-    app.newIn = selected?.projectId ?? project?.id ?? '';
-  }
+  const addSession = () => (app.picking = true);
 
   async function create(projectId: string, choice: Choice) {
     let id = '';
     await attempt(async () => {
       const title = choice.title ?? choice.message.split('\n')[0].slice(0, 60);
       const session = await Sessions.Create(
-        projectId,
+        projectId === noProject ? '' : projectId,
         choice.agentId,
         title,
         choice.allowAll,
@@ -149,9 +153,11 @@
       const loss = await Sessions.DeletePreview(session.id);
       const ok = await ask({
         title: texts.deleteTitle(session.title),
-        body: session.branch
-          ? texts.deleteBody(session.branch, loss.uncommitted, loss.unpushed)
-          : texts.deleteFolderBody,
+        body: !session.projectId
+          ? texts.deleteScratchBody
+          : session.branch
+            ? texts.deleteBody(session.branch, loss.uncommitted, loss.unpushed)
+            : texts.deleteFolderBody,
         confirm: texts.delete,
       });
       if (!ok) return;
@@ -161,13 +167,8 @@
     });
 </script>
 
-<Sidebar
-  onaddproject={addProject}
-  onaddsession={addSession}
-  onremove={removeProject}
-  onarchive={archive}
-  ondelete={remove}
-/>
+<ProjectPicker onpick={(id) => (app.newIn = id)} onopen={addProject} />
+<Sidebar onaddsession={addSession} onremove={removeProject} onarchive={archive} ondelete={remove} />
 <main data-luna="main" class={{ alone: !selected }}>
   <UpdateNotice />
   {#if app.error}
@@ -183,7 +184,11 @@
         <div class="meta">
           {#if selected.allowAll}<strong class="danger">{texts.allowAll}</strong>,{/if}
           {agentKind(selected.agentId)},
-          {selected.branch ? texts.inCopy(selected.branch) : texts.inFolder}
+          {!selected.projectId
+            ? texts.withoutProject
+            : selected.branch
+              ? texts.inCopy(selected.branch)
+              : texts.inFolder}
         </div>
       </div>
       {#if plugins.buttons.length}

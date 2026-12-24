@@ -254,3 +254,37 @@ dialog .actions {
   border-radius: inherit;
   pointer-events: none;
 }
+
+/* What is chosen about a session, under its message box. */
+.under {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+.chip {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  max-width: 280px;
+  min-height: 28px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  background: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip:hover {
+  background: var(--raise);
+}
+.chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}

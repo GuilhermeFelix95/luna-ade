@@ -23,6 +23,8 @@ func (s *Sessions) Isolate(id string) error {
 		return core.ErrAgentNotFound
 	case v.Branch != "":
 		return nil
+	case v.ProjectID == "":
+		return core.ErrNoCommits
 	}
 	c.mu.Lock()
 	busy := c.busy
