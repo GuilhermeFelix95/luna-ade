@@ -4,13 +4,46 @@ export function decodeBase64(data: string): Uint8Array {
   return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 }
 
-export function folderName(path: string): string {
-  return path.split('/').filter(Boolean).pop() ?? path;
+// Maps the stable error codes of specs/api.md to what the user reads.
+export function errorText(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = Object.keys(texts.errors).find((c) => message.includes(c));
+  return code ? texts.errors[code] : texts.failed(message);
 }
 
-// Maps the stable error codes of specs/api.md to what the user reads.
-export function startErrorText(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (message.includes('agent_not_found')) return texts.agentNotFound;
-  return texts.startFailed(message);
+interface Chunk {
+  seq: number;
+  data: string;
+}
+
+// Joins a snapshot with the chunks that arrived while it was being fetched:
+// chunks are held until the snapshot, then only the newer ones are written.
+export function joiner(write: (data: string) => void) {
+  let held: Chunk[] | null = [];
+  let last = 0;
+  const push = (chunk: Chunk) => {
+    if (held) {
+      held.push(chunk);
+    } else if (chunk.seq > last) {
+      last = chunk.seq;
+      write(chunk.data);
+    }
+  };
+  const snapshot = (snap: Chunk) => {
+    const queued = held ?? [];
+    held = null;
+    last = snap.seq;
+    if (snap.data) write(snap.data);
+    queued.forEach(push);
+  };
+  return { push, snapshot };
+}
+
+// Returns a new object for the changed session: see the test for why.
+export function withStatus<T extends { id: string; status: string }>(
+  items: T[],
+  id: string,
+  status: string,
+): T[] {
+  return items.map((s) => (s.id === id ? { ...s, status } : s));
 }

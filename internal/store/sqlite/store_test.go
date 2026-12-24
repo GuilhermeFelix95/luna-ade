@@ -1,0 +1,57 @@
+package sqlite
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"luna/internal/core"
+)
+
+func TestOpenIsPrivateDurableAndGuardsProjects(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data dir?#", "luna.db")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.AddProject(core.Project{ID: "p1", Name: "api", Path: "/src/api", CreatedAt: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := s.AddProject(core.Project{ID: "p2", Name: "api", Path: "/src/api"}); err != nil || again.ID != p.ID {
+		t.Fatalf("same path added twice: %+v %v", again, err)
+	}
+	v := core.Session{ID: "s1", ProjectID: p.ID, AgentID: core.AgentClaudeTerminal, Status: core.StatusRunning}
+	if err := s.AddSession(v); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveProject(p.ID); !errors.Is(err, core.ErrHasSessions) {
+		t.Fatalf("got %v, want project_has_sessions", err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	for file, want := range map[string]os.FileMode{path: 0o600, filepath.Dir(path): 0o700} {
+		info, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s: mode %o, want %o", file, got, want)
+		}
+	}
+
+	s, err = Open(path) // migrations must not run twice
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	if err := s.ExitAll(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Session("s1"); err != nil || got.Status != core.StatusExited {
+		t.Fatalf("got %+v %v, want exited", got, err)
+	}
+}

@@ -46,8 +46,8 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | Componente | Função |
 |---|---|
 | `Sidebar` | projetos, sessões e status |
-| `NewSessionDialog` | agente (cada um já é de conversa ou de terminal) e título |
-| `TrustDialog` | confiança no projeto |
+| `NewSessionDialog` | projeto, agente (cada um já é de conversa ou de terminal) e título |
+| `ConfirmDialog` | confirmações (confiança, isolamento, `git init`, remover, excluir) |
 | `Conversation` | mensagens, chamadas de ferramenta, plano |
 | `ApprovalCard` | ação, alvo e opções do agente |
 | `Composer` | mensagem, Enviar, Parar |
@@ -83,3 +83,19 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | Excluir | "Excluir a sessão {título}? Serão removidos o worktree e a branch {branch}, incluindo {n} arquivos não commitados e {m} commits não enviados." | Excluir · Cancelar |
 | Push | "Enviar {branch} para {remoto}?" | Enviar · Cancelar |
 | Aviso de isolamento | "O worktree separa os arquivos das sessões, mas não restringe o que o agente acessa." | Entendi |
+
+## Acréscimos do M2
+
+**Status: aguardando aprovação.** Não estavam no mockup aprovado.
+
+| Onde | O quê |
+|---|---|
+| Item de projeto | botão "×" ("Remover o projeto {nome}") |
+| Rodapé da barra lateral | caixa "Mostrar arquivadas"; sessão arquivada aparece esmaecida, com "Desarquivar" no topo |
+| Área principal sem sessão | "Crie uma sessão para o agente trabalhar." + "+ Sessão" |
+| Terminal de sessão reaberta | "Sessão encerrada." + "Reiniciar" (sem código de saída) |
+| Pasta sem git | "Esta pasta não é um repositório git" · "Executar git init nela? Nenhum arquivo é commitado." · Executar git init · Cancelar |
+| Remover projeto | "Remover {nome} da Luna? O repositório não é apagado." · Remover · Cancelar |
+| Erros | "Este repositório ainda não tem commits. Faça o primeiro commit para criar sessões." · "Exclua as sessões do projeto, inclusive as arquivadas, antes." · "Claude Code não encontrado. Instale o comando claude e tente de novo." · "Não foi possível concluir: {motivo}" |
+
+O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. "Confiar" e o aviso de isolamento aparecem ao adicionar o projeto (ou ao criar a primeira sessão, se foi recusado).

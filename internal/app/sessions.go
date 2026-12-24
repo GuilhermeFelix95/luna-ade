@@ -1,0 +1,72 @@
+package app
+
+import (
+	"context"
+	"encoding/base64"
+
+	"luna/internal/core"
+	"luna/internal/services"
+)
+
+// Sessions is bound to the frontend.
+type Sessions struct{ service *services.Sessions }
+
+// NewSessions binds the session use cases.
+func NewSessions(service *services.Sessions) *Sessions { return &Sessions{service} }
+
+// Attachment is what the UI needs to show a session.
+type Attachment struct {
+	Seq      uint64 `json:"seq"`
+	Data     string `json:"data"`
+	ExitCode *int   `json:"exitCode"`
+}
+
+// List returns all sessions.
+func (s *Sessions) List() ([]core.Session, error) { return s.service.List() }
+
+// Create makes a session with its own worktree.
+func (s *Sessions) Create(projectID, agentID, title string) (core.Session, error) {
+	return s.service.Create(projectID, agentID, title)
+}
+
+// Start launches the session's agent.
+func (s *Sessions) Start(id string, cols, rows uint16) error {
+	return s.service.Start(context.Background(), id, cols, rows)
+}
+
+// Attach returns the session's recent output.
+func (s *Sessions) Attach(id string) Attachment {
+	snap := s.service.Attach(id)
+	return Attachment{snap.Seq, base64.StdEncoding.EncodeToString(snap.Data), snap.ExitCode}
+}
+
+// Write sends keyboard input.
+func (s *Sessions) Write(id, data string) error { return s.service.Write(id, data) }
+
+// Resize changes the terminal size.
+func (s *Sessions) Resize(id string, cols, rows uint16) error {
+	return s.service.Resize(id, cols, rows)
+}
+
+// Stop ends the process.
+func (s *Sessions) Stop(id string) { s.service.Stop(id) }
+
+// Archive hides the session.
+func (s *Sessions) Archive(id string) error { return s.service.Archive(id) }
+
+// Unarchive shows it again.
+func (s *Sessions) Unarchive(id string) error { return s.service.Unarchive(id) }
+
+// DeletePreview counts what Delete would destroy.
+func (s *Sessions) DeletePreview(id string) (services.Loss, error) {
+	return s.service.DeletePreview(id)
+}
+
+// Delete removes the session, its worktree and branch.
+func (s *Sessions) Delete(id string) error { return s.service.Delete(id) }
+
+// ServiceShutdown ends the agent processes when the app quits.
+func (s *Sessions) ServiceShutdown() error {
+	s.service.Shutdown()
+	return nil
+}
