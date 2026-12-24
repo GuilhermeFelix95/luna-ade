@@ -152,7 +152,7 @@ Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do te
 **Status: aprovado em 2026-12-24 e implementado.** Cenário "Plugins: tema com imagem de fundo" do [mockup](mockup/index.html).
 
 ```json
-{ "id": "mario", "name": "Mario AMOLED", "file": "tema.css", "wallpaper": "fundo.png" }
+{ "id": "floresta", "name": "Floresta AMOLED", "file": "tema.css", "wallpaper": "fundo.png" }
 ```
 
 | Item | Regra |

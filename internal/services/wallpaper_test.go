@@ -25,10 +25,10 @@ func TestAThemeServesItsWallpaperAndNoOtherImage(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("mario/plugin.json", `{"themes":[{"id":"m","name":"M","file":"t.css","wallpaper":"art/fundo.png"}]}`)
-	write("mario/t.css", ":root{}")
-	write("mario/art/fundo.png", "\x89PNG\r\n\x1a\nfundo")
-	write("mario/outra.png", "\x89PNG\r\n\x1a\noutra")
+	write("floresta/plugin.json", `{"themes":[{"id":"m","name":"M","file":"t.css","wallpaper":"art/fundo.png"}]}`)
+	write("floresta/t.css", ":root{}")
+	write("floresta/art/fundo.png", "\x89PNG\r\n\x1a\nfundo")
+	write("floresta/outra.png", "\x89PNG\r\n\x1a\noutra")
 	write("ruim/plugin.json", `{"themes":[{"id":"r","name":"R","file":"t.css","wallpaper":"t.css"}]}`)
 	write("ruim/t.css", ":root{}")
 
@@ -37,10 +37,10 @@ func TestAThemeServesItsWallpaperAndNoOtherImage(t *testing.T) {
 	if err != nil || len(list) != 2 || list[0].Error != "" || list[1].Error == "" {
 		t.Fatalf("list %+v %v", list, err)
 	}
-	if err := plugins.SetEnabled("mario", true); err != nil {
+	if err := plugins.SetEnabled("floresta", true); err != nil {
 		t.Fatal(err)
 	}
-	code, err := plugins.Load("mario")
+	code, err := plugins.Load("floresta")
 	if err != nil {
 		t.Fatal(err)
 	}
