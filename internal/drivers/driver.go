@@ -12,7 +12,8 @@ type StartConfig struct {
 	Dir        string
 	Env        []string
 	Cols, Rows uint16
-	AllowAll   bool // act without asking, as the user chose for the session
+	AllowAll   bool     // act without asking, as the user chose for the session
+	Args       []string // added to the program's own
 }
 
 // Event is either Output or Exit.

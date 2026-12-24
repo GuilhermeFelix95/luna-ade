@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"slices"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -37,7 +38,7 @@ type run struct {
 
 // Start launches the process in cfg.Dir as the leader of a new process group.
 func (d Driver) Start(_ context.Context, cfg drivers.StartConfig) (drivers.Terminal, error) {
-	cmd := exec.Command(d.Path, d.Args...)
+	cmd := exec.Command(d.Path, slices.Concat(d.Args, cfg.Args)...)
 	cmd.Dir = cfg.Dir
 	cmd.Env = cfg.Env
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: cfg.Cols, Rows: cfg.Rows})

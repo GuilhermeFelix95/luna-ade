@@ -140,7 +140,20 @@ O item `tool` leva `input`, `output` (até 8 KB cada) e `images`, nomes `sessão
 
 ## Sessões no terminal
 
-Os agentes `claude-terminal`, `codex-terminal`, `opencode-terminal` e `antigravity-terminal` rodam `claude`, `codex`, `opencode` e `agy` sem argumentos, na pasta da sessão. `allowAll` é sempre falso: as permissões são as da própria CLI.
+Os agentes `claude-terminal`, `codex-terminal`, `opencode-terminal` e `antigravity-terminal` rodam `claude`, `codex`, `opencode` e `agy` na pasta da sessão, só com os argumentos de retomada abaixo. `allowAll` é sempre falso: as permissões são as da própria CLI.
+
+### Retomar a conversa
+
+O ID fica em `agent_ref`. Da pasta das CLIs a Luna lê só IDs, pastas e datas, nunca o que foi dito.
+
+| CLI | ID | Argumentos | Verificado em 2026-12-24 |
+|---|---|---|---|
+| Claude | a Luna cria | `--session-id <id>`; `--resume <id>` quando já existe `projects/*/<id>.jsonl` | opções na ajuda (2.1.358) e layout dos arquivos; CLI falsa na janela |
+| OpenCode | a Luna cria (`ses_…`) | `--session <id>` (abre ou cria) | CLI real 2.6.7 |
+| Codex | lido ao encerrar, da primeira linha do `rollout-*.jsonl` (`codex-tui`, mesma pasta, criado nesta execução) | `resume <id>` | formato do arquivo 0.180.0 |
+| Antigravity | lido ao encerrar de `cache/last_conversations.json` | `--conversation <id>` | **não testado com o `agy` real** |
+
+Duas sessões da mesma CLI na mesma pasta ao mesmo tempo: o Codex abre a lista (`resume`); o Antigravity fica com o ID que já tinha. Trocar de conversa dentro do Claude ou do OpenCode não muda o ID guardado.
 
 ## Navegador
 

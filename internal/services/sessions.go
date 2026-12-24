@@ -52,6 +52,8 @@ type Sessions struct {
 	PluginDir string
 	// ImageDir keeps the pictures the agents send; empty: they are dropped.
 	ImageDir string
+	// Home is where the CLIs keep their data; "": terminals do not resume.
+	Home string
 	// Browser gives @luna-browser its browser; nil: the command does nothing.
 	Browser *Browser
 }

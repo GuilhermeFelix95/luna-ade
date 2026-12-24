@@ -46,6 +46,10 @@ type live struct {
 	history []byte
 	seq     uint64
 	exit    *int
+	// What says which conversation the CLI created: who ran, where, since when.
+	agent, dir string
+	started    time.Time
+	shared     bool // another run of the same CLI was in the folder meanwhile
 }
 
 // Start opens the session's terminal in its worktree, replacing any previous
@@ -69,7 +73,14 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 	if driver == nil {
 		return core.ErrAgentNotFound
 	}
-	run, err := driver.Start(ctx, drivers.StartConfig{AllowAll: v.AllowAll,
+	var args []string
+	if !shell {
+		if args, err = s.resumeArgs(v); err != nil {
+			return err
+		}
+	}
+	started := time.Now()
+	run, err := driver.Start(ctx, drivers.StartConfig{AllowAll: v.AllowAll, Args: args,
 		Dir:  v.Worktree,
 		Env:  append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor"),
 		Cols: cols,
@@ -82,7 +93,13 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 		return err
 	}
 	s.mu.Lock()
-	l := &live{shell: shell, run: run, done: make(chan struct{})}
+	l := &live{shell: shell, run: run, done: make(chan struct{}),
+		agent: v.AgentID, dir: v.Worktree, started: started}
+	for _, other := range s.liv {
+		if !shell && !other.shell && other.exit == nil && other.agent == l.agent && other.dir == l.dir {
+			other.shared, l.shared = true, true
+		}
+	}
 	if old := s.liv[id]; old != nil {
 		l.seq = old.seq
 	}
@@ -126,7 +143,12 @@ func (s *Sessions) forward(id string, l *live) {
 				flush()
 				s.mu.Lock()
 				l.exit = &e.Code
+				shared := l.shared
 				s.mu.Unlock()
+				if !l.shell {
+					// Before the status: a restart must find it saved.
+					s.capture(id, l.agent, l.dir, l.started, shared)
+				}
 				if l.shell {
 					s.sink.ShellExit(id, e.Code)
 				} else {
