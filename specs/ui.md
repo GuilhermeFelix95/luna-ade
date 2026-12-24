@@ -507,7 +507,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 ## Arquivos, etapa 3: organizar
 
-**Status: aguardando aprovação.** Cenários "Organizar: …" no mockup.
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Organizar: …" no mockup. O arrasto usa eventos de ponteiro, não o arrasto nativo do HTML (o GTK aborta o app no backend `broadway`). Em montagens internas do sistema, como `/tmp`, o `gio` não tem lixeira: aparece a mensagem de falha e nada é apagado.
 
 | Item | Regra |
 |---|---|

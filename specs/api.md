@@ -174,3 +174,7 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 ## Editar arquivos
 
 `Sessions.ReadFile` devolve também `print` (identifica o texto lido). `Sessions.SaveFile(id, caminho, texto, print)` devolve o novo `print`; recusa com `file_changed` se o disco mudou e `no_permission` sem permissão de escrita. `Window.SetUnsaved(sim)` faz o fechar da janela emitir `window.unsaved` em vez de fechar; `Window.Quit` fecha.
+
+## Organizar arquivos
+
+`Sessions.NewEntry(id, caminho, pasta)`, `Sessions.Move(id, de, para)` e `Sessions.Trash(id, caminho)` recebem caminhos relativos à pasta da sessão. `Sessions.Folders(id)` lista até 500 pastas não ignoradas, como destinos de "Mover para…". Erros: `already_exists`, `bad_name`, `protected_path` (`.git`), `outside_path`, `not_found`, `no_permission`, `trash_failed`. A lixeira é a do sistema, via `gio trash --`; a Luna nunca apaga de vez.

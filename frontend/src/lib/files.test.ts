@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { linkTarget, namesIn, withoutFolder } from './files.ts';
+import {
+  badName,
+  inside,
+  isProtected,
+  linkTarget,
+  movedPath,
+  namesIn,
+  parentOf,
+  under,
+  withoutFolder,
+} from './files.ts';
 import { spans } from './markdown.ts';
 
 test('finds the file names an agent writes', () => {
@@ -21,4 +31,14 @@ test('follows links between files without leaving the folder', () => {
 test('reads a relative link as a link to a file', () => {
   assert.equal(spans('[spec](specs/api.md)')[0].type, 'file');
   assert.equal(spans('[x](javascript:alert)')[0].type, 'text');
+});
+
+test('follows what is moved, and keeps away from .git', () => {
+  assert.equal(movedPath('docs/a/b.md', 'docs', 'old/docs'), 'old/docs/a/b.md');
+  assert.equal(movedPath('docs2/b.md', 'docs', 'old'), 'docs2/b.md');
+  assert.ok(under('docs', 'docs') && !under('docsx', 'docs'));
+  assert.equal(inside(parentOf('a/b/c.txt'), 'd.txt'), 'a/b/d.txt');
+  assert.equal(inside(parentOf('c.txt'), 'd.txt'), 'd.txt');
+  assert.ok(isProtected('.git/config') && !isProtected('.gitignore'));
+  assert.ok(badName('a/b') && badName('..') && !badName('.env'));
 });

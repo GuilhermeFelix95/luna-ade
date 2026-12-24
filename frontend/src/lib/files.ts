@@ -36,3 +36,19 @@ export function linkTarget(from: string, href: string): string | undefined {
   }
   return parts.join('/') || undefined;
 }
+
+export const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1).slice(0, -1);
+
+export const inside = (folder: string, name: string) => (folder ? `${folder}/${name}` : name);
+
+// The path is `item` or something in it.
+export const under = (path: string, item: string) => path === item || path.startsWith(`${item}/`);
+
+// Where a path ends up after `from` became `to`.
+export const movedPath = (path: string, from: string, to: string) =>
+  under(path, from) ? to + path.slice(from.length) : path;
+
+// The Luna does not change what is in .git.
+export const isProtected = (path: string) => path.split('/').includes('.git');
+
+export const badName = (name: string) => /[/\\]/.test(name) || name === '.' || name === '..';

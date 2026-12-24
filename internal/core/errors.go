@@ -38,4 +38,8 @@ var (
 	ErrNoAntigravity = errors.New("antigravity_not_found")
 	ErrUpdateFailed  = errors.New("update_failed")
 	ErrNoPermission  = errors.New("no_permission")
+	ErrExists        = errors.New("already_exists")
+	ErrBadName       = errors.New("bad_name")
+	ErrProtected     = errors.New("protected_path")
+	ErrNoTrash       = errors.New("trash_failed")
 )
