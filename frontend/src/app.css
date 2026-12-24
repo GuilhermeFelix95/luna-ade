@@ -9,6 +9,7 @@
   --accent: #8fb8ff;
   --on-accent: #101a2e;
   --error: #ff9a9a;
+  --moon: #f2c166;
   color-scheme: dark;
 }
 
@@ -23,6 +24,7 @@
     --accent: #2857bd;
     --on-accent: #fff;
     --error: #a32626;
+    --moon: #8a5a00;
     color-scheme: light;
   }
 }

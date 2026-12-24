@@ -14,4 +14,8 @@ var (
 	ErrNotFound      = errors.New("not_found")
 	ErrHasSessions   = errors.New("project_has_sessions")
 	ErrOutsidePath   = errors.New("path_outside_worktree")
+	ErrAuthRequired  = errors.New("auth_required")
+	ErrNoAdapter     = errors.New("adapter_not_found")
+	ErrBusy          = errors.New("busy")
+	ErrAgentFailed   = errors.New("agent_failed")
 )

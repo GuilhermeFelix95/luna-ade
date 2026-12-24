@@ -48,6 +48,20 @@ func (s *Sessions) Resize(id string, cols, rows uint16) error {
 	return s.service.Resize(id, cols, rows)
 }
 
+// Prompt sends a message to the session's agent.
+func (s *Sessions) Prompt(id, text string) error { return s.service.Prompt(id, text) }
+
+// Cancel ends the current turn.
+func (s *Sessions) Cancel(id string) error { return s.service.Cancel(id) }
+
+// Respond answers a permission request.
+func (s *Sessions) Respond(id, requestID, optionID string) error {
+	return s.service.Respond(id, requestID, optionID)
+}
+
+// History returns the session's conversation.
+func (s *Sessions) History(id string) ([]core.Item, error) { return s.service.History(id) }
+
 // Stop ends the process.
 func (s *Sessions) Stop(id string) { s.service.Stop(id) }
 

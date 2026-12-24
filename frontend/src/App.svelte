@@ -2,11 +2,13 @@
   import { onMount } from 'svelte';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
   import type { Project, Session } from '../bindings/luna/internal/core';
+  import Conversation from './lib/components/Conversation.svelte';
+  import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import NewSessionDialog from './lib/components/NewSessionDialog.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import TerminalView from './lib/components/TerminalView.svelte';
-  import { app, attempt, listen, reload } from './lib/state.svelte.ts';
+  import { app, attempt, listen, loadPreferences, reload } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
 
   interface Question {
@@ -22,10 +24,19 @@
   let creating = $state<string | null>(null); // project preselected
 
   const selected = $derived(app.sessions.find((s) => s.id === app.selected));
+  const chat = $derived(selected?.agentId === 'claude-acp');
+  const stoppable = $derived(
+    ['starting', 'running', 'waiting_approval'].includes(selected?.status ?? ''),
+  );
+  // Each session opens on its conversation, unless its terminal was chosen.
+  let terminalOf = $state('');
+  const tab = $derived(terminalOf === app.selected ? 'term' : 'chat');
+  const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
 
   onMount(() => {
     const off = listen();
     void attempt(reload);
+    void attempt(loadPreferences);
     requestAnimationFrame(() => void Window.Ready());
     return off;
   });
@@ -89,14 +100,14 @@
     creating = selected?.projectId ?? app.projects[0]?.id ?? null;
   }
 
-  const create = (choice: { projectId: string; title: string } | null) => {
+  const create = (choice: { projectId: string; agentId: string; title: string } | null) => {
     creating = null;
     const project = app.projects.find((p) => p.id === choice?.projectId);
     if (!choice || !project) return;
     void attempt(async () => {
       await next();
       if (!(await trust(project))) return;
-      const session = await Sessions.Create(project.id, 'claude-terminal', choice.title);
+      const session = await Sessions.Create(project.id, choice.agentId, choice.title);
       await reload();
       app.selected = session.id;
     });
@@ -152,11 +163,13 @@
     <header>
       <div class="head">
         <h2>{selected.title}</h2>
-        <div class="meta">{texts.claudeTerminal}, {selected.branch}</div>
+        <div class="meta">{agentKind(selected.agentId)}, {selected.branch}</div>
       </div>
       <button
-        disabled={selected.status !== 'running'}
-        onclick={() => attempt(() => Sessions.Stop(selected.id))}
+        disabled={!stoppable}
+        onclick={() =>
+          attempt(() => (chat ? Sessions.Cancel(selected.id) : Sessions.Stop(selected.id)))
+        }
       >
         {texts.stop}
       </button>
@@ -165,8 +178,26 @@
       </button>
       <button class="quiet" onclick={() => remove(selected)}>{texts.delete}</button>
     </header>
+    {#if chat}
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'chat'} onclick={() => (terminalOf = '')}>
+          {texts.chat}
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'term'}
+          onclick={() => (terminalOf = selected.id)}
+        >
+          {texts.terminal}
+        </button>
+      </div>
+    {/if}
     {#key selected.id}
-      <TerminalView session={selected} />
+      {#if chat && tab === 'chat'}
+        <Conversation session={selected} onterminal={() => (terminalOf = selected.id)} />
+      {:else}
+        <TerminalView session={selected} />
+      {/if}
     {/key}
   {:else if !app.projects.length}
     <div class="empty">
@@ -183,6 +214,9 @@
 
 {#if question}
   <ConfirmDialog {...question} onanswer={question.answer} />
+{/if}
+{#if app.settingsOpen}
+  <SettingsDialog />
 {/if}
 {#if creating !== null}
   <NewSessionDialog projects={app.projects} initial={creating} onanswer={create} />
@@ -220,6 +254,24 @@
   .meta {
     font-size: 12px;
     color: var(--muted);
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    flex: none;
+    padding: 0 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs button {
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 8px 10px;
+  }
+  .tabs button[aria-selected='true'] {
+    border-bottom-color: var(--accent);
+    font-weight: 600;
   }
   .banner {
     display: flex;

@@ -1,0 +1,210 @@
+package acp
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"strconv"
+	"sync"
+	"syscall"
+	"time"
+
+	sdk "github.com/coder/acp-go-sdk"
+
+	"luna/internal/core"
+	"luna/internal/drivers"
+)
+
+type pending struct {
+	options []core.Option
+	answer  chan string // option id; "" cancels
+}
+
+type conversation struct {
+	cmd     *exec.Cmd
+	conn    *sdk.ClientSideConnection
+	stderr  *tail
+	id      sdk.SessionId
+	resumed bool
+
+	events   chan drivers.Event
+	sending  sync.RWMutex // held while sending, so events closes safely
+	closed   bool
+	stopped  chan struct{} // closed by Stop or exit: nobody will read more
+	stopOnce sync.Once
+	exited   chan struct{}
+
+	mu      sync.Mutex
+	pending map[string]pending
+	last    int // request counter
+}
+
+func (c *conversation) Events() <-chan drivers.Event { return c.events }
+func (c *conversation) Ref() string                  { return string(c.id) }
+func (c *conversation) Resumed() bool                { return c.resumed }
+
+func (c *conversation) emit(ev drivers.Event) {
+	c.sending.RLock()
+	defer c.sending.RUnlock()
+	if c.closed {
+		return
+	}
+	select {
+	case c.events <- ev:
+	case <-c.stopped:
+	}
+}
+
+// wait reaps the process and closes the events.
+func (c *conversation) wait(stdin, stdout *os.File) {
+	err := c.cmd.Wait()
+	_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGKILL) // leftovers of the group
+	close(c.exited)
+	// Let what the process wrote before exiting be handled.
+	select {
+	case <-c.conn.Done():
+	case <-time.After(stopGrace):
+	}
+	_, _ = stdin.Close(), stdout.Close()
+	code := -1
+	var exit *exec.ExitError
+	if err == nil {
+		code = 0
+	} else if errors.As(err, &exit) {
+		code = exit.ExitCode()
+	}
+	c.emit(drivers.Exit{Code: code})
+	c.abandon()
+	c.sending.Lock()
+	defer c.sending.Unlock()
+	c.closed = true
+	close(c.events)
+}
+
+func (c *conversation) abandon() { c.stopOnce.Do(func() { close(c.stopped) }) }
+
+// Stop ends the process and its children.
+func (c *conversation) Stop() error {
+	c.abandon()
+	_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGTERM)
+	select {
+	case <-c.exited:
+	case <-time.After(stopGrace):
+		_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGKILL)
+		<-c.exited
+	}
+	return nil
+}
+
+// Prompt implements drivers.Conversation.
+func (c *conversation) Prompt(text string) {
+	go func() {
+		// The SDK returns only after the updates sent before the response.
+		_, err := c.conn.Prompt(context.Background(), sdk.PromptRequest{
+			SessionId: c.id, Prompt: []sdk.ContentBlock{sdk.TextBlock(text)},
+		})
+		// Some agents answer a cancelled turn with an error, not a stop reason.
+		var rpc *sdk.RequestError
+		if errors.As(err, &rpc) {
+			switch rpc.Code {
+			case -32800: // cancelled
+				err = nil
+			case -32000: // ACP auth_required
+				err = core.ErrAuthRequired
+			}
+		}
+		c.emit(drivers.TurnEnd{Err: err})
+	}()
+}
+
+// Cancel implements drivers.Conversation.
+func (c *conversation) Cancel() error {
+	err := c.conn.Cancel(context.Background(), sdk.CancelNotification{SessionId: c.id})
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for id, p := range c.pending {
+		p.answer <- ""
+		delete(c.pending, id)
+	}
+	return err
+}
+
+// Respond implements drivers.Conversation. Only an offered option is accepted.
+func (c *conversation) Respond(requestID, optionID string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	p, ok := c.pending[requestID]
+	if ok {
+		for _, o := range p.options {
+			if o.ID == optionID {
+				p.answer <- optionID
+				delete(c.pending, requestID)
+				return nil
+			}
+		}
+	}
+	return core.ErrNotFound
+}
+
+// RequestPermission implements sdk.Client. It waits for the user: nothing is
+// approved by timeout.
+func (c *conversation) RequestPermission(ctx context.Context, req sdk.RequestPermissionRequest) (sdk.RequestPermissionResponse, error) {
+	options := make([]core.Option, len(req.Options))
+	for i, o := range req.Options {
+		options[i] = core.Option{ID: string(o.OptionId), Name: o.Name, Kind: string(o.Kind)}
+	}
+	p := pending{options: options, answer: make(chan string, 1)}
+	c.mu.Lock()
+	c.last++
+	id := strconv.Itoa(c.last)
+	c.pending[id] = p
+	c.mu.Unlock()
+
+	title, _ := req.ToolCall.Title.Value()
+	input, _ := req.ToolCall.RawInput.Value()
+	c.emit(drivers.Permission{RequestID: id, Title: title, Detail: describe(input), Options: options})
+
+	cancelled := sdk.RequestPermissionResponse{Outcome: sdk.NewRequestPermissionOutcomeCancelled()}
+	select {
+	case choice := <-p.answer:
+		if choice == "" {
+			return cancelled, nil
+		}
+		return sdk.RequestPermissionResponse{
+			Outcome: sdk.NewRequestPermissionOutcomeSelected(sdk.PermissionOptionId(choice)),
+		}, nil
+	case <-ctx.Done():
+	case <-c.stopped:
+	}
+	return cancelled, nil
+}
+
+// SessionUpdate implements sdk.Client.
+func (c *conversation) SessionUpdate(_ context.Context, n sdk.SessionNotification) error {
+	switch u := n.Update; {
+	case u.AgentMessageChunk != nil:
+		if t := u.AgentMessageChunk.Content.Text; t != nil {
+			c.emit(drivers.Text{Text: t.Text})
+		}
+	case u.AgentThoughtChunk != nil:
+		if t := u.AgentThoughtChunk.Content.Text; t != nil {
+			c.emit(drivers.Text{Text: t.Text, Thought: true})
+		}
+	case u.ToolCall != nil:
+		c.emit(drivers.ToolCall{
+			ID: string(u.ToolCall.ToolCallId), Title: u.ToolCall.Title, Status: string(u.ToolCall.Status),
+		})
+	case u.ToolCallUpdate != nil:
+		title, _ := u.ToolCallUpdate.Title.Value()
+		status, _ := u.ToolCallUpdate.Status.Value()
+		c.emit(drivers.ToolCall{ID: string(u.ToolCallUpdate.ToolCallId), Title: title, Status: string(status)})
+	case u.Plan != nil:
+		entries := make([]core.PlanEntry, len(u.Plan.Entries))
+		for i, e := range u.Plan.Entries {
+			entries[i] = core.PlanEntry{Content: e.Content, Status: string(e.Status)}
+		}
+		c.emit(drivers.Plan{Entries: entries})
+	}
+	return nil
+}

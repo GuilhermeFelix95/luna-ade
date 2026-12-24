@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"luna/internal/core"
 )
 
 // Output is a chunk of terminal output; Data is base64 so that a split UTF-8
@@ -22,7 +24,21 @@ type Status struct {
 	ExitCode  int    `json:"exitCode"`
 }
 
+// ShellExit reports the end of a conversation session's shell.
+type ShellExit struct {
+	SessionID string `json:"sessionId"`
+	ExitCode  int    `json:"exitCode"`
+}
+
+// Item is a new or changed conversation item.
+type Item struct {
+	SessionID string    `json:"sessionId"`
+	Item      core.Item `json:"item"`
+}
+
 func init() {
+	application.RegisterEvent[ShellExit]("shell.exit")
+	application.RegisterEvent[Item]("session.item")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
 }
@@ -39,4 +55,14 @@ func (Events) Output(sessionID string, seq uint64, data []byte) {
 // Status implements services.Sink.
 func (Events) Status(sessionID, status string, exitCode int) {
 	application.Get().Event.Emit("session.status", Status{sessionID, status, exitCode})
+}
+
+// ShellExit implements services.Sink.
+func (Events) ShellExit(sessionID string, exitCode int) {
+	application.Get().Event.Emit("shell.exit", ShellExit{sessionID, exitCode})
+}
+
+// Item implements services.Sink.
+func (Events) Item(sessionID string, item core.Item) {
+	application.Get().Event.Emit("session.item", Item{sessionID, item})
 }

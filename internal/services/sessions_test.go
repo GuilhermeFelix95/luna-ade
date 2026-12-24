@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"luna/internal/core"
+	"luna/internal/drivers/acp"
 	"luna/internal/drivers/terminal"
 	"luna/internal/store/sqlite"
 )
@@ -23,6 +24,8 @@ type recorder struct {
 	out    map[string]*strings.Builder
 	status map[string]string
 	code   map[string]int
+	shell  map[string]int
+	items  map[string]map[int]core.Item
 }
 
 func (r *recorder) Output(id string, _ uint64, data []byte) {
@@ -38,6 +41,27 @@ func (r *recorder) Status(id, status string, code int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.status[id], r.code[id] = status, code
+}
+
+func (r *recorder) ShellExit(id string, code int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.shell[id] = code
+}
+
+func (r *recorder) Item(id string, item core.Item) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.items[id] == nil {
+		r.items[id] = map[int]core.Item{}
+	}
+	r.items[id][item.Seq] = item
+}
+
+func (r *recorder) statusOf(id string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.status[id]
 }
 
 func (r *recorder) text(id string) string {
@@ -91,9 +115,12 @@ func newFixture(t *testing.T, script string) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec := &recorder{out: map[string]*strings.Builder{}, status: map[string]string{}, code: map[string]int{}}
-	sessions, err := NewSessions(store, terminal.Driver{Path: "/bin/sh", Args: []string{"-c", script}},
-		rec, filepath.Join(data, "worktrees"))
+	rec := &recorder{out: map[string]*strings.Builder{}, status: map[string]string{}, code: map[string]int{},
+		shell: map[string]int{}, items: map[string]map[int]core.Item{}}
+	sh := terminal.Driver{Path: "/bin/sh", Args: []string{"-c", script}}
+	agents := Agents{CLI: sh, Shell: sh, Keys: &memoryKey{},
+		Chat: fakeChat{acp.Driver{Path: os.Args[0], Env: append(os.Environ(), "LUNA_FAKE_AGENT=1")}}}
+	sessions, err := NewSessions(store, agents, rec, filepath.Join(data, "worktrees"))
 	if err != nil {
 		t.Fatal(err)
 	}

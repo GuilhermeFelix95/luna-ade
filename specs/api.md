@@ -7,40 +7,33 @@ Um agente novo é um **processo externo que fala ACP** por stdio, registrado nas
 ## Interface interna de driver
 
 ```go
+// Terminal: CLI ou shell num PTY.
 type Driver interface {
-    Info() AgentInfo // id, nome, modo: "acp" | "terminal"
-    Start(ctx context.Context, cfg StartConfig) (Run, error)
+    Start(ctx context.Context, cfg StartConfig) (Terminal, error) // Dir, Env, Cols, Rows
 }
-
-type StartConfig struct {
-    SessionID string
-    Dir       string   // worktree da sessão
-    Env       []string
-    ResumeID  string   // vazio = sessão nova
-}
-
-type Run interface {
+type Terminal interface {
     Events() <-chan Event // fechado quando o processo termina
+    Write(p []byte) error
+    Resize(cols, rows uint16) error
     Stop() error
 }
 
-// Implementado só pelo driver ACP.
-type Conversation interface {
-    Run
-    Prompt(ctx context.Context, text string) error
-    Cancel() error
-    Respond(requestID, optionID string) error
+// Conversa: agente ACP.
+type Converser interface {
+    Open(ctx context.Context, cfg ConversationConfig) (Conversation, error) // Dir, APIKey, ResumeID
 }
-
-// Implementado só pelo driver terminal.
-type Terminal interface {
-    Run
-    Write(p []byte) error
-    Resize(cols, rows uint16) error
+type Conversation interface {
+    Events() <-chan Event
+    Prompt(text string) // assíncrono; TurnEnd avisa o fim
+    Cancel() error
+    Respond(requestID, optionID string) error // só aceita opção oferecida
+    Stop() error
+    Ref() string // id da conversa no agente
+    Resumed() bool
 }
 ```
 
-`Event` é um de: `Message`, `Thought`, `ToolCall`, `Plan`, `PermissionRequest`, `TurnEnd`, `Output` (terminal), `Exit`, `Error`.
+`Event` é um de: `Text` (mensagem ou raciocínio), `ToolCall`, `Plan`, `Permission`, `TurnEnd`, `Output` (terminal), `Exit`.
 
 ## Uso do ACP (cliente)
 
@@ -49,7 +42,8 @@ type Terminal interface {
 | `initialize` | versão 1 do protocolo; a Luna **não** declara as capacidades `fs` nem `terminal` no MVP |
 | `authenticate` | quando o agente exigir |
 | `session/new` | `cwd` = worktree |
-| `session/load` / `session/resume` | só se o agente anunciar a capacidade |
+| `session/resume` | só se o agente anunciar a capacidade; se falhar, abre conversa nova e avisa. `session/load` não é usado (o histórico é o da Luna) |
+| `session/set_mode` | põe o agente no modo `default` (pede permissão) logo após abrir; sem esse modo, a conversa não abre |
 | `session/prompt` | envio do usuário |
 | `session/update` | mensagens, chamadas de ferramenta, plano |
 | `session/request_permission` | vira aprovação na UI |
@@ -62,7 +56,10 @@ type Terminal interface {
 | Conversa (ACP) | executável standalone do `claude-agent-acp`, instalado à parte (não precisa de Node) | chave de API do usuário |
 | Terminal | binário `claude` original, sem modificação | login do próprio usuário (assinatura ou chave) |
 
+- O adaptador é iniciado com `--hide-claude-auth`: ele recusa sessão ou turno que uma assinatura claude.ai pagaria.
+- Ambiente do processo: o da Luna sem `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` e `CLAUDE_CODE_OAUTH_TOKEN`, mais a chave do keyring em `ANTHROPIC_API_KEY`, `CLAUDE_CODE_EXECUTABLE` e `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`.
 - `CLAUDE_CODE_EXECUTABLE` aponta para o `claude` já instalado; o adaptador exige 2.1.327 ou mais novo.
+- Conferido na versão 0.119.2 do adaptador (código-fonte). Instalação: arquivo `claude-agent-acp-linux-x64.tar.gz` (~244 MB) das [releases](https://github.com/agentclientprotocol/claude-agent-acp/releases), com `claude-agent-acp` e `claude` na mesma pasta; a Luna o procura no `PATH` e em `~/.local/bin`.
 - A Luna localiza os executáveis, mostra o caminho e a versão, e não os baixa sozinha no MVP.
 - O adaptador carrega hooks e configurações da pasta **sem o diálogo de confiança** do Claude Code. Ver regra de confiança em [regras-de-negocio.md](regras-de-negocio.md).
 
@@ -73,12 +70,10 @@ Chamadas (bindings Wails):
 | Serviço | Métodos |
 |---|---|
 | Projects | `List`, `Add()`, `Init()`, `Trust(id)`, `Remove(id)` |
-| Sessions | `List`, `Create(projectID, agentID, title)`, `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`; no M3: `Prompt(id, text)`, `Cancel(id)` |
-| Approvals (M3) | `Respond(sessionID, requestID, optionID)` |
+| Sessions | `List`, `Create(projectID, agentID, title)`, `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)` |
 | Diffs (M4) | `Files(id)`, `File(id, path)`, `Accept(id, path)`, `Reject(id, path)` |
 | Git (M5) | `Commit(id, message)`, `Push(id)`, `CreatePR(id, title, body)` |
-| Agents (M3) | `List`, `Check(id)`, `SetSecret(id, value)`, `DeleteSecret(id)` |
-| Settings | `Get`, `Set` |
+| Settings | `Get()` (caminhos, versões, `hasKey`), `PickPath(programa)` (seletor nativo), `SetKey(chave)` (vazia remove) |
 
 Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no Go e `Init` age só sobre a pasta que `Add` recusou por não ter git.
 
@@ -86,6 +81,6 @@ Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no 
 
 Não existe método que devolva um segredo para a UI.
 
-Eventos (núcleo → UI): `session.status`, `session.event`, `terminal.output`, `diff.changed`, `approval.requested`, `approval.resolved`.
+Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`; no M4, `diff.changed`.
 
-Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `project_has_sessions`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `project_has_sessions`, `internal`).

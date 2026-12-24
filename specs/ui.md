@@ -48,13 +48,12 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | `Sidebar` | projetos, sessões e status |
 | `NewSessionDialog` | projeto, agente (cada um já é de conversa ou de terminal) e título |
 | `ConfirmDialog` | confirmações (confiança, isolamento, `git init`, remover, excluir) |
-| `Conversation` | mensagens, chamadas de ferramenta, plano |
-| `ApprovalCard` | ação, alvo e opções do agente |
-| `Composer` | mensagem, Enviar, Parar |
+| `Conversation` | mensagens, chamadas de ferramenta, plano, campo de mensagem |
+| `Approval` | ação, comando ou entrada completa, opções do agente |
 | `TerminalView` | xterm.js |
 | `ChangesPanel` / `DiffView` | arquivos e diff unificado, somente leitura, "Abrir no editor" |
 | `GitActions` | commit, push, PR |
-| `Settings` | agentes, caminhos, chave de API, editor externo |
+| `SettingsDialog` | caminhos, chave de API; editor externo no M4 |
 
 ## Estados
 
@@ -99,3 +98,17 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | Erros | "Este repositório ainda não tem commits. Faça o primeiro commit para criar sessões." · "Exclua as sessões do projeto, inclusive as arquivadas, antes." · "Claude Code não encontrado. Instale o comando claude e tente de novo." · "Não foi possível concluir: {motivo}" |
 
 O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. "Confiar" e o aviso de isolamento aparecem ao adicionar o projeto (ou ao criar a primeira sessão, se foi recusado).
+
+## Diferenças do M3
+
+**Status: aprovado em 2026-12-23.**
+
+| Onde | Mockup aprovado | Implementado |
+|---|---|---|
+| Configurações, caminhos | campos de texto | caminho e versão em texto + "Escolher…" (seletor nativo), para a UI não definir o que a Luna executa |
+| Configurações, chave | só o campo | também "Remover chave" |
+| Cartão de aprovação | "O agente quer executar um comando" | "O agente pede permissão: {ação}" (vale para edições também); depois de respondido, "Resposta: {opção}" ou "Aprovação cancelada." |
+| Raciocínio do agente | não previsto | bloco recolhido "Raciocínio" |
+| Resposta do agente | parágrafos | texto puro, sem Markdown |
+
+Enter envia, Shift+Enter quebra a linha.

@@ -47,3 +47,11 @@ export function withStatus<T extends { id: string; status: string }>(
 ): T[] {
   return items.map((s) => (s.id === id ? { ...s, status } : s));
 }
+
+// Puts an item in its place, ignoring a version older than the one shown.
+export function mergeItem<T extends { seq: number; rev: number }>(items: T[], item: T): T[] {
+  const at = items.findIndex((i) => i.seq >= item.seq);
+  if (at < 0) return [...items, item];
+  if (items[at].seq !== item.seq) return items.toSpliced(at, 0, item);
+  return items[at].rev > item.rev ? items : items.toSpliced(at, 1, item);
+}
