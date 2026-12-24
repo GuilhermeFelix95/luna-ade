@@ -123,7 +123,7 @@ luna.panel({
 
 ## Etapa 3: eventos
 
-**Status: aguardando aprovação.** Não muda nenhuma tela.
+**Status: aprovado em 2026-12-24 e implementado.** Não muda nenhuma tela.
 
 ```ts
 luna.on('send', ({ text, session }) => text + '\nResponda em português.'); // antes de enviar

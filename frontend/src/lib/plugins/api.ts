@@ -1,5 +1,7 @@
 // What a plugin gets (specs/plugins.md), version 1.
 
+import type { Handler, PluginEvents } from './events.ts';
+
 export interface Command {
   name: string;
   description: string;
@@ -23,6 +25,7 @@ export interface Luna {
   command(command: Command): void;
   button(button: Button): void;
   panel(panel: Panel): void;
+  on<E extends keyof PluginEvents>(event: E, handler: Handler<E>): void;
   insert(text: string): void;
   send(text: string): Promise<void>;
   session(): { id: string; title: string; folder: string } | null;
