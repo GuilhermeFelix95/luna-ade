@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -22,6 +23,7 @@ const (
 	maxPluginFile  = 1 << 20
 	maxPluginFiles = 200
 	maxPluginBytes = 8 << 20
+	maxWallpaper   = 5 << 20
 )
 
 const themeSetting = "theme"
@@ -33,6 +35,8 @@ type Theme struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	File string `json:"file"`
+	// Wallpaper is an image drawn behind the conversation, or "".
+	Wallpaper string `json:"wallpaper"`
 }
 
 // Plugin is a folder of the plugins directory, as its plugin.json says.
@@ -142,6 +146,12 @@ func (p *Plugins) read(id string) (Plugin, error) {
 			return Plugin{}, fmt.Errorf("tema %q: precisa de id e de um arquivo .css", t.ID)
 		}
 		files = append(files, t.File)
+		if t.Wallpaper != "" {
+			if !slices.Contains([]string{".png", ".jpg", ".webp"}, path.Ext(t.Wallpaper)) {
+				return Plugin{}, fmt.Errorf("tema %q: o fundo precisa ser .png, .jpg ou .webp", t.ID)
+			}
+			files = append(files, t.Wallpaper)
+		}
 	}
 	for _, f := range files {
 		if f == "" {
@@ -209,6 +219,16 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	}
 	defer func() { _ = root.Close() }()
 
+	// The only images served are the ones a theme asks for.
+	wallpapers := map[string]bool{}
+	if manifest, err := p.read(id); err == nil {
+		for _, t := range manifest.Themes {
+			if t.Wallpaper != "" {
+				wallpapers[t.Wallpaper] = true
+			}
+		}
+	}
+
 	p.forget(id)
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -226,10 +246,16 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 			return nil
 		}
 		ext := path.Ext(name)
-		if !d.Type().IsRegular() || (ext != ".ts" && ext != ".js" && ext != ".css") {
+		limit := int64(maxPluginFile)
+		if wallpapers[name] {
+			limit = maxWallpaper
+		} else if ext != ".ts" && ext != ".js" && ext != ".css" {
 			return nil
 		}
-		data, err := readPluginFile(root, name, maxPluginFile)
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		data, err := readPluginFile(root, name, limit)
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}

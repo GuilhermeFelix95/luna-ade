@@ -126,8 +126,8 @@
 {/snippet}
 
 <div class="page">
-  <div class="box">
-    <img class="mascot" src={panther} alt="" width="72" height="72" />
+  <div data-luna="new-session" class="box">
+    <img data-luna="logo" class="mascot" src={panther} alt="" width="72" height="72" />
     <h2>{term ? texts.whichCli(project.name) : texts.whatToDo(project.name)}</h2>
     {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
     {#if term}

@@ -11,10 +11,20 @@ Uma pasta por plugin em `{{dir}}/<id>/` (`id`: letras minúsculas, números e h�
 ```json
 { "name": "Notas", "version": "1.0.0", "description": "Guarda notas",
   "main": "main.ts",
-  "themes": [{ "id": "floresta", "name": "Floresta", "file": "floresta.css" }] }
+  "themes": [{ "id": "floresta", "name": "Floresta", "file": "floresta.css", "wallpaper": "fundo.png" }] }
 ```
 
-`main` e `themes` são opcionais.
+`main`, `themes` e `wallpaper` são opcionais.
+
+## Visual
+
+Um tema pode mudar todo o visual, não só as cores: tamanhos, bordas, fontes do sistema, a caixa de chat, as barras. Use as áreas com nome fixo (as classes internas mudam): `[data-luna="sidebar"]`, `[data-luna="main"]`, `[data-luna="header"]`, `[data-luna="conversation"]`, `[data-luna="composer"]` (a caixa de chat, com o `textarea` e os botões dentro), `[data-luna="new-session"]`, `[data-luna="panel"]`. O CSS da Luna é mais específico em alguns pontos: use `!important` quando a regra não pegar.
+
+**Não altere, esconda nem substitua a logo** (`[data-luna="logo"]`).
+
+## Imagem de fundo
+
+Para um tema com imagem, copie o arquivo (`.png`, `.jpg` ou `.webp`, até 5 MB) para a pasta do plugin e cite-o em `wallpaper`. A Luna o desenha atrás da conversa, a 25% de força; o tema pode mudar isso com `--wallpaper-opacity` em `:root`. Não embuta a imagem no CSS nem faça um painel só para mostrá-la. Imagem gerada por você já fica num arquivo local: copie-o.
 
 ## API
 
@@ -54,7 +64,7 @@ Declare a interface `Luna` no próprio `main.ts`: não há pacote para importar.
 
 - TypeScript, DOM e CSS. Só a sintaxe que se apaga sem transformar: sem `enum`, `namespace` nem propriedades no construtor.
 - Sem pacotes npm, sem `.svelte`, sem etapa de build. A Luna compila sozinha.
-- Só arquivos `.ts`, `.js` e `.css`. Importações relativas com a extensão: `import { x } from './x.ts'`.
+- Só arquivos `.ts`, `.js` e `.css`, além da imagem de fundo de um tema. Importações relativas com a extensão: `import { x } from './x.ts'`.
 - Limites: 1 MB por arquivo, 200 arquivos, 8 MB no total.
 - Texto de fora (sessão, agente, arquivo) entra na tela por `textContent`, nunca por `innerHTML`.
 - Use as variáveis de cor da Luna: `--canvas`, `--surface`, `--raise`, `--line`, `--text`, `--muted`, `--accent`, `--on-accent`, `--error`, `--add`, `--add-bg`, `--del-bg`, `--term`, `--shadow`. Um tema é um CSS que as redefine em `:root`.

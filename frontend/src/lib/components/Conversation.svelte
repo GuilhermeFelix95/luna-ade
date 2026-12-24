@@ -111,7 +111,7 @@
   }
 </script>
 
-<div class="thread" bind:this={thread}>
+<div data-luna="conversation" class="thread" bind:this={thread}>
   {#each blocks(items) as { seq, item, steps } (seq)}
     <div class="item">
       {#if steps}
@@ -159,7 +159,7 @@
 
 {#if failure}<p class="failure bar" role="alert">{failure}</p>{/if}
 {#if !blocked && !session.archivedAt}
-  <div class="composer">
+  <div data-luna="composer" class="composer">
     <CommandMenu
       bind:this={menu}
       agentId={session.agentId}

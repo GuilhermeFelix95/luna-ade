@@ -142,3 +142,23 @@ luna.on('approval', ({ session, title, detail }) => luna.toast(title)); // o age
 | Sessão em "Permitir tudo" | nada é perguntado, por plugin nenhum, e o evento `approval` não acontece |
 | Sessão no terminal | não tem eventos |
 | Desligar ou recarregar | os ouvintes do plugin saem |
+
+## Visual
+
+Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do tema ou DOM), **menos a logo** (decisão do usuário, 2026-12-24). Áreas com nome fixo, para não depender de classes internas: `[data-luna="sidebar"]`, `"main"`, `"header"`, `"conversation"`, `"composer"`, `"new-session"`, `"panel"` e `"logo"`. Como o plugin tem todo o poder, a regra da logo é uma instrução do guia, não uma trava técnica.
+
+## Tema com imagem de fundo
+
+**Status: aprovado em 2026-12-24 e implementado.** Cenário "Plugins: tema com imagem de fundo" do [mockup](mockup/index.html).
+
+```json
+{ "id": "mario", "name": "Mario AMOLED", "file": "tema.css", "wallpaper": "fundo.png" }
+```
+
+| Item | Regra |
+|---|---|
+| Onde | atrás da conversa e da tela de nova sessão; não cobre as barras, o terminal nem os modais |
+| Como | centralizada, preenchendo a área (corta as sobras), por trás do texto a 25% de força; o tema muda com `--wallpaper-opacity` |
+| Arquivo | `.png`, `.jpg` ou `.webp` dentro da pasta do plugin, até 5 MB |
+| Sem tema com imagem | nada muda |
+| `@luna-plugin` | o guia explica o campo e manda copiar a imagem gerada para a pasta do plugin |
