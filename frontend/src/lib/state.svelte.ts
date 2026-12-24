@@ -2,6 +2,7 @@ import { Events } from '@wailsio/runtime';
 import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
+import type { Draft } from './edits.ts';
 import { errorText, panelWidth, withStatus } from './view.ts';
 
 export const app = $state({
@@ -26,6 +27,7 @@ export const app = $state({
   panelTab: 'diff', // 'diff', 'term', 'files' or a plugin's panel
   choices: { agent: '', allowAll: false }, // of the last new session
   openFiles: {} as Record<string, string>, // the file shown in each session
+  edits: {} as Record<string, Draft>, // files edited and not saved
   commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
   queues: {} as Record<string, string[]>, // messages waiting for their turn

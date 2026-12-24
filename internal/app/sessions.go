@@ -170,6 +170,11 @@ func (s *Sessions) ReadFile(id, path string) (services.FileContent, error) {
 	return s.service.ReadFile(id, path)
 }
 
+// SaveFile writes what the user edited; print is what the edit started from.
+func (s *Sessions) SaveFile(id, path, text, print string) (string, error) {
+	return s.service.SaveFile(id, path, text, print)
+}
+
 // Existing tells which of the names are files of the session's folder.
 func (s *Sessions) Existing(id string, names []string) (map[string]string, error) {
 	return s.service.Existing(id, names)

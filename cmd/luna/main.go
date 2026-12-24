@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"luna/frontend"
 	"luna/internal/app"
@@ -104,6 +105,7 @@ func main() {
 	sessions.OnCatalog = app.Events{}.Catalog
 	shown := app.NewWindow(store)
 	shown.OnReady = sessions.Warm
+	shown.OnQuit = wails.Quit
 	wails.RegisterService(application.NewService(shown))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -114,6 +116,13 @@ func main() {
 		MinHeight:        784,
 		BackgroundColour: application.NewRGB(26, 33, 48),
 		URL:              "/",
+	})
+	// With files not saved, the UI asks before the window goes.
+	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+		if shown.HoldsClose() {
+			event.Cancel()
+			wails.Event.Emit("window.unsaved")
+		}
 	})
 	if os.Getenv("LUNA_MEASURE") != "" {
 		log.Printf("measure: main_unix_ms=%d", time.Now().UnixMilli())

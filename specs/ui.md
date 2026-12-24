@@ -490,7 +490,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 ## Arquivos, etapa 2: editar
 
-**Status: aguardando aprovação.** Cenários "Editor: …" no mockup (ele simula o CodeMirror: cores e números de linha são ilustrativos).
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Editor: …" no mockup (ele simula o CodeMirror: cores e números de linha são ilustrativos). O CodeMirror somou 1,6 MB ao binário (19,0 → 20,6 MB) e só é carregado ao editar.
 
 | Item | Regra |
 |---|---|

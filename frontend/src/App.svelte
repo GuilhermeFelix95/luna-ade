@@ -1,12 +1,14 @@
 <script lang="ts">
   import { isTerminal } from './lib/view.ts';
   import { onMount } from 'svelte';
+  import { Events } from '@wailsio/runtime';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
   import type { Project, Session } from '../bindings/luna/internal/core';
   import RightPanel from './lib/components/RightPanel.svelte';
   import Conversation from './lib/components/Conversation.svelte';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
+  import { unsavedFiles } from './lib/edits.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
@@ -43,6 +45,15 @@
   );
   const chat = $derived(!!selected && !isTerminal(selected.agentId));
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
+
+  // Closing the window with files not saved asks first.
+  const unsaved = $derived(unsavedFiles(app.edits, app.sessions));
+  let quitting = $state(false);
+  $effect(() => {
+    const any = unsaved.length > 0;
+    void Window.SetUnsaved(any);
+  });
+  onMount(() => Events.On('window.unsaved', () => (quitting = true)));
 
   onMount(() => {
     const off = listen();
@@ -210,6 +221,17 @@
 {/if}
 {#if question}
   <ConfirmDialog {...question} onanswer={question.answer} />
+{/if}
+{#if quitting}
+  <ConfirmDialog
+    title={texts.quitTitle}
+    body={texts.quitBody(unsaved.join(', '))}
+    confirm={texts.quitConfirm}
+    onanswer={(yes) => {
+      quitting = false;
+      if (yes) void Window.Quit();
+    }}
+  />
 {/if}
 {#if app.settingsOpen}
   <SettingsDialog />

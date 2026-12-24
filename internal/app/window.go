@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"luna/internal/store/sqlite"
@@ -14,6 +15,23 @@ type Window struct {
 	store *sqlite.Store
 	// OnReady, if set, is called after the first paint.
 	OnReady func()
+	// OnQuit closes the app without asking again.
+	OnQuit  func()
+	unsaved atomic.Bool
+}
+
+// SetUnsaved says whether files are being edited and not saved.
+func (w *Window) SetUnsaved(unsaved bool) { w.unsaved.Store(unsaved) }
+
+// HoldsClose says whether closing must be confirmed first.
+func (w *Window) HoldsClose() bool { return w.unsaved.Load() }
+
+// Quit closes the app, giving up what was not saved.
+func (w *Window) Quit() {
+	w.unsaved.Store(false)
+	if w.OnQuit != nil {
+		w.OnQuit()
+	}
 }
 
 // NewWindow binds the window.

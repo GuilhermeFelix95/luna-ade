@@ -170,3 +170,7 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 ## Escolhas lembradas
 
 `Window.Choices` / `Window.SetChoices`: CLI, permissão da nova sessão e aba da barra direita.
+
+## Editar arquivos
+
+`Sessions.ReadFile` devolve também `print` (identifica o texto lido). `Sessions.SaveFile(id, caminho, texto, print)` devolve o novo `print`; recusa com `file_changed` se o disco mudou e `no_permission` sem permissão de escrita. `Window.SetUnsaved(sim)` faz o fechar da janela emitir `window.unsaved` em vez de fechar; `Window.Quit` fecha.

@@ -3,7 +3,10 @@ package services
 import (
 	"bytes"
 	"cmp"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"net/http"
@@ -38,11 +41,13 @@ type Entry struct {
 }
 
 // FileContent is a file as the tab shows it. Kind is "text", "image" (Data is a
-// data URL), "binary" (too big or not text) or "gone".
+// data URL), "binary" (too big or not text) or "gone". Print identifies the
+// text read, so that saving over a change made meanwhile is refused.
 type FileContent struct {
-	Kind string `json:"kind"`
-	Text string `json:"text"`
-	Data string `json:"data"`
+	Kind  string `json:"kind"`
+	Text  string `json:"text"`
+	Data  string `json:"data"`
+	Print string `json:"print"`
 }
 
 // folder opens the session's folder.
@@ -141,7 +146,7 @@ func (s *Sessions) ReadFile(id, file string) (FileContent, error) {
 	if len(data) > maxText || bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
 		return FileContent{Kind: "binary"}, nil
 	}
-	return FileContent{Kind: "text", Text: string(data)}, nil
+	return FileContent{Kind: "text", Text: string(data), Print: textPrint(data)}, nil
 }
 
 // Existing tells which names written in a conversation are files of the
@@ -169,4 +174,107 @@ func (s *Sessions) Existing(id string, names []string) (map[string]string, error
 		}
 	}
 	return found, nil
+}
+
+func textPrint(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// SaveFile writes what the user edited and returns the new print. print is the
+// one of the content the edit started from, empty for a file that is gone: if
+// the disk has something else by now, nothing is written.
+func (s *Sessions) SaveFile(id, file, text, print string) (string, error) {
+	_, root, err := s.folder(id)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = root.Close() }()
+	if !filepath.IsLocal(file) || len(text) > maxImage {
+		return "", core.ErrOutsidePath
+	}
+	target, mode, err := writeTarget(root, file)
+	if err != nil {
+		return "", saveError(err)
+	}
+	now := ""
+	if mode != 0 {
+		data, err := root.ReadFile(target)
+		if err != nil {
+			return "", saveError(err)
+		}
+		now = textPrint(data)
+	}
+	if now != print {
+		return "", core.ErrFileChanged
+	}
+	if err := replace(root, target, []byte(text), mode); err != nil {
+		return "", saveError(err)
+	}
+	return textPrint([]byte(text)), nil
+}
+
+// writeTarget follows the symlinks of a file, which may not leave the folder,
+// and returns its permissions: zero when there is no file yet.
+func writeTarget(root *os.Root, file string) (string, fs.FileMode, error) {
+	for range 10 {
+		info, err := root.Lstat(file)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			return file, 0, nil
+		case err != nil:
+			return "", 0, core.ErrOutsidePath
+		case info.Mode().IsRegular():
+			// A file the user marked read-only stays as it is.
+			if info.Mode().Perm()&0o200 == 0 {
+				return "", 0, fs.ErrPermission
+			}
+			return file, info.Mode().Perm(), nil
+		case info.Mode()&fs.ModeSymlink == 0:
+			return "", 0, core.ErrUnsupported
+		}
+		link, err := root.Readlink(file)
+		if err != nil {
+			return "", 0, err
+		}
+		file = filepath.Join(filepath.Dir(file), link)
+		if filepath.IsAbs(link) || !filepath.IsLocal(file) {
+			return "", 0, core.ErrOutsidePath
+		}
+	}
+	return "", 0, core.ErrOutsidePath
+}
+
+// replace writes beside the file and renames over it: a failure halfway never
+// leaves the file cut short.
+func replace(root *os.Root, file string, data []byte, mode fs.FileMode) (err error) {
+	if err := root.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	temp := filepath.Join(filepath.Dir(file), ".luna-"+rand.Text())
+	f, err := root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, cmp.Or(mode, 0o644))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = root.Remove(temp)
+		}
+	}()
+	_, err = f.Write(data)
+	if err == nil && mode != 0 {
+		err = f.Chmod(mode) // the umask does not apply to what was there
+	}
+	err = errors.Join(err, f.Sync(), f.Close())
+	if err != nil {
+		return err
+	}
+	return root.Rename(temp, file)
+}
+
+func saveError(err error) error {
+	if errors.Is(err, fs.ErrPermission) {
+		return core.ErrNoPermission
+	}
+	return err
 }
