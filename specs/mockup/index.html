@@ -255,6 +255,15 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .set+.set{margin-top:14px}
 .set small{color:var(--muted);grid-column:1;overflow-wrap:anywhere}
 .set>button{grid-column:2;grid-row:1/span 2;min-width:96px}
+/* Choice cards: one of a few, seen at once. */
+.choice{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.choice button{display:grid;grid-template-columns:auto 1fr auto;align-content:start;align-items:start;gap:2px 10px;height:auto;min-height:0;padding:12px;text-align:left;background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line);font-weight:400}
+.choice button[aria-checked=true]{background:var(--raise);box-shadow:0 0 0 2px var(--accent)}
+.choice b{font-weight:600}
+.choice small{grid-column:2;color:var(--muted);line-height:1.45;white-space:normal}
+.choice .mark{grid-column:3;grid-row:1;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
+.choice [aria-checked=true] .mark{box-shadow:inset 0 0 0 5px var(--accent)}
+.choice .art{grid-row:1/span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--canvas);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;font-weight:700}
 #changes [role=tablist]{min-width:0;overflow-x:auto;scrollbar-width:none}
 #changes [role=tab]{flex:none}
 #plugTabs,#plugRail{display:contents}
@@ -1288,8 +1297,15 @@ function settings(){
   $('setTitle').textContent=c?c.name:'Geral';
   $('setState').textContent=c?STATE[st]:''; $('setState').className='state '+(c?st:'');
   if(!c){
-    $('setBody').innerHTML=`<div class="group"><h4>Abrir sessões como</h4><div class="tabs openas" role="radiogroup" aria-label="Abrir sessões como">${[['chat','Chat'],['term','Terminal']].map(([v,n])=>`<button role="radio" data-as="${v}" aria-checked="${openAs===v}" aria-selected="${openAs===v}">${n}</button>`).join('')}</div><p class="muted" style="margin-top:8px">${AS[openAs]}</p></div>
-      <div class="group">${row('Tema','Temas vêm dos plugins ligados.',`<select aria-label="Tema" id="themeSel"><option value="">Luna</option><option value="floresta" ${document.documentElement.dataset.plugtheme?'selected':''}>Floresta</option></select>`)}</div>
+    const card=(on,attrs,art,name,detail)=>`<button role="radio" aria-checked="${on}" ${attrs}><span class="art">${art}</span><b>${name}</b><span class="mark"></span><small>${detail}</small></button>`;
+    const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    const themeNow=document.documentElement.dataset.plugtheme||'';
+    const themes=[['','Luna','L','O tema da Luna, claro ou escuro como o sistema.'],['floresta','Floresta','<span style="width:100%;height:100%;background:linear-gradient(160deg,#1e3128,#7ed8a8)"></span>','Do plugin Floresta.'],['mario','Blocos','<span style="width:100%;height:100%;background:linear-gradient(160deg,#5c94fc 55%,#c84c0c 55%)"></span>','Do plugin Blocos, com imagem de fundo.']];
+    $('setBody').innerHTML=`<div class="group"><h4>Abrir sessões como</h4><div class="choice" role="radiogroup" aria-label="Abrir sessões como">${
+        card(openAs==='chat','data-as="chat"',ico('M4 5h16v11H9l-5 4z'),'Chat','A conversa aparece na Luna, com aprovações e medidor de contexto.')+
+        card(openAs==='term','data-as="term"',ico('M5 8l4 4-4 4M12 16h7'),'Terminal','A CLI abre no terminal. As permissões são as da própria CLI.')
+      }</div><p class="muted" style="margin-top:8px">Vale para sessões novas.</p></div>
+      <div class="group"><h4>Tema</h4><div class="choice" role="radiogroup" aria-label="Tema">${themes.map(([v,n,art,d])=>card(themeNow===v,`data-theme="${v}"`,art,n,d)).join('')}</div><p class="muted" style="margin-top:8px">Temas vêm dos plugins ligados.</p></div>
       <div class="group">${row('Editor externo','/usr/bin/code','<button>Escolher…</button>')}</div>`;
     return;
   }
@@ -1298,7 +1314,7 @@ function settings(){
   $('setBody').innerHTML=`<div class="group"><h4>Conta</h4>${account}</div><div class="group"><h4>Programas</h4>${c.programs.map(([n,path,v])=>{const gone=st==='missing';return row(n,gone?'Não encontrado':path+(v?', '+v:''),'<button>Escolher…</button>')}).join('')}</div>`;
 }
 function setAs(v){openAs=v;settings()}
-document.addEventListener('change',e=>{ if(e.target.id==='themeSel') document.documentElement.dataset.plugtheme=e.target.value; });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-theme]'); if(b&&b.closest('#settings')){ if(b.dataset.theme) document.documentElement.dataset.plugtheme=b.dataset.theme; else delete document.documentElement.dataset.plugtheme; settings(); } });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.as){setAs(b.dataset.as);render()}

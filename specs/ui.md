@@ -558,3 +558,15 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Sem projeto | título "O que vamos fazer?"; cabeçalho "{agente}, sem projeto"; grupo "Sem projeto" no fim da barra, só quando há sessões |
 | Excluir sessão sem projeto | "Excluir a sessão {título}? Ela não tem projeto: os arquivos criados nela também são apagados." |
 | Primeiro uso | continua o "Abrir pasta" do centro; "Nova sessão" abre a janela |
+
+## Seletores das configurações
+
+**Status: aguardando aprovação.** Cenário "Configurações: Geral" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Cartões de escolha | um componente para "uma entre poucas opções, todas à vista": ilustração, nome, uma linha de texto e marca de escolhido (borda e ponto na cor de destaque); grupo de opções, com setas para trocar e Tab para entrar e sair |
+| Abrir sessões como | cartões "Chat" ("A conversa aparece na Luna, com aprovações e medidor de contexto.") e "Terminal" ("A CLI abre no terminal. As permissões são as da própria CLI."), com "Vale para sessões novas." abaixo; substitui o controle segmentado |
+| Tema | cartões no lugar da lista do sistema: "Luna" ("O tema da Luna, claro ou escuro como o sistema.") e um por tema de plugin ligado ("Do plugin {nome}." e, com imagem de fundo, "Do plugin {nome}, com imagem de fundo."); a ilustração é a imagem de fundo do tema, ou a inicial do nome; "Temas vêm dos plugins ligados." abaixo; clicar já aplica |
+| Interruptor | o de ligar plugin vira componente próprio, com a mesma aparência |
+| Sem mudança | provedor, modelo e effort e o botão de permissão já são componentes próprios; campos de texto continuam campos de texto |
