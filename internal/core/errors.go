@@ -37,4 +37,5 @@ var (
 	ErrNoOpenCode    = errors.New("opencode_not_found")
 	ErrNoAntigravity = errors.New("antigravity_not_found")
 	ErrUpdateFailed  = errors.New("update_failed")
+	ErrNoPermission  = errors.New("no_permission")
 )

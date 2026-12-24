@@ -487,3 +487,20 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Na conversa | nome de arquivo nas ações e nas respostas fica clicável, só se o arquivo existe na pasta da sessão. A aba não abre sozinha |
 | Estados | "A pasta está vazia.", "Grande demais ou binário para mostrar aqui." (texto acima de 1 MB), "Este arquivo não existe mais." |
 | Segurança | a Luna só lê dentro da pasta da sessão; atalho que aponta para fora não é seguido; conteúdo nunca vira HTML |
+
+## Arquivos, etapa 2: editar
+
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Editor: …" no mockup (ele simula o CodeMirror: cores e números de linha são ilustrativos). O CodeMirror somou 1,6 MB ao binário (19,0 → 20,6 MB) e só é carregado ao editar.
+
+| Item | Regra |
+|---|---|
+| Editar | texto e código abrem direto no editor (CodeMirror 6, carregado só ao abrir um arquivo). Markdown abre formatado; "Ver como texto" é o modo de edição |
+| Não salvo | bolinha e botão "Salvar" no topo; `Ctrl+S` salva. Na árvore, o arquivo ganha a bolinha |
+| Salvando | botão "Salvando…" desligado; ao terminar, aviso "Arquivo salvo." |
+| Trocar de arquivo ou de aba | a alteração fica guardada enquanto a Luna está aberta; não pergunta nada |
+| Fechar a Luna | com alteração não salva: "Fechar sem salvar?", com o nome dos arquivos · Cancelar · Fechar sem salvar |
+| Mudou no disco | sem alteração sua, a aba recarrega. Com alteração: "Este arquivo mudou no disco depois que você começou a editar." · "Descartar a minha e recarregar" · "Salvar a minha por cima". Nada é sobrescrito sem esse clique |
+| Apagado | "Este arquivo foi apagado. Salvar cria ele de novo." · "Descartar" |
+| Falha | "Não foi possível salvar: {motivo}."; o texto continua no editor |
+| Não editável | binário ou acima de 1 MB, como na etapa 1; imagem só é vista |
+| Segurança | grava só dentro da pasta da sessão, sem seguir atalho para fora, e mantém as permissões do arquivo. Salvar é ação sua: não passa por aprovação |

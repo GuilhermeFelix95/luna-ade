@@ -365,6 +365,18 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 .fnote{margin:auto;text-align:center;display:grid;gap:10px;justify-items:center;padding:20px;color:var(--muted)}
 .flink{background:none;padding:0;height:auto;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px;font-family:var(--mono,monospace)}
 #changes .tabs [aria-selected=false] .tl{display:none}
+.editor{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;margin:0 8px 8px;background:var(--canvas);border-radius:10px;padding:8px 0;font:12px/1.7 ui-monospace,'DejaVu Sans Mono',monospace}
+.editor .gutter{padding:0 8px 0 12px;text-align:right;color:var(--muted);opacity:.6;white-space:pre;user-select:none;margin:0;font:inherit}
+.editor .code{flex:1;margin:0;padding:0 12px 0 4px;white-space:pre;outline:0;font:inherit;caret-color:var(--text)}
+.editor:focus-within{box-shadow:0 0 0 1px var(--accent)}
+.tk-k{color:var(--accent)}.tk-c{color:var(--muted);font-style:italic}.tk-h{font-weight:700}
+.dirty{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;display:inline-block}
+.fhead .save{height:24px;padding:0 10px}
+.fbar{display:grid;gap:8px;margin:0 8px 8px;padding:10px 12px;border-radius:10px;background:var(--raise)}
+.fbar{grid-template-columns:minmax(0,1fr)}
+.fbar p{margin:0;white-space:normal;overflow-wrap:anywhere}
+.fbar .row{display:flex;gap:6px;flex-wrap:wrap}
+.ftree button .dirty{margin-left:auto}
 </style>
 </head>
 <body>
@@ -461,6 +473,14 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
       <option value="fileImage">Arquivos: imagem</option>
       <option value="fileBinary">Arquivos: grande ou binário</option>
       <option value="fileGone">Arquivos: arquivo que sumiu</option>
+      <option value="editClean">Editor: arquivo aberto</option>
+      <option value="editDirty">Editor: alteração não salva</option>
+      <option value="editSaving">Editor: salvando</option>
+      <option value="editFailed">Editor: falha ao salvar</option>
+      <option value="editConflict">Editor: mudou no disco</option>
+      <option value="editGone">Editor: apagado enquanto editava</option>
+      <option value="editTree">Editor: não salvo na árvore</option>
+      <option value="editQuit">Editor: fechar com não salvos</option>
       <option value="projRail">Projetos: ícones na barra recolhida</option>
       <option value="queueStop">Fila: agente trabalhando (botão parar)</option>
       <option value="queueTyped">Fila: digitando com o agente trabalhando</option>
@@ -563,6 +583,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
   <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
   <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Conversa levada para a cópia.">Levar para a cópia</button></div></form></dialog>
+<dialog id="quit"><form method="dialog"><h2>Fechar sem salvar?</h2><p>Há alterações não salvas em <code>internal/orders/page.go</code>. Se fechar, elas se perdem.</p><div class="actions"><button>Cancelar</button><button class="primary">Fechar sem salvar</button></div></form></dialog>
 <dialog id="firstCommit"><form method="dialog"><h2>Criar o primeiro commit?</h2>
   <p>Uma cópia isolada é criada a partir de um commit, e este projeto ainda não tem nenhum. A Luna cria o commit "primeiro commit" na sua pasta com estes arquivos. Nada é enviado para fora.</p>
   <pre id="fcFiles"></pre>
@@ -610,9 +631,27 @@ const FOLDER='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 
 const DOC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>';
 const MD='# Plano de paginação\n\nPaginar **GET /pedidos** por cursor.\n\n## Passos\n\n- Criar o tipo de página\n- Cobrir com um teste\n- Atualizar a [spec da API](specs/api.md)';
 const CODE='package orders\n\n// Page é uma fatia dos pedidos.\ntype Page struct {\n\tItems []Order\n\tNext  string\n}';
+const hl=t=>esc(t).replace(/(\/\/[^\n]*)/g,'<span class="tk-c">$1</span>').replace(/\b(package|type|struct|func|return)\b/g,'<span class="tk-k">$1</span>').replace(/^(#{1,6} [^\n]*)/gm,'<span class="tk-h">$1</span>');
+let dirty=new Set(), edited={};
+const numbers=t=>t.split('\n').map((_,i)=>i+1).join('\n');
+function editor(text){
+  return `<div class="editor"><pre class="gutter" aria-hidden="true">${numbers(text)}</pre><pre class="code" contenteditable="plaintext-only" spellcheck="false" aria-label="Conteúdo do arquivo">${hl(text)}</pre></div>`;
+}
+function save(){ if(!dirty.has(opened))return; dirty.delete(opened); if(scene.startsWith('edit'))scene='editClean'; render(); toast('Arquivo salvo.'); }
+document.addEventListener('input',e=>{
+  if(!e.target.matches('.editor .code'))return;
+  edited[opened]=e.target.innerText; e.target.previousElementSibling.textContent=numbers(edited[opened]);
+  if(!dirty.has(opened)){dirty.add(opened);head()}
+});
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&side==='files'){e.preventDefault();save()} });
+function head(){
+  const h=$('filesPane').querySelector('.fhead .state'); if(!h)return;
+  const saving=scene==='editSaving';
+  h.innerHTML=dirty.has(opened)?`<span class="dirty" title="Alterações não salvas"></span><button class="primary save" data-save ${saving?'disabled':''}>${saving?'Salvando…':'Salvar'}</button>`:'';
+}
 function filesPane(on){
   const p=$('filesPane');p.hidden=!on;if(!on)return;
-  const open=(n,cls='')=>`<button class="${cls}" data-open-file="${n}" title="${n}">${DOC}${n.split('/').pop()}</button>`;
+  const open=(n,cls='')=>`<button class="${cls}" data-open-file="${n}" title="${n}">${DOC}${n.split('/').pop()}${dirty.has(n)?'<span class="dirty" title="Alterações não salvas"></span>':''}</button>`;
   if(!opened){
     const tree=scene==='fileEmpty'?'<div class="fnote">A pasta está vazia.</div>':
       `<button>${FOLDER}docs</button>${open('docs/plano.md','deep')}<button>${FOLDER}internal</button>${open('internal/orders/page.go','deep')}${showAll?`<button class="dim">${FOLDER}node_modules</button><button class="dim">${FOLDER}.git</button>`:''}${open('.gitignore')}${open('logo.png')}${open('README.md')}${showAll?open('.env','dim'):''}${open('dados.sqlite')}`;
@@ -623,15 +662,24 @@ function filesPane(on){
   const body=scene==='fileGone'?'<div class="fnote">Este arquivo não existe mais.<button data-back>Voltar para a árvore</button></div>':
     /sqlite$/.test(opened)?'<div class="fnote">Grande demais ou binário para mostrar aqui.<button data-toast="Aberto no editor externo.">Abrir no editor</button></div>':
     /png$/.test(opened)?`<div class="fbody">${PIC.replace('<svg','<svg class="pic"')}</div>`:
-    md&&!asText?'<div class="fbody"><h1>Plano de paginação</h1><p>Paginar <b>GET /pedidos</b> por cursor.</p><h2>Passos</h2><ul><li>Criar o tipo de página</li><li>Cobrir com um teste</li><li>Atualizar a <button class="flink" data-open-file="specs/api.md">spec da API</button></li></ul></div>':
-    `<div class="fbody"><pre class="mono">${esc(md?MD:CODE)}</pre></div>`;
-  p.innerHTML=`<div class="fhead"><button class="quiet icon" data-back title="Voltar para a árvore" aria-label="Voltar para a árvore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="name" title="${opened}"><small>${dir}</small>${name}</span>${md&&scene!=='fileGone'?`<button class="quiet icon" data-raw aria-pressed="${asText}" title="Ver como texto" aria-label="Ver como texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>`:''}<button class="quiet icon" data-toast="Aberto no editor externo." title="Abrir no editor" aria-label="Abrir no editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></button></div>${body}`;
+    md&&!asText&&!scene.startsWith('edit')?'<div class="fbody"><h1>Plano de paginação</h1><p>Paginar <b>GET /pedidos</b> por cursor.</p><h2>Passos</h2><ul><li>Criar o tipo de página</li><li>Cobrir com um teste</li><li>Atualizar a <button class="flink" data-open-file="specs/api.md">spec da API</button></li></ul></div>':
+    bar()+editor(edited[opened]??(md?MD:CODE));
+  p.innerHTML=`<div class="fhead"><button class="quiet icon" data-back title="Voltar para a árvore" aria-label="Voltar para a árvore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="name" title="${opened}"><small>${dir}</small>${name}</span><span class="state" style="display:flex;align-items:center;gap:6px"></span>${md&&scene!=='fileGone'?`<button class="quiet icon" data-raw aria-pressed="${asText}" title="Ver como texto" aria-label="Ver como texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>`:''}<button class="quiet icon" data-toast="Aberto no editor externo." title="Abrir no editor" aria-label="Abrir no editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></button></div>${body}`;
+  head();
+}
+function bar(){
+  if(scene==='editFailed')return '<div class="fbar" role="alert"><p class="warn">Não foi possível salvar: sem permissão para gravar o arquivo.</p></div>';
+  if(scene==='editConflict')return '<div class="fbar" role="alert"><p>Este arquivo mudou no disco depois que você começou a editar.</p><div class="row"><button data-reload>Descartar a minha e recarregar</button><button data-save>Salvar a minha por cima</button></div></div>';
+  if(scene==='editGone')return '<div class="fbar" role="alert"><p>Este arquivo foi apagado. Salvar cria ele de novo.</p><div class="row"><button data-reload>Descartar</button></div></div>';
+  return '';
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.openFile){opened=b.dataset.openFile;asText=false;side='files';$('app').classList.remove('collapsed')}
   else if('back' in b.dataset){opened='';if(scene==='fileGone')scene='fileTree'}
   else if('all' in b.dataset)showAll=!showAll;
+  else if('save' in b.dataset){save();return}
+  else if('reload' in b.dataset){dirty.delete(opened);delete edited[opened];scene='editClean'}
   else if('raw' in b.dataset)asText=!asText;
   else return;
   render();
@@ -1029,12 +1077,17 @@ $('scene').addEventListener('change',e=>{
   if($('msgBox')) $('msgBox').value='';
   document.querySelector('.at')?.remove();
   $('app').classList.toggle('wall',scene==='wallpaper');
+  if(scene.startsWith('edit')){
+    opened=scene==='editTree'?'':'internal/orders/page.go';asText=false;cur=2;sessions[1].s='idle';
+    edited={};dirty=new Set(['editClean'].includes(scene)?[]:['internal/orders/page.go']);
+    if(scene!=='editClean')edited[opened||'internal/orders/page.go']=CODE.replace('Next  string','Next  string\n\tTotal int');
+  }
   if(scene.startsWith('file')){
     opened={fileMd:'docs/plano.md',fileRaw:'docs/plano.md',fileCode:'internal/orders/page.go',fileImage:'logo.png',fileBinary:'dados.sqlite',fileGone:'docs/antigo.md'}[scene]||'';
     asText=scene==='fileRaw';showAll=scene==='fileTreeAll';cur=2;sessions[1].s='idle';
   }
-  $('app').classList.toggle('collapsed',!(scene.startsWith('file')&&scene!=='fileChat')&&!['sideDiff','sideTerm','diffload','giterr','pluginPanel','pluginPanelError','pluginPanelMany'].includes(scene));
-  side = scene.startsWith('file')&&scene!=='fileChat'?'files':scene==='sideTerm'?'term':scene.startsWith('pluginPanel')&&scene!=='pluginPanelRail'?'p0':'diff';
+  $('app').classList.toggle('collapsed',!(scene.startsWith('edit')||scene.startsWith('file')&&scene!=='fileChat')&&!['sideDiff','sideTerm','diffload','giterr','pluginPanel','pluginPanelError','pluginPanelMany'].includes(scene));
+  side = scene.startsWith('edit')||scene.startsWith('file')&&scene!=='fileChat'?'files':scene==='sideTerm'?'term':scene.startsWith('pluginPanel')&&scene!=='pluginPanelRail'?'p0':'diff';
   if(scene.startsWith('proj')) $('app').classList.toggle('noside',scene==='projRail');
   if(scene==='switch') open='provider';
   if(['convTree','convToCopy','convNoGit','convNoCommit','firstCommit','firstCommitSecret','firstCommitIdentity'].includes(scene)){cur=2;sessions[1].s='idle'}
@@ -1044,6 +1097,7 @@ $('scene').addEventListener('change',e=>{
   render();
   updates(scene);
   if(scene==='fileChat') ($('view').querySelector('.thread')||$('view')).insertAdjacentHTML('beforeend','<p class="user">cria um plano da paginação em markdown</p><details class="steps" open><summary>1 ação</summary><details class="act"><summary>Criar <button class="flink" data-open-file="docs/plano.md">docs/plano.md</button></summary></details></details><p>Pronto. O plano está em <button class="flink" data-open-file="docs/plano.md">docs/plano.md</button>.</p>');
+  if(scene==='editQuit')$('quit').showModal();
   if(scene==='convToCopy')$('toCopy').showModal();
   if(/^firstCommit/.test(scene)){
     const secret=scene==='firstCommitSecret', fresh=scene==='firstCommitNew';

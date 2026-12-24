@@ -47,6 +47,7 @@ func init() {
 	application.RegisterEvent[Context]("session.context")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
+	application.RegisterEvent[application.Void]("window.unsaved")
 }
 
 // Messages are the user's own, not yet sent.
