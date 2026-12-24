@@ -2,6 +2,7 @@
 :root {
   --bg: #1a2130;
   --panel: #222b3d;
+  --side: #151b28;
   --line: #33405a;
   --text: #e6eaf2;
   --muted: #9eabc4;
@@ -15,6 +16,7 @@
   :root {
     --bg: #f4f6fa;
     --panel: #fff;
+    --side: #e8ecf4;
     --line: #cfd6e4;
     --text: #1b2436;
     --muted: #55617a;
@@ -35,6 +37,12 @@ html,
 body,
 #app {
   height: 100%;
+}
+
+#app {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 body {
@@ -65,4 +73,75 @@ button.primary {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+button.quiet {
+  background: none;
+  border-color: transparent;
+}
+
+button.quiet:hover {
+  border-color: var(--line);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+dialog {
+  margin: auto;
+  width: 440px;
+  padding: 18px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+dialog::backdrop {
+  background: #0009;
+}
+
+dialog h2 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+dialog .detail {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+dialog label {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+dialog input,
+dialog select {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+dialog .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+dialog .actions.reverse {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
 }

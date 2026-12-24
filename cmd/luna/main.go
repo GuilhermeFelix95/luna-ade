@@ -4,24 +4,51 @@ package main
 import (
 	"log"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"luna/frontend"
 	"luna/internal/app"
+	"luna/internal/services"
+	"luna/internal/store/sqlite"
 )
 
 func main() {
+	var window *application.WebviewWindow
+	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
-		Name: "Luna",
-		Services: []application.Service{
-			application.NewService(app.NewTerminal()),
-			application.NewService(&app.Window{}),
-		},
+		Name:   "Luna",
 		Assets: application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "dev.luna.app",
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+				if window != nil {
+					window.Focus()
+				}
+			},
+		},
 	})
-	wails.Window.NewWithOptions(application.WebviewWindowOptions{
+
+	data, err := dataDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	store, err := sqlite.Open(filepath.Join(data, "luna.db"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	sessions, err := services.NewSessions(store, app.Claude{}, app.Events{}, filepath.Join(data, "worktrees"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
+	wails.RegisterService(application.NewService(app.NewSessions(sessions)))
+	wails.RegisterService(application.NewService(&app.Window{}))
+
+	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Luna",
 		Width:            1100,
 		Height:           700,
@@ -36,4 +63,16 @@ func main() {
 	if err := wails.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// dataDir follows the XDG base directory spec.
+func dataDir() (string, error) {
+	if dir := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(dir) {
+		return filepath.Join(dir, "luna"), nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".local", "share", "luna"), nil
 }

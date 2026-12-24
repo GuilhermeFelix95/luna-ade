@@ -62,7 +62,9 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 ## Regras
 
-- Migrações numeradas e aplicadas na abertura, numa transação.
+- Migrações numeradas (`PRAGMA user_version`) e aplicadas na abertura, numa transação. A versão 1 cria `projects`, `agents` e `sessions`; `events` e `settings` entram quando forem usadas.
+- Ao abrir, toda sessão passa a `exited`: nenhum processo sobrevive ao fechamento.
+- `XDG_DATA_HOME`, se absoluto, substitui `~/.local/share`.
 - Mensagens em streaming são gravadas já consolidadas, não token a token.
 - Saída de terminal não é persistida (pode conter segredos); fica só num buffer em memória com limite de 1 MB por sessão.
 - Projeto removido apaga registros da Luna, nunca o repositório do usuário.

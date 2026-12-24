@@ -43,6 +43,7 @@ internal/core/            tipos de domínio
 internal/services/        session, project, diff, git, approval
 internal/drivers/         driver.go, acp/, terminal/
 internal/store/           sqlite/, secrets/
+internal/git/             chamadas ao git
 frontend/src/lib/         components/, stores/, api/
 specs/
 ```
@@ -77,6 +78,14 @@ Comandos: `make build`, `make test`, `make verify`, `make deb`, `make measure`.
 | RAM com `WEBKIT_DISABLE_COMPOSITING_MODE=1` | 175 a 183 MB | 150 MB, **estourado** |
 
 O limite de RAM foi elevado de 150 para **250 MB** em 2026-12-23: a base do WebKitGTK não cabe em 150 MB. A composição gráfica do WebKit fica ligada (padrão).
+
+### Medição do M2 (2026-12-23, mesma máquina, sem sessão aberta)
+
+| Métrica | Medido | Limite |
+|---|---|---|
+| Instalador | 5,9 MB | 30 MB |
+| Abertura (3 leituras válidas) | 475 a 810 ms | 1 s |
+| RAM ociosa | 205 MB | 250 MB |
 
 Saída de agente e terminal é agrupada antes de ir à UI (no máximo ~60 eventos por segundo por sessão); listas longas usam renderização virtual; só a sessão visível é renderizada.
 

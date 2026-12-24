@@ -72,17 +72,20 @@ Chamadas (bindings Wails):
 
 | Serviço | Métodos |
 |---|---|
-| Projects | `List`, `Add(path)`, `Remove(id)`, `Trust(id)` |
-| Sessions | `List(projectID)`, `Create(projectID, agentID, title)`, `Prompt(id, text)`, `Cancel(id)`, `Stop(id)`, `Archive(id)`, `Delete(id)` |
-| Approvals | `Respond(sessionID, requestID, optionID)` |
-| Terminal | `Write(id, data)`, `Resize(id, cols, rows)` |
-| Diffs | `Files(id)`, `File(id, path)`, `Accept(id, path)`, `Reject(id, path)` |
-| Git | `Commit(id, message)`, `Push(id)`, `CreatePR(id, title, body)` |
-| Agents | `List`, `Check(id)`, `SetSecret(id, value)`, `DeleteSecret(id)` |
+| Projects | `List`, `Add()`, `Init()`, `Trust(id)`, `Remove(id)` |
+| Sessions | `List`, `Create(projectID, agentID, title)`, `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`; no M3: `Prompt(id, text)`, `Cancel(id)` |
+| Approvals (M3) | `Respond(sessionID, requestID, optionID)` |
+| Diffs (M4) | `Files(id)`, `File(id, path)`, `Accept(id, path)`, `Reject(id, path)` |
+| Git (M5) | `Commit(id, message)`, `Push(id)`, `CreatePR(id, title, body)` |
+| Agents (M3) | `List`, `Check(id)`, `SetSecret(id, value)`, `DeleteSecret(id)` |
 | Settings | `Get`, `Set` |
+
+Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no Go e `Init` age só sobre a pasta que `Add` recusou por não ter git.
+
+`Attach` devolve a saída recente e o número `seq` do último bloco; a UI assina `terminal.output` antes e descarta blocos com `seq` já incluído.
 
 Não existe método que devolva um segredo para a UI.
 
 Eventos (núcleo → UI): `session.status`, `session.event`, `terminal.output`, `diff.changed`, `approval.requested`, `approval.resolved`.
 
-Erros: `{ code, message }`, com `code` estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_repo`, `untrusted_project`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `project_has_sessions`, `internal`).

@@ -1,19 +1,50 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { texts } from './texts.ts';
-import { decodeBase64, folderName, startErrorText } from './view.ts';
+import { decodeBase64, errorText, joiner, withStatus } from './view.ts';
 
 test('decodes raw bytes, keeping split UTF-8 sequences', () => {
   assert.deepEqual([...decodeBase64('w6E=')], [0xc3, 0xa1]);
   assert.deepEqual([...decodeBase64('ww==')], [0xc3]);
 });
 
-test('takes the folder name from a path', () => {
-  assert.equal(folderName('/home/x/api/'), 'api');
-  assert.equal(folderName('/'), '/');
+test('explains known error codes', () => {
+  assert.equal(errorText(new Error('agent_not_found')), texts.errors.agent_not_found);
+  assert.equal(errorText('no_commits'), texts.errors.no_commits);
+  assert.match(errorText('boom'), /boom/);
 });
 
-test('explains a missing CLI', () => {
-  assert.equal(startErrorText(new Error('agent_not_found')), texts.agentNotFound);
-  assert.match(startErrorText('boom'), /boom/);
+test('joins history and live output without loss or repetition', () => {
+  const out: string[] = [];
+  const join = joiner((data) => out.push(data));
+  join.push({ seq: 2, data: 'b' }); // already in the snapshot
+  join.push({ seq: 3, data: 'c' });
+  join.snapshot({ seq: 2, data: 'ab' });
+  join.push({ seq: 4, data: 'd' });
+  join.push({ seq: 4, data: 'd' });
+  assert.deepEqual(out, ['ab', 'c', 'd']);
+});
+
+test('counts what a deletion destroys', () => {
+  assert.match(
+    texts.deleteBody('luna/x', 1, 2),
+    /1 arquivo não commitado e 2 commits não enviados/,
+  );
+});
+
+// The bindings return class instances, which Svelte's $state does not track:
+// a status change must produce a new object or the UI never redraws.
+test('a status change replaces the session object', () => {
+  class Session {
+    id: string;
+    status = 'starting';
+    constructor(id: string) {
+      this.id = id;
+    }
+  }
+  const [a, b] = [new Session('a'), new Session('b')];
+  const next = withStatus([a, b], 'b', 'running');
+  assert.notEqual(next[1], b);
+  assert.deepEqual({ ...next[1] }, { id: 'b', status: 'running' });
+  assert.equal(next[0], a);
 });

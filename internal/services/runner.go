@@ -1,0 +1,205 @@
+package services
+
+import (
+	"context"
+	"os"
+	"time"
+
+	"luna/internal/core"
+	"luna/internal/drivers"
+)
+
+const (
+	// flushEvery keeps the UI at about 60 output events per second.
+	flushEvery = 16 * time.Millisecond
+	maxChunk   = 256 * 1024
+	// maxHistory is the output kept in memory per session; it is never saved.
+	maxHistory = 1024 * 1024
+)
+
+// Sink receives output and status changes. seq grows with each chunk of a
+// session, so a viewer can join its history with what arrives later.
+type Sink interface {
+	Output(sessionID string, seq uint64, data []byte)
+	Status(sessionID, status string, exitCode int)
+}
+
+// Snapshot is the output of a session up to Seq.
+type Snapshot struct {
+	Seq      uint64
+	Data     []byte
+	ExitCode *int // nil while running, or if the session never ran
+}
+
+type live struct {
+	run     drivers.Terminal
+	done    chan struct{} // closed when the forwarder returns
+	history []byte
+	seq     uint64
+	exit    *int
+}
+
+// Start launches the agent in the session's worktree, replacing any previous
+// process of that session.
+func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) error {
+	s.ops.Lock()
+	defer s.ops.Unlock()
+	v, p, err := s.load(id)
+	if err != nil {
+		return err
+	}
+	if p.TrustedAt == 0 {
+		return core.ErrUntrusted
+	}
+	if !s.owns(v.Worktree) {
+		return core.ErrOutsidePath
+	}
+	s.stop(id)
+	run, err := s.driver.Start(ctx, drivers.StartConfig{
+		Dir:  v.Worktree,
+		Env:  append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor"),
+		Cols: cols,
+		Rows: rows,
+	})
+	if err != nil {
+		s.setStatus(id, core.StatusError, -1)
+		return err
+	}
+	s.mu.Lock()
+	l := &live{run: run, done: make(chan struct{})}
+	if old := s.liv[id]; old != nil {
+		l.seq = old.seq
+	}
+	s.liv[id] = l
+	s.mu.Unlock()
+	s.setStatus(id, core.StatusRunning, 0)
+	go s.forward(id, l)
+	return nil
+}
+
+// forward batches output so a chatty process cannot flood the UI.
+func (s *Sessions) forward(id string, l *live) {
+	defer close(l.done)
+	var pending []byte
+	var tick <-chan time.Time
+	flush := func() {
+		if len(pending) > 0 {
+			s.sink.Output(id, s.record(l, pending), pending)
+		}
+		pending, tick = nil, nil
+	}
+	events := l.run.Events()
+	for {
+		select {
+		case ev, ok := <-events:
+			if !ok {
+				flush()
+				return
+			}
+			switch e := ev.(type) {
+			case drivers.Output:
+				pending = append(pending, e.Data...)
+				if len(pending) >= maxChunk {
+					flush()
+				} else if tick == nil {
+					tick = time.After(flushEvery)
+				}
+			case drivers.Exit:
+				flush()
+				s.mu.Lock()
+				l.exit = &e.Code
+				s.mu.Unlock()
+				s.setStatus(id, core.StatusExited, e.Code)
+			}
+		case <-tick:
+			flush()
+		}
+	}
+}
+
+func (s *Sessions) record(l *live, data []byte) uint64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	l.history = append(l.history, data...)
+	if extra := len(l.history) - maxHistory; extra > 0 {
+		l.history = append([]byte(nil), l.history[extra:]...)
+	}
+	l.seq++
+	return l.seq
+}
+
+func (s *Sessions) setStatus(id, status string, code int) {
+	_ = s.store.SetStatus(id, status, now())
+	s.sink.Status(id, status, code)
+}
+
+// Attach returns what a viewer needs to show a session.
+func (s *Sessions) Attach(id string) Snapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	l := s.liv[id]
+	if l == nil {
+		return Snapshot{}
+	}
+	return Snapshot{Seq: l.seq, Data: append([]byte(nil), l.history...), ExitCode: l.exit}
+}
+
+func (s *Sessions) running(id string) (drivers.Terminal, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.liv[id]; l != nil && l.exit == nil {
+		return l.run, nil
+	}
+	return nil, core.ErrNotRunning
+}
+
+// Write sends keyboard input to the session's process.
+func (s *Sessions) Write(id, data string) error {
+	run, err := s.running(id)
+	if err != nil {
+		return err
+	}
+	return run.Write([]byte(data))
+}
+
+// Resize tells the process the new terminal size.
+func (s *Sessions) Resize(id string, cols, rows uint16) error {
+	run, err := s.running(id)
+	if err != nil {
+		return err
+	}
+	return run.Resize(cols, rows)
+}
+
+// Stop ends the session's process, keeping its worktree.
+func (s *Sessions) Stop(id string) {
+	s.ops.Lock()
+	defer s.ops.Unlock()
+	s.stop(id)
+}
+
+// stop must be called with ops held.
+func (s *Sessions) stop(id string) {
+	s.mu.Lock()
+	l := s.liv[id]
+	s.mu.Unlock()
+	if l != nil {
+		_ = l.run.Stop()
+		<-l.done
+	}
+}
+
+// Shutdown ends every process.
+func (s *Sessions) Shutdown() {
+	s.ops.Lock()
+	defer s.ops.Unlock()
+	s.mu.Lock()
+	ids := make([]string, 0, len(s.liv))
+	for id := range s.liv {
+		ids = append(ids, id)
+	}
+	s.mu.Unlock()
+	for _, id := range ids {
+		s.stop(id)
+	}
+}

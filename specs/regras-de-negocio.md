@@ -3,16 +3,18 @@
 ## Projetos e confiança
 
 1. Um projeto é um repositório git local. Pasta sem git: a Luna oferece `git init` com confirmação; sem isso, não adiciona.
-2. Antes da primeira sessão, o usuário precisa **confiar no projeto**. O aviso explica que hooks e configurações do repositório podem executar comandos. Sem confiança, nenhum processo de agente é iniciado nele.
+2. Antes da primeira sessão, o usuário precisa **confiar no projeto**. O aviso explica que hooks e configurações do repositório podem executar comandos. Sem confiança, nenhum processo de agente é iniciado nele e nenhum worktree é criado (o checkout executa hooks do git). A confiança vale por projeto e é registrada uma vez.
 
 ## Sessões
 
-3. Cada sessão tem branch `luna/<slug>-<id curto>` e worktree próprios, criados a partir do `HEAD` atual.
+3. Cada sessão tem branch `luna/<slug>-<id curto>` e worktree próprios, criados a partir do `HEAD` atual. Repositório sem commits não cria sessões; a Luna não commita sozinha.
 4. Alterações não commitadas da cópia principal não vão para o worktree; a UI avisa.
 5. Status: `starting`, `running`, `waiting_approval`, `idle`, `exited`, `error`.
 6. **Parar** encerra o processo e mantém o worktree. **Arquivar** esconde a sessão. **Excluir** remove worktree e branch.
 7. Excluir sessão com alterações não commitadas ou commits não enviados exige confirmação que diga o que será perdido.
-8. Ao fechar o app, os processos são encerrados (grupo de processos inteiro). Sessões reabrem como `exited` e podem ser retomadas se o agente suportar.
+8. Ao fechar o app, os processos são encerrados (grupo de processos inteiro). Sessões reabrem como `exited` e podem ser retomadas se o agente suportar. No terminal, **Reiniciar** abre uma sessão nova da CLI no mesmo worktree (retomar a conversa ainda não é feito).
+
+Um projeto só pode ser removido da Luna depois que todas as suas sessões, inclusive as arquivadas, forem excluídas. Só uma instância da Luna roda por vez.
 
 ## Permissões
 

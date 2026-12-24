@@ -41,6 +41,8 @@ nav{background:var(--side);border-right:1px solid var(--line);padding:10px 8px;o
 .sess small{display:block;color:var(--muted)}
 .sess.waiting_approval small{color:var(--moon)}
 .side-foot{margin-top:auto;display:grid;gap:4px;padding-top:12px}
+.arch{display:flex;gap:6px;align-items:center;padding:0 6px 4px;color:var(--muted)}
+.arch input{width:auto;margin:0}
 /* assinatura: fases da lua como status */
 .moon{flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--muted)}
 .starting .moon{box-shadow:inset 3px 0 0 var(--muted)}
@@ -143,6 +145,7 @@ li.pad{padding:4px 7px}
     <div class="brand">Luna</div>
     <div id="tree"></div>
     <div class="side-foot">
+      <label class="arch"><input type="checkbox"> Mostrar arquivadas</label>
       <button data-open="trust">+ Projeto</button>
       <button data-open="newsess" id="newBtn">+ Sessão</button>
       <button class="quiet" data-open="settings">Configurações</button>
@@ -269,7 +272,7 @@ function render(){
   const s = sessions.find(x=>x.id===cur), first = scene==='first';
   const st = scene==='starting'?'starting':scene==='noagent'?'error':scene==='exit'?'exited':scene==='new'||scene==='nokey'?'idle':s.s;
   $('tree').innerHTML = first ? '<p class="muted" style="padding:6px">Adicione um repositório para começar.</p>' :
-    ['api-pedidos','site'].map(p=>`<div class="proj"><span>${p}</span></div>`+
+    ['api-pedidos','site'].map(p=>`<div class="proj" style="display:flex;justify-content:space-between"><span>${p}</span><span title="Remover o projeto ${p}" aria-hidden="true">×</span></div>`+
       (scene==='nodir'&&p==='site'?'<p style="color:var(--del);padding:4px 6px">Pasta não encontrada</p>':
       sessions.filter(x=>x.p===p).map(x=>{const v=x.id===cur?st:x.s;return `<button class="quiet sess ${v}" data-sess="${x.id}" aria-current="${x.id===cur}"><span class="moon" aria-hidden="true"></span><span>${esc(x.t)}<small>${LABEL[v]}</small></span></button>`}).join(''))).join('');
   $('newBtn').disabled = first;
