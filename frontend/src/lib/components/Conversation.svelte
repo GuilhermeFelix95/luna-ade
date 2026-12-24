@@ -5,7 +5,7 @@
   import type { Item, Session } from '../../../bindings/luna/internal/core';
   import { app, attempt, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { blockedReason, errorText, mergeItem, providerEntries } from '../view.ts';
+  import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
   import Approval from './Approval.svelte';
   import CommandMenu from './CommandMenu.svelte';
@@ -14,6 +14,7 @@
   import IsolateButton from './IsolateButton.svelte';
   import ModelPicker from './ModelPicker.svelte';
   import Picker from './Picker.svelte';
+  import Steps from './Steps.svelte';
 
   // The parent recreates this component for each session.
   let { session, onterminal }: { session: Session; onterminal: () => void } = $props();
@@ -110,19 +111,14 @@
 </script>
 
 <div class="thread" bind:this={thread}>
-  {#each items as item (item.seq)}
+  {#each blocks(items) as { seq, item, steps } (seq)}
     <div class="item">
-      {#if item.type === 'user'}
+      {#if steps}
+        <Steps {steps} />
+      {:else if item.type === 'user'}
         <div class="user"><Markdown text={item.text ?? ''} plain /></div>
       {:else if item.type === 'message'}
         <Markdown text={item.text ?? ''} />
-      {:else if item.type === 'thought'}
-        <details>
-          <summary>{texts.thought}</summary>
-          <div class="muted"><Markdown text={item.text ?? ''} /></div>
-        </details>
-      {:else if item.type === 'tool'}
-        <p class={['tool', item.status]}>{item.title}</p>
       {:else if item.type === 'plan'}
         <ul>
           {#each item.entries ?? [] as entry, i (i)}
@@ -250,19 +246,8 @@
     background: var(--raise);
     border-radius: 14px 14px 4px 14px;
   }
-  .tool {
-    padding-left: 10px;
-    border-left: 2px solid var(--line);
-    overflow-wrap: anywhere;
-    font-weight: 600;
-  }
-  .tool.failed,
   .failure {
     color: var(--error);
-  }
-  .tool.pending,
-  .tool.in_progress {
-    border-color: var(--accent);
   }
   ul {
     list-style: '○ ' inside;
