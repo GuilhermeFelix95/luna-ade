@@ -80,23 +80,9 @@ func (f fixture) approval(t *testing.T, id string) core.Item {
 	return items[len(items)-1]
 }
 
-func TestConversationNeedsAKey(t *testing.T) {
-	f := newFixture(t, "true")
-	v := f.conversation(t)
-	if err := f.sessions.Prompt(v.ID, "olá"); !errors.Is(err, core.ErrAuthRequired) {
-		t.Fatalf("got %v, want auth_required", err)
-	}
-	if h := f.history(t, v.ID); h != "" {
-		t.Errorf("history %q", h)
-	}
-}
-
 func TestPromptApproveAndCancel(t *testing.T) {
 	f := newFixture(t, "true")
 	v := f.conversation(t)
-	if err := f.sessions.SetKey("test-key"); err != nil {
-		t.Fatal(err)
-	}
 	prompt := func(text string) {
 		t.Helper()
 		if err := f.sessions.Prompt(v.ID, text); err != nil {
@@ -137,12 +123,10 @@ func TestPromptApproveAndCancel(t *testing.T) {
 		t.Errorf("history %q", got)
 	}
 
-	// A new process (here after a key change) resumes and keeps appending.
-	if err := f.sessions.SetKey("another-key"); err != nil {
-		t.Fatal(err)
-	}
+	// A new process resumes and keeps appending.
+	f.sessions.closeChat(v.ID)()
 	f.until(t, v.ID, core.StatusExited)
-	prompt("env ANTHROPIC_API_KEY")
+	prompt("env HOME")
 	f.until(t, v.ID, core.StatusIdle)
 	got := f.history(t, v.ID)
 	if !strings.HasPrefix(got, want) || strings.Contains(got, notResumed) {
@@ -170,17 +154,14 @@ func TestShellExitKeepsConversationStatus(t *testing.T) {
 	}
 }
 
-func TestRefusedKeyIsExplained(t *testing.T) {
+func TestRefusedLoginIsExplained(t *testing.T) {
 	f := newFixture(t, "true")
 	v := f.conversation(t)
-	if err := f.sessions.SetKey("bad-key"); err != nil {
-		t.Fatal(err)
-	}
 	if err := f.sessions.Prompt(v.ID, "reject key"); err != nil {
 		t.Fatal(err)
 	}
 	f.until(t, v.ID, core.StatusIdle)
-	if got := f.history(t, v.ID); got != "user:reject key\nerror:"+keyRefused+"\n" {
+	if got := f.history(t, v.ID); got != "user:reject key\nerror:"+loginRefused+"\n" {
 		t.Errorf("history %q", got)
 	}
 }

@@ -1,0 +1,48 @@
+# DESIGN.md
+
+Resumo de design da Luna. Componentes, estados e textos ficam em [specs/ui.md](specs/ui.md).
+
+## Product
+
+ADE leve para Linux (nome provisório "Luna"): sessões paralelas de agentes de código, revisão de diffs, terminal e git. A tela principal serve para pedir uma tarefa e acompanhar o agente.
+
+## Audience and voice
+
+Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, curtos, sem explicação que a tela já mostra.
+
+## Mood
+
+"Noite em camadas": calmo, moderno, sem ruído. Nunca feio, datado ou cheio de avisos.
+
+## Brand
+
+- Design system source: `frontend/src/app.css` (tokens) e `frontend/src/lib/components/`.
+- A lua em fases é o status da sessão e a marca.
+- Fontes do sistema, ícones SVG de traço, temas claro e escuro.
+
+## References
+
+| Referência | Copiar (assumido) | Evitar (assumido) |
+|---|---|---|
+| Codex e Claude (desktop) | caixa de mensagem como centro da tela, poucos controles dentro dela, muito espaço | marca, cores e ilustrações deles |
+
+## Constraints
+
+- Wails com WebKitGTK; janela de desktop, sem versão de celular.
+- Instalador até 30 MB, memória parada até 250 MB, abertura abaixo de 1 s: nenhuma fonte ou biblioteca de interface nova.
+- Saída de agente é sempre texto puro.
+- Foco visível pelo teclado e movimento reduzido respeitado.
+
+## Decisions log
+
+- 2026-12-24: visual "noite em camadas" aprovado e implementado.
+- 2026-12-24: um só Claude na lista de provedores, pela assinatura.
+- 2026-12-24: modelo e effort na barra da caixa, na nova sessão e na conversa; provedor fixo depois de aberta a sessão; escolha lembrada por provedor.
+- 2026-12-24: sem textos abaixo da caixa; "Isolar numa cópia" fica apagada quando não dá para usar, com a explicação ao passar o mouse.
+- 2026-12-24: sem ferramenta de design; mockups em HTML em `specs/mockup/`, sem importação de componentes.
+- 2026-12-24: peça nova, lista suspensa em pílula (com busca acima de 8 itens), para provedor, modelo e effort.
+- 2026-12-24: Claude sem login mostra a instrução do terminal, sem botão (a Luna não oferece login do claude.ai).
+
+## Open questions
+
+- O que exatamente copiar e evitar do Codex e do Claude desktop (a tabela acima é suposição).

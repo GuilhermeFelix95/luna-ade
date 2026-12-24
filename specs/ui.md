@@ -54,7 +54,7 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | `ChangesPanel` | arquivos e diff unificado, somente leitura, "Abrir no editor", recolhível |
 | `GitActions` | mensagem, Commit, Push, Abrir PR, aviso |
 | `PrDialog` | título e descrição do PR |
-| `SettingsDialog` | caminhos (claude, adaptador, editor externo), chave de API |
+| `SettingsDialog` | caminhos (claude, adaptador, editor externo) e conexões |
 
 ## Estados
 
@@ -65,7 +65,6 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | Terminal | — | "Abrindo terminal…" | "O processo terminou (código N)." + "Reiniciar" |
 | Alterações | "Nenhuma alteração ainda." | "Calculando diff…" | mensagem do git |
 | Agente ausente | — | — | "Claude Code não encontrado. Informe o caminho em Configurações." |
-| Sem chave | — | — | "Para a conversa, adicione uma chave de API. Com assinatura, use a aba Terminal." |
 
 ## Fluxos
 
@@ -212,3 +211,23 @@ Diferenças em relação ao mockup:
 | Status | continua sendo a lua em fases |
 
 "+ Projeto" e "+ Sessão" passam a se chamar "Abrir pasta" e "Nova sessão".
+
+## Provedor, modelo e effort
+
+**Status: aprovado e implementado (2026-12-24).** Substitui as menções a chave de API nas seções anteriores.
+
+| Onde | O quê |
+|---|---|
+| Provedores | Claude, Codex e OpenCode; um de cada. Sai "Claude Code, terminal" (sessões antigas ainda abrem) |
+| Barra da nova sessão | provedor, modelo, effort, permissão, "Isolar numa cópia", enviar |
+| Barra da conversa | provedor (fixo: "O provedor não muda depois de aberta a sessão"), modelo, effort, enviar |
+| Listas | pílula que abre uma lista; mais de 8 modelos ganha "Buscar modelo"; nome longo é cortado, inteiro ao passar o mouse |
+| Sem effort | o seletor some |
+| Carregando | "…" no lugar de modelo e effort; dá para enviar com o padrão |
+| Falha ao carregar | "Modelo padrão", com "Tentar de novo" na lista |
+| Falha ao trocar | "Não foi possível trocar o modelo. Continua em <modelo>." acima da caixa |
+| Não instalado | apagado na lista, com "Configurar" |
+| Claude sem login | "Claude sem login. Rode claude auth login no terminal." |
+| Memória | último modelo e effort por provedor |
+| Textos abaixo da caixa | nenhum, fora o de sem login; "Isolar numa cópia" explica ao passar o mouse |
+| Configurações | um cartão "Claude" (Conectado, Sem login, Não encontrado), sem chave de API |

@@ -20,13 +20,15 @@ type Terminal interface {
 
 // Conversa: agente ACP.
 type Converser interface {
-    Open(ctx context.Context, cfg ConversationConfig) (Conversation, error) // Dir, APIKey, ResumeID
+    Open(ctx context.Context, cfg ConversationConfig) (Conversation, error) // Dir, ResumeID, AllowAll
 }
 type Conversation interface {
     Events() <-chan Event
     Prompt(text string) // assíncrono; TurnEnd avisa o fim
     Cancel() error
     Respond(requestID, optionID string) error // só aceita opção oferecida
+    Options() core.ModelOptions // modelos e effort oferecidos e em uso
+    SetOption(ctx context.Context, kind, value string) error // "model" ou "effort"
     Stop() error
     Ref() string // id da conversa no agente
     Resumed() bool
@@ -43,7 +45,8 @@ type Conversation interface {
 | `authenticate` | quando o agente exigir |
 | `session/new` | `cwd` = worktree |
 | `session/resume` | só se o agente anunciar a capacidade; se falhar, abre conversa nova e avisa. `session/load` não é usado (o histórico é o da Luna) |
-| `session/set_mode` | põe o agente no modo `default` (pede permissão) logo após abrir; sem esse modo, a conversa não abre |
+| `session/set_mode` | põe o agente no modo escolhido logo após abrir e de novo após trocar o modelo; sem esse modo, a conversa não abre |
+| `session/set_config_option` | modelo (categoria `model`) e effort (categoria `thought_level`) |
 | `session/prompt` | envio do usuário |
 | `session/update` | mensagens, chamadas de ferramenta, plano |
 | `session/request_permission` | vira aprovação na UI |
@@ -53,11 +56,10 @@ type Conversation interface {
 
 | Modo | Como | Autenticação |
 |---|---|---|
-| Conversa (ACP) | executável standalone do `claude-agent-acp`, instalado à parte (não precisa de Node) | chave de API do usuário |
-| Terminal | binário `claude` original, sem modificação | login do próprio usuário (assinatura ou chave) |
+| Conversa (ACP) | executável standalone do `claude-agent-acp`, instalado à parte (não precisa de Node) | login que o usuário fez no `claude` (assinatura) |
+| Terminal (só sessões antigas) | binário `claude` original, sem modificação | login do próprio usuário |
 
-- O adaptador é iniciado com `--hide-claude-auth`: ele recusa sessão ou turno que uma assinatura claude.ai pagaria.
-- Ambiente do processo: o da Luna sem `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` e `CLAUDE_CODE_OAUTH_TOKEN`, mais a chave do keyring em `ANTHROPIC_API_KEY`, `CLAUDE_CODE_EXECUTABLE` e `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`.
+- Ambiente do processo: o da Luna sem `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` e `CLAUDE_CODE_OAUTH_TOKEN`, mais `CLAUDE_CODE_EXECUTABLE`.
 - `CLAUDE_CODE_EXECUTABLE` aponta para o `claude` já instalado; o adaptador exige 2.1.327 ou mais novo.
 - Conferido na versão 0.119.2 do adaptador (código-fonte). Instalação: arquivo `claude-agent-acp-linux-x64.tar.gz` (~244 MB) das [releases](https://github.com/agentclientprotocol/claude-agent-acp/releases), com `claude-agent-acp` e `claude` na mesma pasta; a Luna o procura no `PATH` e em `~/.local/bin`.
 - A Luna localiza os executáveis, mostra o caminho e a versão, e não os baixa sozinha no MVP.
@@ -70,10 +72,10 @@ Chamadas (bindings Wails):
 | Serviço | Métodos |
 |---|---|
 | Projects | `List`, `Add()` (devolve o id, vazio se cancelado), `Remove(id)` |
-| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)` |
+| Sessions | `List`, `Create(projectID, agentID, title, allowAll, isolate)`, `Inspect(projectID)` (`canIsolate`, `canUndo`), `Start(id, cols, rows)`, `Attach(id)`, `Write(id, data)`, `Resize(id, cols, rows)`, `Stop(id)`, `Archive(id)`, `Unarchive(id)`, `DeletePreview(id)`, `Delete(id)`, `Prompt(id, text)`, `Cancel(id)`, `Respond(id, requestID, optionID)`, `History(id)`, `Options(agentID, sessionID)`, `Choose(agentID, sessionID, kind, value)` |
 | Diffs (em Sessions) | `Files(id)`, `FileDiff(id, path)`, `Accept(id, path, fingerprint)`, `Reject(id, path, fingerprint)`, `Edit(id, path)` |
 | Git (em Sessions) | `Publication(id)`, `Commit(id, message)`, `Push(id, head, url)`, `CreatePR(id, title, body)` (devolve a URL do PR) |
-| Settings | `Get()` (caminhos, versões, `hasKey`), `PickPath(programa)` (seletor nativo), `SetKey(chave)` (vazia remove) |
+| Settings | `Get()` (caminhos e versões), `PickPath(programa)` (seletor nativo) |
 
 Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no Go e `Init` age só sobre a pasta que `Add` recusou por não ter git.
 
@@ -83,13 +85,13 @@ Não existe método que devolva um segredo para a UI.
 
 Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`. Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
 
-Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `auth_required`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
 
 ## Agentes de conversa (M6)
 
 | `agentID` | Processo | Credencial | Modo "pedir" / "tudo" |
 |---|---|---|---|
-| `claude-acp` | `claude-agent-acp --hide-claude-auth` | chave de API do keyring | `session/set_mode`: `default` / `bypassPermissions` |
+| `claude-acp` | `claude-agent-acp`, `CLAUDE_CODE_EXECUTABLE` | `claude auth login` | `session/set_mode`: `default` / `bypassPermissions` |
 | `codex-acp` | `codex-acp` ([agentclientprotocol/codex-acp](https://github.com/agentclientprotocol/codex-acp)), `CODEX_PATH` | `codex login` | `session/set_mode` e `INITIAL_AGENT_MODE`: `read-only` / `agent-full-access` |
 | `opencode-acp` | `opencode-cli acp` | `opencode auth login` | `OPENCODE_CONFIG_CONTENT` e `OPENCODE_DISABLE_PROJECT_CONFIG=1` |
 
@@ -105,3 +107,9 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 Eventos: `login.output` `{data}` (base64) e `login.exit` `{exitCode}`.
 
 Instalação testada do adaptador do Codex: `npm install --ignore-scripts --omit=optional @agentclientprotocol/codex-acp@2.17.0` em `~/.local/share/codex-acp/2.17.0`, com link em `~/.local/bin/codex-acp`.
+
+## Modelo e effort
+
+- Os três adaptadores publicam as listas em `configOptions` de `session/new` e `session/resume` (conferido em 2026-12-24 com `claude-agent-acp` 0.119.2, `codex-acp` 2.17.0 e `opencode-cli acp`).
+- Sem sessão aberta, a Luna abre o agente numa pasta temporária vazia, lê as listas, encerra e guarda a resposta enquanto roda (uma por agente e modelo). Nenhuma mensagem é enviada.
+- A escolha é salva em `settings` (`<agentID>_model`, `<agentID>_effort`) e aplicada ao abrir o agente; valor que ele não oferece mais é ignorado.

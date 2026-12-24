@@ -1,16 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
-  import { app, loadPreferences } from '../state.svelte.ts';
+  import { app, loadConnections, loadPreferences } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import LoginTerminal from './LoginTerminal.svelte';
 
   let dialog: HTMLDialogElement;
-  let key = $state('');
   let failure = $state('');
-  // Connection state by CLI; empty while the CLIs are being asked.
-  let states = $state<Record<string, string>>({});
   let connecting = $state('');
   let ended = $state(false); // the login command finished
   function connect(id: string) {
@@ -23,6 +20,7 @@
   }
 
   const preferences = $derived(app.preferences);
+  const states = $derived(app.connections);
   const programs = $derived([
     { id: 'claude', label: 'claude', found: preferences?.claude },
     { id: 'claude-agent-acp', label: 'claude-agent-acp', found: preferences?.adapter },
@@ -34,10 +32,9 @@
     { id: 'codex', name: 'Codex', state: states.codex, adapter: preferences?.codexAdapter },
     { id: 'opencode', name: 'OpenCode', state: states.openCode, adapter: undefined },
   ]);
-  const conversation = $derived.by(() => {
+  const claude = $derived.by(() => {
     if (!preferences) return '';
-    if (!preferences.claude.path || !preferences.adapter.path) return 'missing';
-    return preferences.hasKey ? 'key' : 'nokey';
+    return preferences.claude.path && preferences.adapter.path ? states.claude : 'missing';
   });
   const label = (state: string | undefined) =>
     texts.connection[state as keyof typeof texts.connection] ?? texts.connection.checking;
@@ -50,7 +47,7 @@
 
   async function check() {
     try {
-      states = { ...(await Settings.Connections()) };
+      await loadConnections();
     } catch (error) {
       failure = errorText(error);
     }
@@ -70,12 +67,6 @@
     await run(() => Settings.PickPath(program));
     await check();
   };
-
-  async function save() {
-    if (key) await run(() => Settings.SetKey(key));
-    key = '';
-    if (!failure) dialog.close();
-  }
 </script>
 
 <dialog class="settings" bind:this={dialog} onclose={() => (app.settingsOpen = false)}>
@@ -83,27 +74,12 @@
   <p class="detail">{texts.connections}</p>
 
   <div class="conn">
-    <span><b>{texts.claudeChat}</b> <span class={conversation}>{label(conversation)}</span></span>
-    {#if preferences?.hasKey}
-      <button onclick={() => run(() => Settings.SetKey(''))}>{texts.removeKey}</button>
-    {/if}
-    <input
-      type="password"
-      autocomplete="off"
-      aria-label={texts.apiKey}
-      bind:value={key}
-      placeholder={preferences?.hasKey ? texts.keyStored : texts.apiKey}
-      onkeydown={(e) => e.key === 'Enter' && save()}
-    />
-    <p class="detail">{texts.keyNote}</p>
-  </div>
-
-  <div class="conn">
-    <span>
-      <b>{texts.claudeTerminal}</b> <span class={states.claude}>{label(states.claude)}</span>
-    </span>
+    <span><b>{texts.claude}</b> <span class={claude}>{label(claude)}</span></span>
     <span></span>
-    <p class="detail">{texts.claudeLoginNote}</p>
+    <p class="detail">
+      {texts.claudeLoginNote}
+      {#if claude === 'disconnected'}{texts.runClaudeLogin}{/if}
+    </p>
   </div>
 
   {#each clis as cli (cli.id)}
@@ -150,7 +126,6 @@
   {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
   <div class="actions">
     <button onclick={() => dialog.close()}>{texts.close}</button>
-    <button class="primary" disabled={!key} onclick={save}>{texts.save}</button>
   </div>
 </dialog>
 
@@ -170,13 +145,8 @@
     background: var(--raise);
     border-radius: 12px;
   }
-  .conn :global(button),
-  .conn input {
+  .conn :global(button) {
     background: var(--surface);
-  }
-  input {
-    grid-column: 1 / -1;
-    margin-top: 4px;
   }
   .conn p {
     grid-column: 1 / -1;
@@ -187,8 +157,7 @@
     margin-left: 6px;
     color: var(--muted);
   }
-  .conn > span > span.connected,
-  .conn > span > span.key {
+  .conn > span > span.connected {
     color: var(--add);
   }
   .conn > span > span.disconnected {

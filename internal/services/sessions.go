@@ -34,6 +34,9 @@ type Sessions struct {
 	mu    sync.Mutex // guards liv and chats
 	liv   map[string]*live
 	chats map[string]*chat
+
+	probing sync.Mutex // guards probed
+	probed  map[string]core.ModelOptions
 }
 
 // Agents are the processes a session can run.
@@ -41,14 +44,6 @@ type Agents struct {
 	CLI   drivers.Driver               // terminal of a claude-terminal session
 	Shell drivers.Driver               // terminal of a conversation session
 	Chats map[string]drivers.Converser // conversation, by agent id
-	Keys  Keys
-}
-
-// Keys holds the user's API key.
-type Keys interface {
-	Get() (string, error)
-	Set(key string) error
-	Delete() error
 }
 
 // NewSessions returns the session use cases. Worktrees are created under
@@ -63,7 +58,8 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 	return &Sessions{store: store, agents: agents, sink: sink, worktrees: worktrees,
 		backups:   filepath.Join(filepath.Dir(worktrees), "backups"),
 		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
-		liv:       map[string]*live{}, chats: map[string]*chat{}}, nil
+		liv:       map[string]*live{}, chats: map[string]*chat{},
+		probed: map[string]core.ModelOptions{}}, nil
 }
 
 // List returns all sessions, archived ones included.

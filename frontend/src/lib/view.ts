@@ -12,9 +12,7 @@ export function blockedReason(agentId: string, preferences: Preferences | null):
       return preferences.openCode.path ? '' : texts.errors.opencode_not_found;
   }
   if (!preferences.claude.path) return texts.errors.agent_not_found;
-  if (agentId === 'claude-terminal') return '';
-  if (!preferences.adapter.path) return texts.errors.adapter_not_found;
-  return preferences.hasKey ? '' : texts.needKey;
+  return preferences.adapter.path ? '' : texts.errors.adapter_not_found;
 }
 
 export function decodeBase64(data: string): Uint8Array {

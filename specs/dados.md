@@ -8,7 +8,7 @@
 | Worktrees | `~/.local/share/luna/worktrees/<project_id>/<session_id>/` |
 | Backups de rejeição | `~/.local/share/luna/backups/<session_id>/` |
 | Logs | `~/.local/state/luna/logs/` (rotacionados) |
-| Segredos | keyring do sistema, serviço `luna`, conta `anthropic_api_key` |
+| Segredos | a Luna não guarda nenhum; cada CLI guarda o próprio login |
 
 Diretórios criados com permissão `0700`, banco com `0600`.
 

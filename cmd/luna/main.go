@@ -15,7 +15,6 @@ import (
 	"luna/internal/core"
 	"luna/internal/drivers"
 	"luna/internal/services"
-	"luna/internal/store/secrets"
 	"luna/internal/store/sqlite"
 )
 
@@ -55,14 +54,13 @@ func main() {
 			core.AgentCodex:     app.CodexChat{Paths: paths},
 			core.AgentOpenCode:  app.OpenCodeChat{Paths: paths},
 		},
-		Keys: secrets.Keyring{},
 	}, app.Events{}, filepath.Join(data, "worktrees"))
 	if err != nil {
 		log.Fatal(err)
 	}
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	wails.RegisterService(application.NewService(app.NewSessions(sessions, paths)))
-	wails.RegisterService(application.NewService(app.NewSettings(paths, sessions)))
+	wails.RegisterService(application.NewService(app.NewSettings(paths)))
 	wails.RegisterService(application.NewService(app.NewWindow(store)))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{

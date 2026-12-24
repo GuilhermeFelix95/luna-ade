@@ -50,7 +50,6 @@ type Converser interface {
 // ConversationConfig says where the agent works.
 type ConversationConfig struct {
 	Dir      string
-	APIKey   string // delivered to the agent process only
 	ResumeID string // empty: new conversation
 	AllowAll bool   // act without asking, as the user chose for the session
 }
@@ -63,6 +62,10 @@ type Conversation interface {
 	// Cancel ends the turn and answers pending requests as cancelled.
 	Cancel() error
 	Respond(requestID, optionID string) error
+	Options() core.ModelOptions
+	// SetOption changes the model or the effort for the next turns. A value the
+	// agent does not offer is core.ErrNotFound.
+	SetOption(ctx context.Context, kind, value string) error
 	Stop() error
 	// Ref identifies the conversation for a later resume.
 	Ref() string

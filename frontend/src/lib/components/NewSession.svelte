@@ -3,10 +3,12 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
-  import { app, attempt } from '../state.svelte.ts';
+  import { app, attempt, loadConnections } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { blockedReason } from '../view.ts';
   import Icon from './Icon.svelte';
+  import ModelPicker from './ModelPicker.svelte';
+  import Picker from './Picker.svelte';
 
   export interface Choice {
     agentId: string;
@@ -24,17 +26,38 @@
     oncreate: (choice: Choice) => Promise<void>;
   } = $props();
 
-  // The agent of the last session is proposed; permission always starts asking.
-  let agentId = $state(untrack(() => app.sessions.at(-1)?.agentId ?? 'claude-acp'));
+  type Provider = keyof typeof texts.providers;
+  const providers = Object.keys(texts.providers) as Provider[];
+  const installed = (id: string) => !blockedReason(id, app.preferences);
+
+  // The provider of the last session is proposed, if it can still be used.
+  // Permission always starts asking.
+  let picked = $state(
+    untrack(() => {
+      const last = app.sessions.at(-1)?.agentId;
+      return providers.find((id) => id === last) ?? 'claude-acp';
+    }),
+  );
+  const agentId = $derived(installed(picked) ? picked : (providers.find(installed) ?? picked));
   let permission = $state('ask');
   let isolate = $state(false);
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
+  let failure = $state('');
 
-  const terminal = $derived(agentId === 'claude-terminal');
   const blocked = $derived(blockedReason(agentId, app.preferences));
+  // OpenCode also runs providers that need no login of its own.
+  const loggedOut = $derived(
+    agentId !== 'opencode-acp' &&
+      app.connections[agentId === 'codex-acp' ? 'codex' : 'claude'] === 'disconnected',
+  );
   const message = $derived(app.drafts[project.id]?.trim() ?? '');
-  const ready = $derived(!creating && !project.missing && (terminal || (!!message && !blocked)));
+  const ready = $derived(!creating && !project.missing && !!message && !blocked && !loggedOut);
+
+  // Asked again when Settings closes: the user may have logged in there.
+  $effect(() => {
+    if (!app.settingsOpen) void attempt(loadConnections);
+  });
 
   $effect(() => {
     const id = project.id;
@@ -46,7 +69,7 @@
     creating = true;
     await oncreate({
       agentId,
-      message: terminal ? '' : message,
+      message,
       allowAll: permission === 'all',
       isolate: isolate && !!folder?.canIsolate,
     });
@@ -65,70 +88,80 @@
   <div class="box">
     <span class="sky" aria-hidden="true"></span>
     <h2>{texts.whatToDo(project.name)}</h2>
+    {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
     <div class="card">
-      {#if !terminal}
-        <!-- svelte-ignore a11y_autofocus -->
-        <textarea
-          autofocus
-          aria-label={texts.message}
-          placeholder={texts.describeHere}
-          bind:value={app.drafts[project.id]}
-          {onkeydown}
-        ></textarea>
-      {/if}
+      <!-- svelte-ignore a11y_autofocus -->
+      <textarea
+        autofocus
+        aria-label={texts.message}
+        placeholder={texts.describeHere}
+        bind:value={app.drafts[project.id]}
+        {onkeydown}
+      ></textarea>
       <div class="bar">
-        <span class="pill" title={texts.agentAuth[agentId as keyof typeof texts.agentAuth]}>
-          <select aria-label={texts.agent} bind:value={agentId}>
-            {#each Object.entries(texts.agentOptions) as [id, name] (id)}
-              <option value={id}>{name}</option>
-            {/each}
-          </select>
-          <Icon name="down" />
-        </span>
-        <fieldset class="seg">
-          <legend class="hidden">{texts.permissions}</legend>
-          <label>
-            <input type="radio" bind:group={permission} value="ask" />{texts.askPermission}
-          </label>
-          <label class="all">
-            <input type="radio" bind:group={permission} value="all" />{texts.allowAll}
-          </label>
-        </fieldset>
-        <label class="switch">
-          <input type="checkbox" bind:checked={isolate} disabled={!folder?.canIsolate} />
-          <i aria-hidden="true"></i>
-          {texts.isolate}
-        </label>
-        {#if terminal}
-          <button class="primary send wide" disabled={!ready} onclick={create}>
-            {texts.openTerminal}
-          </button>
-        {:else}
-          <button
-            class="primary send"
-            aria-label={texts.send}
-            title={texts.send}
-            disabled={!ready}
-            onclick={create}
+        <div class="controls">
+          <Picker
+            label={texts.agent}
+            value={agentId}
+            shown={texts.providers[agentId]}
+            entries={providers.map((id) => ({
+              id,
+              name: texts.providers[id],
+              off: !installed(id),
+            }))}
+            onpick={(id) => {
+              picked = id as Provider;
+              failure = '';
+            }}
+            onsetup={() => (app.settingsOpen = true)}
+          />
+          {#if !blocked}
+            <ModelPicker {agentId} onfail={(text) => (failure = text)} />
+          {/if}
+          <fieldset class="seg">
+            <legend class="hidden">{texts.permissions}</legend>
+            <label>
+              <input type="radio" bind:group={permission} value="ask" />{texts.askPermission}
+            </label>
+            <label class="all">
+              <input type="radio" bind:group={permission} value="all" />{texts.allowAll}
+            </label>
+          </fieldset>
+          <label
+            class="switch"
+            title={folder?.canIsolate ? texts.copyHint : texts.errors.no_commits}
           >
-            <Icon name="up" />
-          </button>
-        {/if}
+            <input type="checkbox" bind:checked={isolate} disabled={!folder?.canIsolate} />
+            <i aria-hidden="true"></i>
+            {texts.isolate}
+          </label>
+        </div>
+        <button
+          class="primary send"
+          aria-label={texts.send}
+          title={texts.send}
+          disabled={!ready}
+          onclick={create}
+        >
+          <Icon name="up" />
+        </button>
       </div>
     </div>
     {#if creating}<p class="muted" role="status">{texts.startingAgent}</p>{/if}
     {#if project.missing}<p class="danger">{texts.missingFolder}</p>{/if}
-    {#if blocked && !terminal}
+    {#if blocked}
       <p class="danger">
         {blocked}
         <button onclick={() => (app.settingsOpen = true)}>{texts.openSettings}</button>
       </p>
-    {/if}
-    {#if permission === 'all'}<p class="danger">{texts.allowAllWarning}</p>{/if}
-    {#if folder && !folder.canIsolate}<p class="muted">{texts.errors.no_commits}</p>{/if}
-    {#if folder}
-      <p class={isolate || folder.canUndo ? 'muted' : 'danger'}>
-        {isolate ? texts.copyNote : folder.canUndo ? texts.folderNote : texts.tooBig}
+    {:else if loggedOut}
+      <p class="danger">
+        {texts.noLogin(texts.providers[agentId])}
+        {#if agentId === 'claude-acp'}
+          {texts.runClaudeLogin}
+        {:else}
+          <button onclick={() => (app.settingsOpen = true)}>{texts.connect}</button>
+        {/if}
       </p>
     {/if}
   </div>
@@ -146,7 +179,7 @@
     display: grid;
     gap: 14px;
     width: 100%;
-    max-width: 640px;
+    max-width: 720px;
     margin: auto;
     text-align: center;
   }
@@ -190,34 +223,16 @@
   }
   .bar {
     display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .controls {
+    display: flex;
+    flex: 1;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-  }
-  .pill {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  select {
-    appearance: none;
-    height: 30px;
-    padding: 0 28px 0 12px;
-    font: inherit;
-    font-weight: 500;
-    color: inherit;
-    background: var(--surface);
-    border: 0;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .pill :global(svg) {
-    position: absolute;
-    right: 9px;
-    width: 13px;
-    height: 13px;
-    pointer-events: none;
-    color: var(--muted);
+    min-width: 0;
   }
   .seg {
     display: flex;
@@ -297,14 +312,9 @@
   .send {
     width: 34px;
     height: 34px;
-    margin-left: auto;
+    flex: none;
     padding: 0;
     border-radius: 50%;
-  }
-  .send.wide {
-    width: auto;
-    padding: 0 16px;
-    border-radius: 999px;
   }
   p {
     font-size: 12px;

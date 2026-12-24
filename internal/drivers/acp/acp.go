@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
-	"strings"
 	"syscall"
 	"time"
 
@@ -48,11 +47,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 		if errors.As(err, &rpc) && rpc.Code == -32000 { // ACP auth_required
 			return nil, core.ErrAuthRequired
 		}
-		detail := c.stderr.String()
-		if cfg.APIKey != "" {
-			detail = strings.ReplaceAll(detail, cfg.APIKey, "***")
-		}
-		return nil, fmt.Errorf("%w: %v %s", core.ErrAgentFailed, err, detail)
+		return nil, fmt.Errorf("%w: %v %s", core.ErrAgentFailed, err, c.stderr.String())
 	}
 	return c, nil
 }
@@ -106,6 +101,7 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 		// A conversation the agent no longer has is replaced by a new one.
 		if err == nil {
 			c.id, c.resumed, modes = sdk.SessionId(cfg.ResumeID), true, res.Modes
+			c.setConfig(res.ConfigOptions)
 		}
 	}
 	if !c.resumed {
@@ -114,7 +110,9 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 			return err
 		}
 		c.id, modes = res.SessionId, res.Modes
+		c.setConfig(res.ConfigOptions)
 	}
+	c.mode = mode
 	return c.enforce(ctx, mode, modes)
 }
 

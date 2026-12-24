@@ -61,6 +61,17 @@ func (s *Sessions) Resize(id string, cols, rows uint16) error {
 // Prompt sends a message to the session's agent.
 func (s *Sessions) Prompt(id, text string) error { return s.service.Prompt(id, text) }
 
+// Options returns the models and effort levels of an agent; sessionID is empty
+// while the session does not exist yet.
+func (s *Sessions) Options(agentID, sessionID string) (core.ModelOptions, error) {
+	return s.service.Options(agentID, sessionID)
+}
+
+// Choose changes the model or the effort.
+func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOptions, error) {
+	return s.service.Choose(agentID, sessionID, kind, value)
+}
+
 // Cancel ends the current turn.
 func (s *Sessions) Cancel(id string) error { return s.service.Cancel(id) }
 

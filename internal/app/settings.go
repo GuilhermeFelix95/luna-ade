@@ -10,14 +10,13 @@ import (
 
 // Settings is bound to the frontend. It never returns a secret.
 type Settings struct {
-	paths    *services.Paths
-	sessions *services.Sessions
-	login    *services.Login
+	paths *services.Paths
+	login *services.Login
 }
 
 // NewSettings binds the preferences.
-func NewSettings(paths *services.Paths, sessions *services.Sessions) *Settings {
-	return &Settings{paths, sessions, services.NewLogin(paths, Events{},
+func NewSettings(paths *services.Paths) *Settings {
+	return &Settings{paths, services.NewLogin(paths, Events{},
 		func(path string, args []string) drivers.Driver { return terminal.Driver{Path: path, Args: args} })}
 }
 
@@ -52,7 +51,6 @@ type Preferences struct {
 	Claude  Program `json:"claude"`
 	Adapter Program `json:"adapter"`
 	Editor  Program `json:"editor"`
-	HasKey  bool    `json:"hasKey"`
 
 	Codex        Program `json:"codex"`
 	CodexAdapter Program `json:"codexAdapter"`
@@ -71,19 +69,17 @@ func (s *Settings) program(name string) Program {
 	return Program{Path: path, Version: s.paths.Version(path)}
 }
 
-// Get returns the preferences. A keyring failure is reported.
-func (s *Settings) Get() (Preferences, error) {
-	hasKey, err := s.sessions.HasKey()
+// Get returns the preferences.
+func (s *Settings) Get() Preferences {
 	return Preferences{
 		Claude:  s.program(services.ProgramClaude),
 		Adapter: s.program(services.ProgramAdapter),
 		Editor:  s.program(services.ProgramEditor),
-		HasKey:  hasKey,
 
 		Codex:        s.program(services.ProgramCodex),
 		CodexAdapter: s.program(services.ProgramCodexAdapter),
 		OpenCode:     s.program(services.ProgramOpenCode),
-	}, err
+	}
 }
 
 // PickPath lets the user choose a program in the native dialog, so that the
@@ -95,6 +91,3 @@ func (s *Settings) PickPath(program string) error {
 	}
 	return s.paths.Choose(program, path)
 }
-
-// SetKey stores the API key; an empty one removes it.
-func (s *Settings) SetKey(key string) error { return s.sessions.SetKey(key) }
