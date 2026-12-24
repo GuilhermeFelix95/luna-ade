@@ -177,3 +177,35 @@ Diferenças em relação ao mockup:
 - Ao terminar o login, o botão vira "Fechar" e o estado é consultado de novo.
 - Codex sem o `codex-acp`: a linha avisa que falta o adaptador.
 - Enquanto a CLI não responde: "Verificando…".
+
+## Fluxo simples (projeto e sessão)
+
+**Status: aguardando aprovação.** Ver o mockup. Substitui os diálogos de `git init`, confiança, isolamento e nova sessão.
+
+| Onde | O quê |
+|---|---|
+| Primeiro uso | "Abra a pasta de um projeto para começar." · Abrir pasta |
+| "+ Projeto" | só o seletor de pasta do sistema; a pasta entra na lista e abre a tela de nova sessão |
+| "+" no projeto e "+ Sessão" | abrem a tela de nova sessão na área central, sem janela |
+| Nova sessão | primeira mensagem, agente (lembra o último), "Pedir permissão" (padrão) ou "Permitir tudo", "Isolar numa cópia". Enter cria e envia. No agente de terminal não há mensagem, e o botão é "Abrir terminal". O título vem da primeira mensagem |
+| Sem git ou sem commit | "Isolar numa cópia" desabilitado: "Isolar numa cópia precisa de um projeto com git e pelo menos um commit." |
+| Pasta grande demais | "Esta pasta é grande demais para guardar uma cópia de segurança: não será possível desfazer." |
+| Cabeçalho | "na pasta do projeto" ou "cópia isolada em luna/…" |
+| Painel de alterações | Aceitar e Rejeitar nos dois modos; Commit, Push e Abrir PR só na cópia isolada |
+| Rejeitar com outra sessão ativa na pasta | o diálogo acrescenta "Outra sessão está ativa nesta pasta. Desfazer pode apagar o trabalho dela neste arquivo." |
+
+## Visual novo
+
+**Status: aguardando aprovação.** Ver o mockup; vale para o app inteiro.
+
+| Item | Regra |
+|---|---|
+| Camadas | fundo comum para as duas barras; a área central é um painel elevado, de cantos 14 px. Sem linhas separando colunas |
+| Cores (escuro / claro) | fundo `#181924` / `#eceef4`; superfície `#20212e` / `#fff`; elevado `#292b3b` / `#f1f2f7`; texto `#ecebf4` / `#1c1d2b`; secundário `#9899b0` / `#5d5f76`; ação `#aba6ff` / `#4a43c9`; lua `#f3c56b` / `#8f5d00` |
+| Tipografia | fonte de interface do sistema (Inter, Ubuntu Sans, Cantarell); título da nova sessão 24 px; nenhuma fonte embutida |
+| Ícones | SVG de traço, no próprio app; sem símbolos de texto como `⟨`, `×` e `+` |
+| Controles | permissão em controle segmentado ("Permitir tudo" fica vermelho), "Isolar numa cópia" em chave, agente em pílula, envio em botão redondo |
+| Barra esquerda | "Nova sessão" no topo; "Abrir pasta" e Configurações no rodapé; "+" e "×" do projeto aparecem ao passar o mouse ou focar |
+| Status | continua sendo a lua em fases |
+
+"+ Projeto" e "+ Sessão" passam a se chamar "Abrir pasta" e "Nova sessão".

@@ -81,3 +81,14 @@ Valem para toda CLI ou agente da Luna, inclusive os que vierem depois; substitue
 - PR só depois do push da ponta da branch; a base é a branch padrão do repositório.
 - A Luna não lê o token do `gh`: verifica o login com `gh auth token` e descarta a saída.
 26. A Luna não faz merge no MVP.
+
+## Proposta: fluxo simples (aguardando aprovação)
+
+Se aprovada, substitui as regras 1, 2 e a parte de worktree obrigatório da regra 3.
+
+- Um projeto é qualquer pasta. A Luna não roda `git init` nem cria commits nela.
+- Não há aviso de confiança. Consequência aceita pelo usuário (2026-12-24): hooks e configurações de um repositório de terceiros podem executar comandos sem aviso.
+- Por padrão o agente edita a própria pasta. Para o diff e o desfazer, a Luna guarda um retrato dela num repositório git próprio, fora da pasta, respeitando o `.gitignore`. Aceitar atualiza o retrato daquele arquivo; rejeitar restaura, com backup.
+- "Isolar numa cópia" mantém o worktree e a branch atuais; exige git com commit. Commit, push e PR só existem nela.
+- Várias sessões podem trabalhar na mesma pasta ao mesmo tempo, por decisão do usuário.
+
