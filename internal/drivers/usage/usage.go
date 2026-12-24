@@ -9,8 +9,9 @@ import (
 	"errors"
 	"io"
 	"os/exec"
-	"syscall"
 	"time"
+
+	"luna/internal/proctree"
 )
 
 // Command is how a CLI is run.
@@ -22,12 +23,11 @@ type Command struct {
 
 var errNoAnswer = errors.New("no answer")
 
-// command ends the whole group with ctx: a CLI may start children.
+// command ends everything the CLI started with ctx.
 func (c Command) command(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, c.Path, args...)
 	cmd.Env, cmd.Dir = c.Env, c.Dir
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	proctree.Contain(cmd)
 	cmd.WaitDelay = time.Second
 	return cmd
 }

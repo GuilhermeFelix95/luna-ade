@@ -20,6 +20,7 @@ import (
 const (
 	startTimeout = time.Minute
 	stopGrace    = 2 * time.Second
+	killGrace    = 500 * time.Millisecond // what ignores SIGTERM is killed after it
 )
 
 // Driver runs one agent process per conversation.
