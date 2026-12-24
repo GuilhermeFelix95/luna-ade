@@ -94,6 +94,22 @@ func (s *Sessions) Edit(id, path string) error {
 	return s.service.Edit(id, path, editor)
 }
 
+// Publication describes what can be committed and sent.
+func (s *Sessions) Publication(id string) (services.Publication, error) {
+	return s.service.Publication(id)
+}
+
+// Commit commits the accepted files.
+func (s *Sessions) Commit(id, message string) error { return s.service.Commit(id, message) }
+
+// Push sends the branch the user confirmed.
+func (s *Sessions) Push(id, head, url string) error { return s.service.Push(id, head, url) }
+
+// CreatePR opens a pull request and returns its URL.
+func (s *Sessions) CreatePR(id, title, body string) (string, error) {
+	return s.service.CreatePR(id, title, body)
+}
+
 // Stop ends the process.
 func (s *Sessions) Stop(id string) { s.service.Stop(id) }
 

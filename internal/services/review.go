@@ -25,9 +25,10 @@ const maxDiff = 512 * 1024
 
 // File is a changed file of a session, compared with its base commit.
 type File struct {
-	Path     string `json:"path"`
-	Status   string `json:"status"` // M, A or D
-	Accepted bool   `json:"accepted"`
+	Path      string `json:"path"`
+	Status    string `json:"status"` // M, A or D
+	Accepted  bool   `json:"accepted"`
+	Committed bool   `json:"committed"` // accepted and already in a commit
 }
 
 // Diff is one file's change. Fingerprint identifies the content it shows.
@@ -63,7 +64,25 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	accepted, err := s.store.Accepted(id)
+	accepted, err := s.accepted(v)
+	if err != nil {
+		return nil, err
+	}
+	dirty, err := git.Dirty(v.Worktree)
+	if err != nil {
+		return nil, err
+	}
+	files := make([]File, len(changes))
+	for i, c := range changes {
+		ok := accepted[c.Path]
+		files[i] = File{Path: c.Path, Status: c.Status, Accepted: ok, Committed: ok && !dirty[c.Path]}
+	}
+	return files, nil
+}
+
+// accepted lists the paths whose current content the user decided on.
+func (s *Sessions) accepted(v core.Session) (map[string]bool, error) {
+	prints, err := s.store.Accepted(v.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -72,15 +91,12 @@ func (s *Sessions) Files(id string) ([]File, error) {
 		return nil, err
 	}
 	defer func() { _ = root.Close() }()
-	files := make([]File, len(changes))
-	for i, c := range changes {
-		files[i] = File{Path: c.Path, Status: c.Status}
-		if want := accepted[c.Path]; want != "" {
-			got, err := fingerprint(root, c.Path)
-			files[i].Accepted = err == nil && got == want
-		}
+	current := map[string]bool{}
+	for file, want := range prints {
+		got, err := fingerprint(root, file)
+		current[file] = err == nil && got == want
 	}
-	return files, nil
+	return current, nil
 }
 
 // changed opens the worktree if file is one of its changes: the UI cannot name
@@ -179,7 +195,13 @@ func (s *Sessions) Reject(id, file, print string) error {
 	if err != nil {
 		return err
 	}
-	return s.store.SetAccepted(id, file, "")
+	// The restored content is the user's decision too: if the change had been
+	// committed, this lets the undo be committed.
+	restored, err := fingerprint(root, file)
+	if err != nil {
+		return err
+	}
+	return s.store.SetAccepted(id, file, restored)
 }
 
 // backup saves a rejected file under backups/<session>/<time>/. A symlink is

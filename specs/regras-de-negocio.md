@@ -52,4 +52,9 @@ Um projeto só pode ser removido da Luna depois que todas as suas sessões, incl
 23. Commit inclui só arquivos aceitos.
 24. Push e PR só por ação do usuário, com confirmação mostrando remoto e branch. Nunca `--force`.
 25. PR usa o `gh` já autenticado; sem ele, o botão fica desabilitado com o motivo.
+- Commit leva o conteúdo atual dos arquivos aceitos e nada mais, mesmo que o agente tenha feito `git add` de outros. Rejeitar uma mudança já commitada permite commitar o desfazer.
+- Commit exige o worktree na branch da sessão e autor do git configurado. Hooks do repositório rodam como num commit manual (o projeto precisa de confiança); se o `core.hooksPath` apontar para arquivos versionados, uma edição do agente neles roda no commit: revise antes.
+- Remoto: `origin`, ou o único que houver. A confirmação do push mostra branch, destino (sem credenciais), os commits enviados e os arquivos commitados que o usuário não aceitou. Se a branch ou o destino mudarem depois de exibidos, o push é recusado.
+- PR só depois do push da ponta da branch; a base é a branch padrão do repositório.
+- A Luna não lê o token do `gh`: verifica o login com `gh auth token` e descarta a saída.
 26. A Luna não faz merge no MVP.

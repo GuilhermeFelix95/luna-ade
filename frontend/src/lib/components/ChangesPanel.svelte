@@ -3,11 +3,12 @@
   import { onMount, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
-  import type { Diff, File } from '../../../bindings/luna/internal/services';
+  import type { Diff, File, Publication } from '../../../bindings/luna/internal/services';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { diffLines, errorText } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import GitActions from './GitActions.svelte';
 
   // The parent recreates this component for each session.
   let { session }: { session: Session } = $props();
@@ -16,6 +17,7 @@
   const maxLines = 3000;
 
   let files = $state.raw<File[]>([]);
+  let publication = $state.raw<Publication | null>(null);
   let selected = $state('');
   let diff = $state.raw<Diff | null>(null);
   let loaded = $state(false);
@@ -45,8 +47,10 @@
 
   async function refresh() {
     try {
-      const list = (await Sessions.Files(untrack(() => session.id))) ?? [];
+      const id = untrack(() => session.id);
+      const list = (await Sessions.Files(id)) ?? [];
       files = list;
+      publication = await Sessions.Publication(id);
       failure = '';
       await show(list.some((f) => f.path === selected) ? selected : (list[0]?.path ?? ''));
     } catch (error) {
@@ -136,7 +140,9 @@
           >
             <code>{file.status}</code>
             <span class="path">{file.path}</span>
-            <span class="state">{file.accepted ? texts.accepted : texts.pending}</span>
+            <span class="state">
+              {file.committed ? texts.committed : file.accepted ? texts.accepted : texts.pending}
+            </span>
           </button>
         </li>
       {:else}
@@ -169,8 +175,12 @@
       {/if}
     </div>
     <footer>
-      {#if files.length}<span>{texts.acceptedCount(done, files.length)}</span>{/if}
-      <span class="muted">{texts.commitNote}</span>
+      <GitActions
+        id={session.id}
+        {publication}
+        summary={files.length ? texts.acceptedCount(done, files.length) : ''}
+        onchanged={refresh}
+      />
     </footer>
   {/if}
 </aside>
@@ -290,7 +300,6 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
     height: var(--bottom);
     flex: none;
     padding: 8px 14px;

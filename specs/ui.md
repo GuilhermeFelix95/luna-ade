@@ -52,7 +52,8 @@ O painel da direita pode ser recolhido. A largura mínima da janela é 900 px.
 | `Approval` | ação, comando ou entrada completa, opções do agente |
 | `TerminalView` | xterm.js |
 | `ChangesPanel` | arquivos e diff unificado, somente leitura, "Abrir no editor", recolhível |
-| `GitActions` | commit, push, PR |
+| `GitActions` | mensagem, Commit, Push, Abrir PR, aviso |
+| `PrDialog` | título e descrição do PR |
 | `SettingsDialog` | caminhos (claude, adaptador, editor externo), chave de API |
 
 ## Estados
@@ -124,3 +125,15 @@ Enter envia, Shift+Enter quebra a linha.
 | Estado do arquivo | pendente / aceito | igual; rejeitado sai da lista |
 | Avisos | não previstos | "Sem diferença de texto: …", "Diff cortado por ser grande. …" |
 | Projeto sem confiança | — | o painel mostra o erro e não roda o git |
+
+## Diferenças do M5
+
+**Status: aprovado em 2026-12-23.**
+
+| Onde | Mockup aprovado | Implementado |
+|---|---|---|
+| Confirmação do push | "Enviar {branch} para {remoto}?" | também os commits enviados, o destino e, se houver, os arquivos não aceitos |
+| Diálogo do PR | título e descrição preenchidos, "Base `main`" | campos vazios; "Base: branch padrão." |
+| Aviso | toast | linha abaixo dos botões; o link do PR é texto selecionável |
+| Estado do arquivo | pendente / aceito | também "no commit" |
+| Linha do rodapé | "Só arquivos aceitos entram no commit." | "N de M aceitos." e, com algo para commitar, "K para o commit." |

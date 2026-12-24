@@ -14,6 +14,7 @@ export const app = $state({
   preferences: null as Preferences | null,
   settingsOpen: false,
   panelCollapsed: false,
+  commitMessages: {} as Record<string, string>,
   drafts: {} as Record<string, string>,
   error: '',
 });

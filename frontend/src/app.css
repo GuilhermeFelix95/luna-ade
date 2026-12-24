@@ -125,6 +125,9 @@ dialog h2 {
 
 dialog .detail {
   color: var(--muted);
+  white-space: pre-line;
+  max-height: 40vh;
+  overflow: auto;
   overflow-wrap: anywhere;
   margin: 8px 0;
 }
@@ -136,7 +139,9 @@ dialog label {
 }
 
 dialog input,
-dialog select {
+dialog select,
+dialog textarea,
+aside input {
   font: inherit;
   color: inherit;
   background: var(--bg);
