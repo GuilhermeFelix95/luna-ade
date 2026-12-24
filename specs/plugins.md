@@ -120,3 +120,25 @@ luna.panel({
 | Depois | o plugin chega desligado; o usuário liga em Configurações, "Plugins", com a confirmação de sempre |
 | Alterar um já ligado | vale ao recarregar, sem nova confirmação; o guia manda o agente avisar o que mudou |
 | Sessão no terminal | não tem menu `@`, então não vale |
+
+## Etapa 3: eventos
+
+**Status: aprovado em 2026-12-24 e implementado.** Não muda nenhuma tela.
+
+```ts
+luna.on('send', ({ text, session }) => text + '\nResponda em português.'); // antes de enviar
+luna.on('reply', ({ session, text }) => luna.toast(`${session.title} respondeu`)); // fim da resposta
+luna.on('approval', ({ session, title, detail }) => luna.toast(title)); // o agente pede permissão
+```
+
+| Evento | Regra |
+|---|---|
+| `send` | vale para mensagens de chat, antes de sair da caixa (também as que entram na fila e as de `luna.send`). Devolver um texto troca a mensagem; devolver nada mantém |
+| `send`, o que se vê | a conversa mostra o que foi enviado, já alterado |
+| `send`, vários plugins | em ordem de `id`, um recebe o texto do anterior |
+| `send`, falha | erro ou mais de 2 s: a mensagem segue sem a mudança daquele plugin, com um aviso |
+| `reply` | quando um turno termina, em qualquer sessão de chat, com o texto da última resposta |
+| `approval` | só avisa: o plugin não permite, não nega e não atrasa o pedido. Quem responde é o usuário |
+| Sessão em "Permitir tudo" | nada é perguntado, por plugin nenhum, e o evento `approval` não acontece |
+| Sessão no terminal | não tem eventos |
+| Desligar ou recarregar | os ouvintes do plugin saem |

@@ -11,7 +11,7 @@
   import Sidebar from './lib/components/Sidebar.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
-  import { loadPlugins, plugins } from './lib/plugins/plugins.svelte.ts';
+  import { loadPlugins, plugins, sendMessage } from './lib/plugins/plugins.svelte.ts';
   import TerminalView from './lib/components/TerminalView.svelte';
   import {
     app,
@@ -102,7 +102,7 @@
     });
     if (!id || !choice.message) return;
     void attempt(async () => {
-      await Sessions.Prompt(id, choice.message);
+      await sendMessage(id, choice.message);
       app.drafts[id] = '';
     });
   }

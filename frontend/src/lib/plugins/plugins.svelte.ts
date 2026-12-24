@@ -1,10 +1,12 @@
 // Loads the plugins the user turned on. Their code runs in this window, with
 // all the access Luna's own has (specs/plugins.md).
+import { Events } from '@wailsio/runtime';
 import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
 import type { Plugin as Found } from '../../../bindings/luna/internal/services';
 import { app } from '../state.svelte.ts';
-import { errorText } from '../view.ts';
+import { errorText, isTerminal } from '../view.ts';
 import type { Button, Command, Luna, Panel, Plugin } from './api.ts';
+import { transform, type Handler, type Listener, type PluginEvents } from './events.ts';
 
 export const plugins = $state({
   list: [] as Found[],
@@ -18,10 +20,13 @@ export const plugins = $state({
 });
 
 let cleanups: (() => void)[] = [];
+let listeners: Listener[] = [];
+let changing = 0; // messages going through the plugins right now
 let bases: Record<string, string> = {}; // where each loaded plugin is served
 let round = 0;
 let queue: Promise<void> = Promise.resolve();
 let hide: ReturnType<typeof setTimeout>;
+let watching = false;
 
 // The message box on screen: the session's, or the new session's.
 const box = () =>
@@ -29,6 +34,56 @@ const box = () =>
   app.newIn ||
   app.projects[0]?.id ||
   '';
+
+const chatSession = (id: string) => {
+  const found = app.sessions.find((s) => s.id === id);
+  if (!found || isTerminal(found.agentId)) return undefined;
+  return { id: found.id, title: found.title, folder: found.worktree };
+};
+
+// Sends a chat message, changed by the plugins that ask to.
+export async function sendMessage(id: string, text: string): Promise<void> {
+  const session = chatSession(id);
+  if (session && listeners.length) {
+    changing++;
+    try {
+      text = await transform(listeners, { text, session }, (name, error) => {
+        app.error = `${name}: ${errorText(error)}`;
+      });
+    } finally {
+      changing--;
+    }
+  }
+  await Sessions.Prompt(id, text);
+}
+
+function tell<E extends 'reply' | 'approval'>(event: E, data: PluginEvents[E]) {
+  for (const l of listeners) {
+    if (l.event !== event) continue;
+    void guard(l.plugin, () => (l.handler as Handler<E>)(data))();
+  }
+}
+
+// Watches the sessions for what the plugins listen to.
+function watch() {
+  const status: Record<string, string> = {};
+  const reply: Record<string, string> = {}; // last message of the turn
+  Events.On('session.item', ({ data: { sessionId, item } }) => {
+    if (item.type === 'user') reply[sessionId] = '';
+    if (item.type === 'message') reply[sessionId] = item.text ?? '';
+    const session = item.type === 'approval' && item.rev === 1 && chatSession(sessionId);
+    if (session) tell('approval', { title: item.title ?? '', detail: item.text ?? '', session });
+  });
+  Events.On('session.status', ({ data }) => {
+    const before = status[data.sessionId];
+    status[data.sessionId] = data.status;
+    const session = chatSession(data.sessionId);
+    const ended = before === 'running' || before === 'waiting_approval';
+    if (session && ended && data.status === 'idle') {
+      tell('reply', { text: reply[data.sessionId] ?? '', session });
+    }
+  });
+}
 
 // A plugin's failure is shown, and never takes Luna down.
 function guard(name: string, run: () => unknown) {
@@ -73,6 +128,13 @@ function api(plugin: Found, mine: number): Luna {
         render,
       });
     },
+    on(event, handler) {
+      if (!current()) return;
+      if (!['send', 'reply', 'approval'].includes(event) || typeof handler !== 'function') {
+        throw new Error(`evento desconhecido: ${event}`);
+      }
+      listeners.push({ plugin: plugin.name, event, handler: handler as Listener['handler'] });
+    },
     insert(text) {
       const key = box();
       const draft = app.drafts[key];
@@ -81,7 +143,9 @@ function api(plugin: Found, mine: number): Luna {
     async send(text) {
       const open = session();
       if (!open) throw new Error('nenhuma sessão aberta');
-      await Sessions.Prompt(open.id, String(text));
+      // A listener that sends would otherwise be asked about its own message.
+      if (changing) await Sessions.Prompt(open.id, String(text));
+      else await sendMessage(open.id, String(text));
     },
     session() {
       const open = session();
@@ -137,6 +201,7 @@ async function reloadAll() {
     }
   }
   cleanups = [];
+  listeners = [];
   bases = {};
   plugins.commands = [];
   plugins.buttons = [];
@@ -158,6 +223,10 @@ async function reloadAll() {
 
 // One load at a time: two would register everything twice.
 export function loadPlugins(): Promise<void> {
+  if (!watching) {
+    watching = true;
+    watch();
+  }
   queue = queue.then(reloadAll).catch((error) => {
     app.error = errorText(error);
   });

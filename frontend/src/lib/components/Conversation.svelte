@@ -13,6 +13,7 @@
   import Icon from './Icon.svelte';
   import IsolateButton from './IsolateButton.svelte';
   import ModelPicker from './ModelPicker.svelte';
+  import { sendMessage } from '../plugins/plugins.svelte.ts';
   import Picker from './Picker.svelte';
   import Steps from './Steps.svelte';
 
@@ -93,7 +94,7 @@
     // Emptied first: a message handed back must not be wiped afterwards.
     app.drafts[session.id] = '';
     try {
-      await Sessions.Prompt(session.id, text); // waits in the queue while busy
+      await sendMessage(session.id, text); // waits in the queue while busy
     } catch (error) {
       app.drafts[session.id] = draft;
       failure = errorText(error);

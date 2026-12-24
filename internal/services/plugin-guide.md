@@ -19,6 +19,8 @@ Uma pasta por plugin em `{{dir}}/<id>/` (`id`: letras minúsculas, números e h�
 ## API
 
 ```ts
+type Session = { id: string; title: string; folder: string };
+
 interface Luna {
   version: 1;
   command(c: { name: string; description: string; run: () => unknown }): void; // entra no menu @
@@ -28,6 +30,12 @@ interface Luna {
     // chamado quando a aba aparece na barra direita; pode devolver o que desfaz
     render: (element: HTMLElement) => void | (() => void) | Promise<void | (() => void)>;
   }): void;
+  // send: antes de enviar; devolva o novo texto, ou nada para manter (até 2 s)
+  on(event: 'send', handler: (e: { text: string; session: Session }) => string | void | Promise<string | void>): void;
+  // reply: o agente terminou um turno, com o texto da última resposta
+  on(event: 'reply', handler: (e: { text: string; session: Session }) => void): void;
+  // approval: o agente pede permissão; o plugin só é avisado, quem responde é o usuário
+  on(event: 'approval', handler: (e: { title: string; detail: string; session: Session }) => void): void;
   insert(text: string): void; // escreve na caixa de mensagem
   send(text: string): Promise<void>; // envia na sessão atual
   session(): { id: string; title: string; folder: string } | null;
