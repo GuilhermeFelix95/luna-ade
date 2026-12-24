@@ -4,15 +4,22 @@
   import { app, loadConnections, loadPreferences, setOpenAs } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
+  import Icon from './Icon.svelte';
   import LoginTerminal from './LoginTerminal.svelte';
 
   let dialog: HTMLDialogElement;
   let failure = $state('');
-  let connecting = $state('');
+  let section = $state('general');
+  let connecting = $state(false); // the login terminal is on screen
   let ended = $state(false); // the login command finished
-  function connect(id: string) {
+  function show(id: string) {
+    section = id;
+    connecting = false; // leaving a page ends its login
+    failure = '';
+  }
+  function connect() {
     ended = false;
-    connecting = connecting === id ? '' : id;
+    connecting = !connecting;
   }
   function loginEnded() {
     ended = true;
@@ -21,23 +28,44 @@
 
   const preferences = $derived(app.preferences);
   const states = $derived(app.connections);
-  const programs = $derived([
-    { id: 'claude', label: 'claude', found: preferences?.claude },
-    { id: 'claude-agent-acp', label: 'claude-agent-acp', found: preferences?.adapter },
-    { id: 'codex', label: 'codex', found: preferences?.codex },
-    { id: 'codex-acp', label: 'codex-acp', found: preferences?.codexAdapter },
-    { id: 'opencode', label: 'opencode', found: preferences?.openCode },
-    { id: 'agy', label: 'agy', found: preferences?.antigravity },
-  ]);
-  const clis = $derived([
-    { id: 'codex', name: 'Codex', state: states.codex, adapter: preferences?.codexAdapter },
-    { id: 'opencode', name: 'OpenCode', state: states.openCode, adapter: undefined },
-    { id: 'agy', name: 'Antigravity', state: states.antigravity, adapter: undefined },
-  ]);
   const claude = $derived.by(() => {
-    if (!preferences) return '';
+    if (!preferences) return undefined;
     return preferences.claude.path && preferences.adapter.path ? states.claude : 'missing';
   });
+  // The id of a CLI is also the name of its program.
+  const clis = $derived([
+    {
+      id: 'claude',
+      name: texts.claude,
+      state: claude,
+      programs: [
+        { id: 'claude', found: preferences?.claude },
+        { id: 'claude-agent-acp', found: preferences?.adapter },
+      ],
+    },
+    {
+      id: 'codex',
+      name: 'Codex',
+      state: states.codex,
+      programs: [
+        { id: 'codex', found: preferences?.codex },
+        { id: 'codex-acp', found: preferences?.codexAdapter },
+      ],
+    },
+    {
+      id: 'opencode',
+      name: 'OpenCode',
+      state: states.openCode,
+      programs: [{ id: 'opencode', found: preferences?.openCode }],
+    },
+    {
+      id: 'agy',
+      name: 'Antigravity',
+      state: states.antigravity,
+      programs: [{ id: 'agy', found: preferences?.antigravity }],
+    },
+  ]);
+  const cli = $derived(clis.find((c) => c.id === section));
   const label = (state: string | undefined) =>
     texts.connection[state as keyof typeof texts.connection] ?? texts.connection.checking;
 
@@ -71,92 +99,227 @@
   };
 </script>
 
-<dialog class="settings" bind:this={dialog} onclose={() => (app.settingsOpen = false)}>
-  <h2>{texts.settings}</h2>
-  <p class="detail">{texts.openAs}</p>
-  <div class="openas" role="radiogroup" aria-label={texts.openAs}>
-    {#each
-      [
-        ['chat', texts.openAsChat],
-        ['term', texts.openAsTerm],
-      ] as [value, name] (value)
-    }
-      <!-- svelte-ignore a11y_autofocus -->
+<dialog
+  class="settings"
+  aria-label={texts.settings}
+  bind:this={dialog}
+  onclose={() => (app.settingsOpen = false)}
+>
+  <nav aria-label={texts.settingsNav}>
+    <h2>{texts.settings}</h2>
+    <!-- svelte-ignore a11y_autofocus -->
+    <button autofocus aria-current={section === 'general'} onclick={() => show('general')}>
+      {texts.general}
+    </button>
+    <p>{texts.clis}</p>
+    {#each clis as item (item.id)}
       <button
-        role="radio"
-        aria-checked={app.openAs === value}
-        class={{ on: app.openAs === value }}
-        autofocus={app.openAs === value}
-        onclick={() => setOpenAs(value)}
+        aria-current={section === item.id}
+        title="{item.name}: {label(item.state)}"
+        onclick={() => show(item.id)}
       >
-        {name}
+        {item.name}<span class={['dot', item.state]} aria-hidden="true"></span>
       </button>
     {/each}
-  </div>
-  <p class="detail">{texts.openAsHint[app.openAs === 'term' ? 'term' : 'chat']}</p>
-  <p class="detail">{texts.connections}</p>
+  </nav>
 
-  <div class="conn">
-    <span><b>{texts.claude}</b> <span class={claude}>{label(claude)}</span></span>
-    <span></span>
-    <p class="detail">
-      {texts.claudeLoginNote}
-      {#if claude === 'disconnected'}{texts.runClaudeLogin}{/if}
-    </p>
-  </div>
-
-  {#each clis as cli (cli.id)}
-    <div class="conn">
-      <span><b>{cli.name}</b> <span class={cli.state}>{label(cli.state)}</span></span>
-      {#if cli.state === 'missing'}
-        <button onclick={() => pick(cli.id)}>{texts.choose}</button>
-        <p class="detail">{texts.installNote(cli.name)}</p>
+  <div class="pane">
+    <header>
+      <h3>{cli?.name ?? texts.general}</h3>
+      {#if cli}<span class={['state', cli.state]}>{label(cli.state)}</span>{/if}
+      <button
+        class="quiet"
+        aria-label={texts.close}
+        title={texts.close}
+        onclick={() => dialog.close()}
+      >
+        <Icon name="close" />
+      </button>
+    </header>
+    <div class="body">
+      {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
+      {#if !cli}
+        <section>
+          <h4>{texts.openAs}</h4>
+          <div class="openas" role="radiogroup" aria-label={texts.openAs}>
+            {#each
+              [
+                ['chat', texts.openAsChat],
+                ['term', texts.openAsTerm],
+              ] as [value, name] (value)
+            }
+              <button
+                role="radio"
+                aria-checked={app.openAs === value}
+                class={{ on: app.openAs === value }}
+                onclick={() => setOpenAs(value)}
+              >
+                {name}
+              </button>
+            {/each}
+          </div>
+          <p class="note">{texts.openAsHint[app.openAs === 'term' ? 'term' : 'chat']}</p>
+        </section>
+        <section>
+          <div class="set">
+            <b>{texts.editorPath}</b>
+            <small>{preferences?.editor.path || texts.notFound}</small>
+            <button onclick={() => pick('editor')}>{texts.choose}</button>
+          </div>
+        </section>
       {:else}
-        <button disabled={!cli.state} onclick={() => connect(cli.id)}>
-          {connecting !== cli.id ? texts.connect : ended ? texts.close : texts.cancel}
-        </button>
-        <p class="detail">{texts.loginNote(cli.id)}</p>
-        {#if cli.adapter && !cli.adapter.path}
-          <p class="detail">{texts.errors.codex_adapter_not_found}</p>
-        {/if}
-      {/if}
-      {#if connecting === cli.id}
-        <LoginTerminal program={cli.id} onexit={loginEnded} />
+        <section>
+          <h4>{texts.account}</h4>
+          {#if cli.state === 'missing'}
+            <p class="note">{texts.installNote(cli.name)}</p>
+          {:else if cli.id === 'claude'}
+            <div class="set">
+              <b>{label(cli.state)}</b>
+              <small>
+                {texts.claudeLoginNote}
+                {#if cli.state === 'disconnected'}{texts.runClaudeLogin}{/if}
+              </small>
+            </div>
+          {:else}
+            <div class="set">
+              <b>{label(cli.state)}</b>
+              <small>{texts.loginNote(cli.id)}</small>
+              <button disabled={!cli.state} onclick={connect}>
+                {!connecting ? texts.connect : ended ? texts.close : texts.cancel}
+              </button>
+            </div>
+            {#if connecting}
+              {#key cli.id}<LoginTerminal program={cli.id} onexit={loginEnded} />{/key}
+            {/if}
+          {/if}
+        </section>
+        <section>
+          <h4>{texts.programs}</h4>
+          {#each cli.programs as program (program.id)}
+            <div class="set">
+              <b>{program.id}</b>
+              <small>
+                {program.found?.path || texts.notFound}{#if program.found?.version}
+                  , {program.found.version}
+                {/if}
+              </small>
+              <button onclick={() => pick(program.id)}>{texts.choose}</button>
+            </div>
+          {/each}
+        </section>
       {/if}
     </div>
-  {/each}
-
-  <details>
-    <summary>{texts.programPaths}</summary>
-    {#each programs as program (program.id)}
-      <div class="conn">
-        <span>{program.label}</span>
-        <button onclick={() => pick(program.id)}>{texts.choose}</button>
-        <p class="detail">
-          {program.found?.path || texts.notFound}
-          {#if program.found?.version}<br />{program.found.version}{/if}
-        </p>
-      </div>
-    {/each}
-  </details>
-
-  <div class="conn">
-    <span>{texts.editorPath}</span>
-    <button onclick={() => pick('editor')}>{texts.choose}</button>
-    <p class="detail">{preferences?.editor.path || texts.notFound}</p>
-  </div>
-
-  {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-  <div class="actions">
-    <button onclick={() => dialog.close()}>{texts.close}</button>
   </div>
 </dialog>
 
 <style>
   .settings {
-    width: 520px;
+    width: 820px;
+    max-width: 94vw;
+    height: 560px;
     max-height: 90vh;
+    padding: 0;
+    overflow: hidden;
+  }
+  .settings[open] {
+    display: flex;
+  }
+  .settings::backdrop {
+    backdrop-filter: none;
+  }
+  nav {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    width: 200px;
+    padding: 16px 10px;
     overflow: auto;
+    background: var(--raise);
+  }
+  nav h2 {
+    padding: 0 8px;
+    margin-bottom: 12px;
+  }
+  nav p {
+    padding: 14px 8px 4px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+  nav button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    background: transparent;
+  }
+  nav button[aria-current='true'] {
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--muted);
+    opacity: 0.45;
+  }
+  .dot.connected {
+    background: var(--add);
+    opacity: 1;
+  }
+  .dot.disconnected {
+    background: var(--error);
+    opacity: 1;
+  }
+  .pane {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 14px 10px 24px;
+  }
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  header button {
+    display: flex;
+    margin-left: auto;
+  }
+  .state {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .state.connected {
+    color: var(--add);
+  }
+  .state.disconnected {
+    color: var(--error);
+  }
+  .body {
+    flex: 1;
+    padding: 0 24px 20px;
+    overflow: auto;
+  }
+  section {
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  section:first-of-type {
+    padding-top: 4px;
+    border-top: 0;
+  }
+  h4 {
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
   }
   .openas {
     display: flex;
@@ -173,42 +336,31 @@
     background: var(--surface);
     box-shadow: var(--shadow);
   }
-  .conn {
+  .note {
+    margin-top: 8px;
+    color: var(--muted);
+  }
+  .set {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 2px 10px;
-    margin-top: 8px;
-    padding: 12px 14px;
-    background: var(--raise);
-    border-radius: 12px;
+    gap: 2px 16px;
   }
-  .conn :global(button) {
-    background: var(--surface);
+  .set + .set {
+    margin-top: 14px;
   }
-  .conn p {
-    grid-column: 1 / -1;
-    margin: 0;
+  .set small {
+    grid-column: 1;
+    color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .conn > span > span {
-    margin-left: 6px;
-    color: var(--muted);
-  }
-  .conn > span > span.connected {
-    color: var(--add);
-  }
-  .conn > span > span.disconnected {
-    color: var(--error);
-  }
-  details {
-    border-top: 1px solid var(--line);
-    padding: 10px 0;
-  }
-  summary {
-    cursor: pointer;
+  .set button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 96px;
   }
   .failure {
+    margin-bottom: 8px;
     color: var(--error);
   }
 </style>

@@ -411,7 +411,7 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 
 ## Configurações em seções
 
-**Status: aguardando aprovação do mockup.** Cenários "Configurações: …" e "Antigravity: conectar conta" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24 e implementado.** Cenários "Configurações: …" e "Antigravity: conectar conta" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|
