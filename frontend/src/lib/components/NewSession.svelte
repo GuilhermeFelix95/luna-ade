@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import panther from '../pantera.svg';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
@@ -88,7 +89,7 @@
 
 <div class="page">
   <div class="box">
-    <span class="sky" aria-hidden="true"></span>
+    <img class="mascot" src={panther} alt="" width="72" height="72" />
     <h2>{texts.whatToDo(project.name)}</h2>
     {#if failure}<p class="danger" role="alert">{failure}</p>{/if}
     <div class="card">
@@ -185,12 +186,8 @@
     margin: auto;
     text-align: center;
   }
-  .sky {
-    width: 44px;
-    height: 44px;
+  .mascot {
     margin: 0 auto;
-    border-radius: 50%;
-    box-shadow: inset -14px 7px 0 0 var(--moon);
   }
   h2 {
     font-size: 24px;

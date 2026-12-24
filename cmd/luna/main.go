@@ -23,6 +23,8 @@ func main() {
 	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
 		Name: "Luna",
+		// The desktop finds the icon by this id (packaging/dev.luna.app.desktop).
+		Linux: application.LinuxOptions{ApplicationID: "dev.luna.app"},
 		// Debug logs of Wails include call arguments, such as the API key.
 		LogLevel: slog.LevelInfo,
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},

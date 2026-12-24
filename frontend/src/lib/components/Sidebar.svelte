@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Project } from '../../../bindings/luna/internal/core';
+  import panther from '../pantera.svg';
   import { app, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
@@ -26,8 +27,8 @@
 
 <nav class={{ collapsed: app.projectsCollapsed }}>
   <div class="brand">
+    <img src={panther} alt="" width="22" height="22" />
     {#if !app.projectsCollapsed}
-      <span class="mark" aria-hidden="true"></span>
       <h1>Luna</h1>
     {/if}
     <button
@@ -146,12 +147,6 @@
     flex: none;
     padding-left: 8px;
   }
-  .mark {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    box-shadow: inset -6px 3px 0 0 var(--moon);
-  }
   h1 {
     font-size: 15px;
     letter-spacing: -0.01em;
@@ -264,7 +259,10 @@
     padding: 8px 8px 0;
   }
   .collapsed .brand {
+    flex-direction: column;
     justify-content: center;
+    gap: 6px;
+    height: auto;
     padding: 0;
   }
   .collapsed .toggle {
