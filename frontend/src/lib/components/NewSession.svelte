@@ -9,6 +9,7 @@
   import {
     blockedReason,
     connectionKey,
+    errorText,
     missingCli,
     providerEntries,
     providerIds,
@@ -19,6 +20,7 @@
   import Panther from './Panther.svelte';
   import PrepButton from './PrepButton.svelte';
   import Attachments from './Attachments.svelte';
+  import BranchPicker from './BranchPicker.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import FolderButton from './FolderButton.svelte';
   import FirstCommitDialog from './FirstCommitDialog.svelte';
@@ -195,6 +197,9 @@
   <div class="under">
     <FolderButton name={project.name} />
     {@render tree()}
+    {#if !none}
+      <BranchPicker projectId={project.id} onfail={(error) => (failure = errorText(error))} />
+    {/if}
     {#if !term}
       <label
         class={['chip', 'tree', { on: questionOn }]}

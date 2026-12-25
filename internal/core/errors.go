@@ -11,6 +11,7 @@ var (
 	ErrNotIsolated   = errors.New("not_isolated")
 	ErrNoUndo        = errors.New("no_undo")
 	ErrNoCommits     = errors.New("no_commits")
+	ErrDirty         = errors.New("dirty_worktree")
 	ErrGit           = errors.New("git_failed")
 	ErrNotFound      = errors.New("not_found")
 	ErrHasSessions   = errors.New("project_has_sessions")

@@ -104,6 +104,8 @@ func (s *Sessions) Commit(id, message string) error {
 	return git.Commit(v.Worktree, message, files)
 }
 
+const pushedSetting = "pushed:"
+
 // Push sends the branch, only if it and the remote are what the user confirmed.
 func (s *Sessions) Push(id, head, url string) error {
 	s.sending.Lock()
@@ -121,7 +123,10 @@ func (s *Sessions) Push(id, head, url string) error {
 	case now.Head != head || now.URL != url:
 		return core.ErrRepoChanged
 	}
-	return git.Push(v.Worktree, now.Remote, head, v.Branch)
+	if err := git.Push(v.Worktree, now.Remote, head, v.Branch); err != nil {
+		return err
+	}
+	return s.store.SetSetting(pushedSetting+id, head)
 }
 
 // CreatePR opens a pull request for the pushed branch and returns its URL.

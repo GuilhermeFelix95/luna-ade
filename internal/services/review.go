@@ -61,6 +61,15 @@ func (s *Sessions) publishable(id string) (core.Session, error) {
 	return v, err
 }
 
+// diffBase returns the last pushed commit when present, so already-pushed
+// changes stop cluttering the local diff panel while keeping BaseCommit intact.
+func (s *Sessions) diffBase(v core.Session) string {
+	if pushed, err := s.store.Setting(pushedSetting + v.ID); err == nil && pushed != "" {
+		return pushed
+	}
+	return v.BaseCommit
+}
+
 // Files lists the changed files. A file is accepted only while it has the
 // content the user accepted, whatever the agent did to the git index.
 func (s *Sessions) Files(id string) ([]File, error) {
@@ -68,7 +77,7 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, err := git.Changes(s.tree(v), v.BaseCommit)
+	changes, err := git.Changes(s.tree(v), s.diffBase(v))
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +130,7 @@ func (s *Sessions) changed(id, file string) (core.Session, *os.Root, error) {
 	if err != nil {
 		return v, nil, err
 	}
-	changes, err := git.Changes(s.tree(v), v.BaseCommit)
+	changes, err := git.Changes(s.tree(v), s.diffBase(v))
 	if err != nil {
 		return v, nil, err
 	}
@@ -143,7 +152,7 @@ func (s *Sessions) FileDiff(id, file string) (Diff, error) {
 	if err != nil {
 		return Diff{}, err
 	}
-	text, truncated, err := git.Diff(s.tree(v), v.BaseCommit, file, maxDiff)
+	text, truncated, err := git.Diff(s.tree(v), s.diffBase(v), file, maxDiff)
 	return Diff{text, truncated, print}, err
 }
 
@@ -197,7 +206,8 @@ func (s *Sessions) Reject(id, file, print string) error {
 	if err != nil {
 		return err
 	}
-	inBase := git.InBase(s.tree(v), v.BaseCommit, file)
+	base := s.diffBase(v)
+	inBase := git.InBase(s.tree(v), base, file)
 	if (info != nil && info.IsDir()) || (blocked && inBase) {
 		return core.ErrUnsupported
 	}
@@ -207,7 +217,7 @@ func (s *Sessions) Reject(id, file, print string) error {
 		}
 	}
 	if inBase {
-		err = git.Restore(s.tree(v), v.BaseCommit, file)
+		err = git.Restore(s.tree(v), base, file)
 	} else if err = git.Forget(s.tree(v), file); err == nil && info != nil {
 		err = root.Remove(file)
 	}

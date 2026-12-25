@@ -90,6 +90,16 @@ func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error 
 	return s.service.AnswerQuestion(id, requestID, answers)
 }
 
+// Branches returns the active and local branches of a project or session folder.
+func (s *Sessions) Branches(projectID, sessionID string) (services.BranchState, error) {
+	return s.service.Branches(projectID, sessionID)
+}
+
+// SwitchBranch switches to or creates a local branch in the folder.
+func (s *Sessions) SwitchBranch(projectID, sessionID, name string, create bool) (services.BranchState, error) {
+	return s.service.SwitchBranch(projectID, sessionID, name, create)
+}
+
 // Queue returns the messages waiting for the turn to end.
 func (s *Sessions) Queue(id string) []string { return s.service.Queue(id) }
 

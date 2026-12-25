@@ -17,12 +17,28 @@ Trate a tarefa como uma **árvore de decisões**: cada escolha desbloqueia as de
    - Use `is_multi_select: true` quando várias opções puderem ser combinadas.
    - Não adicione opção "Outro" manualmente — o seletor já oferece campo livre.
 
-2. **Se `ask_question` não estiver disponível**, use texto numerado com uma recomendação clara por pergunta onde **"sim"** aceita as recomendações:
+2. **Se `ask_question` NÃO estiver disponível**, emita **exatamente** um bloco JSON `luna-question` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
+
+````markdown
+```luna-question
+{
+  "questions": [
+    {
+      "question": "Texto direto da pergunta",
+      "options": ["(Recomendado) Opção A", "Opção B"],
+      "isMultiSelect": false
+    }
+  ]
+}
+```
+````
+
+3. Somente fora da Luna (terminal puro sem seletor), use texto curto com identidade própria:
 
 ```markdown
-❓ **Q1** — **<título curto>**: <pergunta direta e opções, se houver>
-
-➡️ <resposta recomendada>
+🌙 **1. <título curto>**
+<pergunta direta>
+↳ *Sugestão:* <opção recomendada>
 ```
 
 ## Encerramento
