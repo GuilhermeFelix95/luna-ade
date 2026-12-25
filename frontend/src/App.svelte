@@ -16,6 +16,7 @@
   import { addPane, prune, restorePanes, show, started, startNew } from './lib/grid.svelte.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
+  import SearchDialog from './lib/components/SearchDialog.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SelfUpdate from './lib/components/SelfUpdate.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
@@ -66,6 +67,7 @@
   // Closing the window with files not saved asks first.
   const unsaved = $derived(unsavedFiles(app.edits, [...app.sessions, ...app.projects]));
   let quitting = $state(false);
+  let searchOpen = $state(false);
   $effect(() => {
     const any = unsaved.length > 0;
     void Window.SetUnsaved(any);
@@ -83,7 +85,14 @@
     });
     void attempt(loadPreferences);
     const onFocus = () => void attempt(loadPreferences);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchOpen = !searchOpen;
+      }
+    };
     window.addEventListener('focus', onFocus);
+    window.addEventListener('keydown', onKeyDown);
     requestAnimationFrame(() => {
       void Window.Ready();
       void loadUsage(); // ready before the dialog is asked for
@@ -91,6 +100,7 @@
     });
     return () => {
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('keydown', onKeyDown);
       off();
     };
   });
@@ -215,7 +225,13 @@
 </script>
 
 <ProjectPicker onpick={(id) => startNew(id, app.adding)} onopen={addProject} onsession={addPane} />
-<Sidebar onaddsession={addSession} onremove={removeProject} onarchive={archive} ondelete={remove} />
+<Sidebar
+  onaddsession={addSession}
+  onsearch={() => (searchOpen = true)}
+  onremove={removeProject}
+  onarchive={archive}
+  ondelete={remove}
+/>
 <main data-luna="main" class={{ alone: !selected && !paneProject, gridded: app.panes.length }}>
   <UpdateNotice />
   {#if app.error}
@@ -299,6 +315,9 @@
 {/if}
 {#if app.usageOpen}
   <UsageDialog />
+{/if}
+{#if searchOpen}
+  <SearchDialog onclose={() => (searchOpen = false)} />
 {/if}
 
 <style>

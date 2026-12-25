@@ -366,6 +366,24 @@
   });
 
   const queue = $derived(app.queues[session.id] ?? []);
+  let editingQueue = $state(-1);
+  let editingQueueText = $state('');
+  let queueInput = $state<HTMLInputElement>();
+
+  async function startEditQueue(index: number, text: string) {
+    editingQueue = index;
+    editingQueueText = text;
+    await tick();
+    queueInput?.select();
+  }
+
+  function saveEditQueue(index: number, oldText: string) {
+    if (editingQueue !== index) return;
+    const next = editingQueueText.trim();
+    editingQueue = -1;
+    if (!next || next === oldText) return;
+    void attempt(() => Sessions.EditQueue(session.id, index, oldText, next));
+  }
   // While the agent works, an empty box stops it; anything written is queued.
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
 
@@ -673,12 +691,47 @@
         {#each queue as text, i (i)}
           <li>
             <small class="muted">{texts.queued}</small>
-            <span title={text}>{text}</span>
+            {#if editingQueue === i}
+              <input
+                class="queue-edit"
+                bind:this={queueInput}
+                bind:value={editingQueueText}
+                aria-label={texts.editQueue}
+                onblur={() => saveEditQueue(i, text)}
+                onkeydown={(event) => {
+                  if (event.key === 'Enter') saveEditQueue(i, text);
+                  if (event.key === 'Escape') editingQueue = -1;
+                }}
+              />
+            {:else}
+              <span title={text}>{text}</span>
+              {#if i > 0}
+                <button
+                  class="quiet icon"
+                  aria-label={texts.promoteQueue}
+                  title={texts.promoteQueue}
+                  onclick={() => attempt(() => Sessions.PromoteQueue(session.id, i, text))}
+                >
+                  <Icon name="up" />
+                </button>
+              {/if}
+              <button
+                class="quiet icon"
+                aria-label={texts.editQueue}
+                title={texts.editQueue}
+                onclick={() => startEditQueue(i, text)}
+              >
+                <Icon name="pencil" />
+              </button>
+            {/if}
             <button
               class="quiet icon"
               aria-label={texts.unqueue}
               title={texts.unqueue}
-              onclick={() => attempt(() => Sessions.Unqueue(session.id, i, text))}
+              onclick={() => {
+                editingQueue = -1;
+                void attempt(() => Sessions.Unqueue(session.id, i, text));
+              }}
             >
               <Icon name="close" />
             </button>
@@ -971,6 +1024,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .queue-edit {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--raise);
+    color: var(--text);
+    font: inherit;
+    outline: none;
   }
   /* A narrow pane of the grid has no room for one line. */
   @container (max-width: 460px) {

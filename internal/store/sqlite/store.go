@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	_ "modernc.org/sqlite" // pure Go driver
 
@@ -90,6 +92,8 @@ ALTER TABLE native_state ADD COLUMN compact TEXT NOT NULL DEFAULT '';
 `, `
 CREATE INDEX IF NOT EXISTS idx_sessions_project_id ON sessions(project_id);
 ALTER TABLE native_state ADD COLUMN agy_conv TEXT NOT NULL DEFAULT '';
+`, `
+ALTER TABLE sessions ADD COLUMN pinned_at INTEGER NOT NULL DEFAULT 0;
 `}
 
 // Store is a SQLite database.
@@ -199,11 +203,11 @@ func (s *Store) RemoveProject(id string) error {
 	return one(s.db.Exec("DELETE FROM projects WHERE id = ? AND id <> ''", id))
 }
 
-const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(archived_at, 0), allow_all"
+const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(pinned_at, 0), COALESCE(archived_at, 0), allow_all"
 
 func scanSession(row interface{ Scan(...any) error }) (v core.Session, err error) {
 	err = row.Scan(&v.ID, &v.ProjectID, &v.AgentID, &v.Title, &v.Branch, &v.BaseCommit,
-		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.ArchivedAt, &v.AllowAll)
+		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.PinnedAt, &v.ArchivedAt, &v.AllowAll)
 	return v, notFound(err)
 }
 
@@ -245,6 +249,114 @@ func (s *Store) ExitAll() error {
 // Archive hides a session; at = 0 brings it back.
 func (s *Store) Archive(id string, at int64) error {
 	return one(s.db.Exec("UPDATE sessions SET archived_at = NULLIF(?, 0) WHERE id = ?", at, id))
+}
+
+// Pin pins a session at the top of its project; at = 0 unpins it.
+func (s *Store) Pin(id string, at int64) error {
+	return one(s.db.Exec("UPDATE sessions SET pinned_at = ? WHERE id = ?", at, id))
+}
+
+// SearchSessions matches sessions by title, branch or user/agent message text.
+func (s *Store) SearchSessions(query string, limit int) ([]core.SessionHit, error) {
+	q := strings.TrimSpace(query)
+	if limit <= 0 || limit > 100 {
+		limit = 30
+	}
+	if q == "" {
+		rows, err := s.db.Query(`SELECT id, project_id, title, branch, status
+			FROM sessions ORDER BY (pinned_at > 0) DESC, pinned_at DESC, updated_at DESC LIMIT ?`, limit)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = rows.Close() }()
+		out := []core.SessionHit{}
+		for rows.Next() {
+			var h core.SessionHit
+			if err := rows.Scan(&h.SessionID, &h.ProjectID, &h.Title, &h.Branch, &h.Status); err != nil {
+				return nil, err
+			}
+			out = append(out, h)
+		}
+		return out, rows.Err()
+	}
+
+	pattern := "%" + escapeLike(q) + "%"
+	lower := strings.ToLower(q)
+	rows, err := s.db.Query(`SELECT s.id, s.project_id, s.title, s.branch, s.status,
+		COALESCE((SELECT e.payload FROM events e
+			WHERE e.session_id = s.id AND e.type IN ('user', 'message')
+			AND e.payload LIKE ? ESCAPE '\' ORDER BY e.seq DESC LIMIT 1), '')
+		FROM sessions s
+		WHERE s.title LIKE ? ESCAPE '\' OR s.branch LIKE ? ESCAPE '\'
+			OR EXISTS (SELECT 1 FROM events e
+				WHERE e.session_id = s.id AND e.type IN ('user', 'message')
+				AND e.payload LIKE ? ESCAPE '\')
+		ORDER BY (s.pinned_at > 0) DESC, s.pinned_at DESC, s.updated_at DESC
+		LIMIT ?`, pattern, pattern, pattern, pattern, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := []core.SessionHit{}
+	for rows.Next() {
+		var h core.SessionHit
+		var payload string
+		if err := rows.Scan(&h.SessionID, &h.ProjectID, &h.Title, &h.Branch, &h.Status, &payload); err != nil {
+			return nil, err
+		}
+		switch {
+		case strings.Contains(strings.ToLower(h.Title), lower):
+			h.Match = "title"
+		case strings.Contains(strings.ToLower(h.Branch), lower):
+			h.Match = "branch"
+		case payload != "":
+			var item struct {
+				Text string `json:"text"`
+			}
+			if json.Unmarshal([]byte(payload), &item) == nil && strings.Contains(strings.ToLower(item.Text), lower) {
+				h.Match = "message"
+				h.Snippet = snippet(item.Text, lower)
+			} else {
+				// Matched a JSON key rather than message text; keep only real hits.
+				continue
+			}
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
+func escapeLike(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return r.Replace(s)
+}
+
+func snippet(text, lowerQuery string) string {
+	clean := strings.Join(strings.Fields(text), " ")
+	idx := strings.Index(strings.ToLower(clean), lowerQuery)
+	if idx < 0 {
+		return trimRunes(clean, 100)
+	}
+	start := idx - 32
+	if start < 0 {
+		start = 0
+	}
+	for start > 0 && !utf8.RuneStart(clean[start]) {
+		start--
+	}
+	part := trimRunes(clean[start:], 100)
+	if start > 0 {
+		return "…" + part
+	}
+	return part
+}
+
+func trimRunes(s string, max int) string {
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max]) + "…"
 }
 
 // Rename changes a session's title.

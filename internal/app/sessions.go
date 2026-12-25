@@ -116,6 +116,24 @@ func (s *Sessions) Queue(id string) []string { return s.service.Queue(id) }
 // Unqueue drops one of them.
 func (s *Sessions) Unqueue(id string, index int, text string) { s.service.Unqueue(id, index, text) }
 
+// EditQueue replaces the text of a waiting message.
+func (s *Sessions) EditQueue(id string, index int, oldText, newText string) {
+	s.service.EditQueue(id, index, oldText, newText)
+}
+
+// PromoteQueue moves a waiting message to the front without cancelling the current turn.
+func (s *Sessions) PromoteQueue(id string, index int, text string) {
+	s.service.PromoteQueue(id, index, text)
+}
+
+// Pin pins or unpins a session at the top of its project.
+func (s *Sessions) Pin(id string, pinned bool) error { return s.service.Pin(id, pinned) }
+
+// Search matches sessions by title, branch or message content.
+func (s *Sessions) Search(query string) ([]core.SessionHit, error) {
+	return s.service.Search(query)
+}
+
 // Rename changes the session's name.
 func (s *Sessions) Rename(id, title string) error { return s.service.Rename(id, title) }
 

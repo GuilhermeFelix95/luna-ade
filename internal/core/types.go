@@ -49,7 +49,19 @@ type Session struct {
 	AllowAll   bool  `json:"allowAll"`
 	CreatedAt  int64 `json:"createdAt"`
 	UpdatedAt  int64 `json:"updatedAt"`
+	PinnedAt   int64 `json:"pinnedAt"`
 	ArchivedAt int64 `json:"archivedAt"`
+}
+
+// SessionHit is one match returned by global session search.
+type SessionHit struct {
+	SessionID string `json:"sessionId"`
+	ProjectID string `json:"projectId"`
+	Title     string `json:"title"`
+	Branch    string `json:"branch"`
+	Status    string `json:"status"`
+	Match     string `json:"match"` // "title", "branch" or "message"
+	Snippet   string `json:"snippet"`
 }
 
 // Types of conversation items.

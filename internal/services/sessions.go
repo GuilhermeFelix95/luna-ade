@@ -313,6 +313,19 @@ func (s *Sessions) Archive(id string) error {
 // Unarchive shows an archived session again.
 func (s *Sessions) Unarchive(id string) error { return s.store.Archive(id, 0) }
 
+// Pin pins or unpins a session within its project.
+func (s *Sessions) Pin(id string, pinned bool) error {
+	if pinned {
+		return s.store.Pin(id, now())
+	}
+	return s.store.Pin(id, 0)
+}
+
+// Search matches sessions by title, branch or message content.
+func (s *Sessions) Search(query string) ([]core.SessionHit, error) {
+	return s.store.SearchSessions(query, 30)
+}
+
 // Loss is what deleting a session would destroy.
 type Loss struct {
 	Uncommitted int `json:"uncommitted"`

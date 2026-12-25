@@ -14,11 +14,13 @@
 
   let {
     onaddsession,
+    onsearch,
     onremove,
     onarchive,
     ondelete,
   }: {
     onaddsession: () => void;
+    onsearch: () => void;
     onremove: (project: Project) => void;
     onarchive: (session: Session) => void;
     ondelete: (session: Session) => void;
@@ -58,8 +60,24 @@
       }
       list.push(s);
     }
+    for (const list of byProject.values()) {
+      list.sort((a, b) => {
+        const pa = a.pinnedAt > 0 ? 1 : 0;
+        const pb = b.pinnedAt > 0 ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        if (pa && a.pinnedAt !== b.pinnedAt) return b.pinnedAt - a.pinnedAt;
+        return 0;
+      });
+    }
     return byProject;
   });
+
+  function togglePin(session: Session) {
+    void attempt(async () => {
+      await Sessions.Pin(session.id, !(session.pinnedAt > 0));
+      await reload();
+    });
+  }
   const sessionsOf = (id: string) => sessionsByProject.get(id) ?? [];
   // Sessions with no project are a group of their own, at the end.
   const groups = $derived(
@@ -156,7 +174,11 @@
               </span>
               {#if !app.projectsCollapsed}
                 <span class="name">
-                  <span class="title">{session.title}</span>
+                  <span class={['title', { pinned: session.pinnedAt > 0 }]}>
+                    {#if session.pinnedAt > 0}
+                      <span class="pin-mark" aria-label={texts.pin}><Icon name="pin" /></span>
+                    {/if}{session.title}
+                  </span>
                   <small class={{ waiting: session.status === 'waiting_approval' }}>
                     <Moon status={session.status} live />
                     {label(session.status)}
@@ -166,6 +188,15 @@
             </button>
             {#if !app.projectsCollapsed}
               <span class="actions">
+                <button
+                  class="quiet icon"
+                  aria-pressed={session.pinnedAt > 0}
+                  aria-label={session.pinnedAt > 0 ? texts.unpin : texts.pin}
+                  title={session.pinnedAt > 0 ? texts.unpin : texts.pin}
+                  onclick={() => togglePin(session)}
+                >
+                  <Icon name="pin" />
+                </button>
                 <button
                   class="quiet icon"
                   aria-label={texts.rename}
@@ -198,6 +229,14 @@
     {/each}
   </div>
   <div class="foot">
+    <button
+      class="quiet icon"
+      title={texts.searchSessions}
+      aria-label={texts.searchSessions}
+      onclick={onsearch}
+    >
+      <Icon name="search" />
+    </button>
     <button
       class="quiet icon"
       title={texts.usage}
@@ -371,7 +410,20 @@
   }
   .item:hover .title,
   .item:has(:focus-visible) .title {
-    padding-right: 72px;
+    padding-right: 100px;
+  }
+  .pin-mark {
+    display: inline-flex;
+    vertical-align: -2px;
+    margin-right: 4px;
+    color: var(--accent);
+  }
+  .pin-mark :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+  .actions button[aria-pressed='true'] {
+    color: var(--accent);
   }
   .title {
     display: block;

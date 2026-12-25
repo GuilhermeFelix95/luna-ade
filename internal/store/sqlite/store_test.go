@@ -132,3 +132,58 @@ func TestItemsPageReturnsOrderedSlices(t *testing.T) {
 		t.Fatalf("first page: got=%+v hasMore=%v err=%v", first, hasMore, err)
 	}
 }
+
+func TestPinAndSearchSessions(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "luna.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	p, err := s.AddProject(core.Project{ID: "p", Name: "p", Path: "/project"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.AddSession(core.Session{ID: "s1", ProjectID: p.ID, AgentID: core.AgentLuna, Title: "Auth refactor", Branch: "feat/auth", Status: core.StatusIdle, UpdatedAt: 10}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.AddSession(core.Session{ID: "s2", ProjectID: p.ID, AgentID: core.AgentLuna, Title: "UI polish", Branch: "feat/ui", Status: core.StatusIdle, UpdatedAt: 20}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.PutItem("s2", core.Item{Seq: 1, Type: core.ItemUser, Text: "melhorar o botao de login"}, 20); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Pin("s1", 100); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Session("s1")
+	if err != nil || got.PinnedAt != 100 {
+		t.Fatalf("pin: got=%+v err=%v", got, err)
+	}
+	// Empty query returns pinned first, then updated_at desc.
+	hits, err := s.SearchSessions("", 10)
+	if err != nil || len(hits) != 2 || hits[0].SessionID != "s1" || hits[1].SessionID != "s2" {
+		t.Fatalf("empty search: %+v err=%v", hits, err)
+	}
+	// Branch match.
+	hits, err = s.SearchSessions("feat/auth", 10)
+	if err != nil || len(hits) != 1 || hits[0].SessionID != "s1" || hits[0].Match != "branch" {
+		t.Fatalf("branch search: %+v err=%v", hits, err)
+	}
+	// Message match.
+	hits, err = s.SearchSessions("botao", 10)
+	if err != nil || len(hits) != 1 || hits[0].SessionID != "s2" || hits[0].Match != "message" || hits[0].Snippet == "" {
+		t.Fatalf("message search: %+v err=%v", hits, err)
+	}
+	// JSON key alone must not count as a message hit.
+	hits, err = s.SearchSessions("requestId", 10)
+	if err != nil || len(hits) != 0 {
+		t.Fatalf("json key leaked into search: %+v err=%v", hits, err)
+	}
+	if err = s.Pin("s1", 0); err != nil {
+		t.Fatal(err)
+	}
+	got, err = s.Session("s1")
+	if err != nil || got.PinnedAt != 0 {
+		t.Fatalf("unpin: got=%+v err=%v", got, err)
+	}
+}
