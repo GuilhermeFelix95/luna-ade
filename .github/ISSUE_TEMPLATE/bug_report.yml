@@ -1,0 +1,51 @@
+name: Bug report
+description: Report something in Luna that does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems must not be reported here. See SECURITY.md.
+        Remove tokens, keys and other secrets from logs and screenshots before posting.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Luna version or commit
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Linux distribution and version
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and its CLI version
+      placeholder: "for example: Claude Code 2.x, chat mode"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output printed when you start Luna from a terminal.
+      render: text
