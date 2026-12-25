@@ -54,6 +54,7 @@ type ConversationConfig struct {
 	ResumeID string // empty: new conversation
 	AllowAll bool   // act without asking, as the user chose for the session
 	Browser  string // address of the browser's MCP server, or ""
+	Question string // address of Luna's ask_question MCP server, or ""
 	// Later, when set, has the program start in Dir at once and the conversation
 	// wait for the folder that comes through it.
 	Later <-chan string

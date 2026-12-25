@@ -19,9 +19,10 @@ func WithBuiltins(commands []core.Command) []core.Command {
 	own := []core.Command{
 		{Name: pluginCommand, Description: "Criar um plugin para a Luna"},
 		{Name: browserCommand, Description: "Controlar o seu navegador"},
+		{Name: questionCommand, Description: "Alinhar decisões com perguntas interativas"},
 	}
 	rest := slices.DeleteFunc(slices.Clone(commands), func(c core.Command) bool {
-		return c.Name == pluginCommand || c.Name == browserCommand
+		return c.Name == pluginCommand || c.Name == browserCommand || c.Name == questionCommand
 	})
 	return append(own, rest...)
 }
@@ -44,6 +45,9 @@ func (s *Sessions) withGuide(typed, sent string) string {
 	}
 	if s.Browser != nil && mentions(typed, browserCommand) {
 		sent += "\n\n" + browserGuide
+	}
+	if mentions(typed, questionCommand) {
+		sent += "\n\n" + questionGuide
 	}
 	return sent
 }

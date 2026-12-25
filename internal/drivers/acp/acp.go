@@ -139,6 +139,11 @@ func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationCo
 			Type: "http", Name: "luna-browser", Url: cfg.Browser, Headers: []sdk.HttpHeader{},
 		}})
 	}
+	if cfg.Question != "" && init.AgentCapabilities.McpCapabilities.Http {
+		servers = append(servers, sdk.McpServer{Http: &sdk.McpServerHttpInline{
+			Type: "http", Name: "luna-question", Url: cfg.Question, Headers: []sdk.HttpHeader{},
+		}})
+	}
 	var modes *sdk.SessionModeState
 	if cfg.ResumeID != "" && init.AgentCapabilities.SessionCapabilities.Resume != nil {
 		res, err := c.conn.ResumeSession(ctx, sdk.ResumeSessionRequest{

@@ -292,4 +292,11 @@ func (s *Sessions) Shutdown() {
 		s.stop(id)
 		s.closeChat(id)()
 	}
+	s.mu.Lock()
+	qs := s.questions
+	s.questions = nil
+	s.mu.Unlock()
+	if qs != nil {
+		qs.close()
+	}
 }

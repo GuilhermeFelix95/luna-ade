@@ -32,6 +32,7 @@
     files?: Attached[];
     allowAll: boolean;
     isolate: boolean;
+    questionOn?: boolean;
     title?: string; // a terminal session has no message to take it from
   }
 
@@ -78,6 +79,7 @@
   const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
   const permission = $derived(allowAll ? 'all' : 'ask');
   let isolate = $state(false);
+  let questionOn = $state(false);
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
   let failure = $state('');
@@ -140,6 +142,7 @@
       files: marked(message, app.attached[draft] ?? []),
       allowAll: permission === 'all',
       isolate: isolate && !!folder?.canIsolate,
+      questionOn,
     });
     creating = false;
   }
@@ -192,6 +195,20 @@
   <div class="under">
     <FolderButton name={project.name} />
     {@render tree()}
+    {#if !term}
+      <label
+        class={['chip', 'tree', { on: questionOn }]}
+        title={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
+      >
+        <input
+          type="checkbox"
+          bind:checked={questionOn}
+          aria-label={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
+        />
+        <Icon name="question" />
+        <span>{texts.questionToggle}</span>
+      </label>
+    {/if}
   </div>
 {/snippet}
 

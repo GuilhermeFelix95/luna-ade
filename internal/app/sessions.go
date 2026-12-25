@@ -79,6 +79,17 @@ func (s *Sessions) BrowserOn(id string) (bool, error) { return s.service.Browser
 // BrowserOff takes the browser from the session.
 func (s *Sessions) BrowserOff(id string) error { return s.service.BrowserOff(id) }
 
+// QuestionOn says @luna-question is enabled for every message in the session.
+func (s *Sessions) QuestionOn(id string) (bool, error) { return s.service.QuestionOn(id) }
+
+// SetQuestionOn enables or disables @luna-question for every message in the session.
+func (s *Sessions) SetQuestionOn(id string, on bool) error { return s.service.SetQuestionOn(id, on) }
+
+// AnswerQuestion resolves a pending ask_question round from @luna-question.
+func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error {
+	return s.service.AnswerQuestion(id, requestID, answers)
+}
+
 // Queue returns the messages waiting for the turn to end.
 func (s *Sessions) Queue(id string) []string { return s.service.Queue(id) }
 

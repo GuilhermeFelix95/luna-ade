@@ -22,25 +22,26 @@ const notResumed = "A conversa anterior não pôde ser retomada: o agente não s
 type chat struct {
 	open sync.Mutex // serializes opening and closing the agent
 
-	mu      sync.Mutex // guards the fields below
-	conv    drivers.Conversation
-	agent   string             // provider of conv
-	stale   bool               // conv is replaced before the next message
-	browser string             // browser address conv was opened with
-	done    chan struct{}      // closed when the consumer returns
-	opening context.CancelFunc // cancels an opening in progress
-	busy    bool               // a turn is running
-	queue   []core.Message     // waiting for the turn to end
-	next    int                // seq of the next item
-	stream  *core.Item         // message or thought still growing
-	msgID   string             // message of the agent stream belongs to
-	dirty   bool               // stream changed since it was last sent
-	plan    *core.Item
-	tools   map[string]*core.Item
-	pending map[string]*core.Item // approvals by request id
-	context core.ContextUsage     // as last reported; not stored
-	rest    *time.Timer           // stops an agent with nothing to do
-	resting bool                  // conv is being stopped for that, quietly
+	mu       sync.Mutex // guards the fields below
+	conv     drivers.Conversation
+	agent    string             // provider of conv
+	stale    bool               // conv is replaced before the next message
+	browser  string             // browser address conv was opened with
+	question string             // luna-question MCP URL conv was opened with
+	done     chan struct{}      // closed when the consumer returns
+	opening  context.CancelFunc // cancels an opening in progress
+	busy     bool               // a turn is running
+	queue    []core.Message     // waiting for the turn to end
+	next     int                // seq of the next item
+	stream   *core.Item         // message or thought still growing
+	msgID    string             // message of the agent stream belongs to
+	dirty    bool               // stream changed since it was last sent
+	plan     *core.Item
+	tools    map[string]*core.Item
+	pending  map[string]*core.Item // approvals by request id
+	context  core.ContextUsage     // as last reported; not stored
+	rest     *time.Timer           // stops an agent with nothing to do
+	resting  bool                  // conv is being stopped for that, quietly
 }
 
 func (s *Sessions) chat(id string) *chat {
@@ -129,8 +130,12 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 	if err != nil || cancelled {
 		return err
 	}
+	question, err := s.questionFor(id, m)
+	if err != nil {
+		return err
+	}
 	c.mu.Lock()
-	conv, stale, done := c.conv, c.stale || c.browser != browser, c.done
+	conv, stale, done := c.conv, c.stale || c.browser != browser || c.question != question, c.done
 	c.mu.Unlock()
 	if conv != nil && stale {
 		_ = conv.Stop()
@@ -142,7 +147,7 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		if past, err = s.past(id); err != nil {
 			return err
 		}
-		if conv, err = s.openAgent(v, c, browser); err != nil {
+		if conv, err = s.openAgent(v, c, browser, question); err != nil {
 			return err
 		}
 		if conv == nil { // cancelled while opening: nothing was sent
@@ -163,6 +168,9 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		return err
 	}
 	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
+	if question != "" && !mentions(text, questionCommand) {
+		sent += "\n\n" + questionGuide
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text, Files: m.Files}))
@@ -225,7 +233,7 @@ func (s *Sessions) past(id string) ([]string, error) {
 
 // openAgent must be called with c.open held. A nil conversation and no error
 // means the user cancelled.
-func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.Conversation, error) {
+func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string) (drivers.Conversation, error) {
 	ref, err := s.store.AgentRef(v.ID)
 	if err != nil {
 		return nil, err
@@ -256,7 +264,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 		}
 		if conv = s.spareConversation(ctx, v, ref, browser); conv == nil {
 			conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-				Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser,
+				Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question,
 			})
 		}
 	}
@@ -291,7 +299,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
-	c.agent, c.stale, c.browser, c.resting = v.AgentID, false, browser, false
+	c.agent, c.stale, c.browser, c.question, c.resting = v.AgentID, false, browser, question, false
 	go s.consume(v, c, conv, c.done)
 	s.restLater(v.ID, c)
 	return conv, nil
@@ -460,6 +468,9 @@ func (s *Sessions) cancelPending(id string, c *chat) {
 		item.Resolved = true
 		s.save(id, item)
 		delete(c.pending, request)
+		if item.Type == core.ItemQuestion && s.questions != nil {
+			s.questions.cancel(request)
+		}
 	}
 }
 
