@@ -37,7 +37,14 @@ type Item struct {
 	Item      core.Item `json:"item"`
 }
 
+// CodexLogin notifies the UI when the local OAuth callback completes.
+type CodexLogin struct {
+	OK    bool   `json:"ok"`
+	Error string `json:"error,omitempty"`
+}
+
 func init() {
+	application.RegisterEvent[CodexLogin]("codex.login")
 	application.RegisterEvent[LoginExit]("login.exit")
 	application.RegisterEvent[LoginOutput]("login.output")
 	application.RegisterEvent[ShellExit]("shell.exit")

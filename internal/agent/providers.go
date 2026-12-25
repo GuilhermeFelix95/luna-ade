@@ -168,7 +168,7 @@ func validateProvider(c ProviderConfig) error {
 		return errors.New("agent: invalid subagent limit")
 	}
 	switch c.Kind {
-	case "openai", "anthropic", "google", "compatible":
+	case "openai", "openai-codex", "anthropic", "google", "compatible", "opencode-zen", "opencode-go", "claude-cli", "antigravity-cli":
 	default:
 		return errors.New("agent: unsupported provider")
 	}
@@ -332,7 +332,7 @@ func (p *Providers) secret(v storedProvider) (string, error) {
 			return "", errors.New("agent: API key unavailable")
 		}
 	}
-	if key == "" && (v.Kind != "compatible" || v.SecretID != "") {
+	if key == "" && (v.Kind != "compatible" && v.Kind != "claude-cli" && v.Kind != "antigravity-cli" || v.SecretID != "") {
 		return "", errors.New("agent: API key required")
 	}
 	return key, nil
@@ -366,7 +366,18 @@ func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) 
 	if known && time.Now().Before(cached.expires) {
 		return cached.ids, cached.err
 	}
-	ids, err := listModels(ctx, v.Kind, v.BaseURL, key, nil)
+	var ids []ModelInfo
+	switch v.Kind {
+	case "claude-cli":
+		ids = ClaudeCLIModels(v.Model)
+	case "antigravity-cli":
+		ids, err = ListAntigravityModels(ctx, "")
+		if err != nil {
+			ids = []ModelInfo{{ID: "default", Efforts: AntigravityCLIEfforts}}
+		}
+	default:
+		ids, err = listModels(ctx, v.Kind, v.BaseURL, key, nil)
+	}
 	for i := range ids {
 		if ids[i].ContextWindow == 0 && p.limits != nil {
 			window, output := p.limits(ctx, v.Kind, ids[i].ID)
@@ -397,7 +408,7 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 	if model != "" && model != v.Model {
 		v.Model, v.PriceKnown, v.InputPriceMicros, v.OutputPriceMicros = model, false, 0, 0
 	}
-	if v.Model == "" {
+	if v.Model == "" && v.Kind != "claude-cli" && v.Kind != "antigravity-cli" {
 		return nil, ProviderConfig{}, errors.New("agent: escolha um modelo")
 	}
 	switch v.Kind {
@@ -407,12 +418,57 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 			base = "https://api.openai.com/v1"
 		}
 		return &OpenAIProvider{BaseURL: base, Model: v.Model, Key: key, StreamUsage: true}, v.ProviderConfig, nil
+	case "openai-codex":
+		var tok OAuthToken
+		if err := json.Unmarshal([]byte(key), &tok); err != nil {
+			tok = OAuthToken{AccessToken: key}
+		}
+		base := v.BaseURL
+		if base == "" {
+			base = CodexBaseURL
+		}
+		secretID := v.SecretID
+		cred := v.Credential
+		return &CodexProvider{
+			BaseURL: base,
+			Model:   v.Model,
+			Token:   tok,
+			Save: func(renewed OAuthToken) error {
+				raw, err := json.Marshal(renewed)
+				if err != nil {
+					return err
+				}
+				p.mu.Lock()
+				defer p.mu.Unlock()
+				if cred == "stored" && p.vault != nil && secretID != "" {
+					return p.vault.Set(secretID, string(raw))
+				}
+				p.temporary[secretID] = string(raw)
+				return nil
+			},
+		}, v.ProviderConfig, nil
+	case "claude-cli":
+		return &ClaudeCLIProvider{Model: v.Model}, v.ProviderConfig, nil
+	case "antigravity-cli":
+		return &AntigravityCLIProvider{Model: v.Model}, v.ProviderConfig, nil
 	case "compatible":
 		return &OpenAIProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key, StreamUsage: !v.DisableStreamUsage}, v.ProviderConfig, nil
 	case "anthropic":
 		return &AnthropicProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key}, v.ProviderConfig, nil
 	case "google":
 		return &GeminiProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key}, v.ProviderConfig, nil
+	case "opencode-zen":
+		base := v.BaseURL
+		if base == "" {
+			base = OpenCodeZenBaseURL
+		}
+		return &OpenCodeProvider{BaseURL: base, Model: v.Model, Key: key}, v.ProviderConfig, nil
+	case "opencode-go":
+		base := v.BaseURL
+		if base == "" {
+			base = OpenCodeGoBaseURL
+		}
+		return &OpenCodeProvider{BaseURL: base, Model: v.Model, Key: key}, v.ProviderConfig, nil
 	}
 	return nil, ProviderConfig{}, errors.New("agent: unsupported provider")
 }

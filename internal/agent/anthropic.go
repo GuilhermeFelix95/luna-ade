@@ -19,6 +19,7 @@ type AnthropicProvider struct {
 	Client              *http.Client
 	MaxTokens           int
 	Window              int // 0 when unknown
+	Headers             map[string]string
 }
 type anthropicBlock struct {
 	Type      string          `json:"type"`
@@ -151,6 +152,7 @@ func (p *AnthropicProvider) Complete(ctx context.Context, messages []Message, to
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-api-key", p.Key)
 	req.Header.Set("anthropic-version", "2023-06-01")
+	applyHeaders(req.Header, p.Headers)
 	client := &http.Client{Timeout: requestTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if p.Client != nil {
 		copyClient := *p.Client

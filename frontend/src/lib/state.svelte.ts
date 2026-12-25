@@ -22,6 +22,7 @@ export const app = $state({
   shellCodes: {} as Record<string, number>,
   preferences: null as Preferences | null,
   settingsOpen: false,
+  settingsSection: '', // optional target section when opening Settings
   // Connection state by CLI; empty while the CLIs are being asked.
   connections: {} as Record<string, string>,
   panelCollapsed: true,

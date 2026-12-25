@@ -1,3 +1,11 @@
+<script module lang="ts">
+  import type { Item as CachedItem } from '../../../bindings/luna/internal/core';
+
+  // Keeps already-visited conversations in memory so switching back renders on
+  // the very first frame without a blank flash while refreshing from disk.
+  const historyCache = new Map<string, CachedItem[]>();
+</script>
+
 <script lang="ts">
   import { namesIn, withoutFolder } from '../files.ts';
   import { setFileLinks } from '../filelinks.ts';
@@ -46,14 +54,16 @@
   // The parent recreates this component for each session.
   let { session, onterminal }: { session: Session; onterminal: () => void } = $props();
 
-  let items = $state.raw<Item[]>([]);
+  const cachedItems = untrack(() => historyCache.get(session.id));
+  let items = $state.raw<Item[]>(cachedItems ?? []);
   let thread: HTMLDivElement;
   let field = $state<HTMLTextAreaElement>();
   let menu = $state<ReturnType<typeof CommandMenu>>();
   let failure = $state('');
   let attachments = $state<ReturnType<typeof Attachments>>();
   let sending = $state(false);
-  let loaded = $state(false); // until then an empty thread says nothing
+  let loaded = $state(cachedItems !== undefined); // until then an empty thread says nothing
+  let positioned = $state(false); // hides the thread until initial scroll reaches the end
 
   const provider = $derived(session.agentId as keyof typeof texts.providers);
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
@@ -90,7 +100,9 @@
       fresh.add(item.seq);
       if (item.type === 'user') following = true;
     }
-    items = mergeItem(items, item);
+    const next = mergeItem(items, item);
+    items = next;
+    historyCache.set(session.id, next);
     await tick();
     follow();
   }
@@ -113,14 +125,22 @@
 
   onMount(() => {
     const id = untrack(() => session.id);
+    if (cachedItems && thread) {
+      thread.scrollTop = thread.scrollHeight;
+      positioned = true;
+    }
     const off = Events.On('session.item', ({ data }) => {
       if (data.sessionId === id) void add(data.item);
     });
     void attempt(async () => {
-      // All at once: a saved conversation opens at its end.
-      for (const item of (await Sessions.History(id)) ?? []) items = mergeItem(items, item);
+      // Build the merged list before assigning so the thread renders once.
+      let next = items;
+      for (const item of (await Sessions.History(id)) ?? []) next = mergeItem(next, item);
+      historyCache.set(id, next);
+      items = next;
       loaded = true;
       await toEnd();
+      positioned = true;
       app.queues[id] = (await Sessions.Queue(id)) ?? [];
     });
     return off;
@@ -297,7 +317,7 @@
 <div class="wrap">
   <div
     data-luna="conversation"
-    class="thread"
+    class={['thread', { positioning: !positioned }]}
     bind:this={thread}
     {onscroll}
     onwheel={(event) => event.deltaY < 0 && (following = false)}
@@ -575,6 +595,9 @@
     min-height: 0;
     overflow: auto;
     padding: 18px max(20px, calc(50% - 350px));
+  }
+  .thread.positioning {
+    visibility: hidden;
   }
   /* Skips layout and paint of what is off screen in long conversations. */
   .item {
