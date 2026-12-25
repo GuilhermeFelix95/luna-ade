@@ -168,7 +168,7 @@ func validateProvider(c ProviderConfig) error {
 		return errors.New("agent: invalid subagent limit")
 	}
 	switch c.Kind {
-	case "openai", "openai-codex", "anthropic", "google", "compatible", "opencode-zen", "opencode-go", "claude-cli":
+	case "openai", "openai-codex", "anthropic", "google", "compatible", "opencode-zen", "opencode-go", "claude-cli", "antigravity-cli":
 	default:
 		return errors.New("agent: unsupported provider")
 	}
@@ -332,7 +332,7 @@ func (p *Providers) secret(v storedProvider) (string, error) {
 			return "", errors.New("agent: API key unavailable")
 		}
 	}
-	if key == "" && (v.Kind != "compatible" && v.Kind != "claude-cli" || v.SecretID != "") {
+	if key == "" && (v.Kind != "compatible" && v.Kind != "claude-cli" && v.Kind != "antigravity-cli" || v.SecretID != "") {
 		return "", errors.New("agent: API key required")
 	}
 	return key, nil
@@ -438,6 +438,8 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 		}, v.ProviderConfig, nil
 	case "claude-cli":
 		return &ClaudeCLIProvider{Model: v.Model}, v.ProviderConfig, nil
+	case "antigravity-cli":
+		return &AntigravityCLIProvider{Model: v.Model}, v.ProviderConfig, nil
 	case "compatible":
 		return &OpenAIProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key, StreamUsage: !v.DisableStreamUsage}, v.ProviderConfig, nil
 	case "anthropic":

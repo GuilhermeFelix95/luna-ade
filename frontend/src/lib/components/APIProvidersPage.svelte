@@ -194,6 +194,8 @@
             <option value="google">Google</option>
             <option value="opencode-zen">OpenCode Zen</option>
             <option value="opencode-go">OpenCode Go</option>
+            <option value="claude-cli">Claude Code (-p, Experimental)</option>
+            <option value="antigravity-cli">Antigravity (-p, Experimental)</option>
             <option value="compatible">Compatível com OpenAI</option>
           </select>
         </label>

@@ -164,7 +164,7 @@ func (c *conversation) Options() core.ModelOptions {
 		return options
 	}
 	all = slices.DeleteFunc(all, func(p agent.ProviderConfig) bool {
-		return p.Credential == "missing" || (p.Credential == "none" && p.Kind != "compatible")
+		return p.Credential == "missing" || (p.Credential == "none" && p.Kind != "compatible" && p.Kind != "claude-cli" && p.Kind != "antigravity-cli")
 	})
 	ctx, cancel := context.WithTimeout(c.ctx, 10*time.Second)
 	defer cancel()
