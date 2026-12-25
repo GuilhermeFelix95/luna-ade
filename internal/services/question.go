@@ -1,0 +1,391 @@
+package services
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	"luna/internal/core"
+)
+
+const (
+	questionCommand = "luna-question"
+	questionSession = "question:"
+)
+
+//go:embed question-guide.md
+var questionGuide string
+
+var errQuestionMissing = errors.New("pergunta não encontrada ou já respondida")
+
+type questionReply struct {
+	answers   []string
+	cancelled bool
+}
+
+// questionServer is a loopback-only HTTP MCP server exposing ask_question.
+type questionServer struct {
+	ln     net.Listener
+	server *http.Server
+	url    string
+
+	seq     atomic.Uint64
+	mu      sync.Mutex
+	waiters map[string]chan questionReply
+	ask     func(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error)
+}
+
+func newQuestionServer(ask func(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error)) (*questionServer, error) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, err
+	}
+	qs := &questionServer{
+		ln:      ln,
+		url:     "http://" + ln.Addr().String() + "/mcp/",
+		waiters: map[string]chan questionReply{},
+		ask:     ask,
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/mcp/", qs.handle)
+	qs.server = &http.Server{Handler: mux}
+	go func() { _ = qs.server.Serve(ln) }()
+	return qs, nil
+}
+
+func (q *questionServer) sessionURL(sessionID string) string {
+	return q.url + sessionID
+}
+
+func (q *questionServer) close() {
+	q.mu.Lock()
+	for id, ch := range q.waiters {
+		close(ch)
+		delete(q.waiters, id)
+	}
+	q.mu.Unlock()
+	_ = q.server.Close()
+}
+
+func (q *questionServer) register(requestID string) chan questionReply {
+	ch := make(chan questionReply, 1)
+	q.mu.Lock()
+	q.waiters[requestID] = ch
+	q.mu.Unlock()
+	return ch
+}
+
+func (q *questionServer) resolve(requestID string, reply questionReply) bool {
+	q.mu.Lock()
+	ch, ok := q.waiters[requestID]
+	if ok {
+		delete(q.waiters, requestID)
+	}
+	q.mu.Unlock()
+	if !ok {
+		return false
+	}
+	ch <- reply
+	close(ch)
+	return true
+}
+
+func (q *questionServer) cancel(requestID string) {
+	q.resolve(requestID, questionReply{cancelled: true})
+}
+
+type rpcRequest struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+type rpcResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Result  any             `json:"result,omitempty"`
+	Error   *rpcError       `json:"error,omitempty"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+func (q *questionServer) handle(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	sessionID := strings.TrimPrefix(r.URL.Path, "/mcp/")
+	if sessionID == "" || strings.Contains(sessionID, "/") {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	var req rpcRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeRPC(w, rpcResponse{JSONRPC: "2.0", Error: &rpcError{Code: -32700, Message: "invalid json"}})
+		return
+	}
+	// Notifications have no id.
+	if len(req.ID) == 0 || string(req.ID) == "null" {
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	switch req.Method {
+	case "initialize":
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Result: map[string]any{
+				"protocolVersion": "2025-06-18",
+				"capabilities":    map[string]any{"tools": map[string]any{}},
+				"serverInfo":      map[string]any{"name": "luna-question", "version": "1"},
+			},
+		})
+	case "tools/list":
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Result: map[string]any{
+				"tools": []map[string]any{askQuestionToolSchema()},
+			},
+		})
+	case "tools/call":
+		q.handleCall(w, r, sessionID, req)
+	default:
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Error:   &rpcError{Code: -32601, Message: "method not found"},
+		})
+	}
+}
+
+func askQuestionToolSchema() map[string]any {
+	return map[string]any{
+		"name":        "ask_question",
+		"description": "Faz uma rodada de perguntas estruturadas ao usuário usando o seletor interativo da Luna e retorna as respostas escolhidas.",
+		"inputSchema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"questions": map[string]any{
+					"type": "array",
+					"items": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"question":        map[string]any{"type": "string"},
+							"options":         map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+							"is_multi_select": map[string]any{"type": "boolean"},
+						},
+						"required": []string{"question", "options"},
+					},
+				},
+			},
+			"required": []string{"questions"},
+		},
+	}
+}
+
+func (q *questionServer) handleCall(w http.ResponseWriter, r *http.Request, sessionID string, req rpcRequest) {
+	var params struct {
+		Name      string `json:"name"`
+		Arguments struct {
+			Questions []struct {
+				Question      string   `json:"question"`
+				Options       []string `json:"options"`
+				IsMultiSelect bool     `json:"is_multi_select"`
+			} `json:"questions"`
+		} `json:"arguments"`
+	}
+	if err := json.Unmarshal(req.Params, &params); err != nil || params.Name != "ask_question" {
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Error:   &rpcError{Code: -32602, Message: "invalid tool call"},
+		})
+		return
+	}
+	if len(params.Arguments.Questions) == 0 {
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Result: map[string]any{
+				"content": []map[string]any{{"type": "text", "text": "nenhuma pergunta enviada"}},
+				"isError": true,
+			},
+		})
+		return
+	}
+	questions := make([]core.Question, 0, len(params.Arguments.Questions))
+	for _, item := range params.Arguments.Questions {
+		questions = append(questions, core.Question{
+			Question:      item.Question,
+			Options:       item.Options,
+			IsMultiSelect: item.IsMultiSelect,
+		})
+	}
+	requestID := fmt.Sprintf("q-%d", q.seq.Add(1))
+	answers, cancelled, err := q.ask(r.Context(), sessionID, requestID, questions)
+	if err != nil {
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Result: map[string]any{
+				"content": []map[string]any{{"type": "text", "text": err.Error()}},
+				"isError": true,
+			},
+		})
+		return
+	}
+	text := formatQuestionAnswers(questions, answers, cancelled)
+	writeRPC(w, rpcResponse{
+		JSONRPC: "2.0",
+		ID:      req.ID,
+		Result: map[string]any{
+			"content": []map[string]any{{"type": "text", "text": text}},
+			"isError": cancelled,
+		},
+	})
+}
+
+func formatQuestionAnswers(questions []core.Question, answers []string, cancelled bool) string {
+	if cancelled {
+		return "O usuário cancelou esta rodada de perguntas."
+	}
+	var b strings.Builder
+	for i := range questions {
+		ans := ""
+		if i < len(answers) {
+			ans = answers[i]
+		}
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		fmt.Fprintf(&b, "Q%d: %s", i+1, ans)
+	}
+	return b.String()
+}
+
+func writeRPC(w http.ResponseWriter, resp rpcResponse) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(resp)
+}
+
+// ensureQuestionServer starts the shared loopback MCP server on first use.
+func (s *Sessions) ensureQuestionServer() (*questionServer, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.questions != nil {
+		return s.questions, nil
+	}
+	qs, err := newQuestionServer(s.askQuestion)
+	if err != nil {
+		return nil, err
+	}
+	s.questions = qs
+	return qs, nil
+}
+
+// questionFor returns the session's ask_question MCP URL when @luna-question is
+// requested or already active for this session.
+func (s *Sessions) questionFor(id string, m core.Message) (string, error) {
+	on, err := s.QuestionOn(id)
+	if err != nil || (!on && !mentions(m.Text, questionCommand)) {
+		return "", err
+	}
+	qs, err := s.ensureQuestionServer()
+	if err != nil {
+		return "", err
+	}
+	return qs.sessionURL(id), nil
+}
+
+// QuestionOn says the session has @luna-question enabled for every message.
+func (s *Sessions) QuestionOn(id string) (bool, error) {
+	value, err := s.store.Setting(questionSession + id)
+	return value == "on", err
+}
+
+// SetQuestionOn enables or disables @luna-question for every message in the session.
+func (s *Sessions) SetQuestionOn(id string, on bool) error {
+	value := ""
+	if on {
+		value = "on"
+	}
+	return s.store.SetSetting(questionSession+id, value)
+}
+
+func (s *Sessions) askQuestion(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error) {
+	c := s.chat(sessionID)
+	ch := s.questions.register(requestID)
+
+	c.mu.Lock()
+	s.flush(sessionID, c)
+	item := c.add(core.Item{
+		Type:      core.ItemQuestion,
+		RequestID: requestID,
+		Questions: questions,
+	})
+	c.pending[requestID] = item
+	s.save(sessionID, item)
+	s.setStatus(sessionID, core.StatusWaiting, 0)
+	s.notice(sessionID, NoticeAsk)
+	c.mu.Unlock()
+
+	select {
+	case reply, ok := <-ch:
+		if !ok || reply.cancelled {
+			return nil, true, nil
+		}
+		return reply.answers, false, nil
+	case <-ctx.Done():
+		s.questions.cancel(requestID)
+		c.mu.Lock()
+		if pending := c.pending[requestID]; pending != nil {
+			pending.Resolved = true
+			s.save(sessionID, pending)
+			delete(c.pending, requestID)
+		}
+		c.mu.Unlock()
+		return nil, true, nil
+	}
+}
+
+// AnswerQuestion resolves a pending ask_question item and unblocks the agent.
+func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error {
+	c := s.chat(id)
+	c.mu.Lock()
+	item := c.pending[requestID]
+	if item == nil || item.Type != core.ItemQuestion {
+		c.mu.Unlock()
+		return errQuestionMissing
+	}
+	encoded, err := json.Marshal(answers)
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	item.Resolved = true
+	item.Answer = string(encoded)
+	s.save(id, item)
+	delete(c.pending, requestID)
+	if len(c.pending) == 0 && c.busy {
+		s.setStatus(id, core.StatusRunning, 0)
+	}
+	qs := s.questions
+	c.mu.Unlock()
+
+	if qs != nil {
+		qs.resolve(requestID, questionReply{answers: answers})
+	}
+	return nil
+}

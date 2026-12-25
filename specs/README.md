@@ -8,6 +8,7 @@ O nome é **Luna** (decidido em 2026-12-24).
 | [arquitetura.md](arquitetura.md) | Stack, camadas, pastas, segurança, desempenho, ferramentas |
 | [api.md](api.md) | Drivers de agente, uso do ACP, contrato UI ↔ núcleo |
 | [plugins.md](plugins.md) | Plugins: confiança, etapas, API e temas |
+| [question.md](question.md) | `@luna-question`: seletor interativo (`ask_question`) e comandos oficiais no `@` |
 | [dados.md](dados.md) | Persistência e arquivos |
 | [regras-de-negocio.md](regras-de-negocio.md) | Sessões, permissões, autenticação, diffs, Git |
 | [ui.md](ui.md) | Telas, componentes, estados e textos; [mockup](mockup/index.html) aprovado |

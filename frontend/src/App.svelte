@@ -136,6 +136,7 @@
       );
       await reload();
       id = session.id;
+      if (choice.questionOn) await Sessions.SetQuestionOn(id, true);
       // Kept as the session's draft until the agent takes it.
       app.drafts[id] = choice.message;
       app.drafts[key] = '';

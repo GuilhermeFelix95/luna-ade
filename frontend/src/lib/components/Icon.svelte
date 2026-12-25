@@ -31,6 +31,8 @@
     newFolder:
       'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5',
     external: 'M14 4h6v6M20 4l-9 9M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5',
+    question:
+      'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.4 9.5a2.6 2.6 0 1 1 4.1 2.1c-.9.6-1.5 1.2-1.5 2.4M12 17h.01',
   };
   let { name }: { name: keyof typeof paths } = $props();
 </script>

@@ -59,6 +59,7 @@ const (
 	ItemTool     = "tool"
 	ItemPlan     = "plan"
 	ItemApproval = "approval"
+	ItemQuestion = "question"
 	ItemError    = "error"
 	ItemPrep     = "prep" // a copy that was prepared
 )
@@ -93,10 +94,18 @@ type Item struct {
 	Files   []Attached  `json:"files,omitempty"`  // what the user attached
 	Entries []PlanEntry `json:"entries,omitempty"`
 
-	RequestID string   `json:"requestId,omitempty"`
-	Options   []Option `json:"options,omitempty"`
-	Resolved  bool     `json:"resolved,omitempty"`
-	Answer    string   `json:"answer,omitempty"` // chosen option; empty: cancelled
+	RequestID string     `json:"requestId,omitempty"`
+	Options   []Option   `json:"options,omitempty"`
+	Questions []Question `json:"questions,omitempty"`
+	Resolved  bool       `json:"resolved,omitempty"`
+	Answer    string     `json:"answer,omitempty"` // chosen option; empty: cancelled
+}
+
+// Question is one decision the agent asks the user via ask_question.
+type Question struct {
+	Question      string   `json:"question"`
+	Options       []string `json:"options"`
+	IsMultiSelect bool     `json:"isMultiSelect,omitempty"`
 }
 
 // PlanEntry is one step of the agent's plan.

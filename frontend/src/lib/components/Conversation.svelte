@@ -17,6 +17,8 @@
   import BrowserButton from './BrowserButton.svelte';
   import { marked } from '../attachments.ts';
   import Approval from './Approval.svelte';
+  import QuestionButton from './QuestionButton.svelte';
+  import QuestionCard from './QuestionCard.svelte';
   import Attachments from './Attachments.svelte';
   import UserMessage from './UserMessage.svelte';
   import FolderButton from './FolderButton.svelte';
@@ -216,6 +218,13 @@
             attempt(() => Sessions.Respond(session.id, item.requestId ?? '', option))
           }
         />
+      {:else if item.type === 'question'}
+        <QuestionCard
+          {item}
+          onanswer={(answers) =>
+            attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
+          }
+        />
       {:else}
         <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
       {/if}
@@ -356,6 +365,7 @@
       name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
     />
     <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
+    <QuestionButton {session} onfail={(error) => (failure = errorText(error))} />
     {#if session.branch}<PrepButton projectId={session.projectId} />{/if}
   </div>
 {/if}
