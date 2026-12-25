@@ -4,6 +4,7 @@
 
 | O quê | Onde |
 |---|---|
+| Pasta de dados | `~/.local/share/luna` (release) ou `~/.local/share/luna-dev` (cópia compilada do código); os caminhos abaixo usam a da release |
 | Banco | `~/.local/share/luna/luna.db` |
 | Worktrees | `~/.local/share/luna/worktrees/<project_id>/<session_id>/` |
 | Sessões sem projeto | `~/.local/share/luna/scratch/<session_id>/` (0700; apagada com a sessão) |

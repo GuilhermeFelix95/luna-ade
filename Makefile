@@ -2,6 +2,8 @@ WAILS ?= $(shell go env GOPATH)/bin/wails3
 VERSION := 0.1.0
 # Set only for a release: a copy built from the code never updates itself.
 RELEASE :=
+# A copy built from the code is "Luna Dev" and has its own binary.
+BIN = bin/luna$(if $(RELEASE),,-dev)
 
 .PHONY: build run test verify deb measure bindings install-user
 USERDATA := $(or $(XDG_DATA_HOME),$(HOME)/.local/share)
@@ -17,10 +19,10 @@ frontend/dist/index.html: frontend/node_modules bindings $(shell find frontend/s
 	cd frontend && npm run build
 
 build: frontend/dist/index.html
-	go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -X main.version=$(RELEASE)" -o bin/luna ./cmd/luna
+	go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -X main.version=$(RELEASE)" -o $(BIN) ./cmd/luna
 
 run: build
-	./bin/luna
+	./$(BIN)
 
 test: frontend/node_modules
 	go test ./internal/...
@@ -31,14 +33,16 @@ verify: build test
 	go vet ./cmd/... ./internal/...
 	cd frontend && npm run lint && npm run fmt:check && npm run check
 
+# The package is always a release build.
+deb: RELEASE := $(VERSION)
 deb: build
 	VERSION=$(VERSION) $(WAILS) tool package -format deb -name luna -config packaging/nfpm.yaml -out bin
 
 measure: deb
 	scripts/measure.sh
 
-# Menu entry and icon for this user, running the build in this folder.
+# "Luna Dev" in this user's menu, running the build in this folder.
 install-user: build
-	install -Dm644 frontend/src/lib/pantera.svg "$(USERDATA)/icons/hicolor/scalable/apps/dev.luna.app.svg"
+	install -Dm644 packaging/dev.luna.app.dev.svg "$(USERDATA)/icons/hicolor/scalable/apps/dev.luna.app.dev.svg"
 	mkdir -p "$(USERDATA)/applications"
-	sed 's|^Exec=.*|Exec="$(CURDIR)/bin/luna"|' packaging/dev.luna.app.desktop > "$(USERDATA)/applications/dev.luna.app.desktop"
+	sed 's|^Exec=.*|Exec="$(CURDIR)/$(BIN)"|' packaging/dev.luna.app.dev.desktop > "$(USERDATA)/applications/dev.luna.app.dev.desktop"

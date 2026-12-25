@@ -63,19 +63,21 @@ cd luna-ade
 make run
 ```
 
-`make run` builds the frontend and the binary into `bin/luna`, then starts it.
+`make run` builds the frontend and the binary into `bin/luna-dev`, then starts it.
+
+A copy built from the code is **Luna Dev**: its own icon and data (`~/.local/share/luna-dev`), so it can be open beside an installed Luna.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `make build` | Builds `bin/luna` |
+| `make build` | Builds `bin/luna-dev` |
 | `make run` | Builds and starts Luna |
 | `make test` | Runs the Go and frontend tests |
 | `make verify` | Build, tests, `gofmt`, `go vet`, Oxlint, Oxfmt and type checks |
 | `make deb` | Creates a `.deb` package in `bin/` |
 | `make measure` | Measures package size, startup time and idle memory |
-| `make install-user` | Adds a menu entry for the build in this folder |
+| `make install-user` | Adds a "Luna Dev" menu entry for the build in this folder |
 
 ## Project layout
 

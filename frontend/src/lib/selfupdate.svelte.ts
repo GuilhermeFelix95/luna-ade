@@ -7,6 +7,7 @@ type Step = 'idle' | 'checking' | 'current' | 'found' | 'downloading' | 'ready' 
 // Shared by the notice card and the line in the settings.
 export const luna = $state({
   version: '', // empty: built from the code
+  dev: false, // known once the build answered
   manual: false,
   latest: '',
   step: 'idle' as Step,
@@ -20,6 +21,7 @@ export const luna = $state({
 export async function startUpdates() {
   const build = await Self.Build();
   luna.version = build.version;
+  luna.dev = !build.version;
   luna.manual = build.manual;
   if (!build.version) return;
   await checkUpdates();

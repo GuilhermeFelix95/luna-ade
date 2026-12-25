@@ -653,7 +653,7 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 
 ## Luna Dev
 
-**Status: proposto, aguardando aprovação.** [Mockup](mockup/dev.html).
+**Status: aprovado em 2026-12-24 e implementado.** [Mockup](mockup/dev.html).
 
 Toda cópia compilada do código é a **Luna Dev**; só o build de release é a **Luna**.
 
@@ -665,6 +665,7 @@ Toda cópia compilada do código é a **Luna Dev**; só o build de release é a 
 | Ícone | pantera | pantera com faixa "DEV" |
 | Barra esquerda | pantera | pantera com etiqueta "DEV" embaixo |
 | Menu de aplicativos | instalado pelo `install.sh` ou `.deb` | `make install-user` |
+| Binário do build | `bin/luna` | `bin/luna-dev` |
 | Atualização | sim | não |
 
 As duas podem ficar abertas ao mesmo tempo. Os logins e as configurações das CLIs dos agentes são os mesmos.

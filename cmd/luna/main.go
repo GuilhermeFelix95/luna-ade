@@ -31,14 +31,15 @@ var version string
 var updatesKey []byte
 
 func main() {
+	self := core.IdentityOf(version)
 	var window *application.WebviewWindow
 	var plugins *services.Plugins
 	var images string // where the pictures sent by the agents are kept
 	// New exits here if Luna is already open, before the database is touched.
 	wails := application.New(application.Options{
-		Name: "Luna",
-		// The desktop finds the icon by this id (packaging/dev.luna.app.desktop).
-		Linux: application.LinuxOptions{ApplicationID: "dev.luna.app"},
+		Name: self.Name,
+		// The desktop finds the icon by this id (packaging/*.desktop).
+		Linux: application.LinuxOptions{ApplicationID: self.ID},
 		// Debug logs of Wails include call arguments, such as the API key.
 		LogLevel: slog.LevelInfo,
 		Assets: application.AssetOptions{
@@ -54,7 +55,7 @@ func main() {
 			},
 		},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "dev.luna.app",
+			UniqueID: self.ID,
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				if window != nil {
 					window.Focus()
@@ -63,7 +64,7 @@ func main() {
 		},
 	})
 
-	data, err := dataDir()
+	data, err := dataDir(self.Folder)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -119,14 +120,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	self, err := app.NewSelf(wails.Updater, app.SelfOptions{
+	updates, err := app.NewSelf(wails.Updater, app.SelfOptions{
 		Version: version, PublicKey: updatesKey, Manifest: app.ReleaseManifest, Executable: executable,
 		Open: wails.Browser.OpenURL, Unsaved: shown.HoldsClose,
 	})
 	if err != nil {
 		log.Printf("updates are off: %v", err)
 	}
-	wails.RegisterService(application.NewService(self))
+	wails.RegisterService(application.NewService(updates))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog
 	sessions.OnPrep = app.Events{}.Prep
@@ -138,7 +139,7 @@ func main() {
 	wails.RegisterService(application.NewService(shown))
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "Luna",
+		Title:            self.Name,
 		Width:            1366,
 		Height:           850,
 		MinWidth:         1260,
@@ -165,13 +166,13 @@ func main() {
 }
 
 // dataDir follows the XDG base directory spec.
-func dataDir() (string, error) {
+func dataDir(folder string) (string, error) {
 	if dir := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(dir) {
-		return filepath.Join(dir, "luna"), nil
+		return filepath.Join(dir, folder), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".local", "share", "luna"), nil
+	return filepath.Join(home, ".local", "share", folder), nil
 }
