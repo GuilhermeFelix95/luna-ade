@@ -243,9 +243,19 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 	c.mu.Unlock()
 	s.setStatus(v.ID, core.StatusStarting, 0)
 
-	conv, err := s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-		Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser,
-	})
+	// The copy is prepared before its agent sees it; Parar stops this too.
+	var conv drivers.Conversation
+	ready, err := s.prepare(ctx, v)
+	if err == nil {
+		if ready != nil {
+			c.mu.Lock()
+			s.save(v.ID, c.add(prepItem(*ready)))
+			c.mu.Unlock()
+		}
+		conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
+			Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser,
+		})
+	}
 	if errors.Is(err, core.ErrAuthRequired) {
 		err = core.ErrLoginRequired
 	}
@@ -256,7 +266,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.opening = nil
-	if err == nil && cancelled {
+	if err == nil && cancelled && conv != nil {
 		_ = conv.Stop()
 	}
 	if cancelled {

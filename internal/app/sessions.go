@@ -234,3 +234,22 @@ func (s *Sessions) ServiceShutdown() error {
 	s.service.Shutdown()
 	return nil
 }
+
+// PrepSetup returns what a project's new copies get, and could get.
+func (s *Sessions) PrepSetup(projectID string) (services.PrepSetup, error) {
+	return s.service.PrepSetup(projectID)
+}
+
+// SetPrep saves the project's preparation.
+func (s *Sessions) SetPrep(projectID string, files []string, command string) error {
+	return s.service.SetPrep(projectID, files, command)
+}
+
+// PrepState returns the session's preparation, running or failed.
+func (s *Sessions) PrepState(id string) services.PrepRun { return s.service.PrepState(id) }
+
+// StopPrep ends a running preparation.
+func (s *Sessions) StopPrep(id string) { s.service.StopPrep(id) }
+
+// SkipPrep lets the session start with its copy as it is.
+func (s *Sessions) SkipPrep(id string) error { return s.service.SkipPrep(id) }

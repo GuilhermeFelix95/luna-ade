@@ -52,6 +52,10 @@ type Sessions struct {
 	// OnNotice, if set, is told when a session needs the user. It may be called
 	// with locks held, so it must not block.
 	OnNotice func(Notice)
+	// OnPrep, if set, is told how the preparation of a copy goes.
+	OnPrep   func(PrepRun)
+	preps    map[string]*preparing
+	prepRuns map[string]PrepRun
 	// PluginDir is where @luna-plugin tells the agent to write.
 	PluginDir string
 	// ImageDir keeps the pictures the agents send; empty: they are dropped.
@@ -84,6 +88,7 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
 		scratches: filepath.Join(filepath.Dir(worktrees), "scratch"),
 		liv:       map[string]*live{}, chats: map[string]*chat{},
+		preps: map[string]*preparing{}, prepRuns: map[string]PrepRun{},
 		probed: map[string]probed{}, asked: map[string]bool{}, fresh: map[string]bool{}}, nil
 }
 
@@ -139,7 +144,11 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	if err != nil {
 		return core.Session{}, err
 	}
-	if err := s.store.AddSession(v); err != nil {
+	err = s.store.AddSession(v)
+	if err == nil && isolate {
+		err = s.owePrep(v.ID, p.ID)
+	}
+	if err != nil {
 		_ = s.discard(v, p)
 		return core.Session{}, err
 	}
@@ -271,6 +280,7 @@ func (s *Sessions) Archive(id string) error {
 	s.ops.Lock()
 	defer s.ops.Unlock()
 	defer s.closeChat(id)()
+	s.StopPrep(id)
 	s.stop(id)
 	return s.store.Archive(id, now())
 }
@@ -315,6 +325,9 @@ func (s *Sessions) Delete(id string) error {
 	}
 	// Held until the files are gone, so no prompt reopens the agent meanwhile.
 	defer s.closeChat(id)()
+	if err := s.SkipPrep(id); err != nil {
+		return err
+	}
 	s.stop(id)
 	if err := s.discard(v, p); err != nil {
 		return err

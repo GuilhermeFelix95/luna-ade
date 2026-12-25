@@ -1,4 +1,5 @@
 import { Events } from '@wailsio/runtime';
+import type { PrepRun } from '../../bindings/luna/internal/services';
 import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
@@ -39,6 +40,8 @@ export const app = $state({
   drafts: {} as Record<string, string>,
   attached: {} as Record<string, Attached[]>, // files of the drafts
   queues: {} as Record<string, string[]>, // messages waiting for their turn
+  preps: {} as Record<string, PrepRun>, // copies being prepared
+  prepChanges: 0, // counts changes of the projects' preparations
   error: '',
 });
 
@@ -141,6 +144,9 @@ export function listen() {
     app.sessions = withStatus(app.sessions, data.sessionId, data.status);
     if (data.status === 'exited') app.exitCodes[data.sessionId] = data.exitCode;
   });
+  const offPrep = Events.On('session.prep', ({ data }) => {
+    app.preps[data.sessionId] = data;
+  });
   const offQueue = Events.On('session.queue', ({ data }) => {
     app.queues[data.sessionId] = data.texts ?? [];
   });
@@ -159,6 +165,7 @@ export function listen() {
     offShell();
     offStatus();
     offQueue();
+    offPrep();
     offReturned();
   };
 }

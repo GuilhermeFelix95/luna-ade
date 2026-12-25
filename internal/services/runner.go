@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"os"
 	"time"
 
@@ -55,6 +56,9 @@ type live struct {
 // Start opens the session's terminal in its worktree, replacing any previous
 // one: the agent CLI, or a shell for a conversation session.
 func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) error {
+	if hold, err := s.prepareCLI(ctx, id); hold || err != nil {
+		return err
+	}
 	s.ops.Lock()
 	defer s.ops.Unlock()
 	v, p, err := s.load(id)
@@ -110,6 +114,36 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 	}
 	go s.forward(id, l)
 	return nil
+}
+
+// prepareCLI prepares the copy of a terminal session before its CLI opens in it.
+// A conversation does it when its agent opens. hold means the CLI must not be
+// opened by this call: the user stopped the preparation, or the call that is
+// already preparing will open it.
+func (s *Sessions) prepareCLI(ctx context.Context, id string) (hold bool, err error) {
+	v, err := s.store.Session(id)
+	if err != nil || !core.IsTerminal(v.AgentID) {
+		return false, err
+	}
+	if due, err := s.store.Setting(prepDue + id); err != nil || due == "" {
+		return false, err
+	}
+	s.mu.Lock()
+	busy := s.preps[id] != nil
+	s.mu.Unlock()
+	if busy {
+		return true, nil
+	}
+	s.setStatus(id, core.StatusStarting, 0)
+	if _, err := s.prepare(ctx, v); err != nil {
+		s.setStatus(id, core.StatusExited, -1)
+		if errors.Is(err, context.Canceled) {
+			return true, nil
+		}
+		s.notice(id, NoticeError)
+		return true, err
+	}
+	return false, nil
 }
 
 // forward batches output so a chatty process cannot flood the UI.
@@ -252,6 +286,7 @@ func (s *Sessions) Shutdown() {
 	}
 	s.mu.Unlock()
 	for _, id := range ids {
+		s.StopPrep(id)
 		s.stop(id)
 		s.closeChat(id)()
 	}

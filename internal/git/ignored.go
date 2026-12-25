@@ -37,3 +37,22 @@ func Ignored(dir string, paths []string) (map[string]bool, error) {
 	}
 	return ignored, nil
 }
+
+// IgnoredFiles lists the files git leaves out of dir. A folder ignored as a
+// whole, such as node_modules, is not opened.
+func IgnoredFiles(dir string) ([]string, error) {
+	if _, err := Root(dir); err != nil {
+		return nil, nil
+	}
+	out, err := run(dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, p := range strings.Split(out, "\x00") {
+		if p != "" && !strings.HasSuffix(p, "/") {
+			files = append(files, p)
+		}
+	}
+	return files, nil
+}

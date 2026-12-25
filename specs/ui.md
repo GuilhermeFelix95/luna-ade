@@ -621,7 +621,7 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 
 ## Preparar a worktree
 
-**Status: aguardando aprovação.** Cenários "Preparo: …" do [mockup](mockup/index.html).
+**Status: aprovada e implementada.** Cenários "Preparo: …" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|
@@ -629,7 +629,7 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 | Vale para | o projeto: toda cópia nova dele. Guardado na Luna, nunca no repositório, para um repositório clonado não fazer a Luna rodar comandos |
 | Arquivos | lista dos arquivos ignorados pelo git na pasta do projeto, com caixa de marcar, mais um campo para outro caminho relativo. Marcado e fora do `.gitignore`: aviso de que aparece nas alterações. A Luna só copia; não mostra o conteúdo |
 | Comando | um programa e seus argumentos, sem shell ("&&", "\|" e ">" são recusados). Com arquivo de lock conhecido, oferece a sugestão; nunca preenche sozinho. Aviso: roda sem pedir permissão, com os scripts do repositório |
-| Quando roda | ao criar a cópia (sessão nova ou "Levar para a cópia"), antes do agente ou da CLI abrir. A mensagem espera |
+| Quando roda | na sessão nova, assim que a cópia é criada, antes do agente ou da CLI abrir; depois de "Levar para a cópia", antes do próximo envio. A mensagem espera. No primeiro commit ("Criar e levar") não há a linha "Preparo" |
 | Andamento | cartão na conversa (ou no painel do terminal): arquivos copiados, comando, saída e "Parar" |
 | Falha | código de saída e saída; "Tentar de novo", "Enviar sem preparar" (no terminal, "Abrir sem preparar") e "Ajustar preparo". Arquivo que sumiu é pulado com aviso |
 | Pronto | recolhe numa linha: "Cópia preparada · {resumo} · {tempo}" |

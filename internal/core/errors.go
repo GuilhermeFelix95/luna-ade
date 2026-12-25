@@ -18,6 +18,8 @@ var (
 	ErrAuthRequired  = errors.New("auth_required")
 	ErrNoAdapter     = errors.New("adapter_not_found")
 	ErrBusy          = errors.New("busy")
+	ErrBadCommand    = errors.New("bad_command")
+	ErrPrepFailed    = errors.New("prep_failed")
 	ErrAgentFailed   = errors.New("agent_failed")
 	ErrAgentTimeout  = errors.New("agent_timeout")
 	ErrFileChanged   = errors.New("file_changed")

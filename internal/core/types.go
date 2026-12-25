@@ -60,6 +60,7 @@ const (
 	ItemPlan     = "plan"
 	ItemApproval = "approval"
 	ItemError    = "error"
+	ItemPrep     = "prep" // a copy that was prepared
 )
 
 // Attached is a file the user sent with a message, at [Mark] in its text.

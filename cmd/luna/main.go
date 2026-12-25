@@ -107,6 +107,7 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog
+	sessions.OnPrep = app.Events{}.Prep
 	notifier := app.NewNotifier(store)
 	sessions.OnNotice = notifier.Notify
 	wails.RegisterService(application.NewService(notifier))

@@ -145,10 +145,18 @@
       started(key, id);
     });
     if (!id || !choice.message) return;
+    // Emptied first: a message handed back must not be wiped afterwards.
+    const files = app.attached[id];
+    app.drafts[id] = '';
+    app.attached[id] = [];
     void attempt(async () => {
-      await sendMessage(id, choice.message, app.attached[id]);
-      app.drafts[id] = '';
-      app.attached[id] = [];
+      try {
+        await sendMessage(id, choice.message, files);
+      } catch (error) {
+        app.drafts[id] = choice.message;
+        app.attached[id] = files;
+        throw error;
+      }
     });
   }
 

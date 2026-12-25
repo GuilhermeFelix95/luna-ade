@@ -40,6 +40,9 @@ func (s *Sessions) Isolate(id string) error {
 		_ = s.discard(v, p)
 		return err
 	}
+	if err := s.owePrep(id, p.ID); err != nil {
+		return err
+	}
 	// The terminal of the session was in the folder: the next one opens in the copy.
 	s.stop(id)
 	s.mu.Lock()
