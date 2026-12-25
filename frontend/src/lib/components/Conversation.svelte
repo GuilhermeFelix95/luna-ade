@@ -159,7 +159,10 @@
     if (!alive) return;
     if (!items.some((i) => i.seq === item.seq)) {
       fresh.add(item.seq);
-      if (item.type === 'user') following = true;
+      if (item.type === 'user') {
+        following = true;
+        if (pendingUser && item.text === pendingUser.text) pendingUser = null;
+      }
     }
     const next = mergeItem(items, item);
     items = next;
@@ -418,6 +421,17 @@
 
   const asksBrowser = (text: string) => /(^|\s)@luna-browser\b/.test(text);
   let opening = $state(false);
+  let pendingUser = $state<Item | null>(null);
+  // Clear optimistic bubble if the message ended up queued or the turn stopped without sending.
+  $effect(() => {
+    if (!pendingUser) return;
+    if (
+      queue.length > 0 ||
+      (!sending && (session.status === 'idle' || session.status === 'exited'))
+    ) {
+      pendingUser = null;
+    }
+  });
   // A message that asked for the browser stayed in the box: offer to try again.
   const retry = $derived(!!failure && asksBrowser(app.drafts[session.id] ?? ''));
 
@@ -431,12 +445,25 @@
     following = true;
     const files = marked(text, app.attached[session.id] ?? []);
     const kept = app.attached[session.id];
+    const optimistic = !busy && queue.length === 0;
+    if (optimistic) {
+      pendingUser = {
+        seq: -1,
+        type: 'user',
+        text,
+        files,
+        resolved: false,
+        at: Math.floor(Date.now() / 1000),
+      } as Item;
+      scheduleFollow();
+    }
     // Emptied first: a message handed back must not be wiped afterwards.
     app.drafts[session.id] = '';
     app.attached[session.id] = [];
     try {
       await sendMessage(session.id, text, files); // waits in the queue while busy
     } catch (error) {
+      if (optimistic) pendingUser = null;
       app.drafts[session.id] = draft;
       app.attached[session.id] = kept;
       failure = opening ? errorText(error, (message) => message) : errorText(error);
@@ -615,6 +642,11 @@
           {/if}
         </div>
       {/each}
+      {#if pendingUser}
+        <div class="user-row">
+          <UserMessage item={pendingUser} sessionId={session.id} />
+        </div>
+      {/if}
       <PrepCard
         {session}
         onretry={send}
@@ -629,7 +661,7 @@
       {/if}
       {#if opening}
         <p class="center muted" role="status">{texts.browserOpening}</p>
-      {:else if loaded && !items.length && !blocked && !busy}
+      {:else if loaded && !items.length && !blocked && !busy && !pendingUser}
         <p class="center muted">{texts.describeTask}</p>
       {/if}
       {#if blocked}
