@@ -379,12 +379,127 @@
         }
       }
 
+      a {
+        color: var(--accent);
+      }
+
+      .moons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .moon-demo {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .moon {
+        flex: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        border: 1.5px solid var(--muted);
+      }
+      .starting {
+        box-shadow: inset 3px 0 0 var(--muted);
+      }
+      .running {
+        border-color: var(--accent);
+        box-shadow: inset 7px 0 0 var(--accent);
+        animation: wax 1.8s ease-in-out infinite alternate;
+      }
+      .waiting_approval {
+        border-color: var(--moon);
+        background: var(--moon);
+        box-shadow: 0 0 6px var(--moon);
+      }
+      .idle {
+        background: linear-gradient(90deg, var(--muted) 50%, transparent 50%);
+      }
+      .error {
+        border-color: var(--error);
+      }
+      .live {
+        position: relative;
+      }
+      .live.starting {
+        animation: start-pulse 1.8s ease-in-out infinite alternate;
+      }
+      .live.running {
+        animation: wax 1.8s ease-in-out infinite alternate;
+      }
+      .live.running::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: 50%;
+        box-shadow: 0 0 7px 1px var(--accent);
+        opacity: 0.2;
+        animation: halo 1.8s ease-in-out infinite alternate;
+        pointer-events: none;
+      }
+      .live.waiting_approval {
+        animation: wait-glow 1.8s ease-in-out infinite alternate;
+      }
+      @keyframes wax {
+        from {
+          box-shadow: inset 3px 0 0 var(--accent);
+        }
+        to {
+          box-shadow: inset 10px 0 0 var(--accent);
+        }
+      }
+      @keyframes start-pulse {
+        from {
+          opacity: 0.55;
+          box-shadow:
+            inset 3px 0 0 var(--muted),
+            0 0 0 transparent;
+        }
+        to {
+          opacity: 1;
+          box-shadow:
+            inset 3px 0 0 var(--muted),
+            0 0 6px var(--muted);
+        }
+      }
+      @keyframes halo {
+        from {
+          opacity: 0.12;
+          transform: scale(0.92);
+        }
+        to {
+          opacity: 0.55;
+          transform: scale(1.1);
+        }
+      }
+      @keyframes wait-glow {
+        from {
+          box-shadow: 0 0 4px var(--moon);
+        }
+        to {
+          box-shadow: 0 0 9px 2px var(--moon);
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         :root {
           --slide: 0s;
           --motion-fast: 0s;
           --motion-base: 0s;
           --motion-spring: 0s;
+        }
+        .moon,
+        .moon::after {
+          animation: none !important;
         }
       }
     </style>
@@ -438,6 +553,23 @@
               <button type="button" class="quiet" style="justify-content: flex-start">fix/animacoes</button>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Status das sessões (Moon)</h2>
+        <p class="muted">
+          Na barra esquerda, a lua fica ao lado do texto e os estados ativos animam. O topo do
+          painel mantém a lua original. Mockup completo:
+          <a href="mockup/sidebar-status.html">sidebar-status.html</a>.
+        </p>
+        <div class="moons">
+          <span class="moon-demo"><span class="moon starting live"></span>Iniciando</span>
+          <span class="moon-demo"><span class="moon running live"></span>Rodando</span>
+          <span class="moon-demo"><span class="moon waiting_approval live"></span>Aguardando aprovação</span>
+          <span class="moon-demo"><span class="moon idle"></span>Ociosa</span>
+          <span class="moon-demo"><span class="moon exited"></span>Encerrada</span>
+          <span class="moon-demo"><span class="moon error"></span>Erro</span>
         </div>
       </section>
 

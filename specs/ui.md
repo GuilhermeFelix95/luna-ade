@@ -16,7 +16,7 @@ Mockup navegável (dados fictícios): [mockup/index.html](mockup/index.html).
 
 Fontes do sistema (sem fontes embarcadas): `system-ui` e monoespaçada.
 
-**Status das sessões como fases da lua**, sempre acompanhado do texto: Iniciando (crescente fina), Rodando (lua crescendo, animada), Aguardando aprovação (cheia, âmbar), Ociosa (meia), Encerrada (contorno), Erro (vermelha). A animação respeita `prefers-reduced-motion`.
+**Status das sessões como fases da lua**, sempre acompanhado do texto: Iniciando (crescente fina), Rodando (lua crescendo, animada), Aguardando aprovação (cheia, âmbar), Ociosa (meia), Encerrada (contorno), Erro (vermelha). Na barra esquerda, os estados ativos têm animações próprias; ver "Status animado na barra esquerda". A animação respeita `prefers-reduced-motion`.
 
 Textos adicionados pelo mockup: diálogo "Nova sessão" ("A sessão parte do último commit. Alterações não commitadas não vão junto."), aprovação ("O agente quer executar um comando", "Permitir uma vez", "Permitir sempre", "Negar", conforme as opções do agente) e erros de Git ("Abrir PR precisa do gh instalado e autenticado.").
 
@@ -404,12 +404,27 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 
 | Item | Regra |
 |---|---|
-| Sessão | o ícone do projeto, 16 px, no lugar da lua; o estado fica no texto de baixo ("Permitir tudo" sai da lista e continua no topo da sessão) |
+| Sessão | o ícone do projeto, 16 px; a lua de status fica ao lado do texto de baixo ("Permitir tudo" sai da lista e continua no topo da sessão) |
 | Barra recolhida | o ícone com a lua pequena no canto, para o estado não sumir |
 | De onde vem | o primeiro que existir na pasta do projeto: `favicon.svg`, `favicon.png`, `favicon.ico`, `icon.svg`, `icon.png`, `logo.svg`, na raiz e em `public/`, `static/`, `assets/`, `src/assets/`, `app/` e `frontend/public/` |
 | Sem ícone, ilegível ou pasta movida | a inicial do nome do projeto |
 | Segurança | o arquivo tem de estar dentro da pasta do projeto (atalhos para fora são ignorados), ter até 256 KB e é mostrado só como imagem, nunca como HTML |
 | Quando | lido sempre que a lista de projetos é carregada |
+
+## Status animado na barra esquerda
+
+**Status: aprovado em 2026-12-25.** Mockup: [sidebar-status.html](mockup/sidebar-status.html).
+
+| Item | Regra |
+|---|---|
+| Barra aberta | lua em fase, 12 px, antes do texto de status; o ícone do projeto continua à esquerda do título |
+| Todos os estados | a lua aparece em Iniciando, Rodando, Aguardando aprovação, Ociosa, Encerrada e Erro; só os ativos animam |
+| Iniciando | pulso discreto de opacidade e brilho, sem crescer |
+| Rodando | lua crescendo (fase) com halo suave na cor de destaque; o texto continua cinza |
+| Aguardando aprovação | halo âmbar pulsando, sem crescer; o texto continua âmbar |
+| Barra recolhida | lua de 10 px no canto do ícone do projeto, com a mesma animação do estado |
+| Topo do painel | não muda: lua original, só Rodando anima |
+| Movimento reduzido | com `prefers-reduced-motion`, todas as luas ficam paradas |
 
 ## Fila de mensagens e ações da sessão
 
