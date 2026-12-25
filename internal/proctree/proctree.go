@@ -7,21 +7,17 @@
 package proctree
 
 import (
-	"bytes"
-	"os"
 	"os/exec"
-	"strconv"
-	"syscall"
 	"time"
 )
 
 // Contain makes the cancellation of the command's context end everything it
 // started. Set it before Start, on a command made with exec.CommandContext.
 func Contain(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	Lead(cmd)
 	cmd.Cancel = func() error {
 		tree := Descendants(cmd.Process.Pid) // before they lose their parent
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		err := killLeader(cmd.Process)
 		tree.End(0)
 		return err
 	}
@@ -33,40 +29,12 @@ type process struct {
 	start string
 }
 
-// stat reads the parent, state and start time of a process from /proc.
-func stat(pid int) (parent int, state, start string, ok bool) {
-	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
-	if err != nil {
-		return 0, "", "", false
-	}
-	// The name, in parentheses, may hold spaces: fields count from after it.
-	fields := bytes.Fields(data[bytes.LastIndexByte(data, ')')+1:])
-	if len(fields) < 20 {
-		return 0, "", "", false
-	}
-	parent, err = strconv.Atoi(string(fields[1]))
-	return parent, string(fields[0]), string(fields[19]), err == nil
-}
-
 // Tree is a set of processes seen alive.
 type Tree []process
 
 // Descendants lists everything started by pid, at any depth.
 func Descendants(pid int) Tree {
-	entries, err := os.ReadDir("/proc")
-	if err != nil {
-		return nil
-	}
-	children := map[int][]process{}
-	for _, e := range entries {
-		child, err := strconv.Atoi(e.Name())
-		if err != nil {
-			continue
-		}
-		if parent, _, start, ok := stat(child); ok {
-			children[parent] = append(children[parent], process{child, start})
-		}
-	}
+	children := children()
 	found := children[pid]
 	for i := 0; i < len(found); i++ {
 		found = append(found, children[found[i].pid]...)
@@ -74,29 +42,24 @@ func Descendants(pid int) Tree {
 	return found
 }
 
-func (p process) alive() bool {
-	_, state, start, ok := stat(p.pid)
-	return ok && start == p.start && state != "Z"
-}
-
 // End asks the processes to finish and kills those that do not within grace.
 func (tree Tree) End(grace time.Duration) {
-	signal := func(sig syscall.Signal) (left int) {
+	signal := func(send func(int)) (left int) {
 		for _, p := range tree {
 			if p.alive() {
 				left++
-				_ = syscall.Kill(p.pid, sig)
+				send(p.pid)
 			}
 		}
 		return left
 	}
-	if signal(syscall.SIGTERM) == 0 {
+	if signal(ask) == 0 {
 		return
 	}
 	for deadline := time.Now().Add(grace); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if signal(0) == 0 {
+		if signal(func(int) {}) == 0 {
 			return
 		}
 	}
-	signal(syscall.SIGKILL)
+	signal(force)
 }

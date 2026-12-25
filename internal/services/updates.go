@@ -13,10 +13,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"luna/internal/core"
+	"luna/internal/proctree"
 )
 
 const (
@@ -96,8 +96,7 @@ func (u *Updates) Run(program string) (string, error) {
 		cmd := exec.CommandContext(ctx, path, "update")
 		cmd.Env = updateEnv(path)
 		// An updater starts installers: a timeout ends the whole group.
-		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-		cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+		proctree.Contain(cmd)
 		cmd.WaitDelay = time.Second
 		if err := cmd.Run(); err != nil {
 			return "", core.ErrUpdateFailed

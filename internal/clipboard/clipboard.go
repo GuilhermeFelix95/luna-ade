@@ -79,12 +79,6 @@ import (
 	"unsafe"
 )
 
-// Content is what the clipboard holds besides text: files, or else an image.
-type Content struct {
-	Files []string
-	PNG   []byte
-}
-
 // patience is how long the owner of the clipboard has to answer.
 const patience = 3 * time.Second
 

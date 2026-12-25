@@ -95,7 +95,7 @@ func (c AntigravityChat) Open(ctx context.Context, cfg drivers.ConversationConfi
 func Shell() drivers.Driver {
 	path := os.Getenv("SHELL")
 	if path == "" {
-		path = "/bin/sh"
+		path = defaultShell
 	}
 	return terminal.Driver{Path: path}
 }

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +38,9 @@ func (p *Plugins) buildProgram(id, folder string) (string, error) {
 		}
 	}
 	bin := filepath.Join(filepath.Dir(p.dir), "plugin-bin", id)
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), buildTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, compiler, "build", "-o", bin, ".")

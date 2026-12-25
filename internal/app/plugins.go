@@ -60,7 +60,7 @@ func (s *Plugins) OpenFolder() error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command("xdg-open", dir)
+	cmd := exec.Command(fileManager, dir)
 	if err := cmd.Start(); err != nil {
 		return err
 	}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
@@ -20,9 +19,6 @@ import (
 // overwritten or erased, and .git is left alone.
 
 const maxFolders = 500
-
-// trashCommand moves a file to the system trash, which can give it back.
-var trashCommand = []string{"gio", "trash", "--"}
 
 // place checks a path that is about to change and returns it with the symlinks
 // of its folders followed. The last name is kept: a link is handled as a link.
@@ -125,8 +121,7 @@ func (s *Sessions) Trash(id, file string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	args := append(slices.Clone(trashCommand[1:]), filepath.Join(top, file))
-	if err := exec.CommandContext(ctx, trashCommand[0], args...).Run(); err != nil {
+	if err := moveToTrash(ctx, filepath.Join(top, file)); err != nil {
 		return core.ErrNoTrash
 	}
 	return nil

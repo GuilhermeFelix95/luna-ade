@@ -31,6 +31,7 @@ var version string
 var updatesKey []byte
 
 func main() {
+	preparePlatform()
 	self := core.IdentityOf(version)
 	var window *application.WebviewWindow
 	var plugins *services.Plugins
@@ -163,16 +164,4 @@ func main() {
 	if err := wails.Run(); err != nil {
 		log.Fatal(err)
 	}
-}
-
-// dataDir follows the XDG base directory spec.
-func dataDir(folder string) (string, error) {
-	if dir := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(dir) {
-		return filepath.Join(dir, folder), nil
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, ".local", "share", folder), nil
 }
