@@ -17,20 +17,23 @@ function nextMark(files: Attached[], image: boolean) {
   return `${kind}${Math.max(0, ...used) + 1}`;
 }
 
-// Puts the new files' marks at the caret. Over the limit they are refused.
+// Puts the new files' marks at the caret, separated by spaces. Over the limit they are refused.
 export function addFiles(text: string, files: Attached[], caret: number, added: Attached[]) {
   const room = maxAttachments - marked(text, files).length;
   const taken: Attached[] = [];
-  let marks = '';
   for (const file of added.slice(0, Math.max(0, room))) {
-    const next = { ...file, mark: nextMark([...files, ...taken], !!file.image) };
-    taken.push(next);
-    marks += marker(next);
+    taken.push({ ...file, mark: nextMark([...files, ...taken], !!file.image) });
   }
+  const marks = taken.map(marker).join(' ');
+  const before = text.slice(0, caret);
+  const after = text.slice(caret);
+  const lead = marks && before && !/\s$/.test(before) ? ' ' : '';
+  const trail = marks && !/^\s/.test(after) ? ' ' : '';
+  const inserted = `${lead}${marks}${trail}`;
   return {
-    text: text.slice(0, caret) + marks + text.slice(caret),
+    text: before + inserted + after,
     files: [...files, ...taken],
-    caret: caret + marks.length,
+    caret: caret + inserted.length,
     refused: added.slice(taken.length),
   };
 }

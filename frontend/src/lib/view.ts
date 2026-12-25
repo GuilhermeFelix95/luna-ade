@@ -76,7 +76,9 @@ export function findCommands<T extends { name: string }>(commands: T[], query: s
 }
 
 export function insertCommand(text: string, start: number, caret: number, name: string) {
-  const head = `${text.slice(0, start)}@${name} `;
+  const before = text.slice(0, start);
+  const lead = before && !/\s$/.test(before) ? ' ' : '';
+  const head = `${before}${lead}@${name} `;
   return { text: head + text.slice(caret).replace(/^ /, ''), caret: head.length };
 }
 

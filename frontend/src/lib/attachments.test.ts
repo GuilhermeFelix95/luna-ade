@@ -5,14 +5,14 @@ import { addFiles, giveBack, marked, parts } from './attachments.ts';
 const picture = { id: 'a1', name: 'p.png', image: true };
 const log = { id: 'a2', name: 'x.log' };
 
-test('marks files where the caret is and keeps the order', () => {
+test('marks files where the caret is with spaces and keeps the order', () => {
   const one = addFiles('antes depois', [], 6, [picture]);
-  assert.equal(one.text, 'antes [img1]depois');
+  assert.equal(one.text, 'antes [img1] depois');
   const two = addFiles(one.text, one.files, one.text.length, [log, picture]);
-  assert.equal(two.text, 'antes [img1]depois[arq1][img2]');
+  assert.equal(two.text, 'antes [img1] depois [arq1] [img2] ');
   assert.deepEqual(
     parts(two.text, two.files).map((p) => ('text' in p ? p.text : p.file.mark)),
-    ['antes ', 'img1', 'depois', 'arq1', 'img2'],
+    ['antes ', 'img1', ' depois ', 'arq1', 'img2'],
   );
   assert.equal(marked('só [arq1]', two.files).length, 1);
 });
