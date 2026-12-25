@@ -127,6 +127,12 @@ func (c *conversation) models(ctx context.Context, p agent.ProviderConfig) []age
 	if p.Model != "" && !slices.ContainsFunc(models, func(m agent.ModelInfo) bool { return m.ID == p.Model }) {
 		models = append([]agent.ModelInfo{{ID: p.Model}}, models...)
 	}
+	if len(models) == 0 && p.Kind == "claude-cli" {
+		models = agent.ClaudeCLIModels(p.Model)
+	}
+	if len(models) == 0 && p.Kind == "antigravity-cli" {
+		models = []agent.ModelInfo{{ID: "default", Efforts: agent.AntigravityCLIEfforts}}
+	}
 	return models
 }
 
@@ -178,8 +184,8 @@ func (c *conversation) Options() core.ModelOptions {
 				choice.Group = p.Name
 			}
 			options.Models = append(options.Models, choice)
-			// Only the OpenAI-compatible adapters can send an effort.
-			if p.Kind == "compatible" || p.Kind == "openai" || p.Kind == "openai-codex" || p.Kind == "opencode-zen" || p.Kind == "opencode-go" {
+			// Adapters that accept a reasoning effort level.
+			if p.Kind == "compatible" || p.Kind == "openai" || p.Kind == "openai-codex" || p.Kind == "opencode-zen" || p.Kind == "opencode-go" || p.Kind == "claude-cli" || p.Kind == "antigravity-cli" {
 				efforts[id] = model.Efforts
 			}
 			if first == "" && model.ID == p.Model {

@@ -36,6 +36,12 @@
   let dialog: HTMLDialogElement;
   let failure = $state('');
   let section = $state('general');
+  $effect(() => {
+    if (app.settingsOpen && app.settingsSection) {
+      section = app.settingsSection;
+      app.settingsSection = '';
+    }
+  });
   let fontSize = $state(loadFontSize());
   let fontFamily = $state<FontChoice>(loadFontFamily());
   function setFontSize(next: number) {
@@ -54,6 +60,13 @@
     connecting = ''; // leaving a page ends its login
     failure = '';
   }
+  const lunaKinds: Record<string, string> = {
+    claude: 'Claude Code (-p, Experimental)',
+    codex: 'OpenAI Codex (ChatGPT Plus/Pro)',
+    opencode: 'OpenCode Zen / OpenCode Go',
+    agy: 'Antigravity (-p, Experimental)',
+  };
+
   function connect(id: string) {
     ended = false;
     connecting = connecting === id ? '' : id;
@@ -295,6 +308,12 @@
       {:else if section === 'updates'}
         <LunaVersion onupdate={() => dialog.close()} />
       {:else if section === 'clis'}
+        <div class="cli-intro">
+          <p class="note">{texts.cliModeIntro}</p>
+          <button type="button" onclick={() => show('apiProviders')}>
+            {texts.openApiProviders}
+          </button>
+        </div>
         {#each clis as item (item.id)}
           <section class="cli-card">
             <div class="cli-head">
@@ -302,41 +321,61 @@
               <span class={['dot', item.state]} aria-hidden="true"></span>
               <span class={['state', item.state]}>{label(item.state)}</span>
             </div>
-            {#if item.state === 'missing'}
-              <p class="note">{texts.installNote(item.name)}</p>
-            {:else if item.id === 'claude'}
-              <div class="set">
-                <b>{texts.account}</b>
-                <small>
-                  {texts.claudeLoginNote}
-                  {#if item.state === 'disconnected'}{texts.runClaudeLogin}{/if}
-                </small>
-              </div>
-            {:else}
-              <div class="set">
-                <b>{texts.account}</b>
-                <small>{texts.loginNote(item.id)}</small>
-                <button disabled={!item.state} onclick={() => connect(item.id)}>
-                  {connecting !== item.id ? texts.connect : ended ? texts.close : texts.cancel}
-                </button>
-              </div>
-              {#if connecting === item.id}
-                {#key item.id}<LoginTerminal program={item.id} onexit={loginEnded} />{/key}
-              {/if}
-            {/if}
-            <div class="cli-programs">
-              {#each item.programs as program (program.id)}
+            <div class="mode-block">
+              <span class="mode-tag">{texts.cliOfficialMode}</span>
+              {#if item.state === 'missing'}
+                <p class="note">{texts.installNote(item.name)}</p>
+              {:else if item.id === 'claude'}
                 <div class="set">
-                  <b>{program.id}</b>
+                  <b>{texts.account}</b>
                   <small>
-                    {program.found?.path || texts.notFound}{#if program.found?.version}
-                      , {program.found.version}
-                    {/if}
+                    {texts.claudeLoginNote}
+                    {#if item.state === 'disconnected'}{texts.runClaudeLogin}{/if}
                   </small>
-                  <button onclick={() => pick(program.id)}>{texts.choose}</button>
                 </div>
-              {/each}
+              {:else}
+                <div class="set">
+                  <b>{texts.account}</b>
+                  <small>{texts.loginNote(item.id)}</small>
+                  <button disabled={!item.state} onclick={() => connect(item.id)}>
+                    {connecting !== item.id
+                      ? item.state === 'connected'
+                        ? texts.reconnect
+                        : texts.connect
+                      : ended
+                        ? texts.close
+                        : texts.cancel}
+                  </button>
+                </div>
+                {#if connecting === item.id}
+                  {#key item.id}<LoginTerminal program={item.id} onexit={loginEnded} />{/key}
+                {/if}
+              {/if}
+              <div class="cli-programs">
+                {#each item.programs as program (program.id)}
+                  <div class="set">
+                    <b>{program.id}</b>
+                    <small>
+                      {program.found?.path || texts.notFound}{#if program.found?.version}
+                        , {program.found.version}
+                      {/if}
+                    </small>
+                    <button onclick={() => pick(program.id)}>{texts.choose}</button>
+                  </div>
+                {/each}
+              </div>
             </div>
+            {#if lunaKinds[item.id]}
+              <div class="mode-block luna-mode">
+                <span class="mode-tag luna">{texts.cliLunaMode}</span>
+                <div class="set">
+                  <small>{texts.cliLunaHint(lunaKinds[item.id])}</small>
+                  <button type="button" onclick={() => show('apiProviders')}>
+                    {texts.configureProvider}
+                  </button>
+                </div>
+              </div>
+            {/if}
           </section>
         {/each}
       {:else}
@@ -523,6 +562,42 @@
   }
   .cli-head .dot {
     margin-left: 0;
+  }
+  .cli-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    background: var(--raise);
+    border-radius: 10px;
+  }
+  .cli-intro .note {
+    margin: 0;
+  }
+  .mode-block {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: var(--raise);
+    border-radius: 10px;
+  }
+  .mode-block.luna-mode {
+    border: 1px dashed var(--line);
+    background: transparent;
+  }
+  .mode-tag {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface);
+    border-radius: 999px;
+  }
+  .mode-tag.luna {
+    color: var(--accent);
   }
   .cli-programs {
     margin-top: 12px;

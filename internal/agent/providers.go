@@ -366,7 +366,18 @@ func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) 
 	if known && time.Now().Before(cached.expires) {
 		return cached.ids, cached.err
 	}
-	ids, err := listModels(ctx, v.Kind, v.BaseURL, key, nil)
+	var ids []ModelInfo
+	switch v.Kind {
+	case "claude-cli":
+		ids = ClaudeCLIModels(v.Model)
+	case "antigravity-cli":
+		ids, err = ListAntigravityModels(ctx, "")
+		if err != nil {
+			ids = []ModelInfo{{ID: "default", Efforts: AntigravityCLIEfforts}}
+		}
+	default:
+		ids, err = listModels(ctx, v.Kind, v.BaseURL, key, nil)
+	}
 	for i := range ids {
 		if ids[i].ContextWindow == 0 && p.limits != nil {
 			window, output := p.limits(ctx, v.Kind, ids[i].ID)
@@ -397,7 +408,7 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 	if model != "" && model != v.Model {
 		v.Model, v.PriceKnown, v.InputPriceMicros, v.OutputPriceMicros = model, false, 0, 0
 	}
-	if v.Model == "" {
+	if v.Model == "" && v.Kind != "claude-cli" && v.Kind != "antigravity-cli" {
 		return nil, ProviderConfig{}, errors.New("agent: escolha um modelo")
 	}
 	switch v.Kind {

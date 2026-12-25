@@ -340,6 +340,16 @@ export const texts = {
     missing: 'Não encontrado',
   },
   connect: 'Conectar',
+  reconnect: 'Reconectar',
+  configureProvider: 'Configurar provedor',
+  openApiProviders: 'Abrir Provedores de API',
+  cliOfficialMode: 'CLI oficial (ACP)',
+  cliLunaMode: 'Motor da Luna (experimental)',
+  cliModeIntro:
+    'Cada CLI abaixo funciona de duas formas: como agente oficial (ACP) direto no seletor ou como provedor dentro do motor próprio da Luna.',
+  cliLunaHint: (kind: string) =>
+    `Para usar com o motor da Luna, adicione o tipo "${kind}" em Provedores de API.`,
+  noLunaModels: 'Nenhum modelo carregado. Confira sua chave ou provedor em Provedores de API.',
   loginNote: (id: string) => {
     const command = { codex: 'codex login', opencode: 'opencode auth login', agy: 'agy login' }[id];
     const account = id === 'agy' ? ' da sua conta Google' : '';

@@ -41,3 +41,25 @@ func TestAntigravityCLIProviderMissingBinary(t *testing.T) {
 		t.Fatalf("expected missing PATH error, got %v", err)
 	}
 }
+
+func TestListAntigravityModels(t *testing.T) {
+	fake := filepath.Join(t.TempDir(), "agy")
+	script := `#!/bin/sh
+echo "Fetching available models..."
+printf "gemini-4-neon-high\tGemini Neon (High)\n"
+printf "claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)\n"
+`
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	models, err := ListAntigravityModels(context.Background(), fake)
+	if err != nil {
+		t.Fatalf("ListAntigravityModels failed: %v", err)
+	}
+	if len(models) != 2 || models[0].ID != "gemini-4-neon-high" || models[1].ID != "claude-sonnet-5-5-medium" {
+		t.Fatalf("unexpected models: %+v", models)
+	}
+	if len(models[0].Efforts) != len(AntigravityCLIEfforts) {
+		t.Fatalf("expected efforts on antigravity model, got %+v", models[0].Efforts)
+	}
+}

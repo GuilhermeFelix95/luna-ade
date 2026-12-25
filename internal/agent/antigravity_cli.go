@@ -13,6 +13,47 @@ import (
 	"strings"
 )
 
+// AntigravityCLIEfforts lists the reasoning effort levels accepted by agy --effort.
+var AntigravityCLIEfforts = []string{"none", "low", "medium", "high", "xhigh", "max"}
+
+// ListAntigravityModels runs `agy models` and returns the discovered model IDs
+// with their supported effort levels.
+func ListAntigravityModels(ctx context.Context, binary string) ([]ModelInfo, error) {
+	bin := strings.TrimSpace(binary)
+	if bin == "" {
+		bin = "agy"
+	}
+	path, err := findCLIBinary(bin)
+	if err != nil {
+		return nil, errors.New("agent: CLI do Antigravity (agy) não encontrada no PATH nem em ~/.local/bin; instale e faça login no Antigravity")
+	}
+	cmd := exec.CommandContext(ctx, path, "models")
+	cmd.Env = filteredAntigravityEnv(os.Environ())
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, errors.New("agent: não foi possível listar os modelos do Antigravity (agy models)")
+	}
+	var models []ModelInfo
+	seen := map[string]bool{}
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(strings.ToLower(line), "fetching") {
+			continue
+		}
+		id, _, _ := strings.Cut(line, "\t")
+		id = strings.TrimSpace(id)
+		if id == "" || strings.Contains(id, " ") || seen[id] {
+			continue
+		}
+		seen[id] = true
+		models = append(models, ModelInfo{ID: id, Efforts: AntigravityCLIEfforts})
+	}
+	if len(models) == 0 {
+		return nil, errors.New("agent: nenhum modelo retornado por agy models")
+	}
+	return models, nil
+}
+
 // AntigravityCLIProvider runs single non-interactive turns through the
 // Antigravity CLI (-p --output-format stream-json) so Luna keeps conversation
 // state. Marked experimental because agy has no local relay or per-run flag to
@@ -20,6 +61,12 @@ import (
 type AntigravityCLIProvider struct {
 	Binary string // defaults to "agy" resolved via PATH
 	Model  string
+	Effort string
+}
+
+// Tune sets reasoning effort for the next Antigravity CLI turn.
+func (p *AntigravityCLIProvider) Tune(effort string, _, _ int) {
+	p.Effort = strings.TrimSpace(effort)
 }
 
 func (p *AntigravityCLIProvider) resolveBinary() (string, error) {
@@ -143,8 +190,11 @@ func (p *AntigravityCLIProvider) Stream(ctx context.Context, messages []Message,
 	}
 	prompt := formatAntigravityPrompt(messages)
 	args := []string{"-p", prompt, "--output-format", "stream-json"}
-	if strings.TrimSpace(p.Model) != "" {
-		args = append(args, "--model", strings.TrimSpace(p.Model))
+	if m := strings.TrimSpace(p.Model); m != "" && m != "default" {
+		args = append(args, "--model", m)
+	}
+	if e := strings.TrimSpace(p.Effort); e != "" && e != "default" {
+		args = append(args, "--effort", e)
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = filteredAntigravityEnv(os.Environ())

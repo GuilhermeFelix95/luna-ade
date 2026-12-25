@@ -24,6 +24,27 @@ var claudeBlockedEnv = map[string]bool{
 	"CLAUDE_CODE_OAUTH_TOKEN": true,
 }
 
+// ClaudeCLIEfforts lists the reasoning effort levels accepted by claude --effort.
+var ClaudeCLIEfforts = []string{"low", "medium", "high", "xhigh", "max"}
+
+// ClaudeCLIModels returns the standard Claude CLI aliases plus any custom default model.
+func ClaudeCLIModels(defaultModel string) []ModelInfo {
+	aliases := []string{"sonnet", "opus", "haiku", "fable"}
+	out := make([]ModelInfo, 0, len(aliases)+1)
+	seen := map[string]bool{}
+	if m := strings.TrimSpace(defaultModel); m != "" && m != "default" {
+		out = append(out, ModelInfo{ID: m, Efforts: ClaudeCLIEfforts})
+		seen[m] = true
+	}
+	for _, id := range aliases {
+		if !seen[id] {
+			out = append(out, ModelInfo{ID: id, Efforts: ClaudeCLIEfforts})
+			seen[id] = true
+		}
+	}
+	return out
+}
+
 // ClaudeCLIProvider routes single model turns through the official Claude Code
 // CLI in print mode (-p) using a loopback relay so Luna keeps full control of
 // history, tool execution, approvals, and compaction. It never reads or stores
@@ -31,8 +52,14 @@ var claudeBlockedEnv = map[string]bool{
 type ClaudeCLIProvider struct {
 	Binary   string // defaults to "claude" resolved via PATH
 	Model    string
+	Effort   string
 	Upstream string // defaults to https://api.anthropic.com
 	Client   *http.Client
+}
+
+// Tune sets reasoning effort for the next Claude CLI turn.
+func (p *ClaudeCLIProvider) Tune(effort string, _, _ int) {
+	p.Effort = strings.TrimSpace(effort)
 }
 
 func (p *ClaudeCLIProvider) resolveBinary() (string, error) {
@@ -305,8 +332,11 @@ func (p *ClaudeCLIProvider) Stream(ctx context.Context, messages []Message, tool
 		"--max-turns", "1",
 		"--tools", "",
 	}
-	if p.Model != "" {
-		args = append(args, "--model", p.Model)
+	if m := strings.TrimSpace(p.Model); m != "" && m != "default" {
+		args = append(args, "--model", m)
+	}
+	if e := strings.TrimSpace(p.Effort); e != "" && e != "default" {
+		args = append(args, "--effort", e)
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = filteredClaudeEnv(os.Environ(), relayURL)
