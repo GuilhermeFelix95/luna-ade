@@ -1,0 +1,71 @@
+import { Events } from '@wailsio/runtime';
+import { Self } from '../../bindings/luna/internal/app';
+import { failure } from './selfupdate.ts';
+
+type Step = 'idle' | 'checking' | 'current' | 'found' | 'downloading' | 'ready' | 'failed';
+
+// Shared by the notice card and the line in the settings.
+export const luna = $state({
+  version: '', // empty: built from the code
+  manual: false,
+  latest: '',
+  step: 'idle' as Step,
+  written: 0,
+  total: 0,
+  error: '',
+  notice: false, // the card is on screen
+});
+
+// Looked for once when Luna opens: a failure then says nothing.
+export async function startUpdates() {
+  const build = await Self.Build();
+  luna.version = build.version;
+  luna.manual = build.manual;
+  if (!build.version) return;
+  await checkUpdates();
+  if (luna.step === 'found') luna.notice = true;
+  else luna.step = 'idle';
+}
+
+export async function checkUpdates() {
+  if (luna.step === 'downloading' || luna.step === 'ready') return;
+  luna.step = 'checking';
+  luna.error = '';
+  try {
+    luna.latest = await Self.Check();
+    luna.step = luna.latest ? 'found' : 'current';
+  } catch (error) {
+    luna.error = failure(error);
+    luna.step = 'failed';
+  }
+}
+
+export async function downloadUpdate() {
+  luna.step = 'downloading';
+  luna.notice = true;
+  luna.written = 0;
+  luna.total = 0;
+  const off = Events.On('wails:updater:download-progress', ({ data }) => {
+    luna.written = data.written;
+    luna.total = data.total;
+  });
+  try {
+    await Self.Download();
+    luna.step = 'ready';
+  } catch (error) {
+    luna.error = failure(error);
+    // Cancelled by the person: back to the offer, nothing to report.
+    luna.step = luna.error === 'Download cancelado' ? 'found' : 'failed';
+  } finally {
+    off();
+  }
+}
+
+export async function restartLuna() {
+  luna.error = '';
+  try {
+    await Self.Restart();
+  } catch (error) {
+    luna.error = failure(error);
+  }
+}

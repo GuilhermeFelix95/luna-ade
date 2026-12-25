@@ -55,6 +55,15 @@ specs/
 - CI (`.github/workflows/ci.yml`): um job em `ubuntu-24.04` que roda `make verify`. Actions fixadas por commit.
 - Linux é a plataforma suportada. Windows e macOS entram como beta, depois do porte.
 
+## Distribuição e atualização
+
+- Uma tag `vX.Y.Z` dispara `.github/workflows/release.yml`, que roda `make verify`, gera os arquivos (`scripts/dist.sh`) e publica a release.
+- Arquivos: `install.sh` (instala em `~/.local/bin`, onde a Luna se atualiza sozinha), `luna-install-linux-amd64.tar.gz`, `luna_amd64.deb`, `luna-linux-amd64.tar.gz` (o que a atualização baixa), `update.json` e `SHA256SUMS`.
+- `update.json` descreve a versão e traz a assinatura ed25519ph. A chave pública fica em `cmd/luna/updates.pub`; a privada, só com o mantenedor e no segredo `UPDATE_KEY` do ambiente `release`, liberado apenas para tags de versão.
+- A versão entra no programa só no build de release; o build feito do código não se atualiza.
+- A atualização usa o `pkg/updater` do Wails: baixa ao lado do programa, confere a assinatura, troca o arquivo e reabre.
+- `install.sh` confere o `SHA256SUMS` da mesma release; não verifica a assinatura.
+
 ## Segurança
 
 - Argumentos de processo sempre como lista; nunca montar comando em shell.

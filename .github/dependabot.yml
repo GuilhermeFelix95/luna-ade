@@ -8,6 +8,10 @@ updates:
     directory: /frontend
     schedule: { interval: monthly }
     groups: { all: { patterns: ["*"] } }
+    # Follows the Node version used to build.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

@@ -16,6 +16,7 @@
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
+  import SelfUpdate from './lib/components/SelfUpdate.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
   import { loadPlugins, plugins, sendMessage } from './lib/plugins/plugins.svelte.ts';
@@ -277,6 +278,7 @@
   {/key}
 {/if}
 
+<SelfUpdate />
 {#if plugins.toast}
   <p class="toast" role="status">{plugins.toast}</p>
 {/if}

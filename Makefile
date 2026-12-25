@@ -1,5 +1,7 @@
 WAILS ?= $(shell go env GOPATH)/bin/wails3
 VERSION := 0.1.0
+# Set only for a release: a copy built from the code never updates itself.
+RELEASE :=
 
 .PHONY: build run test verify deb measure bindings install-user
 USERDATA := $(or $(XDG_DATA_HOME),$(HOME)/.local/share)
@@ -15,7 +17,7 @@ frontend/dist/index.html: frontend/node_modules bindings $(shell find frontend/s
 	cd frontend && npm run build
 
 build: frontend/dist/index.html
-	go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o bin/luna ./cmd/luna
+	go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -X main.version=$(RELEASE)" -o bin/luna ./cmd/luna
 
 run: build
 	./bin/luna

@@ -635,3 +635,18 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 | Pronto | recolhe numa linha: "Cópia preparada · {resumo} · {tempo}" |
 | Sem configuração | nada muda em relação a hoje |
 
+
+## Atualização da Luna
+
+**Status: aprovado em 2026-12-24 e implementado.** [Mockup](mockup/atualizar.html).
+
+| Item | Regra |
+|---|---|
+| Quando procura | ao abrir e no botão "Procurar atualizações" de Configurações › Geral; nada é baixado sem clique. Ao abrir, falha de rede não mostra aviso |
+| Aviso | cartão no canto inferior direito, sem travar a tela: versão nova, "O que mudou" (página da versão no navegador), "Depois" e "Atualizar". "Depois" vale até a próxima abertura |
+| Baixando | barra com o que foi baixado e "Cancelar" |
+| Pronta | "Depois" ou "Reiniciar". Com agente trabalhando, o cartão diz quantos, e "Depois" é o botão principal; o outro é "Reiniciar mesmo assim" |
+| Falha | o motivo, "Nada foi alterado", "Tentar de novo" e "Abrir a página" |
+| Instalada por `.deb` | só avisa; "Abrir a página" no lugar de "Atualizar" |
+| Compilada do código | "Versão local", botão desligado, "Esta cópia não se atualiza." |
+| Segurança | só o GitHub Releases deste repositório; o arquivo só é instalado com assinatura ed25519 válida (chave pública embutida no programa). Nada do usuário é enviado além do pedido HTTP |

@@ -1,0 +1,159 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/updater"
+	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
+)
+
+const (
+	releases = "https://github.com/GuilhermeFelix95/luna-ade/releases"
+	// ReleaseManifest describes the newest release. Every file it names is signed.
+	ReleaseManifest = releases + "/latest/download/update.json"
+	checkTimeout    = 20 * time.Second
+)
+
+// SelfOptions is what Luna needs to know about its own copy.
+type SelfOptions struct {
+	Version    string // empty in a copy built from the code
+	PublicKey  []byte // the only key a release may be signed with
+	Manifest   string
+	Executable string
+	Open       func(url string) error
+	Unsaved    func() bool // files edited and not saved
+}
+
+// SelfBuild says what this copy can do about a new version.
+type SelfBuild struct {
+	Version string `json:"version"` // empty: built from the code, never updates
+	Manual  bool   `json:"manual"`  // installed where Luna cannot write, as by the .deb
+}
+
+// Self is bound to the frontend: Luna's own updates. No method takes an address.
+type Self struct {
+	updater *updater.Updater
+	build   SelfBuild
+	open    func(string) error
+	unsaved func() bool
+
+	mu     sync.Mutex
+	latest string
+	cancel context.CancelFunc
+}
+
+// NewSelf configures the updater. Without a version or a key it stays off.
+func NewSelf(u *updater.Updater, o SelfOptions) (*Self, error) {
+	s := &Self{updater: u, open: o.Open, unsaved: o.Unsaved}
+	if o.Version == "" || len(strings.TrimSpace(string(o.PublicKey))) == 0 {
+		return s, nil
+	}
+	// No total timeout on the client: it would cut a slow download.
+	provider, err := endpoint.New(endpoint.Config{URL: o.Manifest, HTTPClient: &http.Client{}})
+	if err != nil {
+		return s, err
+	}
+	err = u.Init(updater.Config{
+		CurrentVersion: o.Version,
+		PublicKey:      o.PublicKey,
+		Providers:      []updater.Provider{provider},
+	})
+	if err != nil {
+		return s, err
+	}
+	s.build = SelfBuild{Version: o.Version, Manual: !writable(filepath.Dir(o.Executable))}
+	return s, nil
+}
+
+// writable says whether the new program can be put beside the current one.
+func writable(dir string) bool {
+	probe, err := os.CreateTemp(dir, ".luna-*")
+	if err != nil {
+		return false
+	}
+	_ = probe.Close()
+	_ = os.Remove(probe.Name())
+	return true
+}
+
+// Build says what this copy is.
+func (s *Self) Build() SelfBuild { return s.build }
+
+// Check returns the newer version published, or "" when there is none.
+func (s *Self) Check() (string, error) {
+	if s.build.Version == "" {
+		return "", nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
+	defer cancel()
+	release, err := s.updater.Check(ctx)
+	if err != nil {
+		return "", errors.New("não foi possível consultar o GitHub")
+	}
+	latest := ""
+	if release != nil {
+		latest = release.Version
+	}
+	s.mu.Lock()
+	s.latest = latest
+	s.mu.Unlock()
+	return latest, nil
+}
+
+// Download fetches and verifies the version Check found. Progress comes in the
+// event "wails:updater:download-progress".
+func (s *Self) Download() error {
+	if s.build.Version == "" || s.build.Manual {
+		return errors.New("esta instalação não se atualiza sozinha")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s.mu.Lock()
+	s.cancel = cancel
+	s.mu.Unlock()
+	err := s.updater.DownloadAndInstall(ctx)
+	switch {
+	case err == nil:
+		return nil
+	case ctx.Err() != nil:
+		return errors.New("download cancelado")
+	case strings.Contains(err.Error(), "signature"), strings.Contains(err.Error(), "digest"):
+		return errors.New("a assinatura do arquivo baixado não confere")
+	default:
+		return errors.New("o download falhou")
+	}
+}
+
+// Cancel stops a download under way.
+func (s *Self) Cancel() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cancel != nil {
+		s.cancel()
+	}
+}
+
+// Restart closes Luna and opens the downloaded version.
+func (s *Self) Restart() error {
+	if s.unsaved() {
+		return errors.New("há arquivos não salvos: salve e tente de novo")
+	}
+	return s.updater.Restart(context.Background())
+}
+
+// OpenPage shows the release in the browser.
+func (s *Self) OpenPage() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.latest == "" {
+		return s.open(releases + "/latest")
+	}
+	return s.open(releases + "/tag/v" + s.latest)
+}
