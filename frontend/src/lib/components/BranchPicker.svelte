@@ -35,14 +35,14 @@
     );
   });
 
-  function outside(event: MouseEvent) {
+  function outside(event: Event) {
     if (open && box && !box.contains(event.target as Node)) open = false;
   }
 
   $effect(() => {
     if (!open) return;
-    window.addEventListener('mousedown', outside);
-    return () => window.removeEventListener('mousedown', outside);
+    window.addEventListener('pointerdown', outside);
+    return () => window.removeEventListener('pointerdown', outside);
   });
 
   async function choose(name: string, create = false) {
@@ -69,7 +69,10 @@
       aria-expanded={open}
       aria-label={texts.branchLabel}
       title={texts.branchLabel}
-      onclick={() => (open = !open)}
+      onclick={(e) => {
+        e.stopPropagation();
+        open = !open;
+      }}
     >
       <Icon name="branch" />
       <span>{current || 'HEAD'}</span>
@@ -87,25 +90,29 @@
             >
               {name}
             </button>
+          {:else}
+            <p class="empty muted">{texts.errors.no_commits}</p>
           {/each}
         </div>
-        <form
-          class="new"
-          onsubmit={(e) => {
-            e.preventDefault();
-            void choose(creating, true);
-          }}
-        >
-          <input
-            type="text"
-            placeholder={texts.branchNewPlaceholder}
-            bind:value={creating}
-            disabled={busy}
-          />
-          <button type="submit" class="primary" disabled={busy || !creating.trim()}>
-            {texts.branchCreate}
-          </button>
-        </form>
+        {#if branches.length > 0}
+          <form
+            class="new"
+            onsubmit={(e) => {
+              e.preventDefault();
+              void choose(creating, true);
+            }}
+          >
+            <input
+              type="text"
+              placeholder={texts.branchNewPlaceholder}
+              bind:value={creating}
+              disabled={busy}
+            />
+            <button type="submit" class="primary" disabled={busy || !creating.trim()}>
+              {texts.branchCreate}
+            </button>
+          </form>
+        {/if}
       </div>
     {/if}
   </div>
@@ -163,6 +170,11 @@
   .item.active {
     color: var(--accent);
     font-weight: 600;
+  }
+  .empty {
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 12px;
   }
   .new {
     display: flex;

@@ -32,6 +32,9 @@ func CheckoutBranch(dir, name string, create bool) error {
 	if _, err := run(dir, "check-ref-format", "--branch", name); err != nil {
 		return fmt.Errorf("%w: nome de branch inválido", core.ErrGit)
 	}
+	if _, err := run(dir, "rev-parse", "--verify", "--quiet", "HEAD"); err != nil {
+		return fmt.Errorf("%w: no_commits", core.ErrNoCommits)
+	}
 	dirty, err := Dirty(dir)
 	if err != nil {
 		return err
