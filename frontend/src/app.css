@@ -19,6 +19,8 @@
   --del-bg: #ff9d9f1a;
   --term: #14151e;
   --shadow: 0 12px 32px -16px #0009;
+  --font-size: 14px;
+  --font-family: 'Inter', 'Ubuntu Sans', Cantarell, system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -63,12 +65,7 @@ body,
 }
 
 body {
-  font:
-    13px/1.55 'Inter',
-    'Ubuntu Sans',
-    Cantarell,
-    system-ui,
-    sans-serif;
+  font: var(--font-size) / 1.55 var(--font-family);
   background: var(--canvas);
   color: var(--text);
   -webkit-font-smoothing: antialiased;

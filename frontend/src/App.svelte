@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isTerminal } from './lib/view.ts';
+  import { playNoticeSound } from './lib/sound.ts';
   import { onMount } from 'svelte';
   import { Events } from '@wailsio/runtime';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
@@ -73,6 +74,7 @@
   onMount(() => Events.On('window.unsaved', () => (quitting = true)));
   // A notice was clicked.
   onMount(() => Events.On('session.open', ({ data }) => show(data.sessionId)));
+  onMount(() => Events.On('notify.sound', ({ data }) => playNoticeSound(data?.kind)));
 
   onMount(() => {
     const off = listen();

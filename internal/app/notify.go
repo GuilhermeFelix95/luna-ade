@@ -18,7 +18,15 @@ type Opened struct {
 	SessionID string `json:"sessionId"`
 }
 
-const noticesOff = "off"
+// NoticeSound asks the UI to play Luna's chime for a notification.
+type NoticeSound struct {
+	Kind string `json:"kind"`
+}
+
+const (
+	noticesOff     = "off"
+	notifySoundKey = "notify_sound"
+)
 
 var cliNames = map[string]string{
 	"claude": "Claude", "codex": "Codex", "opencode": "OpenCode", "antigravity": "Antigravity",
@@ -87,6 +95,11 @@ func (n *Notifier) send(notice services.Notice) {
 	})
 	if err != nil {
 		log.Printf("notice: %v", err)
+	}
+	if sound, err := n.store.Setting(notifySoundKey); err == nil && sound != noticesOff {
+		if app := application.Get(); app != nil {
+			app.Event.Emit("notify.sound", NoticeSound{Kind: notice.Kind})
+		}
 	}
 }
 
