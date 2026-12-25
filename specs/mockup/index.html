@@ -472,6 +472,17 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 .gbar{display:flex;align-items:center;gap:4px;min-width:0}
 .gbar .pick{height:26px;padding:0 9px;border-radius:999px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
 .gbar .send{margin-left:auto;width:28px;height:28px;padding:0;border-radius:50%;flex:none}
+#prep{width:500px}
+#prep .check{display:flex;align-items:center;gap:8px;margin-top:8px}
+#prep .check input{width:auto;flex:none;margin:0}
+#prep .check code{flex:1}
+#prep .check small{color:var(--muted)}
+#prep input[type=text]{width:100%;font-family:ui-monospace,monospace}
+#prep h3{font-size:13px;margin-top:16px}
+.prep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.prep ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.prep pre{margin:0;max-height:150px;overflow:auto}
+.prep .row{display:flex;gap:6px}
 .gunder{display:flex;gap:4px;flex:none;padding:2px 8px 6px}
 .gunder .chip{height:24px;min-height:0;font-size:11.5px}
 #plist .gsub{color:var(--muted);font-size:11.5px;padding:8px 10px 2px}
@@ -482,6 +493,14 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <b>Mockup</b>
   <label>Cenário
     <select id="scene">
+      <option value="prepNew">Preparo: sessão nova, Worktree marcado</option>
+      <option value="prepEmpty">Preparo: configurar pela primeira vez</option>
+      <option value="prepFilled">Preparo: configurado, arquivo fora do .gitignore</option>
+      <option value="prepBad">Preparo: comando recusado</option>
+      <option value="prepMove">Preparo: levar conversa para a cópia</option>
+      <option value="prepRunning">Preparo: preparando</option>
+      <option value="prepFail">Preparo: comando falhou</option>
+      <option value="prepDone">Preparo: cópia pronta</option>
       <option value="notifyDone">Avisos: agente terminou</option>
       <option value="notifyAsk">Avisos: pede permissão</option>
       <option value="notifyError">Avisos: parou com erro</option>
@@ -720,6 +739,15 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 44e1a08 novo ícone</pre>
   <p class="muted">O código novo terá o mesmo acesso que o atual: tudo o que você faz na Luna.</p>
   <div class="row"><button value="">Cancelar</button><button class="primary" value="ok">Atualizar</button></div></form></dialog>
+<dialog id="prep"><form method="dialog"><h2>Preparar a cópia de api-pedidos</h2>
+  <p class="muted">Vale para toda cópia nova deste projeto. Fica guardado na Luna, não no repositório.</p>
+  <h3>Copiar arquivos da pasta do projeto</h3><div id="prepFiles"></div>
+  <label>Outro arquivo<input type="text" placeholder="config/local.yaml"></label>
+  <label>Comando de instalação<input type="text" id="prepCmd" placeholder="ex.: pnpm install"></label>
+  <p class="warn" id="prepErr" hidden>Só um programa e seus argumentos: a Luna não usa shell, então “&amp;&amp;”, “|” e “&gt;” não funcionam.</p>
+  <p class="muted" id="prepSuggest">Há um <code>pnpm-lock.yaml</code>. <button type="button" class="quiet" id="prepUse">Usar pnpm install</button></p>
+  <p class="muted">O comando roda na cópia, com o seu usuário, sem pedir permissão, e os scripts do repositório rodam junto.</p>
+  <div class="row"><button value="">Cancelar</button><button class="primary" value="ok" data-msg="Preparo salvo.">Salvar</button></div></form></dialog>
 <dialog id="toCopy"><form method="dialog"><h2>Levar esta conversa para uma cópia?</h2>
   <p>Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa.</p>
   <p class="muted">O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.</p>
@@ -1113,7 +1141,7 @@ function render(){
     (first||!/^noProj|^proj(Modal|Search)/.test(scene)?'':`<div class="proj"><span>Sem projeto</span><span></span></div><div class="item"><button class="quiet sess idle" title="Rascunho de e-mail · Ociosa" aria-current="${noneOpen()}"><span class="picon" aria-hidden="true"><b>R</b><span class="moon"></span></span><span class="name">Rascunho de e-mail<small>Ociosa</small></span></button></div>`);
   if(noneOpen()) $('tree').querySelectorAll('[data-sess]').forEach(e=>e.setAttribute('aria-current','false'));
   $('newBtn').disabled = false;
-  const fresh = !first && (creating || ['noProjNew','attNew','termNew','agyNew','new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
+  const fresh = !first && (creating || ['prepNew','prepEmpty','prepFilled','prepBad','noProjNew','attNew','termNew','agyNew','new','nogit','all','loading','loadfail','noeffort','many','noinstall','nologin'].includes(scene));
   $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=first);
   if(first){ $('view').className='scroll'; $('view').innerHTML=empty('Abra a pasta de um projeto para começar.','<button class="primary" data-toast="Seletor de pasta do sistema.">Abrir pasta</button>'); }
   else if(fresh){ $('main').querySelectorAll('header,.tabs').forEach(e=>e.hidden=true); $('view').className='scroll'; $('view').innerHTML=newSession(scene==='noProjNew'?NONE:creating||'api-pedidos'); }
@@ -1506,6 +1534,50 @@ document.addEventListener('click',e=>{
   if(c){ gridN--; if(gridN<2){scene='gridOne'} else scene='grid'+gridN; gridFocus=0; render(); return }
   const p=e.target.closest('[data-gpane]');
   if(p&&+p.dataset.gpane!==gridFocus){ gridFocus=+p.dataset.gpane; gridView() }
+});
+// ---- Preparar a worktree ----
+const PREP_SUM='2 arquivos · pnpm install';
+const prepChip=t=>`<button type="button" class="chip" id="prepOpen">${gico('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4')}<span>${t}</span></button>`;
+function prepDialog(filled,bad){
+  $('prepFiles').innerHTML=[['.env',1,''],['.env.local',filled,''],['certs/dev.pem',0,filled?'fora do .gitignore':'']].map(([n,on,w])=>`<label class="check"><input type="checkbox" ${on?'checked':''}><code>${n}</code><small>${w}</small></label>`).join('')
+    +(filled?'<p class="warn">certs/dev.pem não está no .gitignore: a cópia dele aparece nas alterações e pode ir num commit.</p>':'');
+  $('prepFiles').querySelectorAll('input')[2].checked=filled;
+  $('prepCmd').value=bad?'pnpm install && pnpm build':filled?'pnpm install':'';
+  $('prepErr').hidden=!bad; $('prepSuggest').hidden=filled||bad;
+  if(!$('prep').open) $('prep').showModal();
+}
+function prepCard(state){
+  const run=state==='run', fail=state==='fail';
+  if(state==='done') return `<details class="steps"><summary>Cópia preparada · ${PREP_SUM} · 38 s</summary><pre>Copiados: .env, .env.local\n$ pnpm install\nDone in 36.9s</pre></details>`;
+  return `<section class="prep" aria-label="Preparo da cópia"><b>${fail?'O preparo da cópia falhou':'Preparando a cópia…'}</b>
+  <ol><li>✓ Copiados .env e .env.local</li><li>${fail?'✕ pnpm install saiu com código 1':'● pnpm install · 24 s'}</li></ol>
+  <pre>$ pnpm install\n${fail?'ERR_PNPM_FETCH_401  GET https://npm.exemplo.com/pacote: Unauthorized':'Progress: resolved 412, reused 398, downloaded 14'}</pre>
+  <p class="muted">${fail?'Sua mensagem ainda não foi enviada.':'Sua mensagem vai quando terminar.'}</p>
+  <div class="row">${run?'<button>Parar</button>':'<button class="primary">Tentar de novo</button><button>Enviar sem preparar</button><button class="quiet" id="prepOpen">Ajustar preparo</button>'}</div></section>`;
+}
+function prepScene(){
+  if($('prep').open) $('prep').close();
+  if($('toCopy').open&&scene!=='prepMove') $('toCopy').close();
+  $('toCopy').querySelector('.prepline')?.remove();
+  if(!scene.startsWith('prep')) return;
+  if(['prepNew','prepEmpty','prepFilled','prepBad'].includes(scene)){
+    const box=$('view').querySelector('.newbox');
+    box.querySelector('#nCopy').checked=true;
+    box.querySelector('.under').insertAdjacentHTML('beforeend',prepChip(scene==='prepFilled'||scene==='prepNew'?PREP_SUM:'Preparar cópia…'));
+    if(scene!=='prepNew') prepDialog(scene!=='prepEmpty',scene==='prepBad');
+  } else if(scene==='prepMove'){
+    $('toCopy').querySelector('.row').insertAdjacentHTML('beforebegin',`<p class="prepline muted">Preparo: ${PREP_SUM}. <button type="button" class="quiet" id="prepOpen">Ajustar</button></p>`);
+    $('toCopy').showModal();
+  } else {
+    const state={prepRunning:'run',prepFail:'fail',prepDone:'done'}[scene];
+    $('view').innerHTML=`<div class="thread"><p class="user">Adicione paginação na listagem de pedidos.</p>${prepCard(state)}${state==='done'?'<p>Vou ler o handler e o repositório.</p>':''}</div>`;
+    $('under').innerHTML=folderChip('api-pedidos')+treeBtn({copy:true,b:'luna/paginacao-3f2a'},'idle')+prepChip(PREP_SUM);
+  }
+}
+$('scene').addEventListener('change',prepScene);
+document.addEventListener('click',e=>{
+  if(e.target.closest('#prepOpen')) prepDialog(true,false);
+  if(e.target.closest('#prepUse')){ $('prepCmd').value='pnpm install'; $('prepSuggest').hidden=true }
 });
 </script>
 </body>
