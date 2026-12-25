@@ -81,7 +81,7 @@ func (s *Sessions) resumeArgs(v core.Session) ([]string, error) {
 				return nil, err
 			}
 		}
-		return []string{"--session", ref}, nil // opens it, or creates it
+		return []string{"--standalone", "--session", ref}, nil // private server avoids managed port 49374 conflicts
 	case core.AgentCodexTerminal:
 		if ref == pickRef {
 			return []string{"resume"}, nil

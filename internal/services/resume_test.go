@@ -81,7 +81,7 @@ func TestATerminalSessionReturnsToItsConversation(t *testing.T) {
 	leave("")
 	openCode := create(core.AgentOpenCodeTerminal)
 	first = run(openCode)
-	if id, ok := strings.CutPrefix(first, "--session "); !ok || !openCodeRef.MatchString(id) || run(openCode) != first {
+	if id, ok := strings.CutPrefix(first, "--standalone --session "); !ok || !openCodeRef.MatchString(id) || run(openCode) != first {
 		t.Fatal("opencode:", first)
 	}
 
