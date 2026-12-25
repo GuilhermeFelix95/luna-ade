@@ -296,6 +296,16 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 .plug{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .plug small{color:var(--muted);grid-column:1}
 .plug small.err{color:var(--del)}
+.set button[role=switch]{width:40px;height:22px;min-height:0;padding:2px;border-radius:999px;justify-content:flex-start;background:var(--line)}
+.set button[role=switch]::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow)}
+.set button[role=switch][aria-checked=true]{background:var(--accent);justify-content:flex-end}
+/* Aviso do sistema: quem desenha é o GNOME; aqui só para mostrar os textos. */
+#notice{position:fixed;height:auto;line-height:1.4;top:44px;left:50%;transform:translateX(-50%);z-index:50;width:420px;max-width:90vw;display:flex;gap:12px;align-items:flex-start;justify-content:flex-start;text-align:left;padding:12px 14px;border-radius:18px;background:#2b2b2f;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#notice[hidden]{display:none}
+#notice img{width:36px;height:36px}
+#notice small{display:block;color:#b9b9c0;font-size:11.5px}
+#notice b{display:block;font-size:13.5px}
+body.away #app{filter:saturate(.5) brightness(.8)}
 .plug button[role=switch]{grid-column:2;grid-row:1/span 2;width:40px;height:22px;padding:2px;border-radius:999px;justify-content:flex-start;background:var(--line)}
 .plug button[role=switch]::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow)}
 .plug button[role=switch][aria-checked=true]{background:var(--accent);justify-content:flex-end}
@@ -472,6 +482,11 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <b>Mockup</b>
   <label>Cenário
     <select id="scene">
+      <option value="notifyDone">Avisos: agente terminou</option>
+      <option value="notifyAsk">Avisos: pede permissão</option>
+      <option value="notifyError">Avisos: parou com erro</option>
+      <option value="notifyExit">Avisos: CLI do terminal encerrou</option>
+      <option value="settingsNotify">Avisos: nas configurações</option>
       <option value="gridOne">Grade: botão + numa sessão só</option>
       <option value="grid2">Grade: 2 painéis</option>
       <option value="grid3">Grade: 3 painéis (sessão nova no terceiro)</option>
@@ -724,6 +739,7 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <div id="usageBody"></div>
   <div class="row"><button class="primary" value="ok">Fechar</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
+<button id="notice" hidden aria-label="Aviso do sistema: abrir a sessão"><img src="pantera.svg" alt=""><span><small>Luna · agora</small><b></b><span></span></span></button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -1293,7 +1309,7 @@ const SETUP={
   agy:{name:'Antigravity',state:'no',cmd:'agy login',note:'A Luna roda "agy login" aqui; o agy guarda a credencial da sua conta Google.',programs:[['agy','/home/voce/.local/bin/agy','1.6.3']]},
 };
 const STATE={ok:'Conectado',no:'Sem login',missing:'Não encontrado'};
-let section='general', logging=false;
+let section='general', logging=false, notify=true;
 const row=(title,detail,action)=>`<div class="set"><b>${title}</b><small>${detail}</small>${action}</div>`;
 function settings(){
   const state=id=>scene==='settingsMissing'&&id==='opencode'?'missing':SETUP[id].state;
@@ -1338,6 +1354,7 @@ function settings(){
         card(openAs==='term','data-as="term"',ico('M5 8l4 4-4 4M12 16h7'),'Terminal','A CLI abre no terminal. As permissões são as da própria CLI.')
       }</div><p class="muted" style="margin-top:8px">Vale para sessões novas.</p></div>
       <div class="group"><h4>Tema</h4><div class="choice" role="radiogroup" aria-label="Tema">${themes.map(([v,n,art,d])=>card(themeNow===v,`data-theme="${v}"`,art,n,d)).join('')}</div><p class="muted" style="margin-top:8px">Temas vêm dos plugins ligados.</p></div>
+      <div class="group"><h4>Avisos</h4>${row('Avisos do sistema','Quando um agente terminar ou pedir permissão e a Luna não estiver em foco.',`<button role="switch" data-notify aria-checked="${notify}" aria-label="Avisos do sistema"></button>`)}</div>
       <div class="group">${row('Editor externo','/usr/bin/code','<button>Escolher…</button>')}</div>`;
     return;
   }
@@ -1350,6 +1367,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-theme]');
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.as){setAs(b.dataset.as);render()}
+  if(b.hasAttribute('data-notify')){notify=!notify;settings()}
   if(b.dataset.section){section=b.dataset.section;logging=false;settings()}
   if(b.id==='connect'){logging=!logging;settings()}
   if(b.id==='setClose')$('settings').close();
@@ -1473,6 +1491,14 @@ function gridScene(){
   $('pq').placeholder='Buscar sessão ou projeto';
   $('plist').insertAdjacentHTML('afterbegin','<p class="gsub">Sessão que já existe</p>'+[['Refatorar o webhook','api-pedidos'],['Atualizar dependências','site']].map(([t,p])=>`<button class="opt">${gico('M4 5h16v11H9l-5 4z')}<div>${t}<small>Claude · ${p}</small></div></button>`).join('')+'<p class="gsub">Sessão nova em</p>');
 }
+// ---- Avisos do sistema ----
+const NOTICES={notifyDone:['Paginação em /pedidos','Claude terminou · api-pedidos'],notifyAsk:['Corrigir timeout do webhook','Claude pede permissão · api-pedidos'],notifyError:['Atualizar dependências','Codex parou com um erro · api-pedidos'],notifyExit:['Página de preços','A CLI encerrou · site']};
+$('scene').addEventListener('change',()=>{
+  const n=NOTICES[scene]; $('notice').hidden=!n; document.body.classList.toggle('away',!!n);
+  if(n){$('notice').querySelector('b').textContent=n[0];$('notice').querySelector('span>span').textContent=n[1]}
+  if(scene==='settingsNotify'){$('setBody').querySelector('[data-notify]').scrollIntoView({block:'center'})}
+});
+$('notice').addEventListener('click',()=>{$('notice').hidden=true;document.body.classList.remove('away');toast('A Luna vem para a frente, nesta sessão.')});
 $('scene').addEventListener('change',()=>{ $('projects').querySelector('h2').textContent='Nova sessão'; $('pq').placeholder='Buscar projeto'; gridScene(); });
 document.addEventListener('click',e=>{
   if(e.target.closest('#addPane')||e.target.closest('[data-gadd]')){ scene='gridAdd'; gridN=Math.max(gridN,1); render(); if(gridN<2){gridN=2} gridScene(); return }

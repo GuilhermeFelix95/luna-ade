@@ -153,6 +153,7 @@ func (s *Sessions) forward(id string, l *live) {
 					s.sink.ShellExit(id, e.Code)
 				} else {
 					s.setStatus(id, core.StatusExited, e.Code)
+					s.notice(id, NoticeExit)
 				}
 			}
 		case <-tick:

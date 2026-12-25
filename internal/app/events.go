@@ -48,6 +48,7 @@ func init() {
 	application.RegisterEvent[Context]("session.context")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
+	application.RegisterEvent[Opened]("session.open")
 	application.RegisterEvent[application.Void]("window.unsaved")
 }
 

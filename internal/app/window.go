@@ -155,3 +155,18 @@ func (w *Window) Ready() {
 		log.Printf("measure: ready_unix_ms=%d", time.Now().UnixMilli())
 	}
 }
+
+// Notices says whether the system's notices are on; they are unless turned off.
+func (w *Window) Notices() (bool, error) {
+	value, err := w.store.Setting("notify")
+	return value != noticesOff, err
+}
+
+// SetNotices turns them on or off.
+func (w *Window) SetNotices(on bool) error {
+	value := open
+	if !on {
+		value = noticesOff
+	}
+	return w.store.SetSetting("notify", value)
+}
