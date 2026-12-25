@@ -39,7 +39,7 @@ Topo (56 px) e rodapé (116 px) têm a mesma altura nas colunas; margem lateral 
 
 A aba Terminal existe em toda sessão, no worktree dela: em agente de terminal roda a CLI; em agente de conversa abre o shell do usuário. A aba Conversa só existe em agente de conversa (ACP).
 
-O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px, que também é o tamanho inicial.
+O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px e abre com 1764 × 1098 px; numa tela menor, o sistema a ajusta à área disponível.
 
 ## Componentes
 
@@ -570,3 +570,22 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Tema | cartões no lugar da lista do sistema: "Luna" ("O tema da Luna, claro ou escuro como o sistema.") e um por tema de plugin ligado ("Do plugin {nome}." e, com imagem de fundo, "Do plugin {nome}, com imagem de fundo."); a ilustração é a imagem de fundo do tema, ou a inicial do nome; "Temas vêm dos plugins ligados." abaixo; clicar já aplica |
 | Interruptor | o de ligar plugin vira componente próprio, com a mesma aparência |
 | Sem mudança | provedor, modelo e effort e o botão de permissão já são componentes próprios; campos de texto continuam campos de texto |
+
+## Grade de painéis
+
+**Status: aprovada e implementada.** Cenários "Grade: …" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Painel | uma sessão livre, de qualquer projeto e CLI, em chat ou terminal; até 4; a mesma sessão não ocupa dois painéis |
+| Arranjo | 2 lado a lado; 3 com um alto à esquerda e dois empilhados; 4 em 2 × 2; com 1, a tela é a de hoje |
+| Adicionar | botão "+" no topo da sessão e no cabeçalho de cada painel; abre a janela "Adicionar painel", com uma busca ("Buscar sessão ou projeto") e uma só lista: "Sessão que já existe" (as que não estão na grade) e "Sessão nova em" (projetos, "Sem projeto", "Abrir pasta…"); com 4, o "+" fica apagado com "No máximo 4 painéis" |
+| Cabeçalho do painel | lua de estado, título, CLI e projeto, "+" e "×" ("Tirar da grade (a sessão continua)") |
+| Corpo | a conversa, com as aprovações dentro do painel, ou o terminal; cada painel com a sua caixa (anexo, CLI, modelo, effort, enviar ou parar) e, abaixo, pasta e Worktree |
+| Sessão nova | o painel mostra "O que vamos fazer em {projeto}?"; a CLI é escolhida na própria caixa |
+| Foco | um painel tem a borda na cor de destaque; clicar no painel o foca; alterações, terminal e arquivos da direita são os dele |
+| Chat ou terminal | a janela "Nova sessão" / "Adicionar painel" tem o interruptor "Abrir a CLI no terminal". É a mesma escolha de "Abrir sessões como" das Configurações e fica lembrada; vale para as sessões criadas dali em diante, sem mudar os painéis já abertos |
+| Barra lateral | clicar numa sessão a coloca no painel em foco; se ela já está na grade, o foco vai para o painel dela |
+| Lembrança | painéis e foco voltam ao reabrir a Luna; sessão excluída ou arquivada sai da grade |
+| Barra direita | recolhe quando a grade abre, para sobrar largura; num painel de sessão nova mostra só os arquivos do projeto (e painéis de plugin); sem projeto, não aparece, pois ainda não há pasta |
+| Teclado | só o painel em foco recebe o cursor ao abrir; "×" não muda o foco, a não ser que feche o painel focado |

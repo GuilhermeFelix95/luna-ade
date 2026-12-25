@@ -155,3 +155,21 @@ func TestSavingNeverOverwritesAChangeOrLeavesTheFolder(t *testing.T) {
 		t.Fatalf("temporary files left: %v", left)
 	}
 }
+
+func TestAProjectWithNoSessionShowsItsFiles(t *testing.T) {
+	f := newFixture(t, "true")
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := f.sessions.ReadFile(p.ID, "file.txt")
+	if err != nil || got.Kind != "text" {
+		t.Fatalf("read: %q, %v", got.Kind, err)
+	}
+	if _, err := f.sessions.ReadFile(p.ID, "../x"); !errors.Is(err, core.ErrOutsidePath) {
+		t.Fatalf("outside: %v", err)
+	}
+	if _, err := f.sessions.Browse("nothing", "", false); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("unknown id: %v", err)
+	}
+}

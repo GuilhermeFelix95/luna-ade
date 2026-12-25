@@ -9,6 +9,10 @@
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import { unsavedFiles } from './lib/edits.ts';
+  import Grid from './lib/components/Grid.svelte';
+  import Icon from './lib/components/Icon.svelte';
+  import { projectOf } from './lib/grid.ts';
+  import { addPane, prune, restorePanes, started, startNew } from './lib/grid.svelte.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
@@ -22,6 +26,7 @@
     listen,
     loadLayout,
     loadPreferences,
+    moveFiles,
     reload,
     showPanel,
   } from './lib/state.svelte.ts';
@@ -45,15 +50,20 @@
   const project = $derived(
     selected
       ? undefined
-      : app.newIn === noProject
+      : projectOf(app.newIn) === noProject
         ? projectless(noProject, texts.noProject)
-        : (app.projects.find((p) => p.id === app.newIn) ?? app.projects[0]),
+        : (app.projects.find((p) => p.id === projectOf(app.newIn)) ?? app.projects[0]),
   );
+  const newKey = $derived(app.newIn || (project?.id ?? ''));
   const chat = $derived(!!selected && !isTerminal(selected.agentId));
+  // The focused pane of a new session has its project's files at the right.
+  const paneProject = $derived(
+    app.panes.length ? app.projects.find((p) => !p.missing && p.id === project?.id) : undefined,
+  );
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
 
   // Closing the window with files not saved asks first.
-  const unsaved = $derived(unsavedFiles(app.edits, app.sessions));
+  const unsaved = $derived(unsavedFiles(app.edits, [...app.sessions, ...app.projects]));
   let quitting = $state(false);
   $effect(() => {
     const any = unsaved.length > 0;
@@ -63,9 +73,11 @@
 
   onMount(() => {
     const off = listen();
-    void attempt(reload);
+    void attempt(async () => {
+      await Promise.all([reload(), loadLayout()]);
+      await restorePanes(); // once it is known what still exists
+    });
     void attempt(loadPreferences);
-    void attempt(loadLayout);
     requestAnimationFrame(() => {
       void Window.Ready();
       void loadUsage(); // ready before the dialog is asked for
@@ -86,17 +98,29 @@
     });
   }
 
-  const addProject = () =>
-    attempt(async () => {
+  const addProject = () => {
+    const beside = app.adding; // the window may be opened again meanwhile
+    return attempt(async () => {
       const id = await Projects.Add();
       if (!id) return;
       await reload();
-      app.newIn = id;
+      startNew(id, beside);
     });
+  };
 
-  const addSession = () => (app.picking = true);
+  function addSession() {
+    app.adding = false;
+    app.picking = true;
+  }
 
-  async function create(projectId: string, choice: Choice) {
+  function addBeside() {
+    app.adding = true;
+    app.picking = true;
+  }
+
+  // key is the pane's draft: the project's id, followed by ~n past the first.
+  async function create(key: string, choice: Choice) {
+    const projectId = projectOf(key);
     let id = '';
     await attempt(async () => {
       const title = choice.title ?? choice.message.split('\n')[0].slice(0, 60);
@@ -111,11 +135,12 @@
       id = session.id;
       // Kept as the session's draft until the agent takes it.
       app.drafts[id] = choice.message;
-      app.drafts[projectId] = '';
+      app.drafts[key] = '';
       app.attached[id] = choice.files ?? [];
-      app.attached[projectId] = [];
-      app.selected = id;
-      app.newIn = '';
+      app.attached[key] = [];
+      // Same folder: what was open and not saved goes with the session.
+      if (!choice.isolate) moveFiles(projectId, id);
+      started(key, id);
     });
     if (!id || !choice.message) return;
     void attempt(async () => {
@@ -134,7 +159,9 @@
       });
       if (!ok) return;
       await Projects.Remove(project.id);
+      if (projectOf(app.newIn) === project.id) app.newIn = '';
       await reload();
+      prune();
     });
 
   const archive = (session: Session) =>
@@ -146,6 +173,7 @@
         if (!app.showArchived && app.selected === session.id) app.selected = '';
       }
       await reload();
+      prune();
     });
 
   const remove = (session: Session) =>
@@ -164,12 +192,13 @@
       await Sessions.Delete(session.id);
       if (app.selected === session.id) app.selected = '';
       await reload();
+      prune();
     });
 </script>
 
-<ProjectPicker onpick={(id) => (app.newIn = id)} onopen={addProject} />
+<ProjectPicker onpick={(id) => startNew(id, app.adding)} onopen={addProject} onsession={addPane} />
 <Sidebar onaddsession={addSession} onremove={removeProject} onarchive={archive} ondelete={remove} />
-<main data-luna="main" class={{ alone: !selected }}>
+<main data-luna="main" class={{ alone: !selected && !paneProject, gridded: app.panes.length }}>
   <UpdateNotice />
   {#if app.error}
     <div class="banner" role="alert">
@@ -177,7 +206,9 @@
       <button onclick={() => (app.error = '')}>{texts.close}</button>
     </div>
   {/if}
-  {#if selected}
+  {#if app.panes.length}
+    <Grid oncreate={create} />
+  {:else if selected}
     <header data-luna="header">
       <div class="head">
         <h2>{selected.title}</h2>
@@ -198,6 +229,14 @@
           {/each}
         </div>
       {/if}
+      <button
+        class="quiet icon"
+        aria-label={texts.addPane}
+        title={texts.addPane}
+        onclick={addBeside}
+      >
+        <Icon name="plus" />
+      </button>
     </header>
     {#key selected.id}
       {#if chat}
@@ -207,8 +246,8 @@
       {/if}
     {/key}
   {:else if project}
-    {#key project.id}
-      <NewSession {project} oncreate={(choice) => create(project.id, choice)} />
+    {#key newKey}
+      <NewSession {project} slot={newKey} oncreate={(choice) => create(newKey, choice)} />
     {/key}
   {:else}
     <div class="empty">
@@ -221,6 +260,10 @@
   <!-- Remade when the session moves to a copy: diff and terminal change folder. -->
   {#key `${selected.id} ${selected.branch}`}
     <RightPanel session={selected} />
+  {/key}
+{:else if paneProject}
+  {#key paneProject.id}
+    <RightPanel project={paneProject} />
   {/key}
 {/if}
 
@@ -299,6 +342,19 @@
   }
   .alone {
     margin-right: 8px;
+  }
+  /* The panes are the cards; the room of the closed side bar stays theirs. */
+  main.gridded {
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  main.gridded::before {
+    display: none;
+  }
+  main.gridded.alone {
+    margin-right: 44px;
   }
   header {
     display: flex;

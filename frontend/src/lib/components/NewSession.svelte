@@ -37,12 +37,31 @@
   let {
     project,
     oncreate,
+    slot,
+    focused = true,
   }: {
     project: Project;
     oncreate: (choice: Choice) => Promise<void>;
+    slot?: string; // the pane's draft, when a project has more than one
+    focused?: boolean;
   } = $props();
 
-  const term = $derived(app.openAs === 'term');
+  const draft = untrack(() => slot ?? project.id);
+  // Its own, so that a choice in one pane does not change another.
+  let own = $state(untrack(() => app.choices.agent));
+  let allowAll = $state(untrack(() => app.choices.allowAll));
+
+  function pickAgent(agent: string) {
+    own = agent;
+    choose({ agent });
+  }
+
+  function pickPermission(all: boolean) {
+    allowAll = all;
+    choose({ allowAll: all });
+  }
+
+  const term = $derived((app.kinds[slot ?? project.id] ?? app.openAs) === 'term');
   const reason = $derived(term ? missingCli : blockedReason);
   const installed = (id: string) => !reason(id, app.preferences);
 
@@ -50,12 +69,12 @@
   // last session, asking for permission.
   const last = untrack(() => app.sessions.at(-1)?.agentId);
   const picked = $derived(
-    providerIds.find((id) => id === app.choices.agent) ??
+    providerIds.find((id) => id === own) ??
       providerIds.find((id) => id === last || terminalAgent(id) === last) ??
       'claude-acp',
   );
   const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
-  const permission = $derived(app.choices.allowAll ? 'all' : 'ask');
+  const permission = $derived(allowAll ? 'all' : 'ask');
   let isolate = $state(false);
   let folder = $state.raw<Folder | null>(null);
   let creating = $state(false);
@@ -71,7 +90,7 @@
       agentId !== 'opencode-acp' &&
       app.connections[connectionKey(agentId)] === 'disconnected',
   );
-  const message = $derived(app.drafts[project.id]?.trim() ?? '');
+  const message = $derived(app.drafts[draft]?.trim() ?? '');
   const ready = $derived(!creating && !project.missing && !!message && !blocked && !loggedOut);
 
   // Asked again when Settings closes: the user may have logged in there.
@@ -107,7 +126,7 @@
     await oncreate({
       agentId,
       message,
-      files: marked(message, app.attached[project.id] ?? []),
+      files: marked(message, app.attached[draft] ?? []),
       allowAll: permission === 'all',
       isolate: isolate && !!folder?.canIsolate,
     });
@@ -188,7 +207,7 @@
               value={agentId}
               shown={texts.providers[agentId]}
               entries={providerEntries(app.preferences, missingCli)}
-              onpick={(id) => choose({ agent: id })}
+              onpick={pickAgent}
               onsetup={() => (app.settingsOpen = true)}
             />
             <code class="muted">{texts.commandName[agentId]}</code>
@@ -199,26 +218,21 @@
         </div>
       </div>
     {:else}
-      <div
-        class="card"
-        id={`attach-${project.id}`}
-        data-file-drop-target
-        data-drop={texts.dropToAttach}
-      >
+      <div class="card" id={`attach-${draft}`} data-file-drop-target data-drop={texts.dropToAttach}>
         {#if !blocked}
-          <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[project.id]} />
+          <CommandMenu bind:this={menu} {agentId} {field} bind:text={app.drafts[draft]} />
         {/if}
-        {#key project.id}
-          <Attachments bind:this={attachments} draft={project.id} {field} />
+        {#key draft}
+          <Attachments bind:this={attachments} {draft} {field} />
         {/key}
         <!-- svelte-ignore a11y_autofocus -->
         <textarea
           bind:this={field}
           onpaste={(event) => attachments?.paste(event)}
-          autofocus
+          autofocus={focused}
           aria-label={texts.message}
           placeholder={texts.describeHere}
-          bind:value={app.drafts[project.id]}
+          bind:value={app.drafts[draft]}
           {onkeydown}
         ></textarea>
         <div class="bar">
@@ -237,7 +251,7 @@
               shown={texts.providers[agentId]}
               entries={providerEntries(app.preferences)}
               onpick={(id) => {
-                choose({ agent: id });
+                pickAgent(id);
                 failure = '';
               }}
               onsetup={() => (app.settingsOpen = true)}
@@ -250,9 +264,9 @@
               <label title={texts.askPermission}>
                 <input
                   type="radio"
-                  name="permission"
+                  name={`permission-${draft}`}
                   checked={permission === 'ask'}
-                  onchange={() => choose({ allowAll: false })}
+                  onchange={() => pickPermission(false)}
                   aria-label={texts.askPermission}
                 />
                 <Icon name="shield" />
@@ -260,9 +274,9 @@
               <label class="all" title={texts.allowAll}>
                 <input
                   type="radio"
-                  name="permission"
+                  name={`permission-${draft}`}
                   checked={permission === 'all'}
-                  onchange={() => choose({ allowAll: true })}
+                  onchange={() => pickPermission(true)}
                   aria-label={texts.allowAll}
                 />
                 <Icon name="zap" />

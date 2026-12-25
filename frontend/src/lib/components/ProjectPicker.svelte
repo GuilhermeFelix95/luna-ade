@@ -1,11 +1,23 @@
 <script lang="ts">
+  import type { Session } from '../../../bindings/luna/internal/core';
+  import { currentKey, openNextAs } from '../grid.svelte.ts';
   import { byRecentUse, matching, noProject } from '../projects.ts';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
+  import Switch from './Switch.svelte';
 
-  // Where a new session goes: a saved project, none, or a folder to open.
-  let { onpick, onopen }: { onpick: (projectId: string) => void; onopen: () => void } = $props();
+  // Where a new session goes: a saved project, none, or a folder to open. Adding
+  // a pane also offers the sessions that exist.
+  let {
+    onpick,
+    onopen,
+    onsession,
+  }: {
+    onpick: (projectId: string) => void;
+    onopen: () => void;
+    onsession: (id: string) => void;
+  } = $props();
 
   let dialog: HTMLDialogElement;
   let list = $state<HTMLDivElement>();
@@ -13,7 +25,26 @@
   let at = $state(0);
 
   const found = $derived(matching(byRecentUse(app.projects, app.sessions), query));
-  const open = $derived(found.filter((p) => !p.missing));
+  const sessions = $derived(
+    app.adding
+      ? app.sessions.filter(
+          (s) =>
+            !s.archivedAt &&
+            !app.panes.includes(s.id) &&
+            (app.panes.length || s.id !== currentKey()) &&
+            s.title.toLowerCase().includes(query.trim().toLowerCase()),
+        )
+      : [],
+  );
+  // What the arrows walk, in the order on screen.
+  const open = $derived([
+    ...sessions.map((s) => ({ key: s.id, run: () => onsession(s.id) })),
+    ...found.filter((p) => !p.missing).map((p) => ({ key: p.id, run: () => onpick(p.id) })),
+  ]);
+  const about = (s: Session) =>
+    `${texts.agentKind[s.agentId as keyof typeof texts.agentKind]} · ${
+      app.projects.find((p) => p.id === s.projectId)?.name ?? texts.noProject
+    }`;
 
   $effect(() => {
     if (app.picking) {
@@ -39,8 +70,7 @@
       list?.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter' && open[at]) {
       event.preventDefault();
-      const id = open[at].id;
-      choose(() => onpick(id));
+      choose(open[at].run);
     }
   }
 </script>
@@ -48,27 +78,48 @@
 <!-- A click on the dialog itself is a click outside its contents. -->
 <dialog
   bind:this={dialog}
-  aria-label={texts.chooseProject}
+  aria-label={app.adding ? texts.addPane : texts.chooseProject}
   onclose={close}
   onclick={(event) => event.target === dialog && close()}
 >
   <div class="body">
-    <h2>{texts.newSession}</h2>
+    <header>
+      <h2>{app.adding ? texts.addPane : texts.newSession}</h2>
+      <span>{texts.openInTerminal}</span>
+      <Switch
+        label={texts.openInTerminal}
+        checked={app.openAs === 'term'}
+        onclick={() => openNextAs(app.openAs === 'term' ? 'chat' : 'term')}
+      />
+    </header>
     <!-- svelte-ignore a11y_autofocus -->
     <input
       type="search"
       autofocus
       autocomplete="off"
-      aria-label={texts.searchProject}
-      placeholder={texts.searchProject}
+      aria-label={app.adding ? texts.searchPane : texts.searchProject}
+      placeholder={app.adding ? texts.searchPane : texts.searchProject}
       bind:value={query}
       oninput={() => (at = 0)}
       {onkeydown}
     />
     <div class="list" bind:this={list}>
+      {#if sessions.length}
+        <p class="group">{texts.existingSession}</p>
+        {#each sessions as session (session.id)}
+          <button
+            class={['opt', 'quiet', { sel: session.id === open[at]?.key }]}
+            onclick={() => choose(() => onsession(session.id))}
+          >
+            <Icon name="chat" />
+            <span>{session.title}<small>{about(session)}</small></span>
+          </button>
+        {/each}
+      {/if}
+      {#if app.adding}<p class="group">{texts.newSessionAt}</p>{/if}
       {#each found as project (project.id)}
         <button
-          class={['opt', 'quiet', { sel: project.id === open[at]?.id }]}
+          class={['opt', 'quiet', { sel: project.id === open[at]?.key }]}
           disabled={project.missing}
           onclick={() => choose(() => onpick(project.id))}
         >
@@ -103,8 +154,17 @@
   .body {
     padding: 14px;
   }
-  h2 {
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 2px 6px 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  h2 {
+    flex: 1;
+    color: var(--text);
     font-size: 16px;
     font-weight: 600;
   }
@@ -152,5 +212,8 @@
     padding: 14px 10px;
     color: var(--muted);
     font-size: 12px;
+  }
+  .group {
+    padding: 6px 10px 2px;
   }
 </style>
