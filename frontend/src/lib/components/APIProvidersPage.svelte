@@ -200,18 +200,37 @@
           </select>
         </label>
         <label>Nome<input bind:value={current.name} required maxlength="120" /></label>
-        <label>
-          Endereço da API<input
-            bind:value={current.baseURL}
-            oninput={invalidatePrice}
-            placeholder="https://api.exemplo.com/v1"
-          />
-        </label>
+        {#if
+          current.kind !== 'claude-cli' &&
+          current.kind !== 'antigravity-cli' &&
+          current.kind !== 'openai-codex'
+        }
+          <label>
+            Endereço da API<input
+              bind:value={current.baseURL}
+              oninput={invalidatePrice}
+              placeholder={
+                current.kind === 'opencode-zen'
+                  ? 'https://opencode.ai/inference/v1'
+                  : current.kind === 'opencode-go'
+                    ? 'https://opencode.ai/inference/go/v1'
+                    : 'https://api.exemplo.com/v1'
+              }
+            />
+          </label>
+        {/if}
         <label>
           Modelo padrão (opcional)<input
             bind:value={current.model}
             oninput={invalidatePrice}
             maxlength="256"
+            placeholder={
+              current.kind === 'claude-cli'
+                ? 'sonnet, opus, haiku...'
+                : current.kind === 'antigravity-cli'
+                  ? 'automático (agy models)'
+                  : ''
+            }
           />
         </label>
         <label>
@@ -223,19 +242,31 @@
             placeholder="4"
           />
         </label>
-        <label>
-          Chave de API<input
-            type="password"
-            bind:value={key}
-            autocomplete="off"
-            maxlength="16384"
-          />
-        </label>
+        {#if current.kind !== 'claude-cli' && current.kind !== 'antigravity-cli'}
+          <label>
+            {current.kind === 'openai-codex'
+              ? 'Token OAuth (ChatGPT Plus/Pro)'
+              : 'Chave de API'}<input
+              type="password"
+              bind:value={key}
+              autocomplete="off"
+              maxlength="16384"
+            />
+          </label>
+        {/if}
       </div>
-      <p class="hint">
-        A sessão lista todos os modelos da API que usam ferramentas. Os preços abaixo valem só para
-        o modelo padrão.
-      </p>
+      {#if current.kind === 'claude-cli' || current.kind === 'antigravity-cli'}
+        <p class="hint">
+          Usa a assinatura já conectada na CLI ({current.kind === 'claude-cli'
+            ? 'claude auth login'
+            : 'agy login'}). Não precisa de chave de API nem endereço — basta dar um nome e salvar.
+        </p>
+      {:else}
+        <p class="hint">
+          A sessão lista todos os modelos da API que usam ferramentas. Os preços abaixo valem só
+          para o modelo padrão.
+        </p>
+      {/if}
       {#if current.kind === 'compatible'}
         <label class="check">
           <input type="checkbox" bind:checked={current.disableStreamUsage} /> Não solicitar uso em
