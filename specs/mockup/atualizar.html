@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Luna · mockup do atualizador</title>
+<style>
+:root{--canvas:#181924;--surface:#20212e;--raise:#292b3b;--line:#323447;--text:#ecebf4;--muted:#9899b0;--accent:#aba6ff;--on-accent:#17162b;--error:#ff9d9f}
+*{box-sizing:border-box;margin:0}
+body{background:#101119;color:var(--text);font:14px/1.45 system-ui,sans-serif;padding:24px;width:1240px}
+h2{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 16px;margin-bottom:28px;align-items:start}
+.card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card{box-shadow:0 12px 32px #0008;min-height:136px;display:flex;flex-direction:column;gap:6px}
+.card p,.note{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:auto}
+button{font:inherit;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--text);height:30px;padding:0 12px;white-space:nowrap}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button:disabled{opacity:.45}
+a{color:var(--accent);font-size:13px;margin-right:auto;text-decoration:underline}
+.bar{height:6px;border-radius:3px;background:var(--raise);overflow:hidden}
+.bar i{display:block;height:100%;width:62%;background:var(--accent)}
+.panel{min-height:104px}
+.line{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+.line button{min-width:176px}
+.err{color:var(--error);font-size:13px}
+</style>
+<h2 style="font-size:15px;color:var(--text)">Aviso ao abrir a Luna (canto inferior direito)</h2>
+<div class="grid" style="margin-top:12px">
+  <div><h2>1. Há versão nova</h2><div class="card"><strong>Luna 0.2.0 disponível</strong><p>Você usa a 0.1.0.</p><div class="row"><a href="#">O que mudou</a><button>Depois</button><button class="main">Atualizar</button></div></div></div>
+  <div><h2>2. Baixando</h2><div class="card"><strong>Baixando a Luna 0.2.0</strong><div class="bar"><i></i></div><p>4,3 de 7,0 MB</p><div class="row"><button>Cancelar</button></div></div></div>
+  <div><h2>3. Pronta, sem agente trabalhando</h2><div class="card"><strong>Luna 0.2.0 pronta</strong><p>A Luna fecha e abre já atualizada.</p><div class="row"><button>Depois</button><button class="main">Reiniciar</button></div></div></div>
+  <div><h2>4. Pronta, com agentes trabalhando</h2><div class="card"><strong>2 agentes estão trabalhando</strong><p>Reiniciar agora interrompe o que eles estão fazendo.</p><div class="row"><button>Reiniciar mesmo assim</button><button class="main">Depois</button></div></div></div>
+  <div><h2>5. Instalada por .deb</h2><div class="card"><strong>Luna 0.2.0 disponível</strong><p>Esta instalação (.deb) não se atualiza sozinha. Baixe o pacote novo.</p><div class="row"><button>Depois</button><button class="main">Abrir a página</button></div></div></div>
+  <div><h2>6. Falhou</h2><div class="card"><strong>Não foi possível atualizar</strong><p class="err">A assinatura do arquivo baixado não confere. Nada foi alterado.</p><div class="row"><a href="#">Abrir a página</a><button>Fechar</button><button class="main">Tentar de novo</button></div></div></div>
+</div>
+<h2 style="font-size:15px;color:var(--text);margin-bottom:12px">Configurações › Geral › nova linha "Luna"</h2>
+<div class="grid">
+  <div><h2>Parado</h2><div class="panel"><strong>Luna</strong><div class="line"><span>Versão 0.1.0</span><button>Procurar atualizações</button></div><p class="note">A Luna também procura ao abrir.</p></div></div>
+  <div><h2>Procurando</h2><div class="panel"><strong>Luna</strong><div class="line"><span>Versão 0.1.0</span><button disabled>Procurando…</button></div><p class="note">A Luna também procura ao abrir.</p></div></div>
+  <div><h2>Em dia</h2><div class="panel"><strong>Luna</strong><div class="line"><span>Versão 0.1.0</span><button>Procurar atualizações</button></div><p class="note">Você está na versão mais recente.</p></div></div>
+  <div><h2>Há versão nova</h2><div class="panel"><strong>Luna</strong><div class="line"><span>Versão 0.1.0 · há a 0.2.0</span><button class="main">Atualizar</button></div><p class="note"><a href="#">O que mudou</a></p></div></div>
+  <div><h2>Sem conexão</h2><div class="panel"><strong>Luna</strong><div class="line"><span>Versão 0.1.0</span><button>Procurar atualizações</button></div><p class="err">Não foi possível consultar o GitHub.</p></div></div>
+  <div><h2>Compilada do código</h2><div class="panel"><strong>Luna</strong><div class="line"><span>Versão local</span><button disabled>Procurar atualizações</button></div><p class="note">Esta cópia não se atualiza.</p></div></div>
+</div>
+</html>
