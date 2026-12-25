@@ -6,6 +6,7 @@ import {
   errorText,
   joiner,
   mergeItem,
+  mergeItems,
   withStatus,
   diffLines,
   panelWidth,
@@ -183,4 +184,25 @@ test("Luna's own commands always open the list", () => {
   );
   assert.equal(findCommands(list, 'com')[0].name, 'compact');
   assert.equal(findCommands(list, 'luna-p')[0].name, 'luna-plan');
+});
+
+test('mergeItems merges in seq order and keeps reference when unchanged', () => {
+  const base = [
+    { seq: 2, rev: 1, text: 'b' },
+    { seq: 4, rev: 2, text: 'd' },
+  ];
+  assert.equal(mergeItems(base, [{ seq: 2, rev: 1, text: 'stale' }]), base);
+  assert.deepEqual(
+    mergeItems(base, [
+      { seq: 1, rev: 0, text: 'a' },
+      { seq: 2, rev: 2, text: 'b2' },
+      { seq: 5, rev: 0, text: 'e' },
+    ]),
+    [
+      { seq: 1, rev: 0, text: 'a' },
+      { seq: 2, rev: 2, text: 'b2' },
+      { seq: 4, rev: 2, text: 'd' },
+      { seq: 5, rev: 0, text: 'e' },
+    ],
+  );
 });

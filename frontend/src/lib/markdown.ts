@@ -211,4 +211,21 @@ function blocks(lines: string[], depth: number): Block[] {
   return out;
 }
 
-export const markdown = (text: string): Block[] => blocks(text.replace(/\r/g, '').split('\n'), 0);
+const MD_CACHE_LIMIT = 256;
+const mdCache = new Map<string, Block[]>();
+
+export function markdown(text: string): Block[] {
+  const cached = mdCache.get(text);
+  if (cached) {
+    mdCache.delete(text);
+    mdCache.set(text, cached);
+    return cached;
+  }
+  const parsed = blocks(text.replace(/\r/g, '').split('\n'), 0);
+  mdCache.set(text, parsed);
+  if (mdCache.size > MD_CACHE_LIMIT) {
+    const oldest = mdCache.keys().next().value;
+    if (oldest !== undefined) mdCache.delete(oldest);
+  }
+  return parsed;
+}
