@@ -119,37 +119,79 @@ func parseAntigravityStream(r io.Reader, onText func(string)) (Message, error) {
 	var text strings.Builder
 	var resultText string
 	var usage *Usage
+	type agyUsage struct {
+		Input     int64 `json:"input_tokens"`
+		Output    int64 `json:"output_tokens"`
+		Cached    int64 `json:"cached_tokens"`
+		CacheRead int64 `json:"cache_read_tokens"`
+	}
+	takeUsage := func(u *agyUsage) {
+		if u == nil {
+			return
+		}
+		cached := u.Cached
+		if cached == 0 {
+			cached = u.CacheRead
+		}
+		usage = &Usage{
+			InputTokens:  u.Input,
+			OutputTokens: u.Output,
+			CachedTokens: cached,
+		}
+	}
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
 			continue
 		}
 		var ev struct {
-			Type    string `json:"type"`
-			Delta   string `json:"delta"`
-			Text    string `json:"text"`
-			Result  string `json:"result"`
-			Error   string `json:"error"`
-			Message string `json:"message"`
-			Usage   *struct {
-				Input  int64 `json:"input_tokens"`
-				Output int64 `json:"output_tokens"`
-				Cached int64 `json:"cached_tokens"`
-			} `json:"usage"`
+			Event      string    `json:"event"`
+			Type       string    `json:"type"`
+			Delta      string    `json:"delta"`
+			Text       string    `json:"text"`
+			ResultText string    `json:"result_text"`
+			Error      string    `json:"error"`
+			Message    string    `json:"message"`
+			Usage      *agyUsage `json:"usage"`
+			StepUpdate *struct {
+				StepType  string    `json:"step_type"`
+				TextDelta string    `json:"text_delta"`
+				Usage     *agyUsage `json:"usage"`
+			} `json:"step_update"`
+			ResultObj *struct {
+				Status   string    `json:"status"`
+				Response string    `json:"response"`
+				Error    string    `json:"error"`
+				Usage    *agyUsage `json:"usage"`
+			} `json:"result"`
 		}
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
 			continue
 		}
-		if ev.Type == "error" || ev.Error != "" {
+		if ev.Event == "error" || ev.Type == "error" || ev.Error != "" {
 			return Message{}, errors.New("agent: erro retornado pela ponte Antigravity")
 		}
-		if ev.Usage != nil {
-			usage = &Usage{
-				InputTokens:  ev.Usage.Input,
-				OutputTokens: ev.Usage.Output,
-				CachedTokens: ev.Usage.Cached,
+		if ev.ResultObj != nil {
+			takeUsage(ev.ResultObj.Usage)
+			if ev.ResultObj.Status == "ERROR" || ev.ResultObj.Status == "FAILED" || ev.ResultObj.Error != "" {
+				return Message{}, errors.New("agent: erro retornado pela ponte Antigravity")
 			}
+			if ev.ResultObj.Response != "" {
+				resultText = ev.ResultObj.Response
+			}
+			continue
 		}
+		if ev.StepUpdate != nil {
+			takeUsage(ev.StepUpdate.Usage)
+			if ev.StepUpdate.StepType == "agent_response" && ev.StepUpdate.TextDelta != "" {
+				text.WriteString(ev.StepUpdate.TextDelta)
+				if onText != nil {
+					onText(ev.StepUpdate.TextDelta)
+				}
+			}
+			continue
+		}
+		takeUsage(ev.Usage)
 		chunk := ev.Delta
 		if chunk == "" && (ev.Type == "text" || ev.Type == "content_block_delta") {
 			chunk = ev.Text
@@ -160,8 +202,8 @@ func parseAntigravityStream(r io.Reader, onText func(string)) (Message, error) {
 				onText(chunk)
 			}
 		}
-		if ev.Type == "result" && ev.Result != "" {
-			resultText = ev.Result
+		if ev.Type == "result" && ev.ResultText != "" {
+			resultText = ev.ResultText
 		}
 	}
 	if err := scanner.Err(); err != nil {

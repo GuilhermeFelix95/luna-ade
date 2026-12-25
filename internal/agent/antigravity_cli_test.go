@@ -11,15 +11,16 @@ import (
 func TestAntigravityCLIProviderStreamJSON(t *testing.T) {
 	fake := filepath.Join(t.TempDir(), "agy")
 	script := `#!/bin/sh
-echo '{"type":"text","delta":"Olá "}'
-echo '{"type":"text","delta":"Antigravity!"}'
-echo '{"type":"result","result":"Olá Antigravity!","usage":{"input_tokens":12,"output_tokens":4,"cached_tokens":2}}'
+echo '{"event":"init","init":{"model":"gemini-helium-low"}}'
+echo '{"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"Olá "}}'
+echo '{"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"Antigravity!","usage":{"input_tokens":12,"output_tokens":4,"cache_read_tokens":2}}}'
+echo '{"event":"result","result":{"status":"SUCCESS","response":"Olá Antigravity!","usage":{"input_tokens":12,"output_tokens":4,"cache_read_tokens":2}}}'
 `
 	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	var streamed strings.Builder
-	p := &AntigravityCLIProvider{Binary: fake, Model: "gemini-2.5-pro"}
+	p := &AntigravityCLIProvider{Binary: fake, Model: "gemini-helium-low"}
 	msg, err := p.Stream(context.Background(), []Message{{Role: "user", Text: "oi"}}, nil, func(s string) {
 		streamed.WriteString(s)
 	})
