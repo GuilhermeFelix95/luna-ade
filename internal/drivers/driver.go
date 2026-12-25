@@ -50,11 +50,14 @@ type Converser interface {
 
 // ConversationConfig says where the agent works.
 type ConversationConfig struct {
-	Dir      string
-	ResumeID string // empty: new conversation
-	AllowAll bool   // act without asking, as the user chose for the session
-	Browser  string // address of the browser's MCP server, or ""
-	Question string // address of Luna's ask_question MCP server, or ""
+	SessionID         string // stable Luna session identifier, empty for a catalog probe
+	AttachmentDir     string // owned session attachment directory
+	PlanAutoImplement bool   // execute after planning, when Question is set
+	Dir               string
+	ResumeID          string // empty: new conversation
+	AllowAll          bool   // act without asking, as the user chose for the session
+	Browser           string // address of the browser's MCP server, or ""
+	Question          string // address of Luna's ask_question MCP server, or ""
 	// Later, when set, has the program start in Dir at once and the conversation
 	// wait for the folder that comes through it.
 	Later <-chan string
@@ -113,6 +116,9 @@ type Image struct {
 // Context is how full the agent's context window is, as the agent reports it.
 type Context struct{ Usage core.ContextUsage }
 
+// Billing reports measured token usage and estimated API cost.
+type Billing struct{ Usage core.AgentUsage }
+
 // Plan replaces the agent's plan.
 type Plan struct{ Entries []core.PlanEntry }
 
@@ -128,6 +134,7 @@ type TurnEnd struct{ Err error }
 func (Text) event()       {}
 func (ToolCall) event()   {}
 func (Context) event()    {}
+func (Billing) event()    {}
 func (Plan) event()       {}
 func (Permission) event() {}
 func (TurnEnd) event()    {}

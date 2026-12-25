@@ -15,9 +15,11 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"luna/frontend"
+	"luna/internal/agent"
 	"luna/internal/app"
 	"luna/internal/core"
 	"luna/internal/drivers"
+	"luna/internal/drivers/native"
 	"luna/internal/services"
 	"luna/internal/store/sqlite"
 )
@@ -75,6 +77,7 @@ func main() {
 	}
 	defer func() { _ = store.Close() }()
 	paths := services.NewPaths(store)
+	providers := agent.NewProviders(store)
 	images = filepath.Join(data, "images")
 	plugins = services.NewPlugins(store, filepath.Join(data, "plugins"), slices.Contains(os.Args[1:], "--no-plugins"))
 	defer plugins.Close()
@@ -87,6 +90,7 @@ func main() {
 		},
 		Shell: app.Shell(),
 		Chats: map[string]drivers.Converser{
+			core.AgentLuna:      native.Driver{Registry: providers, Store: store},
 			core.AgentClaudeACP: app.ClaudeChat{Paths: paths},
 			core.AgentCodex:     app.CodexChat{Paths: paths},
 			core.AgentOpenCode:  app.OpenCodeChat{Paths: paths},
@@ -111,7 +115,8 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewProjects(services.NewProjects(store))))
 	conversations := app.NewSessions(sessions, paths)
 	wails.RegisterService(application.NewService(conversations))
-	wails.RegisterService(application.NewService(app.NewSettings(paths)))
+	wails.RegisterService(application.NewService(app.NewSettings(paths, providers)))
+	wails.RegisterService(application.NewService(app.NewAPIProviders(providers, sessions)))
 	wails.RegisterService(application.NewService(app.NewUsage(paths)))
 	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
 	wails.RegisterService(application.NewService(app.NewBrowser(sessions.Browser)))

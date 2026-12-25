@@ -1,5 +1,6 @@
 <script lang="ts">
   import LunaVersion from './LunaVersion.svelte';
+  import APIProvidersPage from './APIProvidersPage.svelte';
   import { onMount } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
   import {
@@ -108,6 +109,7 @@
     plugins: texts.plugins,
     browser: texts.browser,
     clis: texts.clis,
+    apiProviders: 'Provedores de API',
   };
   const title = $derived(pages[section] ?? texts.general);
   const themes = $derived([
@@ -181,6 +183,9 @@
     <button aria-current={section === 'clis'} onclick={() => show('clis')}>
       {texts.clis}
     </button>
+    <button aria-current={section === 'apiProviders'} onclick={() => show('apiProviders')}>
+      Provedores de API
+    </button>
   </nav>
 
   <div class="pane">
@@ -202,7 +207,9 @@
     </header>
     <div class="body">
       {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-      {#if section === 'plugins'}
+      {#if section === 'apiProviders'}
+        <APIProvidersPage />
+      {:else if section === 'plugins'}
         <PluginsPage />
       {:else if section === 'browser'}
         <BrowserPage onfound={(value) => (found = value)} />

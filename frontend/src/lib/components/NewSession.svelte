@@ -94,6 +94,7 @@
   const loggedOut = $derived(
     !term &&
       agentId !== 'opencode-acp' &&
+      agentId !== 'luna-native' &&
       app.connections[connectionKey(agentId)] === 'disconnected',
   );
   const message = $derived(app.drafts[draft]?.trim() ?? '');

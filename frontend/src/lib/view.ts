@@ -5,6 +5,8 @@ import { texts } from './texts.ts';
 export function blockedReason(agentId: string, preferences: Preferences | null): string {
   if (!preferences) return '';
   switch (agentId) {
+    case 'luna-native':
+      return preferences.lunaReady ? '' : 'Configure um provedor de API nas configurações.';
     case 'codex-acp':
       if (!preferences.codex.path) return texts.errors.codex_not_found;
       return preferences.codexAdapter.path ? '' : texts.errors.codex_adapter_not_found;
@@ -26,6 +28,7 @@ export const terminalAgent = (provider: string) => provider.replace(/(-acp)?$/, 
 // A terminal only needs the CLI itself, not the chat adapter.
 export function missingCli(provider: string, preferences: Preferences | null): string {
   if (!preferences) return '';
+  if (provider === 'luna-native') return 'O agente Luna não possui CLI.';
   if (provider === 'claude-acp') return preferences.claude.path ? '' : texts.errors.agent_not_found;
   if (provider === 'codex-acp') return preferences.codex.path ? '' : texts.errors.codex_not_found;
   return blockedReason(provider, preferences);
@@ -42,11 +45,13 @@ export const providerIds = Object.keys(texts.providers) as Provider[];
 
 // The providers to list; the ones that cannot be used yet offer their setup.
 export function providerEntries(preferences: Preferences | null, blocked = blockedReason) {
-  return providerIds.map((id) => ({
-    id,
-    name: texts.providers[id],
-    off: !!blocked(id, preferences),
-  }));
+  return providerIds
+    .filter((id) => blocked !== missingCli || id !== 'luna-native')
+    .map((id) => ({
+      id,
+      name: texts.providers[id],
+      off: !!blocked(id, preferences),
+    }));
 }
 
 // Keeps the right panel usable and leaves room for the conversation.

@@ -183,8 +183,10 @@ export const texts = {
     'codex-acp': 'Codex',
     'opencode-acp': 'OpenCode',
     'antigravity-acp': 'Antigravity',
+    'luna-native': 'Luna (experimental)',
   },
   agentKind: {
+    'luna-native': 'Luna, API própria',
     'claude-acp': 'Claude',
     'claude-terminal': 'Claude Code, terminal',
     'codex-acp': 'Codex',
@@ -195,6 +197,7 @@ export const texts = {
     'antigravity-terminal': 'Antigravity, terminal',
   },
   commandName: {
+    'luna-native': '',
     'claude-acp': 'claude',
     'codex-acp': 'codex',
     'opencode-acp': 'opencode',

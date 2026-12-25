@@ -7,6 +7,7 @@
     id: string;
     name: string;
     off?: boolean; // listed, but needs to be set up first
+    group?: string; // heading above the first entry of each group
   }
 
   // A pill that opens a list above it.
@@ -34,7 +35,9 @@
 
   const searchable = $derived(entries.length > 8);
   const found = $derived(
-    entries.filter((e) => e.name.toLowerCase().includes(query.trim().toLowerCase())),
+    entries.filter((e) =>
+      `${e.group ?? ''} ${e.name}`.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
   );
 
   async function toggle() {
@@ -85,7 +88,10 @@
         />
       {/if}
       <div class="items">
-        {#each found as entry (entry.id)}
+        {#each found as entry, index (entry.id)}
+          {#if entry.group && entry.group !== found[index - 1]?.group}
+            <p class="group">{entry.group}</p>
+          {/if}
           {#if entry.off}
             <div class="off">
               {entry.name}
@@ -107,19 +113,21 @@
 <style>
   .menu {
     position: relative;
-    min-width: 0;
+    min-width: 76px; /* a short name such as the effort stays readable */
   }
   .pick {
-    max-width: 260px;
+    max-width: min(260px, 100%);
     background: var(--surface);
     border-radius: 999px;
   }
   .pick span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .pick :global(svg) {
+    flex: none;
     width: 13px;
     height: 13px;
     color: var(--muted);
@@ -188,7 +196,16 @@
   .off button {
     color: var(--accent);
   }
+  .group {
+    position: sticky;
+    top: 0;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    background: var(--surface);
+  }
   p {
+    margin: 0;
     padding: 6px 12px;
     color: var(--muted);
   }

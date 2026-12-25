@@ -3,10 +3,12 @@ package services
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
+	"luna/internal/agent"
 	"luna/internal/core"
 	"luna/internal/drivers"
 )
@@ -24,11 +26,12 @@ type chat struct {
 
 	mu       sync.Mutex // guards the fields below
 	conv     drivers.Conversation
-	agent    string             // provider of conv
-	stale    bool               // conv is replaced before the next message
-	browser  string             // browser address conv was opened with
-	question string             // luna-question MCP URL conv was opened with
-	guideKey string             // last Planejamento guide injected into conv (keeps prompt prefix cached)
+	agent    string // provider of conv
+	stale    bool   // conv is replaced before the next message
+	browser  string // browser address conv was opened with
+	question string // luna-question MCP URL conv was opened with
+	guideKey string // last Planejamento guide injected into conv (keeps prompt prefix cached)
+	planAuto bool
 	done     chan struct{}      // closed when the consumer returns
 	opening  context.CancelFunc // cancels an opening in progress
 	busy     bool               // a turn is running
@@ -58,7 +61,7 @@ func (s *Sessions) chat(id string) *chat {
 
 // add gives item its place in the conversation. c.mu must be held.
 func (c *chat) add(item core.Item) *core.Item {
-	item.Seq = c.next
+	item.Seq, item.At = c.next, now()
 	c.next++
 	return &item
 }
@@ -135,8 +138,13 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 	if err != nil {
 		return err
 	}
+	autoValue, err := s.store.Setting(planAutoImplKey)
+	if err != nil {
+		return err
+	}
+	planAuto := autoValue != "off"
 	c.mu.Lock()
-	conv, stale, done := c.conv, c.stale || c.browser != browser || c.question != question, c.done
+	conv, stale, done := c.conv, c.stale || c.browser != browser || c.question != question || (v.AgentID == core.AgentLuna && question != "" && c.planAuto != planAuto), c.done
 	c.mu.Unlock()
 	if conv != nil && stale {
 		_ = conv.Stop()
@@ -148,7 +156,7 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		if past, err = s.past(id); err != nil {
 			return err
 		}
-		if conv, err = s.openAgent(v, c, browser, question); err != nil {
+		if conv, err = s.openAgent(v, c, browser, question, planAuto); err != nil {
 			return err
 		}
 		if conv == nil { // cancelled while opening: nothing was sent
@@ -240,7 +248,7 @@ func (s *Sessions) past(id string) ([]string, error) {
 
 // openAgent must be called with c.open held. A nil conversation and no error
 // means the user cancelled.
-func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string) (drivers.Conversation, error) {
+func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, planAuto bool) (drivers.Conversation, error) {
 	ref, err := s.store.AgentRef(v.ID)
 	if err != nil {
 		return nil, err
@@ -269,9 +277,9 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string) 
 			s.save(v.ID, c.add(prepItem(*ready)))
 			c.mu.Unlock()
 		}
-		if conv = s.spareConversation(ctx, v, ref, browser); conv == nil {
+		if conv = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
 			conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-				Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question,
+				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PlanAutoImplement: planAuto,
 			})
 		}
 	}
@@ -306,7 +314,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string) 
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
-	c.agent, c.stale, c.browser, c.question, c.guideKey, c.resting = v.AgentID, false, browser, question, "", false
+	c.agent, c.stale, c.browser, c.question, c.guideKey, c.resting, c.planAuto = v.AgentID, false, browser, question, "", false, planAuto
 	go s.consume(v, c, conv, c.done)
 	s.restLater(v.ID, c)
 	return conv, nil
@@ -362,6 +370,8 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		if !c.stale && e.Usage.Size > 0 {
 			s.setContext(id, c, e.Usage)
 		}
+	case drivers.Billing:
+		s.sink.Billing(id, e.Usage)
 	case drivers.Text:
 		kind := core.ItemMessage
 		if e.Thought {
@@ -559,4 +569,20 @@ func (s *Sessions) History(id string) ([]core.Item, error) {
 		items = append(items, *c.stream)
 	}
 	return items, nil
+}
+
+// AgentUsage reads the native agent's persisted usage for a session.
+func (s *Sessions) AgentUsage(id string) (core.AgentUsage, error) {
+	v, err := s.store.Session(id)
+	if err != nil {
+		return core.AgentUsage{}, err
+	}
+	if v.AgentID != core.AgentLuna {
+		return core.AgentUsage{}, core.ErrNotFound
+	}
+	u, err := agent.ReadMeterState(s.store, id)
+	if err != nil {
+		return core.AgentUsage{}, err
+	}
+	return core.AgentUsage{InputTokens: u.InputTokens, OutputTokens: u.OutputTokens, CostMicros: u.CostMicros, CostKnown: u.CostKnown, Uncertain: u.Uncertain, Pending: u.Pending, TokenLimit: u.TokenLimit, MoneyLimitMicros: u.MoneyLimitMicros}, nil
 }

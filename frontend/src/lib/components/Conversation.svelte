@@ -29,9 +29,12 @@
   import QuestionCard from './QuestionCard.svelte';
   import Attachments from './Attachments.svelte';
   import UserMessage from './UserMessage.svelte';
+  import MessageMeta from './MessageMeta.svelte';
+  import { answerFooters } from '../turns.ts';
   import FolderButton from './FolderButton.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import ContextMeter from './ContextMeter.svelte';
+  import AgentUsage from './AgentUsage.svelte';
   import Icon from './Icon.svelte';
   import IsolateButton from './IsolateButton.svelte';
   import ModelPicker from './ModelPicker.svelte';
@@ -53,6 +56,7 @@
   const provider = $derived(session.agentId as keyof typeof texts.providers);
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
+  const footers = $derived(answerFooters(items, busy));
 
   async function add(item: Item) {
     // Follow the answer only if the user has not scrolled up to read.
@@ -227,6 +231,7 @@
         <Steps {steps} folder={session.worktree} />
       {:else if item.type === 'user'}
         <UserMessage {item} sessionId={session.id} />
+        <MessageMeta at={item.at ?? 0} text={item.text ?? ''} end />
       {:else if item.type === 'message'}
         {#if parseQuestionBlock(item.text ?? '')}
           {#if parseQuestionBlock(item.text ?? '')?.before}
@@ -294,6 +299,10 @@
         {/if}
       {:else}
         <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
+      {/if}
+      {#if footers.get(steps?.at(-1)?.seq ?? item.seq)}
+        {const footer = $derived(footers.get(steps?.at(-1)?.seq ?? item.seq)!)}
+        <MessageMeta at={footer.at} text={footer.text} />
       {/if}
     </div>
   {/each}
@@ -454,6 +463,7 @@
       />
     {/if}
     <QuestionButton {session} onfail={(error) => (failure = errorText(error))} />
+    {#if session.agentId === 'luna-native'}<AgentUsage sessionId={session.id} />{/if}
     {#if session.branch}<PrepButton projectId={session.projectId} />{/if}
   </div>
 {/if}
@@ -545,6 +555,7 @@
     padding: 8px;
     background: var(--raise);
     border-radius: 14px;
+    container-type: inline-size;
   }
   .below {
     width: calc(100% - 40px);
@@ -566,8 +577,7 @@
     padding: 6px 8px;
   }
   .controls {
-    display: flex;
-    flex-wrap: wrap;
+    display: flex; /* one line: the pickers shorten their names to fit */
     gap: 8px;
     align-items: center;
   }
@@ -596,7 +606,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* A narrow pane of the grid has no room for one line. */
+  @container (max-width: 460px) {
+    .controls {
+      flex-wrap: wrap;
+    }
+  }
+  .controls > :global(button.icon) {
+    flex: none;
+  }
   .send {
+    flex: none;
     width: 34px;
     height: 34px;
     margin-left: auto;

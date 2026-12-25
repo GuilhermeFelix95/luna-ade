@@ -67,3 +67,36 @@ func TestOpenIsPrivateDurableAndGuardsProjects(t *testing.T) {
 		t.Fatalf("got %+v %v, want exited", got, err)
 	}
 }
+
+func TestNativeStateFollowsSessionLifecycle(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "luna.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	p, err := s.AddProject(core.Project{ID: "p", Name: "p", Path: "/project"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.AddSession(core.Session{ID: "s", ProjectID: p.ID, AgentID: core.AgentLuna, Status: core.StatusIdle}); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetNativeState("s", "history", "private"); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetNativeState("s", "usage", "usage"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.NativeState("s", "history"); err != nil || got != "private" {
+		t.Fatalf("history=%q err=%v", got, err)
+	}
+	if err = s.DeleteSession("s"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.NativeState("s", "history"); err != nil || got != "" {
+		t.Fatalf("state survived deletion: %q %v", got, err)
+	}
+	if err = s.SetNativeState("s", "history", "x"); err == nil {
+		t.Fatal("state accepted for deleted session")
+	}
+}

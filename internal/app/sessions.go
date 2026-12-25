@@ -282,3 +282,6 @@ func (s *Sessions) StopPrep(id string) { s.service.StopPrep(id) }
 
 // SkipPrep lets the session start with its copy as it is.
 func (s *Sessions) SkipPrep(id string) error { return s.service.SkipPrep(id) }
+
+// AgentUsage returns measured usage of the native agent.
+func (s *Sessions) AgentUsage(id string) (core.AgentUsage, error) { return s.service.AgentUsage(id) }

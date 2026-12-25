@@ -47,6 +47,7 @@ func init() {
 	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
 	application.RegisterEvent[Context]("session.context")
+	application.RegisterEvent[Billing]("session.billing")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
 	application.RegisterEvent[Opened]("session.open")
@@ -141,3 +142,13 @@ func (Events) LoginExit(code int) { application.Get().Event.Emit("login.exit", L
 
 // Prep tells the UI how the preparation of a copy goes.
 func (Events) Prep(run services.PrepRun) { application.Get().Event.Emit("session.prep", run) }
+
+// Billing is native agent usage for one session.
+type Billing struct {
+	SessionID string          `json:"sessionId"`
+	Usage     core.AgentUsage `json:"usage"`
+}
+
+func (Events) Billing(id string, usage core.AgentUsage) {
+	application.Get().Event.Emit("session.billing", Billing{id, usage})
+}

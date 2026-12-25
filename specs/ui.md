@@ -351,7 +351,8 @@ Vale quando a pasta do projeto é a raiz de um repositório git sem nenhum commi
 | Item | Regra |
 |---|---|
 | Onde | barra do compositor da conversa, à esquerda do botão de enviar |
-| O que mostra | traço preenchido e `110K/272K`; dica "Contexto: 110K de 272K tokens (40%)" |
+| O que mostra | traço preenchido e `110K/272K` (milhões como `1M` ou `1,5M`); dica "Contexto: 110K de 272K tokens (40%)" |
+| Largura | a barra fica numa linha só; faltando espaço, os nomes dos seletores são cortados com reticências |
 | Cores | cor de destaque; âmbar a partir de 80%; vermelho em 100% |
 | Fonte | o que o próprio agente informa pelo protocolo (ACP `usage_update`); a Luna não estima |
 | Sem informação | o medidor não aparece (sessão recém-aberta, depois de trocar de modelo ou provedor, ou agente que não informa) |
@@ -699,3 +700,21 @@ Todos os tokens são zerados em `@media (prefers-reduced-motion: reduce)`.
 | `Switch` | interruptor binário padronizado |
 | `SettingsDialog` | modal ampliado com navegação lateral em seções (**Geral**, **Aparência**, **Avisos**, **Atualizações**, **Plugins**, **Navegador**, **CLIs**) |
 | `LunaVersion` | seção de atualização exibindo notas da release em Markdown inline |
+
+## Provedores de API do agente Luna — aprovado, implementação em andamento
+
+No diálogo Configurações, a seção **Provedores de API** lista provedores cadastrados. Cada item apresenta nome, tipo, modelo e estado da credencial: guardada no cofre, temporária, necessária ou sem chave. A ação **Adicionar provedor** abre um formulário com tipo (OpenAI, Anthropic, Google ou compatível com OpenAI), nome, endereço de API quando aplicável, modelo e campo de chave mascarado. O formulário informa que o cofre do sistema é usado quando disponível e, caso contrário, a chave fica apenas na memória enquanto a Luna estiver aberta. Em edição, campo de chave vazio mantém a chave existente. Incluir ações para salvar, cancelar, remover e testar conexão; testes de conexão que gerem tokens devem declarar que podem ter custo. Erros ficam no formulário sem repetir a chave.
+
+Na nova sessão, **Luna** é uma opção de agente. O seletor de modelo lista os perfis configurados; não deve apresentar um perfil como utilizável se precisar de chave novamente. A execução mostra ações, solicitações de permissão e erros nos componentes de conversa existentes. Edição e comandos exigem confirmação, exceto quando o usuário escolhe **Permitir tudo** na sessão. Avisar que comandos podem acessar arquivos fora da pasta da sessão.
+
+O campo **Modelo padrão (opcional)** substitui o modelo obrigatório: vazio, o item mostra "Todos os modelos". O seletor da sessão lista todos os modelos de texto com ferramentas, com busca; com mais de um perfil, o nome é `modelo · perfil`.
+
+Com mais de um perfil, o seletor agrupa os modelos sob o nome do provedor (no lugar de `modelo · perfil`); a busca considera os dois.
+
+## Horário e copiar nas mensagens
+
+Em todos os agentes. Cada mensagem do usuário (alinhado à direita) e o fim de cada resposta terminada têm o horário (`14:32`; com `dd/MM` se não for de hoje) e o botão **Copiar**, sempre visíveis; o ícone vira ✓ por 1,5 s. O da resposta copia o Markdown de todos os textos dela, sem as ações.
+
+**Tabelas:** as colunas não quebram palavras no meio; se a tabela não couber, rola na horizontal.
+
+No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao passar de (tokens)**; 0 usa a janela do modelo (400 mil se desconhecida). O agente Luna oferece `@compactar` e `@auto-compact-luna` no menu e usa o medidor de contexto existente.

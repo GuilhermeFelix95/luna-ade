@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"strings"
 
 	"luna/internal/core"
 	"luna/internal/drivers"
@@ -163,4 +164,29 @@ func (s *Sessions) forgetCatalog(agentID string) {
 	}
 	s.catalog.Unlock()
 	s.revalidate(agentID)
+}
+
+// InvalidateCatalog discards cached options after local provider settings change.
+func (s *Sessions) InvalidateCatalog(agentID string) {
+	s.probing.Lock()
+	defer s.probing.Unlock()
+	s.catalog.Lock()
+	keys := make([]string, 0)
+	for key := range s.probed {
+		if strings.HasPrefix(key, agentID+" ") {
+			keys = append(keys, key)
+			delete(s.probed, key)
+			delete(s.asked, key)
+			delete(s.fresh, key)
+		}
+	}
+	key := s.catalogKey(agentID)
+	keys = append(keys, key)
+	s.catalog.Unlock()
+	for _, key := range keys {
+		_ = s.store.SetSetting("catalog "+key, "")
+	}
+	if s.OnCatalog != nil {
+		s.OnCatalog(agentID)
+	}
 }

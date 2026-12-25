@@ -52,6 +52,7 @@ func (r *recorder) ShellExit(id string, code int) {
 }
 
 func (r *recorder) Context(string, core.ContextUsage) {}
+func (r *recorder) Billing(string, core.AgentUsage)   {}
 
 func (r *recorder) Queue(string, []string) {}
 

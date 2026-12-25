@@ -82,6 +82,11 @@ INSERT INTO agents (id, name, mode, command, builtin) VALUES
 `, `
 -- Where sessions with no project belong. It is never listed or returned.
 INSERT INTO projects (id, name, path, created_at) VALUES ('', '', '', 0);
+`, `
+INSERT INTO agents (id, name, mode, command, builtin) VALUES ('luna-native', 'Luna (API própria)', 'acp', '', 1);
+CREATE TABLE native_state (session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, history TEXT NOT NULL DEFAULT '', usage TEXT NOT NULL DEFAULT '');
+`, `
+ALTER TABLE native_state ADD COLUMN compact TEXT NOT NULL DEFAULT '';
 `}
 
 // Store is a SQLite database.
@@ -297,7 +302,7 @@ func (s *Store) PutItem(sessionID string, item core.Item, at int64) error {
 
 // Items returns a session's conversation in order.
 func (s *Store) Items(sessionID string) ([]core.Item, error) {
-	rows, err := s.db.Query("SELECT payload FROM events WHERE session_id = ? ORDER BY seq", sessionID)
+	rows, err := s.db.Query("SELECT payload, created_at FROM events WHERE session_id = ? ORDER BY seq", sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -306,11 +311,15 @@ func (s *Store) Items(sessionID string) ([]core.Item, error) {
 	for rows.Next() {
 		var payload string
 		var item core.Item
-		if err := rows.Scan(&payload); err != nil {
+		var created int64
+		if err := rows.Scan(&payload, &created); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(payload), &item); err != nil {
 			return nil, err
+		}
+		if item.At == 0 {
+			item.At = created // saved before items carried their time
 		}
 		items = append(items, item)
 	}
@@ -375,5 +384,44 @@ func (s *Store) SetAccepted(sessionID, path, fingerprint string) error {
 	}
 	_, err := s.db.Exec(`INSERT INTO accepted (session_id, path, fingerprint) VALUES (?, ?, ?)
 		ON CONFLICT(session_id, path) DO UPDATE SET fingerprint = excluded.fingerprint`, sessionID, path, fingerprint)
+	return err
+}
+
+// NativeState reads the private native-agent state for an existing session.
+func (s *Store) NativeState(id, field string) (string, error) {
+	var query string
+	switch field {
+	case "history":
+		query = "SELECT history FROM native_state WHERE session_id = ?"
+	case "usage":
+		query = "SELECT usage FROM native_state WHERE session_id = ?"
+	case "compact":
+		query = "SELECT compact FROM native_state WHERE session_id = ?"
+	default:
+		return "", errors.New("invalid native state field")
+	}
+	var value string
+	err := s.db.QueryRow(query, id).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return value, err
+}
+
+// SetNativeState writes one field while retaining the other; its row cascades
+// when the session or its project is deleted.
+func (s *Store) SetNativeState(id, field, value string) error {
+	var query string
+	switch field {
+	case "history":
+		query = "INSERT INTO native_state(session_id,history) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET history=excluded.history"
+	case "compact":
+		query = "INSERT INTO native_state(session_id,compact) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET compact=excluded.compact"
+	case "usage":
+		query = "INSERT INTO native_state(session_id,usage) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET usage=excluded.usage"
+	default:
+		return errors.New("invalid native state field")
+	}
+	_, err := s.db.Exec(query, id, value)
 	return err
 }

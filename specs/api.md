@@ -213,3 +213,9 @@ Serviço `Self`. Nenhum método recebe endereço ou caminho.
 | `Cancel()` | interrompe o download |
 | `Restart()` | reabre na versão nova; recusa com arquivos não salvos |
 | `OpenPage()` | abre a página da release no navegador |
+
+## Provedores de API do agente Luna — implementação em andamento
+
+Serviço `APIProviders`: `List()` retorna metadados e estado de credencial; `Save(config, key)` cria ou altera perfil e aceita chave uma única vez, sem devolvê-la; `Delete(id)` remove o perfil e solicita remoção da credencial. Endpoints remotos exigem HTTPS; HTTP só é permitido em loopback. A API não expõe chave ou identificador do cofre em nenhuma resposta. O log de nível debug dos argumentos de chamadas deve permanecer desativado.
+
+O perfil inclui `mcpServers: [{name, transport: "http"|"stdio", url, command, args}]`, validado em `Save` (regras em `motor-agente.md`).

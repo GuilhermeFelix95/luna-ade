@@ -163,7 +163,10 @@
   td {
     padding: 4px 10px;
     text-align: left;
+    vertical-align: top;
     border: 1px solid var(--line);
+    /* .md breaks anywhere, which shrinks a column to one letter. */
+    overflow-wrap: break-word;
   }
   .link {
     display: inline;
