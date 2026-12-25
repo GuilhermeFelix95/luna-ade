@@ -1,6 +1,5 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import panther from '../pantera.svg';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Attached, Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
@@ -16,6 +15,7 @@
   } from '../view.ts';
   import { noProject } from '../projects.ts';
   import { marked } from '../attachments.ts';
+  import Panther from './Panther.svelte';
   import Attachments from './Attachments.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import FolderButton from './FolderButton.svelte';
@@ -189,7 +189,7 @@
 
 <div class="page">
   <div data-luna="new-session" class="box">
-    <img data-luna="logo" class="mascot" src={panther} alt="" width="72" height="72" />
+    <div class="mascot"><Panther size={72} /></div>
     <h2>
       {#if term}
         {none ? texts.whichCliFree : texts.whichCli(project.name)}
@@ -333,6 +333,7 @@
     text-align: center;
   }
   .mascot {
+    width: fit-content;
     margin: 0 auto;
   }
   h2 {

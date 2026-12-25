@@ -1,0 +1,127 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Luna — mascote animado</title><style>*{box-sizing:border-box;margin:0}
+body{font:13px/1.45 system-ui,sans-serif;background:#1e1f29;color:#e6e6ef;padding:24px}
+h1{font-size:17px;margin-bottom:4px}p{color:#9a9bb0;margin-bottom:18px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+figure{background:#272936;border-radius:14px;padding:18px;text-align:center}
+figcaption span{display:block;color:#9a9bb0;font-size:12px}
+.cat{width:112px;height:112px;margin-bottom:8px;overflow:visible}
+.head{transform-origin:128px 200px}.eye,.ear{transform-box:fill-box;transform-origin:center}.happy{opacity:0}
+.idle .head{animation:breathe 4s ease-in-out infinite}
+.idle .eye{animation:blink 5s infinite}
+.think .pupil{animation:look 3.2s ease-in-out infinite}
+.think .ear.r{animation:twitch 2.4s infinite}
+.think .eye{animation:blink 3.6s infinite}
+.work .pupil{animation:look .9s ease-in-out infinite}
+.work .head{animation:nod .9s ease-in-out infinite}
+.wait .head{animation:tilt 2.4s ease-in-out infinite}
+.wait .eye path:not(.pupil){fill:#ffd479}
+.wait .ear{animation:twitch 1.6s infinite}
+.done .head{animation:hop 2.4s ease-out infinite}
+.done .eye{opacity:0}.done .happy{opacity:1}
+.error .head{animation:shake 2.6s ease-in-out infinite}
+.error .eye path:not(.pupil){fill:#ff8a8a}
+@keyframes breathe{50%{transform:scale(1.025)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes look{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@keyframes twitch{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(14deg)}90%{transform:rotate(-6deg)}}
+@keyframes nod{50%{transform:translateY(4px)}}
+@keyframes tilt{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(9deg)}}
+@keyframes hop{0%,40%,100%{transform:translateY(0)}12%{transform:translateY(-18px)}24%{transform:translateY(0)}32%{transform:translateY(-6px)}}
+@keyframes shake{0%,40%,100%{transform:translateX(0)}10%,30%{transform:translateX(-7px)}20%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){.cat *{animation:none!important}}</style></head><body><h1>Pantera animada: demo para aprovação</h1><p>SVG e CSS, sem biblioteca. Com "reduzir movimento" ligado no sistema, fica parada.</p><main><figure class="idle"><svg class="cat" viewBox="0 0 256 256" aria-hidden="true"><g class="head">
+  <!-- Ears and silhouette -->
+  <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z"/>
+  <path class="ear l" fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Z"/><path class="ear r" fill="#363C49" d="M217 52c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z"/>
+  <!-- angular brow and cheek planes -->
+  <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z"/>
+  <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z"/>
+  <g class="eye l"><path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Z"/><path class="pupil" fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Z"/></g>
+<g class="eye r"><path fill="#DFF4FF" d="M199 116c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z"/><path class="pupil" fill="#151820" d="M182 117c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z"/></g>
+<g class="happy" fill="none" stroke="#DFF4FF" stroke-width="7" stroke-linecap="round"><path d="M62 130q21-18 42 0"/><path d="M152 130q21-18 42 0"/></g>
+<!-- Nose bridge, muzzle and jaw -->
+  <path fill="#414755" d="m128 121-19 35 19 7 19-7Z"/>
+  <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z"/>
+  <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z"/>
+  <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z"/>
+  <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+</g></svg><figcaption><b>Parada</b><span>Respira e pisca de vez em quando.</span></figcaption></figure><figure class="think"><svg class="cat" viewBox="0 0 256 256" aria-hidden="true"><g class="head">
+  <!-- Ears and silhouette -->
+  <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z"/>
+  <path class="ear l" fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Z"/><path class="ear r" fill="#363C49" d="M217 52c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z"/>
+  <!-- angular brow and cheek planes -->
+  <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z"/>
+  <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z"/>
+  <g class="eye l"><path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Z"/><path class="pupil" fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Z"/></g>
+<g class="eye r"><path fill="#DFF4FF" d="M199 116c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z"/><path class="pupil" fill="#151820" d="M182 117c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z"/></g>
+<g class="happy" fill="none" stroke="#DFF4FF" stroke-width="7" stroke-linecap="round"><path d="M62 130q21-18 42 0"/><path d="M152 130q21-18 42 0"/></g>
+<!-- Nose bridge, muzzle and jaw -->
+  <path fill="#414755" d="m128 121-19 35 19 7 19-7Z"/>
+  <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z"/>
+  <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z"/>
+  <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z"/>
+  <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+</g></svg><figcaption><b>Pensando</b><span>Olha para os lados, orelha mexe.</span></figcaption></figure><figure class="work"><svg class="cat" viewBox="0 0 256 256" aria-hidden="true"><g class="head">
+  <!-- Ears and silhouette -->
+  <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z"/>
+  <path class="ear l" fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Z"/><path class="ear r" fill="#363C49" d="M217 52c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z"/>
+  <!-- angular brow and cheek planes -->
+  <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z"/>
+  <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z"/>
+  <g class="eye l"><path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Z"/><path class="pupil" fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Z"/></g>
+<g class="eye r"><path fill="#DFF4FF" d="M199 116c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z"/><path class="pupil" fill="#151820" d="M182 117c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z"/></g>
+<g class="happy" fill="none" stroke="#DFF4FF" stroke-width="7" stroke-linecap="round"><path d="M62 130q21-18 42 0"/><path d="M152 130q21-18 42 0"/></g>
+<!-- Nose bridge, muzzle and jaw -->
+  <path fill="#414755" d="m128 121-19 35 19 7 19-7Z"/>
+  <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z"/>
+  <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z"/>
+  <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z"/>
+  <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+</g></svg><figcaption><b>Trabalhando</b><span>Olhos varrem rápido, cabeça acompanha.</span></figcaption></figure><figure class="wait"><svg class="cat" viewBox="0 0 256 256" aria-hidden="true"><g class="head">
+  <!-- Ears and silhouette -->
+  <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z"/>
+  <path class="ear l" fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Z"/><path class="ear r" fill="#363C49" d="M217 52c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z"/>
+  <!-- angular brow and cheek planes -->
+  <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z"/>
+  <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z"/>
+  <g class="eye l"><path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Z"/><path class="pupil" fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Z"/></g>
+<g class="eye r"><path fill="#DFF4FF" d="M199 116c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z"/><path class="pupil" fill="#151820" d="M182 117c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z"/></g>
+<g class="happy" fill="none" stroke="#DFF4FF" stroke-width="7" stroke-linecap="round"><path d="M62 130q21-18 42 0"/><path d="M152 130q21-18 42 0"/></g>
+<!-- Nose bridge, muzzle and jaw -->
+  <path fill="#414755" d="m128 121-19 35 19 7 19-7Z"/>
+  <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z"/>
+  <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z"/>
+  <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z"/>
+  <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+</g></svg><figcaption><b>Pede permissão</b><span>Inclina a cabeça, olhos âmbar.</span></figcaption></figure><figure class="done"><svg class="cat" viewBox="0 0 256 256" aria-hidden="true"><g class="head">
+  <!-- Ears and silhouette -->
+  <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z"/>
+  <path class="ear l" fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Z"/><path class="ear r" fill="#363C49" d="M217 52c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z"/>
+  <!-- angular brow and cheek planes -->
+  <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z"/>
+  <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z"/>
+  <g class="eye l"><path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Z"/><path class="pupil" fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Z"/></g>
+<g class="eye r"><path fill="#DFF4FF" d="M199 116c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z"/><path class="pupil" fill="#151820" d="M182 117c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z"/></g>
+<g class="happy" fill="none" stroke="#DFF4FF" stroke-width="7" stroke-linecap="round"><path d="M62 130q21-18 42 0"/><path d="M152 130q21-18 42 0"/></g>
+<!-- Nose bridge, muzzle and jaw -->
+  <path fill="#414755" d="m128 121-19 35 19 7 19-7Z"/>
+  <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z"/>
+  <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z"/>
+  <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z"/>
+  <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+</g></svg><figcaption><b>Terminou</b><span>Um pulinho e olhos sorrindo.</span></figcaption></figure><figure class="error"><svg class="cat" viewBox="0 0 256 256" aria-hidden="true"><g class="head">
+  <!-- Ears and silhouette -->
+  <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z"/>
+  <path class="ear l" fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Z"/><path class="ear r" fill="#363C49" d="M217 52c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z"/>
+  <!-- angular brow and cheek planes -->
+  <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z"/>
+  <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z"/>
+  <g class="eye l"><path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Z"/><path class="pupil" fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Z"/></g>
+<g class="eye r"><path fill="#DFF4FF" d="M199 116c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z"/><path class="pupil" fill="#151820" d="M182 117c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z"/></g>
+<g class="happy" fill="none" stroke="#DFF4FF" stroke-width="7" stroke-linecap="round"><path d="M62 130q21-18 42 0"/><path d="M152 130q21-18 42 0"/></g>
+<!-- Nose bridge, muzzle and jaw -->
+  <path fill="#414755" d="m128 121-19 35 19 7 19-7Z"/>
+  <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z"/>
+  <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z"/>
+  <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z"/>
+  <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+</g></svg><figcaption><b>Erro</b><span>Balança a cabeça, olhos vermelhos.</span></figcaption></figure></main></body></html>

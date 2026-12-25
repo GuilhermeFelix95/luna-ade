@@ -604,3 +604,17 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Configurações | Geral, grupo "Avisos", interruptor "Avisos do sistema", ligado por padrão. Som e exibição são os do sistema |
 | Sem serviço de avisos | a Luna segue normal, sem erro na tela |
 
+## Pantera animada
+
+**Status: aprovada e implementada.** Gestos da [demo](mockup/mascote.html), em SVG e CSS, sem biblioteca. Em vez de animação contínua, ela alterna duas poses num intervalo (a animação contínua gastava mais de um núcleo de CPU na janela de teste). Com "reduzir movimento" no sistema ela fica parada. É a logo da Luna (`data-luna="logo"`), então plugins não a trocam.
+
+| Onde | Estado | Gesto | Texto ao lado |
+|---|---|---|---|
+| Sessão nova (72 px; nos painéis da grade não aparece, por espaço) | parada | pisca a cada 5 s | — |
+| Fim da conversa (44 px), sem resposta ainda ou raciocinando | pensando | olha para os lados, mexe a orelha | "Pensando" |
+| Fim da conversa, usando ferramenta ou escrevendo | trabalhando | olhos e cabeça acompanham | "Trabalhando" |
+| Fim da conversa, aguardando aprovação | pede permissão | inclina a cabeça, olhos âmbar | "Pede permissão" |
+| Fim da conversa, 4 s após a resposta | terminou | pula, olhos fechados | "Terminou" |
+| Fim da conversa, último item é erro | erro | cabeça tombada e olhos vermelhos, parada | "Erro" |
+
+Fora desses casos ela não aparece na conversa. A barra lateral segue com o ícone parado.

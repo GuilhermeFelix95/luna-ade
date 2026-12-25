@@ -165,6 +165,13 @@ export const texts = {
   notices: 'Avisos',
   systemNotices: 'Avisos do sistema',
   systemNoticesHint: 'Quando um agente terminar ou pedir permissão e a Luna não estiver em foco.',
+  moods: {
+    think: 'Pensando',
+    work: 'Trabalhando',
+    wait: 'Pede permissão',
+    done: 'Terminou',
+    error: 'Erro',
+  },
   openAs: 'Abrir sessões como',
   openAsChat: 'Chat',
   openAsTerm: 'Terminal',

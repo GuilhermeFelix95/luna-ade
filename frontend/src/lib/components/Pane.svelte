@@ -154,7 +154,7 @@
     min-height: 24px;
     font-size: 11.5px;
   }
-  .pane :global([data-luna='logo']) {
+  .pane :global([data-luna='new-session'] [data-luna='logo']) {
     display: none;
   }
   .pane :global([data-luna='new-session']) {
