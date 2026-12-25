@@ -9,6 +9,7 @@
   import Icon from './Icon.svelte';
   import PluginPanel from './PluginPanel.svelte';
   import TerminalView from './TerminalView.svelte';
+  import WorktreesPanel from './WorktreesPanel.svelte';
 
   // The parent recreates this component for each session. A new session not yet
   // started only has its project's files.
@@ -36,6 +37,7 @@
 
   let count = $state(0);
   let changes = $state<ReturnType<typeof ChangesPanel>>();
+  let worktrees = $state<ReturnType<typeof WorktreesPanel>>();
   let dragging = $state(false);
 
   const changed = $derived(count ? texts.changedFiles(count) : texts.changes);
@@ -114,6 +116,15 @@
         >
           <Icon name="folder" /><span class="label">{texts.filesTab}</span>
         </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'worktrees'}
+          aria-label={texts.worktreesTab}
+          title={texts.worktreesTab}
+          onclick={() => showPanel('worktrees')}
+        >
+          <Icon name="branch" /><span class="label">{texts.worktreesTab}</span>
+        </button>
         {#each plugins.panels as panel (panel.key)}
           <button
             role="tab"
@@ -127,12 +138,12 @@
           </button>
         {/each}
       </div>
-      {#if tab === 'diff'}
+      {#if tab === 'diff' || tab === 'worktrees'}
         <button
           class="quiet icon"
           aria-label={texts.refresh}
           title={texts.refresh}
-          onclick={() => changes?.refresh()}
+          onclick={() => (tab === 'worktrees' ? worktrees?.refresh() : changes?.refresh())}
         >
           <Icon name="refresh" />
         </button>
@@ -188,6 +199,14 @@
       >
         <Icon name="folder" />
       </button>
+      <button
+        class="quiet icon"
+        aria-label={texts.worktreesTab}
+        title={texts.worktreesTab}
+        onclick={() => showPanel('worktrees')}
+      >
+        <Icon name="branch" />
+      </button>
       {#each plugins.panels as panel (panel.key)}
         <button
           class="quiet icon"
@@ -218,6 +237,13 @@
     <FilesPanel
       session={folder}
       project={app.projects.find((p) => p.id === folder.projectId)?.name ?? texts.noProject}
+    />
+  {/if}
+  {#if open && tab === 'worktrees'}
+    <WorktreesPanel
+      bind:this={worktrees}
+      projectId={folder.projectId}
+      sessionId={session?.id ?? ''}
     />
   {/if}
   {#if open && extra}

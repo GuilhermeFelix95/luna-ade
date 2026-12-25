@@ -100,6 +100,16 @@ func (s *Sessions) SwitchBranch(projectID, sessionID, name string, create bool) 
 	return s.service.SwitchBranch(projectID, sessionID, name, create)
 }
 
+// Worktrees returns the git worktrees of a project or session folder, marked with active sessions.
+func (s *Sessions) Worktrees(projectID, sessionID string) ([]services.WorktreeEntry, error) {
+	return s.service.Worktrees(projectID, sessionID)
+}
+
+// Rewind truncates a session back to the user message at seq and returns its text.
+func (s *Sessions) Rewind(id string, seq int) (string, error) {
+	return s.service.Rewind(id, seq)
+}
+
 // Queue returns the messages waiting for the turn to end.
 func (s *Sessions) Queue(id string) []string { return s.service.Queue(id) }
 

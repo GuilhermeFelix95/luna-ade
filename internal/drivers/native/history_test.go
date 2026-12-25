@@ -48,3 +48,23 @@ func TestHistoryStoresImageReferenceAndRejectsOutsidePath(t *testing.T) {
 		t.Fatal("outside image accepted")
 	}
 }
+
+func TestRewindAndBranchHistory(t *testing.T) {
+	history := []agent.Message{
+		{ID: "m1", Role: "user", Text: "one"},
+		{ID: "m2", ParentID: "m1", Role: "assistant", Calls: []agent.Call{{ID: "c1", Name: "read_file", Arguments: json.RawMessage(`{}`)}}},
+		{ID: "m3", ParentID: "m2", Role: "tool", CallID: "c1", Text: "content"},
+		{ID: "m4", ParentID: "m3", Role: "assistant", Text: "done"},
+	}
+	rewound := rewindHistory(history, 2)
+	if len(rewound) != 3 || rewound[2].Role != "tool" || rewound[2].CallID != "c1" {
+		t.Fatalf("expected repaired tool result on rewind, got %+v", rewound)
+	}
+	branch, ok := branchHistory(history, "m1")
+	if !ok || len(branch) != 1 || branch[0].ID != "m1" {
+		t.Fatalf("unexpected branch: ok=%v branch=%+v", ok, branch)
+	}
+	if _, ok := branchHistory(history, "missing"); ok {
+		t.Fatal("expected missing ID to return false")
+	}
+}

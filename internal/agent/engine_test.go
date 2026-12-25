@@ -3,7 +3,9 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 type providerFunc func(context.Context, []Message, []Tool) (Message, error)
@@ -42,5 +44,51 @@ func TestMissingApproverFailsClosed(t *testing.T) {
 	}}}}
 	if _, err := e.Run(context.Background(), nil, "write"); err == nil {
 		t.Fatal("expected approval error")
+	}
+}
+
+func TestReadOnlyToolsRunInParallelInOrder(t *testing.T) {
+	var active atomic.Int32
+	var maxActive atomic.Int32
+	calls := 0
+	run := func(name string) func(context.Context, json.RawMessage) (string, error) {
+		return func(context.Context, json.RawMessage) (string, error) {
+			cur := active.Add(1)
+			for {
+				prev := maxActive.Load()
+				if cur <= prev || maxActive.CompareAndSwap(prev, cur) {
+					break
+				}
+			}
+			time.Sleep(25 * time.Millisecond)
+			active.Add(-1)
+			return name, nil
+		}
+	}
+	e := Engine{
+		MaxSteps: 2,
+		Provider: providerFunc(func(_ context.Context, m []Message, _ []Tool) (Message, error) {
+			calls++
+			if calls == 1 {
+				return Message{Calls: []Call{
+					{ID: "1", Name: "read_file", Arguments: json.RawMessage(`{}`)},
+					{ID: "2", Name: "search_files", Arguments: json.RawMessage(`{}`)},
+				}}, nil
+			}
+			if len(m) < 4 || m[len(m)-2].CallID != "1" || m[len(m)-1].CallID != "2" {
+				t.Fatalf("expected deterministic tool order, got %+v", m)
+			}
+			return Message{Text: "ok"}, nil
+		}),
+		Tools: []Tool{
+			{Name: "read_file", Run: run("r1")},
+			{Name: "search_files", Run: run("s1")},
+		},
+	}
+	if _, err := e.Run(context.Background(), nil, "inspect"); err != nil {
+		t.Fatal(err)
+	}
+	if maxActive.Load() < 2 {
+		t.Fatalf("expected parallel execution, maxActive=%d", maxActive.Load())
 	}
 }

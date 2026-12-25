@@ -89,3 +89,24 @@ Só a OpenKodo por enquanto: `GET https://api.openkodo.ai/api/plugin/usage` com 
 - O chat mostra o aviso com o tamanho antes e depois; o medidor de contexto mostra o uso em relação à janela do modelo, ou ao valor do usuário quando definido. O resumo é uma chamada cobrada. O histórico visível no chat não muda.
 
 **Chamadas de ferramenta:** nas APIs compatíveis, argumentos vazios viram `{}`, e a falta de tipo ou identificador é tolerada. Chamada inválida (sem nome ou JSON quebrado) é descartada e pedida de novo, até 2 vezes por turno.
+
+## Comparativo Pi vs Luna e melhorias do motor
+
+O motor próprio da Luna já compartilha decisões-chave de eficiência do Pi (`earendil-works/pi` / `pi-mono`): folga de `16.384` tokens para compactação (`windowReserve`), janela deslizante recente (~20 mil tokens), ajuste de `max_tokens`, streaming e trava de repetição (`rereads`).
+
+| Aspecto | Pi | Luna (nesta branch) |
+|---|---|---|
+| System prompt | Enxuto (<1.000 tokens), estável | Enxuto e estável, com `luna-prompt-system` opcional embutido no prefixo |
+| Cache de prefixo | Reaproveita prefixo estável | Anthropic recebe `cache_control: {"type": "ephemeral"}` no `system` e na última definição de ferramenta |
+| Execução de ferramentas | Sequencial, 4 primitivas (`read/write/edit/bash`) | Chamadas consecutivas de leitura/busca (`read_file`, `list_files`, `search_files`) sem aprovação rodam em paralelo, mantendo ordem determinística das mensagens e checkpoints |
+| Histórico / ramificação | Sessão em árvore (JSONL com `id`/`parentId`) | Campos opcionais `ID` e `ParentID` em `agent.Message` e `rewindHistory` no driver nativo para voltar/ramificar sem deixar `tool_use` órfão |
+| Compactação | Reserva 16.384 + resumo + janela recente | Mesmo modelo, mais fallback e trava de repetição após resumo |
+
+### Plugins oficiais
+
+A seção **Plugins oficiais** em Configurações > Plugins reúne os 4 plugins mantidos pela Luna, separados dos plugins locais/comunidade e de `@luna-plugin`:
+
+- **`luna-prompt-system`** (inspirado no Ponytail): ligado por padrão, desativável, com níveis `lite`, `full` (padrão) e `ultra`. Entregue no `system` do motor próprio e como instrução oculta por sessão nas CLIs ACP (sem alterar arquivos de configuração do usuário).
+- **`luna-visuals`** (inspirado no `/craft`, reescrito e melhorado para a Luna): comando único `@luna-visuals` com sub-modos automáticos (`setup`, `system`, `states`, `explore`, `critique`, `sync`).
+- **`luna-browser`**: integração MCP com o BrowserOS neo ([navegador.md](navegador.md)).
+- **`luna-question`**: entrevista estruturada com seletor interativo ([question.md](question.md)).

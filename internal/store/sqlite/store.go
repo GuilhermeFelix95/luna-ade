@@ -326,6 +326,12 @@ func (s *Store) Items(sessionID string) ([]core.Item, error) {
 	return items, rows.Err()
 }
 
+// DeleteItemsFrom removes conversation items with seq >= fromSeq for a session.
+func (s *Store) DeleteItemsFrom(sessionID string, fromSeq int) error {
+	_, err := s.db.Exec("DELETE FROM events WHERE session_id = ? AND seq >= ?", sessionID, fromSeq)
+	return err
+}
+
 // AgentRef is the agent's own id of the session's conversation, or "".
 func (s *Store) AgentRef(sessionID string) (ref string, err error) {
 	err = s.db.QueryRow("SELECT COALESCE(agent_ref, '') FROM sessions WHERE id = ?", sessionID).Scan(&ref)

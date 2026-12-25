@@ -5,3 +5,6 @@ frontend/dist/
 *.log
 .svelte-check/
 frontend/bindings/
+bench/harbor/bin/
+bench/harbor/jobs/
+__pycache__/

@@ -376,7 +376,7 @@ func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) 
 			ids = []ModelInfo{{ID: "default", Efforts: AntigravityCLIEfforts}}
 		}
 	default:
-		ids, err = listModels(ctx, v.Kind, v.BaseURL, key, nil)
+		ids, err = listModels(ctx, v.Kind, v.BaseURL, key, nil, false)
 	}
 	for i := range ids {
 		if ids[i].ContextWindow == 0 && p.limits != nil {

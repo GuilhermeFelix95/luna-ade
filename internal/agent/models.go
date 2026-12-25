@@ -71,8 +71,14 @@ func (m listedModel) usable(kind string) (string, bool) {
 	return id, true
 }
 
+// ListModels asks a provider which models the key can use. It costs nothing.
+// allowInsecure is for the evaluation binary only (see ValidateEndpoint).
+func ListModels(ctx context.Context, kind, base, key string, allowInsecure bool) ([]ModelInfo, error) {
+	return listModels(ctx, kind, base, key, nil, allowInsecure)
+}
+
 // listModels asks the provider which models the key can use. It costs nothing.
-func listModels(ctx context.Context, kind, base, key string, client *http.Client) ([]ModelInfo, error) {
+func listModels(ctx context.Context, kind, base, key string, client *http.Client, allowInsecure bool) ([]ModelInfo, error) {
 	if base == "" {
 		switch kind {
 		case "openai":
@@ -89,7 +95,7 @@ func listModels(ctx context.Context, kind, base, key string, client *http.Client
 			base = OpenCodeGoBaseURL
 		}
 	}
-	if err := ValidateEndpoint(base); err != nil {
+	if err := validateEndpoint(base, allowInsecure); err != nil {
 		return nil, err
 	}
 	if client == nil {

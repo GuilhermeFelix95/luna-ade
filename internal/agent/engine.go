@@ -6,16 +6,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 )
 
 // Message represents a message exchanged with a model.
 type Message struct {
-	Role   string
-	Text   string
-	Calls  []Call
-	CallID string
-	Images []Image
-	Usage  *Usage
+	ID       string `json:"ID,omitempty"`
+	ParentID string `json:"ParentID,omitempty"`
+	Role     string
+	Text     string
+	Calls    []Call
+	CallID   string
+	Images   []Image
+	Usage    *Usage
 	// ProviderData preserves opaque provider response blocks for subsequent turns.
 	ProviderData json.RawMessage
 	// ProviderSource names the model that produced ProviderData.
@@ -195,19 +198,80 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 		if reads.stuck(response.Calls) {
 			return messages, ErrThrashing
 		}
-		for _, call := range response.Calls {
+		for i := 0; i < len(response.Calls); i++ {
 			if err := ctx.Err(); err != nil {
 				return messages, err
 			}
-			if e.OnTool != nil {
-				e.OnTool(call, "running", "")
-			}
+			call := response.Calls[i]
 			tool, ok := tools[call.Name]
 			if !ok {
+				if e.OnTool != nil {
+					e.OnTool(call, "running", "")
+				}
 				return messages, fmt.Errorf("agent: unknown tool %q", call.Name)
 			}
 			if !json.Valid(call.Arguments) {
+				if e.OnTool != nil {
+					e.OnTool(call, "running", "")
+				}
 				return messages, fmt.Errorf("agent: invalid arguments for %q", call.Name)
+			}
+			if e.Guard == nil && isReadOnlyTool(tool) {
+				j := i + 1
+				for j < len(response.Calls) {
+					next := response.Calls[j]
+					nt, exists := tools[next.Name]
+					if !exists || !json.Valid(next.Arguments) || !isReadOnlyTool(nt) {
+						break
+					}
+					j++
+				}
+				if j-i > 1 {
+					batch := response.Calls[i:j]
+					type toolOutcome struct {
+						result string
+						err    error
+					}
+					outcomes := make([]toolOutcome, len(batch))
+					var wg sync.WaitGroup
+					for idx, bc := range batch {
+						if e.OnTool != nil {
+							e.OnTool(bc, "running", "")
+						}
+						bt := tools[bc.Name]
+						wg.Add(1)
+						go func(k int, c Call, t Tool) {
+							defer wg.Done()
+							res, runErr := t.Run(ctx, c.Arguments)
+							outcomes[k] = toolOutcome{result: res, err: runErr}
+						}(idx, bc, bt)
+					}
+					wg.Wait()
+					for idx, bc := range batch {
+						res, runErr := outcomes[idx].result, outcomes[idx].err
+						if runErr != nil {
+							res += "\nTool error: " + runErr.Error()
+						}
+						status := "completed"
+						if runErr != nil {
+							status = "failed"
+						}
+						if e.OnTool != nil {
+							e.OnTool(bc, status, res)
+						}
+						messages = append(messages, Message{Role: "tool", CallID: bc.ID, Text: res})
+						if e.SaveCheckpoint != nil {
+							if err := e.SaveCheckpoint(messages); err != nil {
+								return messages, err
+							}
+						}
+					}
+					i = j - 1
+					continue
+				}
+			}
+			if e.OnTool != nil {
+				e.OnTool(call, "running", "")
 			}
 			if e.Guard != nil {
 				allowed, reason := e.Guard(call, tool)
@@ -295,4 +359,17 @@ func (r *rereads) stuck(calls []Call) bool {
 	}
 	r.repeated++
 	return r.repeated >= 3
+}
+
+// isReadOnlyTool reports whether a tool can run concurrently with other reads.
+func isReadOnlyTool(tool Tool) bool {
+	if tool.RequiresApproval {
+		return false
+	}
+	switch tool.Name {
+	case "read_file", "list_files", "search_files":
+		return true
+	default:
+		return false
+	}
 }
