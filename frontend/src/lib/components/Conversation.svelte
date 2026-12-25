@@ -9,6 +9,7 @@
   import { waker } from '../wake.ts';
   import { texts } from '../texts.ts';
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
+  import { formatQuestionReply, parseQuestionBlock } from '../questions.ts';
   import Markdown from './Markdown.svelte';
   import Panther from './Panther.svelte';
   import PrepButton from './PrepButton.svelte';
@@ -17,6 +18,7 @@
   import BrowserButton from './BrowserButton.svelte';
   import { marked } from '../attachments.ts';
   import Approval from './Approval.svelte';
+  import BranchPicker from './BranchPicker.svelte';
   import QuestionButton from './QuestionButton.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import Attachments from './Attachments.svelte';
@@ -198,7 +200,28 @@
       {:else if item.type === 'user'}
         <UserMessage {item} sessionId={session.id} />
       {:else if item.type === 'message'}
-        <Markdown text={item.text ?? ''} />
+        {#if parseQuestionBlock(item.text ?? '')}
+          {#if parseQuestionBlock(item.text ?? '')?.before}
+            <Markdown text={parseQuestionBlock(item.text ?? '')?.before ?? ''} />
+          {/if}
+          <QuestionCard
+            item={{
+              ...item,
+              questions: parseQuestionBlock(item.text ?? '')?.questions ?? [],
+              resolved:
+                seq < (items.at(-1)?.seq ?? 0) &&
+                items.some((x) => x.seq > seq && x.type === 'user'),
+            }}
+            onanswer={(answers) =>
+              attempt(() => sendMessage(session.id, formatQuestionReply(answers), []))
+            }
+          />
+          {#if parseQuestionBlock(item.text ?? '')?.after}
+            <Markdown text={parseQuestionBlock(item.text ?? '')?.after ?? ''} />
+          {/if}
+        {:else}
+          <Markdown text={item.text ?? ''} />
+        {/if}
       {:else if item.type === 'plan'}
         <ul>
           {#each item.entries ?? [] as entry, i (i)}
@@ -365,6 +388,13 @@
       name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
     />
     <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
+    {#if session.projectId}
+      <BranchPicker
+        projectId={session.projectId}
+        sessionId={session.id}
+        onfail={(error) => (failure = errorText(error))}
+      />
+    {/if}
     <QuestionButton {session} onfail={(error) => (failure = errorText(error))} />
     {#if session.branch}<PrepButton projectId={session.projectId} />{/if}
   </div>
