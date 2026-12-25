@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"luna/internal/clipboard"
 	"luna/internal/core"
 )
 
@@ -50,6 +52,23 @@ func (s *Sessions) PickAttachments() (Attachments, error) {
 // AttachPasted keeps what was pasted, which has no path.
 func (s *Sessions) AttachPasted(name, data string) (core.Attached, error) {
 	return s.service.Keep(name, base64.NewDecoder(base64.StdEncoding, strings.NewReader(data)))
+}
+
+// AttachClipboard keeps the image or the files copied to the clipboard, which
+// the webview does not give to the page. It is called on a paste with no text.
+func (s *Sessions) AttachClipboard() (Attachments, error) {
+	content := clipboard.Read(application.InvokeSync)
+	if content.PNG == nil {
+		return s.attachPaths(content.Files)
+	}
+	a, err := s.service.Keep("print.png", bytes.NewReader(content.PNG))
+	switch {
+	case errors.Is(err, core.ErrTooBig):
+		return Attachments{Files: []core.Attached{}, TooBig: []string{"print.png"}}, nil
+	case err != nil:
+		return Attachments{Files: []core.Attached{}}, err
+	}
+	return Attachments{Files: []core.Attached{a}}, nil
 }
 
 // Detach drops a file that will not be sent.

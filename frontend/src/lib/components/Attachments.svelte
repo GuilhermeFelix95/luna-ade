@@ -5,6 +5,7 @@
   import type { Attached } from '../../../bindings/luna/internal/core';
   import { addFiles, marked, removeMark } from '../attachments.ts';
   import { app } from '../state.svelte.ts';
+  import { isHidden } from '../paste.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import Icon from './Icon.svelte';
@@ -51,7 +52,14 @@
 
   // What is pasted has no path: its bytes are sent. Text pastes as usual.
   export function paste(event: ClipboardEvent) {
-    const pasted = [...(event.clipboardData?.files ?? [])];
+    const data = event.clipboardData;
+    if (!data) return;
+    if (isHidden(data)) {
+      event.preventDefault();
+      void pasteHidden();
+      return;
+    }
+    const pasted = [...data.files];
     if (!pasted.length) return;
     event.preventDefault();
     void (async () => {
@@ -66,6 +74,15 @@
         failure = errorText(error);
       }
     })();
+  }
+
+  async function pasteHidden() {
+    try {
+      const { files: added, tooBig } = await Sessions.AttachClipboard();
+      await add(added ?? [], tooBig ?? []);
+    } catch (error) {
+      failure = errorText(error);
+    }
   }
 
   function remove(file: Attached) {

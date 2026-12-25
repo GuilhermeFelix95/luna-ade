@@ -530,7 +530,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 | Item | Regra |
 |---|---|
-| Entrada | botão de clipe "Anexar arquivo" (seletor do sistema), arrastar para a caixa ("Solte para anexar") e `Ctrl+V` de imagem |
+| Entrada | botão de clipe "Anexar arquivo" (seletor do sistema), arrastar para a caixa ("Solte para anexar") e `Ctrl+V` de imagem ou de arquivo copiado |
 | Posição | o marcador `[img1]` (imagem) ou `[arq1]` (outro arquivo) entra onde está o cursor |
 | Acima da caixa | miniatura numerada da imagem ou nome do arquivo, cada um com "Remover {nome}"; clicar na miniatura abre em tela cheia |
 | Sincronia | remover a miniatura tira o marcador; apagar o marcador tira o anexo |
