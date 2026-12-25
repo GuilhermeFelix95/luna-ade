@@ -187,7 +187,7 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 
 ## Anexos
 
-- `PickAttachments()` abre o seletor do sistema e devolve `{files, tooBig}`. Arrastar e soltar chega pelo evento `attachments.dropped` (`target` é o `id` da caixa marcada com `data-file-drop-target`). `AttachPasted(name, base64)` recebe os bytes do que foi colado. Nenhum método recebe caminho da interface.
+- `PickAttachments()` abre o seletor do sistema e devolve `{files, tooBig}`. Arrastar e soltar chega pelo evento `attachments.dropped` (`target` é o `id` da caixa marcada com `data-file-drop-target`). `AttachPasted(name, base64)` recebe os bytes do que foi colado. `AttachClipboard()` é chamado num colar sem texto: o WebKitGTK anterior à 2.54.1 não entrega à página imagem nem arquivo copiados, então o núcleo os lê pelo GTK e só nesse momento. Nenhum método recebe caminho da interface.
 - Cada arquivo é `{mark, id, name, image}`: `mark` é o marcador no texto (`img1`, `arq1`). Antes do envio a cópia fica em `images/staging/<id>/` (limpa ao abrir o app); no envio passa para `images/<sessão>/<id>/` e é apagada com a sessão. O núcleo relê nome e tipo da cópia, não confia no que a interface devolve.
 - O driver ACP parte o texto depois de cada marcador: imagem vira bloco `image` se o agente anuncia `promptCapabilities.image`; o resto vira `resource_link` `file://` para a cópia.
 - A fila guarda `{text, files}`; `Unqueue` apaga as cópias; `session.returned` devolve `messages`.
