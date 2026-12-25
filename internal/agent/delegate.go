@@ -13,7 +13,7 @@ import (
 
 // DelegateTool runs independent child agents concurrently, sharing the same
 // tools and approval policy. Children cannot recursively spawn other children.
-func DelegateTool(provider Provider, tools []Tool, approver Approver, maxAgents int, guard func(Call, Tool) (bool, string), onMessage func(uint64, int, Message), onTool func(uint64, int, Call, string, string), onDone func(uint64, int, string)) Tool {
+func DelegateTool(provider Provider, tools []Tool, approver Approver, maxAgents int, guard func(Call, Tool) (bool, string), compactor *Compactor, onMessage func(uint64, int, Message), onTool func(uint64, int, Call, string, string), onDone func(uint64, int, string)) Tool {
 	if maxAgents < 1 {
 		maxAgents = 1
 	}
@@ -49,7 +49,7 @@ func DelegateTool(provider Provider, tools []Tool, approver Approver, maxAgents 
 					output[index] = fmt.Sprintf("Subagente %d: cancelado", index+1)
 					return
 				}
-				child := Engine{Provider: provider, Tools: tools, Approver: approver, MaxSteps: 50, Guard: guard, OnMessage: func(m Message) {
+				child := Engine{Provider: provider, Tools: tools, Approver: approver, MaxSteps: 50, Guard: guard, Compactor: compactor, OnMessage: func(m Message) {
 					if onMessage != nil {
 						onMessage(runID, index, m)
 					}

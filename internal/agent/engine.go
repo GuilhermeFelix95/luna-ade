@@ -76,6 +76,7 @@ type Engine struct {
 	SaveCheckpoint func([]Message) error
 	AfterResponse  func(Message) bool
 	Guard          func(Call, Tool) (bool, string)
+	Compactor      *Compactor // nil: the history is sent as it is
 }
 
 // Run appends the user message and executes tool calls until the model completes.
@@ -99,10 +100,19 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 			return messages, err
 		}
 	}
-	truncated, dropped := 0, 0
+	truncated, dropped, full, broken := 0, 0, 0, 0
+	reads := rereads{seen: map[string]bool{}}
 	for range e.MaxSteps {
 		if err := ctx.Err(); err != nil {
 			return messages, err
+		}
+		if e.Compactor != nil {
+			compacted, err := e.Compactor.Compact(ctx, messages, false)
+			if err != nil {
+				return messages, err
+			}
+			reads.summarized = reads.summarized || ContextTokens(compacted) < ContextTokens(messages)
+			messages = compacted
 		}
 		var response Message
 		var err error
@@ -121,7 +131,25 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 			if streamed {
 				e.OnDelta("\n\n")
 			}
+			var bad *badCall
 			switch {
+			case errors.As(err, &bad) && broken < 2:
+				broken++
+				messages = append(messages, Message{Role: "user", Text: "Sua resposta anterior foi descartada: " + bad.Error() + ". Repita a chamada com argumentos em JSON válido."})
+			case errors.As(err, &bad):
+				return messages, bad
+			case errors.Is(err, ErrContextFull) && full < 1 && e.Compactor != nil:
+				full++
+				compacted, compactErr := e.Compactor.Compact(ctx, messages, true)
+				if compactErr != nil {
+					return messages, compactErr
+				}
+				if ContextTokens(compacted) >= ContextTokens(messages) {
+					return messages, ErrContextFull
+				}
+				messages = compacted
+			case errors.Is(err, ErrContextFull):
+				return messages, ErrContextFull
 			case errors.Is(err, ErrTruncated) && truncated < 2:
 				truncated++
 				messages = append(messages, Message{Role: "user", Text: "Sua resposta anterior foi cortada no limite de saída e foi descartada. Continue em partes menores: crie arquivos grandes curtos e complete-os com edit_file."})
@@ -163,6 +191,9 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 		}
 		if len(response.Calls) == 0 {
 			return messages, nil
+		}
+		if reads.stuck(response.Calls) {
+			return messages, ErrThrashing
 		}
 		for _, call := range response.Calls {
 			if err := ctx.Err(); err != nil {
@@ -234,4 +265,34 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 		}
 	}
 	return messages, errors.New("agent: step limit reached")
+}
+
+// rereads notices a run that only repeats earlier reads after being summarized.
+type rereads struct {
+	seen       map[string]bool
+	summarized bool
+	repeated   int // steps in a row
+}
+
+func (r *rereads) stuck(calls []Call) bool {
+	again := r.summarized
+	for _, call := range calls {
+		switch call.Name {
+		case "read_file", "list_files", "search_files":
+			key := call.Name + string(call.Arguments)
+			again = again && r.seen[key]
+			r.seen[key] = true
+		case "write_file", "edit_file": // the files changed: reading again is work
+			clear(r.seen)
+			again = false
+		default:
+			again = false
+		}
+	}
+	if !again {
+		r.repeated = 0
+		return false
+	}
+	r.repeated++
+	return r.repeated >= 3
 }

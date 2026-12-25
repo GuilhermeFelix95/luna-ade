@@ -18,6 +18,7 @@ type AnthropicProvider struct {
 	BaseURL, Model, Key string
 	Client              *http.Client
 	MaxTokens           int
+	Window              int // 0 when unknown
 }
 type anthropicBlock struct {
 	Type      string          `json:"type"`
@@ -162,7 +163,7 @@ func (p *AnthropicProvider) Complete(ctx context.Context, messages []Message, to
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return Message{}, providerStatus(res.StatusCode)
+		return Message{}, refusal(res)
 	}
 	var response struct {
 		Usage *struct {
@@ -224,6 +225,7 @@ func (p *AnthropicProvider) Stream(ctx context.Context, messages []Message, tool
 }
 
 // Tune sets the output limit; this adapter has no effort setting yet.
-func (p *AnthropicProvider) Tune(_ string, maxOutput int) {
+func (p *AnthropicProvider) Tune(_ string, maxOutput, window int) {
+	p.Window = window
 	p.MaxTokens = min(maxOutput, maxOutputTokens)
 }

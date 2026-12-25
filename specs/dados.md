@@ -89,3 +89,5 @@ Em `settings`, chave `catalog <agente> <modelo>`: modelos, effort, skills e coma
 ## Credenciais de provedores do agente Luna — implementação em andamento
 
 Exceção aprovada à regra geral de não armazenar segredos: chaves de API de provedores configurados pelo usuário ficam no cofre do sistema operacional, nunca em SQLite, arquivos do projeto, histórico ou logs. Se o cofre não puder gravar, ficam apenas na memória do processo e precisam ser informadas novamente depois do encerramento da Luna. SQLite guarda somente configurações não secretas, um identificador aleatório da credencial e o tipo de armazenamento; não guarda a chave.
+
+`native_state.compact` guarda o teto de contexto escolhido para a sessão.

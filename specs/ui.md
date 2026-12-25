@@ -351,7 +351,8 @@ Vale quando a pasta do projeto é a raiz de um repositório git sem nenhum commi
 | Item | Regra |
 |---|---|
 | Onde | barra do compositor da conversa, à esquerda do botão de enviar |
-| O que mostra | traço preenchido e `110K/272K`; dica "Contexto: 110K de 272K tokens (40%)" |
+| O que mostra | traço preenchido e `110K/272K` (milhões como `1M` ou `1,5M`); dica "Contexto: 110K de 272K tokens (40%)" |
+| Largura | a barra fica numa linha só; faltando espaço, os nomes dos seletores são cortados com reticências |
 | Cores | cor de destaque; âmbar a partir de 80%; vermelho em 100% |
 | Fonte | o que o próprio agente informa pelo protocolo (ACP `usage_update`); a Luna não estima |
 | Sem informação | o medidor não aparece (sessão recém-aberta, depois de trocar de modelo ou provedor, ou agente que não informa) |
@@ -715,3 +716,5 @@ Com mais de um perfil, o seletor agrupa os modelos sob o nome do provedor (no lu
 Em todos os agentes. Cada mensagem do usuário (alinhado à direita) e o fim de cada resposta terminada têm o horário (`14:32`; com `dd/MM` se não for de hoje) e o botão **Copiar**, sempre visíveis; o ícone vira ✓ por 1,5 s. O da resposta copia o Markdown de todos os textos dela, sem as ações.
 
 **Tabelas:** as colunas não quebram palavras no meio; se a tabela não couber, rola na horizontal.
+
+No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao passar de (tokens)**; 0 usa a janela do modelo (400 mil se desconhecida). O agente Luna oferece `@compactar` e `@auto-compact-luna` no menu e usa o medidor de contexto existente.

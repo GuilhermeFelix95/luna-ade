@@ -54,6 +54,7 @@ type ProviderConfig struct {
 	BaseURL            string      `json:"baseURL"`
 	Model              string      `json:"model"`
 	MaxSubagents       int         `json:"maxSubagents"`
+	CompactAt          int         `json:"compactAt"` // tokens; 0: the model's limit
 	TokenLimit         int64       `json:"tokenLimit"`
 	MoneyLimitMicros   int64       `json:"moneyLimitMicros"`
 	PriceKnown         bool        `json:"priceKnown"`
@@ -77,6 +78,7 @@ type Providers struct {
 	vault     Vault
 	temporary map[string]string
 	models    map[string]modelList
+	limits    func(context.Context, string, string) (int, int) // for APIs that do not tell
 }
 
 type modelList struct {
@@ -85,7 +87,11 @@ type modelList struct {
 	expires time.Time
 }
 
-func NewProviders(store SettingsStore) *Providers { return NewProvidersWithVault(store, systemVault{}) }
+func NewProviders(store SettingsStore) *Providers {
+	p := NewProvidersWithVault(store, systemVault{})
+	p.limits = NewPricingCatalog().Limits
+	return p
+}
 func NewProvidersWithVault(store SettingsStore, vault Vault) *Providers {
 	return &Providers{store: store, vault: vault, temporary: map[string]string{}, models: map[string]modelList{}}
 }
@@ -123,6 +129,9 @@ func validateProvider(c ProviderConfig) error {
 	}
 	if c.TokenLimit < 0 || c.MoneyLimitMicros < 0 || c.InputPriceMicros < 0 || c.OutputPriceMicros < 0 || len(c.PriceUpdated) > 100 {
 		return errors.New("agent: invalid limits or prices")
+	}
+	if c.CompactAt != 0 && (c.CompactAt < MinCompactAt || c.CompactAt > 100_000_000) {
+		return errors.New("agent: o teto de contexto começa em 32000 tokens")
 	}
 	if len(c.MCPServers) > 8 {
 		return errors.New("agent: too many MCP servers")
@@ -357,6 +366,12 @@ func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) 
 		return cached.ids, cached.err
 	}
 	ids, err := listModels(ctx, v.Kind, v.BaseURL, key, nil)
+	for i := range ids {
+		if ids[i].ContextWindow == 0 && p.limits != nil {
+			window, output := p.limits(ctx, v.Kind, ids[i].ID)
+			ids[i].ContextWindow, ids[i].MaxOutput = window, max(ids[i].MaxOutput, output)
+		}
+	}
 	ttl := 10 * time.Minute
 	if err != nil {
 		ttl = 30 * time.Second

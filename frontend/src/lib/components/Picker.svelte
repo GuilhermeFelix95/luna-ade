@@ -113,19 +113,21 @@
 <style>
   .menu {
     position: relative;
-    min-width: 0;
+    min-width: 76px; /* a short name such as the effort stays readable */
   }
   .pick {
-    max-width: 260px;
+    max-width: min(260px, 100%);
     background: var(--surface);
     border-radius: 999px;
   }
   .pick span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .pick :global(svg) {
+    flex: none;
     width: 13px;
     height: 13px;
     color: var(--muted);

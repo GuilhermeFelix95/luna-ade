@@ -58,7 +58,7 @@ func TestDelegateQueuesTasksBeyondTheConcurrency(t *testing.T) {
 		running.Add(-1)
 		done.Add(1)
 	})
-	tool := DelegateTool(provider, nil, nil, 2, nil, nil, nil, nil)
+	tool := DelegateTool(provider, nil, nil, 2, nil, nil, nil, nil, nil)
 	if _, err := tool.Run(context.Background(), json.RawMessage(`{"tasks":["1","2","3","4","5"]}`)); err != nil {
 		t.Fatal(err)
 	}
