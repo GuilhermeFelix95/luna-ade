@@ -147,6 +147,12 @@
             other[step] = value;
             if (!currentQuestion.isMultiSelect && value.trim()) picked[step] = [];
           }}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              next();
+            }
+          }}
         />
       </div>
     </div>

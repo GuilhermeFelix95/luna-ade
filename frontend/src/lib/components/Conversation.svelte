@@ -41,6 +41,7 @@
     formatQuestionReply,
     parsePlanSummaryBlock,
     parseQuestionBlock,
+    stripStreamingPlanSummaryBlock,
     stripStreamingQuestionBlock,
   } from '../questions.ts';
   import PlanCard from './PlanCard.svelte';
@@ -485,6 +486,11 @@
       {const planBlock = $derived(
         text.includes('luna-plan-summary') ? parsePlanSummaryBlock(text) : null,
       )}
+      {const streamPlan = $derived(
+        !planBlock && text.includes('luna-plan-summary')
+          ? stripStreamingPlanSummaryBlock(text)
+          : null,
+      )}
       {#if planBlock}
         {#if planBlock.before}
           <Markdown text={planBlock.before} {streaming} />
@@ -493,6 +499,14 @@
         {#if planBlock.after}
           <Markdown text={planBlock.after} {streaming} />
         {/if}
+      {:else if streamPlan?.streaming}
+        {#if streamPlan.before}
+          <Markdown text={streamPlan.before} {streaming} />
+        {/if}
+        <div class="question-loading muted" role="status">
+          <span class="dot-pulse" aria-hidden="true"></span>
+          Montando plano…
+        </div>
       {:else}
         <Markdown {text} {streaming} />
       {/if}
