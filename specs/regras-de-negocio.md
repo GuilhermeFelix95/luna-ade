@@ -130,3 +130,8 @@ A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou 
 - Cada uma tem uma pasta vazia própria na pasta de dados da Luna, criada com a sessão. Excluir a sessão apaga a pasta; é o único caso em que a Luna apaga arquivos em que o agente trabalhou.
 - Não há cópia isolada (worktree). Diff e desfazer funcionam como numa pasta sem git.
 - A Luna só apaga a pasta que ela mesma criou, conferida dentro da pasta de dados.
+
+## Agente adiantado (aprovado em 2026-12-24)
+
+- O agente inicia ao abrir a sessão nova (projeto e CLI escolhidos) ou uma conversa antiga, sem nada visível. Ele roda na pasta da sessão, com os hooks e MCPs do projeto, antes de o usuário enviar.
+- Agente ocioso é encerrado (2 min; 30 min se não retoma). O que ele deixou rodando, como um servidor de desenvolvimento, encerra junto.

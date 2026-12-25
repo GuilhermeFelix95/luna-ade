@@ -6,6 +6,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
   import { app, openFile, attempt, reload } from '../state.svelte.ts';
+  import { waker } from '../wake.ts';
   import { texts } from '../texts.ts';
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
@@ -61,6 +62,10 @@
     };
     step(5);
   }
+
+  // The agent is opened while the user reads, so the answer starts sooner.
+  const wake = waker(() => Sessions.Wake(session.id));
+  $effect(() => untrack(() => wake()));
 
   onMount(() => {
     const id = untrack(() => session.id);
@@ -298,6 +303,7 @@
     <textarea
       bind:this={field}
       onpaste={(event) => attachments?.paste(event)}
+      oninput={() => wake()}
       rows="2"
       aria-label={texts.message}
       placeholder={texts.message}

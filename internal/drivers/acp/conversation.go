@@ -29,6 +29,7 @@ type conversation struct {
 	stderr     *tail
 	id         sdk.SessionId
 	resumed    bool
+	canResume  bool
 
 	events   chan drivers.Event
 	sending  sync.RWMutex // held while sending, so events closes safely
@@ -52,6 +53,7 @@ type conversation struct {
 func (c *conversation) Events() <-chan drivers.Event { return c.events }
 func (c *conversation) Ref() string                  { return string(c.id) }
 func (c *conversation) Resumed() bool                { return c.resumed }
+func (c *conversation) CanResume() bool              { return c.canResume }
 
 func (c *conversation) emit(ev drivers.Event) {
 	c.sending.RLock()

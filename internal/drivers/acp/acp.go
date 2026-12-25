@@ -42,9 +42,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", core.ErrAgentFailed, err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, startTimeout)
-	defer cancel()
-	if err := c.handshake(ctx, cfg, sdk.SessionModeId(d.Mode)); err != nil {
+	if err := c.start(ctx, cfg, sdk.SessionModeId(d.Mode)); err != nil {
 		_ = c.Stop()
 		if errors.Is(err, errNoBrowser) {
 			return nil, err // written to be read
@@ -53,12 +51,43 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 		if errors.As(err, &rpc) && rpc.Code == -32000 { // ACP auth_required
 			return nil, core.ErrAuthRequired
 		}
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		if errors.Is(err, context.DeadlineExceeded) {
 			return nil, core.ErrAgentTimeout
 		}
 		return nil, fmt.Errorf("%w: %v %s", core.ErrAgentFailed, err, c.stderr.String())
 	}
 	return c, nil
+}
+
+// start runs the handshake. A conversation whose folder is still to come waits
+// between its two steps, for as long as ctx allows.
+func (c *conversation) start(ctx context.Context, cfg drivers.ConversationConfig, mode sdk.SessionModeId) error {
+	// limited bounds one step: an agent that stops answering is given up on.
+	limited := func(step func(context.Context) error) error {
+		bounded, cancel := context.WithTimeout(ctx, startTimeout)
+		defer cancel()
+		err := step(bounded)
+		if err != nil && errors.Is(bounded.Err(), context.DeadlineExceeded) {
+			return context.DeadlineExceeded
+		}
+		return err
+	}
+	var init sdk.InitializeResponse
+	err := limited(func(ctx context.Context) (err error) {
+		init, err = c.conn.Initialize(ctx, sdk.InitializeRequest{ProtocolVersion: sdk.ProtocolVersionNumber})
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	if cfg.Later != nil {
+		select {
+		case cfg.Dir = <-cfg.Later:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return limited(func(ctx context.Context) error { return c.handshake(ctx, cfg, init, mode) })
 }
 
 func (d Driver) spawn(dir string) (*conversation, error) {
@@ -98,11 +127,8 @@ func (d Driver) spawn(dir string) (*conversation, error) {
 }
 
 // handshake declares no fs or terminal capability: the agent uses its own tools.
-func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationConfig, mode sdk.SessionModeId) error {
-	init, err := c.conn.Initialize(ctx, sdk.InitializeRequest{ProtocolVersion: sdk.ProtocolVersionNumber})
-	if err != nil {
-		return err
-	}
+func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationConfig, init sdk.InitializeResponse, mode sdk.SessionModeId) error {
+	c.canResume = init.AgentCapabilities.SessionCapabilities.Resume != nil
 	c.seesImages = init.AgentCapabilities.PromptCapabilities.Image
 	servers := []sdk.McpServer{}
 	if cfg.Browser != "" {
