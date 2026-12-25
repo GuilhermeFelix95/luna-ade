@@ -24,15 +24,7 @@ func (s *Sessions) Rewind(sessionID string, seq int) (string, error) {
 		c.mu.Unlock()
 		return "", errors.New("pare a resposta antes de voltar na conversa")
 	}
-	conv, done := c.conv, c.done
-	c.conv, c.done, c.stale = nil, nil, false
 	c.mu.Unlock()
-	if conv != nil {
-		_ = conv.Stop()
-		if done != nil {
-			<-done
-		}
-	}
 
 	items, err := s.store.Items(sessionID)
 	if err != nil {
@@ -57,6 +49,22 @@ func (s *Sessions) Rewind(sessionID string, seq int) (string, error) {
 	if !found {
 		return "", core.ErrNotFound
 	}
+
+	s.drop(sessionID)
+	c.mu.Lock()
+	conv, done := c.conv, c.done
+	if conv != nil {
+		c.resting = true
+	}
+	c.conv, c.done, c.stale = nil, nil, false
+	c.mu.Unlock()
+	if conv != nil {
+		_ = conv.Stop()
+		if done != nil {
+			<-done
+		}
+	}
+
 	if err := s.store.DeleteItemsFrom(sessionID, seq); err != nil {
 		return "", err
 	}
@@ -74,7 +82,12 @@ func (s *Sessions) Rewind(sessionID string, seq int) (string, error) {
 	c.next = seq
 	c.guideKey = ""
 	c.promptSystemKey = ""
+	c.tools = map[string]*core.Item{}
+	c.dirtyTools = map[string]bool{}
+	c.unsavedTools = map[string]bool{}
+	s.setContext(sessionID, c, core.ContextUsage{})
 	c.mu.Unlock()
+	s.setStatus(sessionID, core.StatusIdle, 0)
 	return targetText, nil
 }
 

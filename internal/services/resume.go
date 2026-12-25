@@ -103,6 +103,11 @@ func (s *Sessions) capture(sessionID, agentID, dir string, started time.Time, sh
 	if s.Home == "" {
 		return
 	}
+	if prev, err := s.store.AgentRef(sessionID); err == nil && uuidRef.MatchString(prev) {
+		return
+	}
+	// Filesystem mtime and JSONL timestamps may have second granularity.
+	started = started.Truncate(time.Second)
 	var ref string
 	switch agentID {
 	case core.AgentCodexTerminal:

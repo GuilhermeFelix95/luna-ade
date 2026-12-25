@@ -38,7 +38,8 @@ type Sessions struct {
 	liv   map[string]*live
 	chats map[string]*chat
 
-	probing sync.Mutex // one agent is asked for its lists at a time
+	probeMu sync.Mutex
+	probing map[string]*sync.Mutex // one probe at a time per agent
 
 	catalog sync.Mutex // guards the three maps below
 	probed  map[string]probed
@@ -95,7 +96,8 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		liv:       map[string]*live{}, chats: map[string]*chat{},
 		preps: map[string]*preparing{}, prepRuns: map[string]PrepRun{},
 		spares: map[string]*spare{}, spareRest: restAfter, longRest: restLong,
-		probed: map[string]probed{}, asked: map[string]bool{}, fresh: map[string]bool{}}, nil
+		probing: map[string]*sync.Mutex{},
+		probed:  map[string]probed{}, asked: map[string]bool{}, fresh: map[string]bool{}}, nil
 }
 
 // List returns all sessions, archived ones included.

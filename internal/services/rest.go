@@ -20,7 +20,14 @@ func (s *Sessions) restLater(id string, c *chat) {
 	}
 	c.rest = time.AfterFunc(after, func() {
 		if !c.open.TryLock() {
-			return // being opened or closed: whoever does it arms the clock again
+			// Another operation (Choose, Switch, etc.) holds c.open: re-arm so
+			// idle hibernation is not silently lost.
+			c.mu.Lock()
+			if c.conv == conv {
+				s.restLater(id, c)
+			}
+			c.mu.Unlock()
+			return
 		}
 		defer c.open.Unlock()
 		c.mu.Lock()

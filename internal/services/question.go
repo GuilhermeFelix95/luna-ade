@@ -34,6 +34,12 @@ func (s *Sessions) effectiveQuestionGuide() string {
 	return questionGuide + "\n\n## Regra após montar o plano\n\n- Mostre o plano dentro de um bloco ```` ```luna-plan-summary ```` e **comece a implementar imediatamente**, sem pedir confirmação extra."
 }
 
+// effectiveQuestionGuideFallback is used when an ACP agent does not support
+// HTTP MCP servers, instructing it to use the ```luna-plan JSON block fallback.
+func (s *Sessions) effectiveQuestionGuideFallback() string {
+	return s.effectiveQuestionGuide() + "\n\n**Nota:** Este agente não suporta o servidor MCP `luna-question` (`ask_question` indisponível). Use **sempre** o bloco JSON ```` ```luna-plan ```` para apresentar as perguntas interativas."
+}
+
 var errQuestionMissing = errors.New("pergunta não encontrada ou já respondida")
 
 type questionReply struct {

@@ -24,29 +24,34 @@ const notResumed = "A conversa anterior não pôde ser retomada: o agente não s
 type chat struct {
 	open sync.Mutex // serializes opening and closing the agent
 
-	mu              sync.Mutex // guards the fields below
-	conv            drivers.Conversation
-	agent           string // provider of conv
-	stale           bool   // conv is replaced before the next message
-	browser         string // browser address conv was opened with
-	question        string // luna-question MCP URL conv was opened with
-	guideKey        string // last Planejamento guide injected into conv (keeps prompt prefix cached)
-	promptSystemKey string // last luna-prompt-system key injected into conv
-	planAuto        bool
-	done            chan struct{}      // closed when the consumer returns
-	opening         context.CancelFunc // cancels an opening in progress
-	busy            bool               // a turn is running
-	queue           []core.Message     // waiting for the turn to end
-	next            int                // seq of the next item
-	stream          *core.Item         // message or thought still growing
-	msgID           string             // message of the agent stream belongs to
-	dirty           bool               // stream changed since it was last sent
-	plan            *core.Item
-	tools           map[string]*core.Item
-	pending         map[string]*core.Item // approvals by request id
-	context         core.ContextUsage     // as last reported; not stored
-	rest            *time.Timer           // stops an agent with nothing to do
-	resting         bool                  // conv is being stopped for that, quietly
+	mu               sync.Mutex // guards the fields below
+	conv             drivers.Conversation
+	agent            string // provider of conv
+	stale            bool   // conv is replaced before the next message
+	browser          string // browser address conv was opened with
+	question         string // luna-question MCP URL conv was opened with
+	guideKey         string // last Planejamento guide injected into conv (keeps prompt prefix cached)
+	promptSystemKey  string // last luna-prompt-system key injected into conv
+	planAuto         bool
+	done             chan struct{}      // closed when the consumer returns
+	opening          context.CancelFunc // cancels an opening in progress
+	busy             bool               // a turn is running
+	cancelling       bool               // Cancel was requested for the current turn
+	commandsTimedOut bool               // conv did not publish commands within listTimeout
+	queue            []core.Message     // waiting for the turn to end
+	next             int                // seq of the next item
+	stream           *core.Item         // message or thought still growing
+	streamBuf        strings.Builder    // accumulates stream text without O(N^2) copies
+	msgID            string             // message of the agent stream belongs to
+	dirty            bool               // stream changed since it was last sent
+	dirtyTools       map[string]bool    // active tool updates waiting for the 80ms UI emit
+	unsavedTools     map[string]bool    // tool updates not yet persisted to SQLite
+	plan             *core.Item
+	tools            map[string]*core.Item
+	pending          map[string]*core.Item // approvals by request id
+	context          core.ContextUsage     // as last reported; not stored
+	rest             *time.Timer           // stops an agent with nothing to do
+	resting          bool                  // conv is being stopped for that, quietly
 }
 
 func (s *Sessions) chat(id string) *chat {
@@ -54,7 +59,12 @@ func (s *Sessions) chat(id string) *chat {
 	defer s.mu.Unlock()
 	c := s.chats[id]
 	if c == nil {
-		c = &chat{tools: map[string]*core.Item{}, pending: map[string]*core.Item{}}
+		c = &chat{
+			tools:        map[string]*core.Item{},
+			pending:      map[string]*core.Item{},
+			dirtyTools:   map[string]bool{},
+			unsavedTools: map[string]bool{},
+		}
 		s.chats[id] = c
 	}
 	return c
@@ -78,8 +88,21 @@ func (s *Sessions) save(id string, item *core.Item) {
 // flush stores the streaming item, which stops growing. c.mu must be held.
 func (s *Sessions) flush(id string, c *chat) {
 	if c.stream != nil {
+		c.stream.Text = c.streamBuf.String()
 		s.save(id, c.stream)
+		c.streamBuf.Reset()
 		c.stream, c.dirty = nil, false
+	}
+}
+
+// flushTools persists any active tool updates that were throttled during streaming. c.mu must be held.
+func (s *Sessions) flushTools(id string, c *chat) {
+	for tid := range c.unsavedTools {
+		if item := c.tools[tid]; item != nil {
+			s.save(id, item)
+		}
+		delete(c.unsavedTools, tid)
+		delete(c.dirtyTools, tid)
 	}
 }
 
@@ -144,66 +167,90 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		return err
 	}
 	planAuto := autoValue != "off"
-	c.mu.Lock()
-	conv, stale, done := c.conv, c.stale || c.browser != browser || c.question != question || (v.AgentID == core.AgentLuna && question != "" && c.planAuto != planAuto), c.done
-	c.mu.Unlock()
-	if conv != nil && stale {
-		_ = conv.Stop()
-		<-done
-		conv = nil
-	}
-	var past []string
-	if conv == nil {
-		if past, err = s.past(id); err != nil {
-			return err
-		}
-		if conv, err = s.openAgent(v, c, browser, question, planAuto); err != nil {
-			return err
-		}
-		if conv == nil { // cancelled while opening: nothing was sent
-			c.mu.Lock()
-			defer c.mu.Unlock()
-			s.giveBack(id, c, m)
-			return nil
-		}
-	}
-
-	if browser != "" {
-		if err := s.store.SetSetting(browserSession+id, "on"); err != nil {
-			return err
-		}
-	}
 	files, err := s.adopt(id, m.Files)
 	if err != nil {
 		return err
 	}
-	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
-	if v.AgentID != core.AgentLuna {
-		if psText, psKey := s.promptSystemForSessions(); psKey != "" {
-			if !mentions(text, promptSystemCommand) && c.promptSystemKey != psKey {
-				sent += "\n\n" + psText
+	for retried := false; ; retried = true {
+		c.mu.Lock()
+		conv, stale, done := c.conv, c.stale || c.browser != browser || c.question != question || (v.AgentID == core.AgentLuna && question != "" && c.planAuto != planAuto), c.done
+		c.mu.Unlock()
+		if conv != nil && stale {
+			_ = conv.Stop()
+			<-done
+			conv = nil
+		}
+		var past []string
+		if conv == nil {
+			if conv, err = s.openAgent(v, c, browser, question, planAuto); err != nil {
+				return err
 			}
-			c.promptSystemKey = psKey
+			if conv == nil { // cancelled while opening: nothing was sent
+				c.mu.Lock()
+				defer c.mu.Unlock()
+				s.giveBack(id, c, m)
+				return nil
+			}
+			// Compute handoff AFTER openAgent so a failed ResumeSession or a
+			// non-resumable agent still receives the prior conversation summary.
+			if !conv.Resumed() {
+				if past, err = s.pastHandoff(id); err != nil {
+					return err
+				}
+			}
+		}
+
+		if browser != "" {
+			if err := s.store.SetSetting(browserSession+id, "on"); err != nil {
+				return err
+			}
+		}
+		c.mu.Lock()
+		timedOut := c.commandsTimedOut
+		c.mu.Unlock()
+		sent := s.withGuide(text, expandWith(s.ctx, text, conv, &timedOut)) // may wait for the agent's commands
+		c.mu.Lock()
+		if timedOut {
+			c.commandsTimedOut = true
+		}
+		if v.AgentID != core.AgentLuna {
+			if psText, psKey := s.promptSystemForSessions(); psKey != "" {
+				if !mentions(text, promptSystemCommand) && c.promptSystemKey != psKey {
+					sent += "\n\n" + psText
+				}
+				c.promptSystemKey = psKey
+			} else {
+				c.promptSystemKey = ""
+			}
+		}
+		if question != "" {
+			guide := s.effectiveQuestionGuide()
+			if qm, ok := conv.(interface{ QuestionMCP() bool }); ok && !qm.QuestionMCP() {
+				guide = s.effectiveQuestionGuideFallback()
+			}
+			if !mentions(text, questionCommand) && c.guideKey != guide {
+				sent += "\n\n" + guide
+			}
+			c.guideKey = guide
 		} else {
-			c.promptSystemKey = ""
+			c.guideKey = ""
 		}
-	}
-	if question != "" {
-		guide := s.effectiveQuestionGuide()
-		if !mentions(text, questionCommand) && c.guideKey != guide {
-			sent += "\n\n" + guide
+		// Guard against the agent process dying between opening/expanding and sending.
+		if c.conv != conv {
+			c.mu.Unlock()
+			if retried {
+				return core.ErrAgentFailed
+			}
+			continue
 		}
-		c.guideKey = guide
-	} else {
-		c.guideKey = ""
+		s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text, Files: m.Files}))
+		c.busy = true
+		c.cancelling = false
+		s.setStatus(id, core.StatusRunning, 0)
+		conv.Prompt(sent, files, past...)
+		c.mu.Unlock()
+		return nil
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text, Files: m.Files}))
-	c.busy = true
-	s.setStatus(id, core.StatusRunning, 0)
-	conv.Prompt(sent, files, past...)
-	return nil
 }
 
 // browserFor returns the address of the browser this message's agent gets, or
@@ -243,13 +290,9 @@ func (s *Sessions) BrowserOff(id string) error {
 	return s.store.SetSetting(browserSession+id, "")
 }
 
-// past is the history a new agent conversation needs: none when the previous
-// one is resumed, or nothing was said yet.
-func (s *Sessions) past(id string) ([]string, error) {
-	ref, err := s.store.AgentRef(id)
-	if err != nil || ref != "" {
-		return nil, err
-	}
+// pastHandoff builds the conversation summary for a new (non-resumed) agent
+// conversation from stored items.
+func (s *Sessions) pastHandoff(id string) ([]string, error) {
 	items, err := s.store.Items(id)
 	if text := handoff(items); err == nil && text != "" {
 		return []string{text}, nil
@@ -281,6 +324,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 
 	// The copy is prepared before its agent sees it; Parar stops this too.
 	var conv drivers.Conversation
+	var preRestored bool
 	ready, err := s.prepare(ctx, v)
 	if err == nil {
 		if ready != nil {
@@ -288,7 +332,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 			s.save(v.ID, c.add(prepItem(*ready)))
 			c.mu.Unlock()
 		}
-		if conv = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
+		if conv, preRestored = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
 			sysPrompt, _ := s.promptSystemForSessions()
 			conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
 				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PlanAutoImplement: planAuto, SystemPrompt: sysPrompt,
@@ -298,8 +342,13 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	if errors.Is(err, core.ErrAuthRequired) {
 		err = core.ErrLoginRequired
 	}
+	if err == nil && !preRestored {
+		rctx, rcancel := context.WithTimeout(ctx, setTimeout)
+		s.restore(rctx, v.AgentID, conv)
+		rcancel()
+	}
 	if err == nil {
-		s.restore(ctx, v.AgentID, conv)
+		s.learnCatalog(v.AgentID, conv)
 	}
 	cancelled := errors.Is(ctx.Err(), context.Canceled)
 	c.mu.Lock()
@@ -325,8 +374,13 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	if ref != "" && !conv.Resumed() {
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
+	if !conv.Resumed() {
+		c.tools = map[string]*core.Item{}
+		c.dirtyTools = map[string]bool{}
+		c.unsavedTools = map[string]bool{}
+	}
 	c.conv, c.done = conv, make(chan struct{})
-	c.agent, c.stale, c.browser, c.question, c.guideKey, c.resting, c.planAuto = v.AgentID, false, browser, question, "", false, planAuto
+	c.agent, c.stale, c.browser, c.question, c.guideKey, c.promptSystemKey, c.commandsTimedOut, c.resting, c.planAuto = v.AgentID, false, browser, question, "", "", false, false, planAuto
 	go s.consume(v, c, conv, c.done)
 	s.restLater(v.ID, c)
 	return conv, nil
@@ -357,17 +411,25 @@ func (s *Sessions) consume(v core.Session, c *chat, conv drivers.Conversation, d
 				ev = drivers.TurnEnd{Err: errors.New(loginRefused)}
 			}
 			s.apply(id, c, ev)
-			if c.dirty && tick == nil {
+			if (c.dirty || len(c.dirtyTools) > 0) && tick == nil {
 				tick = time.After(emitEvery)
 			}
 			c.mu.Unlock()
 		case <-tick:
 			tick = nil
 			c.mu.Lock()
-			if c.dirty {
+			if c.dirty && c.stream != nil {
+				c.stream.Text = c.streamBuf.String()
 				c.stream.Rev++
 				c.dirty = false
 				s.sink.Item(id, *c.stream)
+			}
+			for tid := range c.dirtyTools {
+				if item := c.tools[tid]; item != nil {
+					item.Rev++
+					s.sink.Item(id, *item)
+				}
+				delete(c.dirtyTools, tid)
 			}
 			c.mu.Unlock()
 		}
@@ -393,14 +455,16 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		if c.stream == nil || c.stream.Type != kind || other {
 			s.flush(id, c)
 			c.stream = c.add(core.Item{Type: kind})
+			c.streamBuf.Reset()
 		}
 		c.msgID = e.ID
-		c.stream.Text += e.Text
+		c.streamBuf.WriteString(e.Text)
 		c.dirty = true
 	case drivers.ToolCall:
 		s.flush(id, c)
 		item := c.tools[e.ID]
-		if item == nil {
+		created := item == nil
+		if created {
 			item = c.add(core.Item{Type: core.ItemTool, ToolID: e.ID})
 			c.tools[e.ID] = item
 		}
@@ -419,7 +483,14 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		if len(e.Images) > 0 {
 			item.Images = s.keepImages(id, item.Seq, e.Images)
 		}
-		s.save(id, item)
+		if !created && len(e.Images) == 0 && isActiveToolStatus(item.Status) {
+			c.dirtyTools[e.ID] = true
+			c.unsavedTools[e.ID] = true
+		} else {
+			delete(c.dirtyTools, e.ID)
+			delete(c.unsavedTools, e.ID)
+			s.save(id, item)
+		}
 	case drivers.Plan:
 		s.flush(id, c)
 		if c.plan == nil {
@@ -488,8 +559,17 @@ func (s *Sessions) ended(id string, c *chat, code int) {
 // endTurn must be called with c.mu held.
 func (s *Sessions) endTurn(id string, c *chat) {
 	s.flush(id, c)
+	s.flushTools(id, c)
 	s.cancelPending(id, c)
-	c.busy, c.plan = false, nil
+	c.busy, c.cancelling, c.plan = false, false, nil
+}
+
+func isActiveToolStatus(status string) bool {
+	switch status {
+	case "", "running", "pending", "in_progress":
+		return true
+	}
+	return false
 }
 
 func (s *Sessions) cancelPending(id string, c *chat) {
@@ -525,20 +605,31 @@ func (s *Sessions) Respond(id, requestID, optionID string) error {
 }
 
 // Cancel ends the current turn, or the opening of the agent. Pending approvals
-// are answered as cancelled.
+// are answered as cancelled. A second Cancel while already cancelling (or a
+// failed cancel RPC) escalates to stopping the stuck agent process.
 func (s *Sessions) Cancel(id string) error {
 	c := s.chat(id)
 	c.mu.Lock()
 	if c.opening != nil {
 		c.opening()
 	}
-	conv, busy := c.conv, c.busy
+	conv, busy, escalate := c.conv, c.busy, c.cancelling
+	if conv != nil && busy {
+		c.cancelling = true
+	}
 	s.cancelPending(id, c)
 	c.mu.Unlock()
 	if conv == nil || !busy {
 		return nil
 	}
-	return conv.Cancel()
+	if escalate {
+		return conv.Stop()
+	}
+	if err := conv.Cancel(); err != nil {
+		_ = conv.Stop()
+		return err
+	}
+	return nil
 }
 
 // closeChat stops the session's agent. The agent cannot be opened again until
@@ -589,7 +680,9 @@ func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (HistoryPage, er
 		}
 	}
 	if beforeSeq <= 0 && c.stream != nil {
-		items = append(items, *c.stream)
+		item := *c.stream
+		item.Text = c.streamBuf.String()
+		items = append(items, item)
 	}
 	return HistoryPage{Items: items, HasMore: hasMore}, nil
 }
@@ -610,7 +703,9 @@ func (s *Sessions) History(id string) ([]core.Item, error) {
 		}
 	}
 	if c.stream != nil {
-		items = append(items, *c.stream)
+		item := *c.stream
+		item.Text = c.streamBuf.String()
+		items = append(items, item)
 	}
 	return items, nil
 }

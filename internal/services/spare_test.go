@@ -97,12 +97,20 @@ func TestAnAgentIsReadyBeforeTheFirstMessage(t *testing.T) {
 		t.Errorf("opened %d agents", opened.Load())
 	}
 
-	// One nobody takes over ends by itself.
+	// One nobody takes over ends by itself — including isolate=true waiting on Later.
 	f.sessions.spareRest = 100 * time.Millisecond
 	if err := f.sessions.WakeNew(p.ID, core.AgentClaudeACP, false, false); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, "the spare gone", func() bool {
+		f.sessions.mu.Lock()
+		defer f.sessions.mu.Unlock()
+		return len(f.sessions.spares) == 0
+	})
+	if err := f.sessions.WakeNew(p.ID, core.AgentClaudeACP, false, true); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the isolated spare gone", func() bool {
 		f.sessions.mu.Lock()
 		defer f.sessions.mu.Unlock()
 		return len(f.sessions.spares) == 0

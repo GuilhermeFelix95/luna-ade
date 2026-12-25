@@ -25,18 +25,38 @@ func (s *Sessions) Commands(agentID, sessionID string) ([]core.Command, error) {
 }
 
 func commandsOf(conv drivers.Conversation) []core.Command {
-	ctx, cancel := context.WithTimeout(context.Background(), listTimeout)
+	return commandsOfCtx(context.Background(), conv)
+}
+
+func commandsOfCtx(parent context.Context, conv drivers.Conversation) []core.Command {
+	ctx, cancel := context.WithTimeout(parent, listTimeout)
 	defer cancel()
 	return conv.Commands(ctx)
 }
 
 // expand writes each @name the way the agent takes it. Other @ words are kept.
 func expand(text string, conv drivers.Conversation) string {
+	return expandWith(context.Background(), text, conv, nil)
+}
+
+// expandWith is like expand, but cancels with ctx and remembers when a
+// conversation does not publish commands so later messages do not wait 3s.
+func expandWith(ctx context.Context, text string, conv drivers.Conversation, timedOut *bool) string {
 	if !mention.MatchString(text) {
 		return text
 	}
+	if timedOut != nil && *timedOut {
+		return text
+	}
+	cctx, cancel := context.WithTimeout(ctx, listTimeout)
+	defer cancel()
+	list := conv.Commands(cctx)
+	if len(list) == 0 && cctx.Err() == context.DeadlineExceeded && timedOut != nil {
+		*timedOut = true
+		return text
+	}
 	calls := map[string]string{}
-	for _, c := range commandsOf(conv) {
+	for _, c := range list {
 		calls[c.Name] = c.Call
 	}
 	return mention.ReplaceAllStringFunc(text, func(found string) string {
