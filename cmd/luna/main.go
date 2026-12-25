@@ -2,6 +2,7 @@
 package main
 
 import (
+	_ "embed"
 	"log"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,14 @@ import (
 	"luna/internal/services"
 	"luna/internal/store/sqlite"
 )
+
+// version is set when a release is built; empty in a copy built from the code.
+var version string
+
+// updatesKey is the public key releases are signed with.
+//
+//go:embed updates.pub
+var updatesKey []byte
 
 func main() {
 	var window *application.WebviewWindow
@@ -105,13 +114,25 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
 	wails.RegisterService(application.NewService(app.NewBrowser(sessions.Browser)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
+	shown := app.NewWindow(store)
+	executable, err := os.Executable()
+	if err != nil {
+		log.Fatal(err)
+	}
+	self, err := app.NewSelf(wails.Updater, app.SelfOptions{
+		Version: version, PublicKey: updatesKey, Manifest: app.ReleaseManifest, Executable: executable,
+		Open: wails.Browser.OpenURL, Unsaved: shown.HoldsClose,
+	})
+	if err != nil {
+		log.Printf("updates are off: %v", err)
+	}
+	wails.RegisterService(application.NewService(self))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog
 	sessions.OnPrep = app.Events{}.Prep
 	notifier := app.NewNotifier(store)
 	sessions.OnNotice = notifier.Notify
 	wails.RegisterService(application.NewService(notifier))
-	shown := app.NewWindow(store)
 	shown.OnReady = sessions.Warm
 	shown.OnQuit = wails.Quit
 	wails.RegisterService(application.NewService(shown))

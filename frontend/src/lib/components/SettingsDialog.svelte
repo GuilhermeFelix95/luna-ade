@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LunaVersion from './LunaVersion.svelte';
   import { onMount } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
   import { app, loadConnections, loadPreferences, setNotices, setOpenAs } from '../state.svelte.ts';
@@ -197,6 +198,7 @@
             />
           </div>
         </section>
+        <LunaVersion onupdate={() => dialog.close()} />
         <section>
           <div class="set">
             <b>{texts.editorPath}</b>
