@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Luna · mockup da versão de desenvolvimento</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#101119;color:#ecebf4;font:14px/1.45 system-ui,sans-serif;padding:24px;width:1100px}
+h2{font-size:14px;margin:0 0 12px}
+section{margin-bottom:28px}
+.row{display:flex;gap:24px;align-items:flex-end}
+.menu{background:#20212e;border:1px solid #323447;border-radius:14px;padding:16px 24px;display:flex;gap:36px}
+.app{text-align:center;font-size:13px}
+.app img{display:block;margin:0 auto 8px}
+.win{width:520px;background:#f4f5f9;border-radius:12px;overflow:hidden;color:#20212e}
+.title{background:#dedcd9;text-align:center;font-weight:700;padding:8px}
+.body{display:flex;height:150px}
+.side{width:56px;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:12px}
+.tag{background:#f3c56b;color:#151820;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px}
+.main{flex:1;background:#fff;margin:8px 8px 8px 0;border-radius:12px}
+</style>
+<section><h2>Menu de aplicativos</h2><div class="row"><div class="menu">
+  <div class="app"><img src="pantera.svg" width="96" height="96" alt="">Luna</div>
+  <div class="app"><img src="pantera-dev.svg" width="96" height="96" alt="">Luna Dev</div>
+</div></div></section>
+<section><h2>Barra de tarefas, nos tamanhos pequenos (48, 32 e 24 px)</h2><div class="menu" style="display:inline-flex;align-items:flex-end">
+  <img src="pantera.svg" width="48" alt=""><img src="pantera-dev.svg" width="48" alt="">
+  <img src="pantera.svg" width="32" alt=""><img src="pantera-dev.svg" width="32" alt="">
+  <img src="pantera.svg" width="24" alt=""><img src="pantera-dev.svg" width="24" alt="">
+</div></section>
+<section><h2>Janela: a instalada e a de desenvolvimento</h2><div class="row">
+  <div class="win"><div class="title">Luna</div><div class="body"><div class="side"><img src="pantera.svg" width="28" alt=""></div><div class="main"></div></div></div>
+  <div class="win"><div class="title">Luna Dev</div><div class="body"><div class="side"><img src="pantera.svg" width="28" alt=""><span class="tag">DEV</span></div><div class="main"></div></div></div>
+</div></section>
+</html>

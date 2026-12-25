@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Luna Dev
+Comment=Luna built from the code
+Exec=luna-dev
+Terminal=false
+Categories=Development;
+Icon=dev.luna.app.dev
+StartupWMClass=dev.luna.app.dev

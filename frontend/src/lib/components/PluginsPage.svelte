@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { luna } from '../selfupdate.svelte.ts';
   import { onMount } from 'svelte';
   import { Plugins } from '../../../bindings/luna/internal/app';
   import type { Plugin } from '../../../bindings/luna/internal/services';
@@ -102,7 +103,7 @@
     {/if}
   </div>
 {:else}
-  <p class="note">{texts.noPlugins}</p>
+  <p class="note">{texts.noPlugins(luna.dev)}</p>
 {/each}
 
 {#if asking}

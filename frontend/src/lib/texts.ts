@@ -274,7 +274,8 @@ export const texts = {
   themeHint: 'Temas vêm dos plugins ligados.',
   reloadPlugins: 'Recarregar',
   openFolder: 'Abrir pasta',
-  noPlugins: 'Nenhum plugin. Crie uma pasta com um plugin.json em ~/.local/share/luna/plugins.',
+  noPlugins: (dev: boolean) =>
+    `Nenhum plugin. Crie uma pasta com um plugin.json em ~/.local/share/${dev ? 'luna-dev' : 'luna'}/plugins.`,
   pluginsSafe: 'A Luna foi aberta com --no-plugins: nenhum plugin é carregado.',
   pluginFailed: (error: string) => `Erro ao carregar: ${error}`,
   panelFailed: (plugin: string, error: string) =>

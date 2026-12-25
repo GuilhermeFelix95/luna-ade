@@ -3,6 +3,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
+  import { luna } from '../selfupdate.svelte.ts';
   import { show, startNew } from '../grid.svelte.ts';
   import { projectless } from '../projects.ts';
   import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
@@ -62,6 +63,7 @@
     {#if !app.projectsCollapsed}
       <h1>Luna</h1>
     {/if}
+    {#if luna.dev}<span class="dev">DEV</span>{/if}
     <button
       class="quiet icon toggle"
       aria-label={app.projectsCollapsed ? texts.showProjects : texts.collapseProjects}
@@ -231,6 +233,15 @@
   }
   .collapsed > * {
     animation-name: appear-again;
+  }
+  /* The same amber of the icon, in both themes. */
+  .dev {
+    background: #f3c56b;
+    color: #151820;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 4px;
+    padding: 1px 6px;
   }
   .brand {
     display: flex;

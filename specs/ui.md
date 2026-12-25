@@ -650,3 +650,22 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 | Instalada por `.deb` | só avisa; "Abrir a página" no lugar de "Atualizar" |
 | Compilada do código | "Versão local", botão desligado, "Esta cópia não se atualiza." |
 | Segurança | só o GitHub Releases deste repositório; o arquivo só é instalado com assinatura ed25519 válida (chave pública embutida no programa). Nada do usuário é enviado além do pedido HTTP |
+
+## Luna Dev
+
+**Status: aprovado em 2026-12-24 e implementado.** [Mockup](mockup/dev.html).
+
+Toda cópia compilada do código é a **Luna Dev**; só o build de release é a **Luna**.
+
+| Item | Luna | Luna Dev |
+|---|---|---|
+| Id do aplicativo (janela única e ícone) | `dev.luna.app` | `dev.luna.app.dev` |
+| Dados (banco, plugins, worktrees, imagens) | `~/.local/share/luna` | `~/.local/share/luna-dev`, começa vazia |
+| Nome no menu e na janela | Luna | Luna Dev |
+| Ícone | pantera | pantera com faixa "DEV" |
+| Barra esquerda | pantera | pantera com etiqueta "DEV" embaixo |
+| Menu de aplicativos | instalado pelo `install.sh` ou `.deb` | `make install-user` |
+| Binário do build | `bin/luna` | `bin/luna-dev` |
+| Atualização | sim | não |
+
+As duas podem ficar abertas ao mesmo tempo. Os logins e as configurações das CLIs dos agentes são os mesmos.
