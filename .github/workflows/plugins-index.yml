@@ -1,0 +1,64 @@
+name: Index community plugins
+
+on:
+  schedule:
+    # Runs every hour (free and unlimited on public repositories).
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch previous index (for star deltas)
+        run: |
+          mkdir -p out
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/plugins-index/index.json" -o out/prev-index.json || echo '{"plugins":[]}' > out/prev-index.json
+
+      - name: Build plugins index
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/index-plugins.mjs out/index.json out/prev-index.json
+
+      - name: Publish to plugins-index branch
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const prev = JSON.parse(fs.readFileSync("out/prev-index.json", "utf8"));
+            const next = JSON.parse(fs.readFileSync("out/index.json", "utf8"));
+            const strip = (d) => JSON.stringify({ ...d, generatedAt: "" });
+            if (strip(prev) === strip(next)) {
+              console.log("No changes in plugins index.");
+              process.exit(0);
+            }
+            process.exit(10);
+          ' && exit 0 || test $? -eq 10
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin plugins-index >/dev/null 2>&1; then
+            git fetch origin plugins-index
+            git worktree add -B plugins-index .publish origin/plugins-index
+          else
+            git worktree add --detach .publish
+            git -C .publish checkout --orphan plugins-index
+            git -C .publish rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          cp out/index.json .publish/index.json
+          cd .publish
+          git add index.json
+          git commit -m "chore: update plugins index"
+          git push origin plugins-index
