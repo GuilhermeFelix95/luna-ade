@@ -8,7 +8,7 @@ Thank you for your interest in Luna. This document describes how to propose and 
 - Issues and pull requests may be written in English or Portuguese.
 - If a spec is missing or conflicts with your idea, open an issue first. Do not invent behavior outside the specs.
 - Keep specs in sync with the code. A change that alters behavior updates the matching file in `specs/` in the same pull request.
-- **UI changes** need an approved mockup and a spec before code. Open an issue with the mockup, get it approved, and document components, states, flows and texts in `specs/ui.md`.
+- **UI changes** must reuse Luna's existing design tokens (`frontend/src/app.css`) and visual components (see [specs/ui.md](specs/ui.md) and [specs/componentes.html](specs/componentes.html)). No external mockup is required; when you add or change a component, state, or text, update `specs/ui.md` (and `specs/componentes.html` when visual).
 - Do not add a new UI library or a new font.
 
 ## Architecture

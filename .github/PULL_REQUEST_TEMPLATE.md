@@ -7,5 +7,5 @@
 - [ ] `make verify` passes locally.
 - [ ] A test covers the feature or the bug fix (for a bug, the test fails without the fix).
 - [ ] Specs in `specs/` are updated to match the change.
-- [ ] For UI changes: the mockup was approved in an issue and is documented in `specs/ui.md`.
+- [ ] For UI changes: follows Luna's design tokens and components (`specs/ui.md` and `specs/componentes.html`), and updates them if new visuals are added.
 - [ ] The change is small and focused, with no unrelated refactoring.

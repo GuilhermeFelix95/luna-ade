@@ -310,7 +310,7 @@ func (s *Sessions) ensureQuestionServer() (*questionServer, error) {
 // requested or already active for this session.
 func (s *Sessions) questionFor(id string, m core.Message) (string, error) {
 	on, err := s.QuestionOn(id)
-	if err != nil || (!on && !mentions(m.Text, questionCommand)) {
+	if err != nil || (!on && !mentions(m.Text, questionCommand) && !mentions(m.Text, questionLegacyAlias)) {
 		return "", err
 	}
 	qs, err := s.ensureQuestionServer()

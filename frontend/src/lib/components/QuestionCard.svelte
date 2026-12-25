@@ -169,6 +169,7 @@
     border-radius: 12px;
     padding: 14px;
     background: var(--raise);
+    animation: card-in var(--motion-spring);
   }
   .pending {
     background: color-mix(in srgb, var(--moon) 9%, transparent);

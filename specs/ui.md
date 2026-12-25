@@ -669,3 +669,33 @@ Toda cópia compilada do código é a **Luna Dev**; só o build de release é a 
 | Atualização | sim | não |
 
 As duas podem ficar abertas ao mesmo tempo. Os logins e as configurações das CLIs dos agentes são os mesmos.
+
+## Catálogo atual de componentes e movimento
+
+Visualização estática e interativa: [componentes.html](componentes.html).
+
+Alterações de UI não exigem mockup aprovado em issue; basta reutilizar os tokens de `frontend/src/app.css` e os componentes abaixo, mantendo este documento e `componentes.html` atualizados quando um componente, estado ou texto mudar.
+
+### Tokens de movimento (`frontend/src/app.css`)
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--slide` | `300ms cubic-bezier(0.22, 1.08, 0.36, 1)` | largura e entrada de `Sidebar` e `RightPanel` |
+| `--motion-fast` | `180ms cubic-bezier(0.2, 0.8, 0.2, 1)` | botões (`hover`, `active` com `scale(0.97)`) e transições curtas |
+| `--motion-base` | `280ms cubic-bezier(0.22, 1.04, 0.36, 1)` | fundo de modais (`backdrop-in`) e expansão do `PlanCard` |
+| `--motion-spring` | `310ms cubic-bezier(0.34, 1.32, 0.64, 1)` | modais (`dialog-in`), seletores/popovers (`popover-in`) e cards (`card-in`) |
+
+Todos os tokens são zerados em `@media (prefers-reduced-motion: reduce)`.
+
+### Componentes recentes além do M1
+
+| Componente | Função |
+|---|---|
+| `QuestionButton` / `QuestionCard` | alternador **Planejamento** e seletor interativo em steps fixo acima do composer (`ask_question` ou bloco `luna-plan`) |
+| `PlanCard` | card recolhível **Plano** exibindo blocos `luna-plan-summary` |
+| `BranchPicker` | seletor de branch local e criação de nova branch ao lado de **Worktree** |
+| `Picker` / `ModelPicker` / `ProjectPicker` | menus suspensos em pílula com busca e animação `popover-in` |
+| `CommandMenu` | menu `@` de comandos/skills (com `luna-*` sempre primeiro) |
+| `Switch` | interruptor binário padronizado |
+| `SettingsDialog` | modal ampliado com navegação lateral em seções (**Geral**, **Aparência**, **Avisos**, **Atualizações**, **Plugins**, **Navegador**, **CLIs**) |
+| `LunaVersion` | seção de atualização exibindo notas da release em Markdown inline |

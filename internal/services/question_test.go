@@ -103,7 +103,7 @@ func TestQuestionToggleControlsEveryMessage(t *testing.T) {
 		t.Fatalf("expected toggle to stay off after @luna-question, got %v %v", on, err)
 	}
 
-	// Turning the toggle on routes every message through questionGuide.
+	// Turning the toggle on keeps the guide injected once per conversation for prompt caching.
 	if err := f.sessions.SetQuestionOn(v.ID, true); err != nil {
 		t.Fatal(err)
 	}
@@ -112,8 +112,11 @@ func TestQuestionToggleControlsEveryMessage(t *testing.T) {
 	}
 	f.until(t, v.ID, core.StatusIdle)
 	h := f.history(t, v.ID)
-	if !strings.Contains(h, "echo: nova tarefa sem comando\n\nA mensagem acima usa `@luna-plan`") {
-		t.Fatalf("expected embedded question guide in prompt, got: %s", h)
+	if !strings.Contains(h, "A mensagem acima usa `@luna-plan`") {
+		t.Fatalf("expected embedded question guide on first turn, got: %s", h)
+	}
+	if strings.Contains(h, "echo: nova tarefa sem comando\n\nA mensagem acima") {
+		t.Fatalf("expected question guide not to be repeated in same conversation, got: %s", h)
 	}
 	if err := f.sessions.SetQuestionOn(v.ID, false); err != nil {
 		t.Fatal(err)

@@ -139,6 +139,8 @@
     box-shadow:
       0 0 0 1px var(--line),
       var(--shadow);
+    transform-origin: bottom left;
+    animation: popover-in var(--motion-spring);
   }
   .long {
     width: 340px; /* model names are long */

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Luna ADE — Componentes Visuais</title>
+    <style>
+      :root {
+        --canvas: #181924;
+        --surface: #20212e;
+        --raise: #292b3b;
+        --line: #323447;
+        --text: #ecebf4;
+        --muted: #9899b0;
+        --accent: #aba6ff;
+        --on-accent: #17162b;
+        --error: #ff9d9f;
+        --moon: #f3c56b;
+        --add: #7ed8a8;
+        --add-bg: #7ed8a81a;
+        --del-bg: #ff9d9f1a;
+        --term: #14151e;
+        --shadow: 0 12px 32px -16px #0009;
+        --font-size: 14px;
+        --font-family: 'Inter', 'Ubuntu Sans', Cantarell, system-ui, sans-serif;
+        --slide: 300ms cubic-bezier(0.22, 1.08, 0.36, 1);
+        --motion-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        --motion-base: 280ms cubic-bezier(0.22, 1.04, 0.36, 1);
+        --motion-spring: 310ms cubic-bezier(0.34, 1.32, 0.64, 1);
+        color-scheme: dark;
+      }
+
+      :root[data-theme='light'] {
+        --canvas: #eceef4;
+        --surface: #fff;
+        --raise: #f1f2f7;
+        --line: #e1e3ec;
+        --text: #1c1d2b;
+        --muted: #5d5f76;
+        --accent: #4a43c9;
+        --on-accent: #fff;
+        --error: #b02a30;
+        --moon: #8f5d00;
+        --add: #146c43;
+        --add-bg: #146c4314;
+        --del-bg: #b02a3012;
+        --shadow: 0 12px 32px -18px #1c1d2b40;
+        color-scheme: light;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font: var(--font-size) / 1.55 var(--font-family);
+        background: var(--canvas);
+        color: var(--text);
+        padding: 32px 24px 64px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        display: grid;
+        gap: 28px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      header h1 {
+        font-size: 22px;
+        letter-spacing: -0.02em;
+      }
+
+      header p {
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      section {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px;
+        display: grid;
+        gap: 16px;
+      }
+
+      section h2 {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 0 12px;
+        font: inherit;
+        font-weight: 500;
+        color: inherit;
+        background: var(--raise);
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+          background-color var(--motion-fast),
+          color var(--motion-fast),
+          filter var(--motion-fast),
+          transform var(--motion-fast);
+      }
+
+      button:hover {
+        filter: brightness(1.12);
+      }
+
+      button:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+
+      button.primary {
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+
+      button.quiet {
+        background: none;
+        color: var(--muted);
+      }
+
+      button.quiet:hover {
+        background: var(--raise);
+        color: var(--text);
+        filter: none;
+      }
+
+      button.pill {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+        filter: none;
+      }
+
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+      }
+
+      .swatch {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+
+      .swatch .color {
+        height: 44px;
+      }
+
+      .swatch .meta {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .swatch code {
+        display: block;
+        color: var(--muted);
+      }
+
+      .switch {
+        position: relative;
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: var(--line);
+        padding: 0;
+      }
+
+      .switch::after {
+        content: '';
+        position: absolute;
+        left: 3px;
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--text);
+        transition: transform var(--motion-spring);
+      }
+
+      .switch[aria-checked='true'] {
+        background: var(--accent);
+      }
+
+      .switch[aria-checked='true']::after {
+        background: var(--on-accent);
+        transform: translateX(16px);
+      }
+
+      .card {
+        border-radius: 12px;
+        padding: 14px;
+        background: var(--raise);
+        box-shadow: inset 0 0 0 1px var(--line);
+        animation: card-in var(--motion-spring);
+      }
+
+      .question-card {
+        background: color-mix(in srgb, var(--moon) 9%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moon) 45%, transparent);
+        display: grid;
+        gap: 10px;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--moon) 18%, transparent);
+        color: var(--moon);
+        font-weight: 600;
+      }
+
+      .option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--raise);
+        text-align: left;
+      }
+
+      .option.active {
+        border-color: var(--moon);
+        background: color-mix(in srgb, var(--moon) 14%, transparent);
+      }
+
+      .popover-demo {
+        position: relative;
+        display: inline-block;
+      }
+
+      .popover {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+        width: 240px;
+        padding: 8px;
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow:
+          0 0 0 1px var(--line),
+          var(--shadow);
+        transform-origin: bottom left;
+        animation: popover-in var(--motion-spring);
+        display: grid;
+        gap: 2px;
+        z-index: 10;
+      }
+
+      .popover[hidden] {
+        display: none;
+      }
+
+      dialog {
+        margin: auto;
+        width: 440px;
+        max-width: 92vw;
+        padding: 22px;
+        background: var(--surface);
+        color: var(--text);
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 30px 80px -20px #000a;
+      }
+
+      dialog[open] {
+        animation: dialog-in var(--motion-spring);
+      }
+
+      dialog::backdrop {
+        background: #0b0b14a6;
+        backdrop-filter: blur(3px);
+      }
+
+      dialog[open]::backdrop {
+        animation: backdrop-in var(--motion-base);
+      }
+
+      dialog h2 {
+        font-size: 16px;
+        margin-bottom: 8px;
+      }
+
+      dialog .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 18px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      @keyframes dialog-in {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(0.94);
+        }
+      }
+
+      @keyframes backdrop-in {
+        from {
+          opacity: 0;
+        }
+      }
+
+      @keyframes popover-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.96);
+        }
+      }
+
+      @keyframes card-in {
+        from {
+          opacity: 0;
+          transform: translateY(10px) scale(0.97);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --slide: 0s;
+          --motion-fast: 0s;
+          --motion-base: 0s;
+          --motion-spring: 0s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <div>
+          <h1>Luna ADE — Componentes Visuais</h1>
+          <p>Referência viva dos tokens, estados e animações de <code>frontend/src/app.css</code>.</p>
+        </div>
+        <button id="theme-btn" type="button">Alternar tema</button>
+      </header>
+
+      <section>
+        <h2>Tokens de cor</h2>
+        <div class="swatches">
+          <div class="swatch"><div class="color" style="background: var(--canvas)"></div><div class="meta"><b>--canvas</b><code>fundo principal</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--surface)"></div><div class="meta"><b>--surface</b><code>modais e menus</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--raise)"></div><div class="meta"><b>--raise</b><code>cards e botões</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--line)"></div><div class="meta"><b>--line</b><code>bordas e trilhos</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--accent)"></div><div class="meta"><b>--accent</b><code>ação e foco</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--moon)"></div><div class="meta"><b>--moon</b><code>planejamento / espera</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--add)"></div><div class="meta"><b>--add</b><code>adições no diff</code></div></div>
+          <div class="swatch"><div class="color" style="background: var(--error)"></div><div class="meta"><b>--error</b><code>erro / remoção</code></div></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Botões, pílulas e interruptores</h2>
+        <div class="row">
+          <button type="button" class="primary">Primário</button>
+          <button type="button">Secundário</button>
+          <button type="button" class="quiet">Discreto</button>
+          <button type="button" class="pill">Pílula / Seletor</button>
+          <button type="button" disabled>Desabilitado</button>
+          <button id="switch-btn" type="button" class="switch" role="switch" aria-checked="true" aria-label="Alternar"></button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Modais, popovers e animações (280–310 ms, leve spring)</h2>
+        <p class="muted">Tokens: <code>--slide</code> (300 ms), <code>--motion-fast</code> (180 ms), <code>--motion-base</code> (280 ms), <code>--motion-spring</code> (310 ms). Todos respeitam <code>prefers-reduced-motion</code>.</p>
+        <div class="row">
+          <button id="open-dialog" type="button" class="primary">Abrir modal (dialog-in)</button>
+          <div class="popover-demo">
+            <button id="toggle-popover" type="button" class="pill">Abrir seletor (popover-in)</button>
+            <div id="demo-popover" class="popover" hidden>
+              <button type="button" class="quiet" style="justify-content: flex-start">main</button>
+              <button type="button" class="quiet" style="justify-content: flex-start">feat/planejamento</button>
+              <button type="button" class="quiet" style="justify-content: flex-start">fix/animacoes</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>QuestionCard (Planejamento) e PlanCard</h2>
+        <div class="card question-card">
+          <div class="row" style="justify-content: space-between">
+            <b>Planejamento</b>
+            <span class="muted">Pergunta 1 de 2</span>
+          </div>
+          <p>Qual estilo de animação padrão você prefere?</p>
+          <div class="option active">
+            <span>Expressivo (280–310 ms com leve spring)</span>
+            <span class="badge">Recomendado</span>
+          </div>
+          <div class="option"><span>Discreto (150 ms)</span></div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content: space-between">
+            <b>Plano</b>
+            <button id="toggle-plan" type="button" class="quiet">Expandir</button>
+          </div>
+          <div id="plan-body" hidden style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); animation: card-in var(--motion-base)">
+            <p class="muted">Resumo recolhível gerado dentro de um bloco <code>luna-plan-summary</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Catálogo de componentes (<code>frontend/src/lib/components/</code>)</h2>
+        <table>
+          <thead><tr><th>Grupo</th><th>Componentes</th></tr></thead>
+          <tbody>
+            <tr><td>Layout e painéis</td><td><code>Sidebar</code>, <code>RightPanel</code>, <code>Pane</code>, <code>Grid</code>, <code>FilesPanel</code>, <code>ChangesPanel</code>, <code>TerminalView</code>, <code>BrowserPage</code>, <code>PluginsPage</code></td></tr>
+            <tr><td>Conversa e Planejamento</td><td><code>Conversation</code>, <code>UserMessage</code>, <code>Markdown</code>, <code>Steps</code>, <code>Approval</code>, <code>QuestionCard</code>, <code>QuestionButton</code>, <code>PlanCard</code>, <code>ContextMeter</code>, <code>Attachments</code>, <code>CommandMenu</code></td></tr>
+            <tr><td>Seletores e ações</td><td><code>Picker</code>, <code>ModelPicker</code>, <code>BranchPicker</code>, <code>ProjectPicker</code>, <code>IsolateButton</code>, <code>BrowserButton</code>, <code>PrepButton</code>, <code>GitActions</code>, <code>Choice</code>, <code>Switch</code></td></tr>
+            <tr><td>Modais e avisos</td><td><code>SettingsDialog</code>, <code>ConfirmDialog</code>, <code>PrDialog</code>, <code>FirstCommitDialog</code>, <code>MoveDialog</code>, <code>PrepDialog</code>, <code>UsageDialog</code>, <code>LunaVersion</code>, <code>SelfUpdate</code>, <code>UpdateNotice</code></td></tr>
+            <tr><td>Identidade</td><td><code>Panther</code>, <code>Moon</code>, <code>Icon</code>, <code>ProjectIcon</code>, <code>FileName</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <dialog id="demo-dialog">
+      <h2>Exemplo de modal</h2>
+      <p class="muted">Abre com <code>dialog-in</code> (310 ms, leve spring) e fundo com <code>backdrop-in</code> (280 ms).</p>
+      <div class="actions">
+        <button id="close-dialog" type="button" class="quiet">Cancelar</button>
+        <button id="confirm-dialog" type="button" class="primary">Confirmar</button>
+      </div>
+    </dialog>
+
+    <script>
+      const root = document.documentElement;
+      document.getElementById('theme-btn').addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+      });
+      const sw = document.getElementById('switch-btn');
+      sw.addEventListener('click', () => {
+        sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+      });
+      const dlg = document.getElementById('demo-dialog');
+      document.getElementById('open-dialog').addEventListener('click', () => dlg.showModal());
+      document.getElementById('close-dialog').addEventListener('click', () => dlg.close());
+      document.getElementById('confirm-dialog').addEventListener('click', () => dlg.close());
+      const pop = document.getElementById('demo-popover');
+      document.getElementById('toggle-popover').addEventListener('click', () => {
+        pop.hidden = !pop.hidden;
+      });
+      const planBody = document.getElementById('plan-body');
+      const planBtn = document.getElementById('toggle-plan');
+      planBtn.addEventListener('click', () => {
+        planBody.hidden = !planBody.hidden;
+        planBtn.textContent = planBody.hidden ? 'Expandir' : 'Recolher';
+      });
+    </script>
+  </body>
+</html>
