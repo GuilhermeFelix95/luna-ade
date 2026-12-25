@@ -24,29 +24,29 @@ const notResumed = "A conversa anterior não pôde ser retomada: o agente não s
 type chat struct {
 	open sync.Mutex // serializes opening and closing the agent
 
-	mu       sync.Mutex // guards the fields below
-	conv     drivers.Conversation
-	agent    string // provider of conv
-	stale    bool   // conv is replaced before the next message
-	browser  string // browser address conv was opened with
+	mu              sync.Mutex // guards the fields below
+	conv            drivers.Conversation
+	agent           string // provider of conv
+	stale           bool   // conv is replaced before the next message
+	browser         string // browser address conv was opened with
 	question        string // luna-question MCP URL conv was opened with
 	guideKey        string // last Planejamento guide injected into conv (keeps prompt prefix cached)
 	promptSystemKey string // last luna-prompt-system key injected into conv
 	planAuto        bool
-	done     chan struct{}      // closed when the consumer returns
-	opening  context.CancelFunc // cancels an opening in progress
-	busy     bool               // a turn is running
-	queue    []core.Message     // waiting for the turn to end
-	next     int                // seq of the next item
-	stream   *core.Item         // message or thought still growing
-	msgID    string             // message of the agent stream belongs to
-	dirty    bool               // stream changed since it was last sent
-	plan     *core.Item
-	tools    map[string]*core.Item
-	pending  map[string]*core.Item // approvals by request id
-	context  core.ContextUsage     // as last reported; not stored
-	rest     *time.Timer           // stops an agent with nothing to do
-	resting  bool                  // conv is being stopped for that, quietly
+	done            chan struct{}      // closed when the consumer returns
+	opening         context.CancelFunc // cancels an opening in progress
+	busy            bool               // a turn is running
+	queue           []core.Message     // waiting for the turn to end
+	next            int                // seq of the next item
+	stream          *core.Item         // message or thought still growing
+	msgID           string             // message of the agent stream belongs to
+	dirty           bool               // stream changed since it was last sent
+	plan            *core.Item
+	tools           map[string]*core.Item
+	pending         map[string]*core.Item // approvals by request id
+	context         core.ContextUsage     // as last reported; not stored
+	rest            *time.Timer           // stops an agent with nothing to do
+	resting         bool                  // conv is being stopped for that, quietly
 }
 
 func (s *Sessions) chat(id string) *chat {

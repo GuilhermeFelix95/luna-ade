@@ -55,6 +55,10 @@
       onfail(kind === 'model' ? texts.modelKept(previous) : texts.effortKept);
     }
   }
+  function openProviders() {
+    app.settingsSection = 'apiProviders';
+    app.settingsOpen = true;
+  }
 </script>
 
 {#if failed}
@@ -80,6 +84,10 @@
       entries={options.models}
       onpick={(id) => choose('model', id)}
     />
+  {:else if agentId === 'luna-native'}
+    <button type="button" class="setup-provider" title={texts.noLunaModels} onclick={openProviders}>
+      {texts.configureProvider}
+    </button>
   {/if}
   {#if options.efforts?.length}
     <Picker
@@ -102,5 +110,14 @@
     color: var(--muted);
     background: var(--surface);
     border-radius: 999px;
+  }
+  .setup-provider {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--surface);
+    border-radius: 999px;
+    white-space: nowrap;
   }
 </style>

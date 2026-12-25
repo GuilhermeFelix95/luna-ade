@@ -345,7 +345,7 @@
     pointer-events: none;
   }
   .item:hover .actions,
-  .item:focus-within .actions {
+  .item:has(:focus-visible) .actions {
     opacity: 1;
     pointer-events: auto;
   }
@@ -358,7 +358,7 @@
     height: 14px;
   }
   .item:hover .title,
-  .item:focus-within .title {
+  .item:has(:focus-visible) .title {
     padding-right: 72px;
   }
   .title {

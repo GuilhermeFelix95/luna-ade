@@ -67,6 +67,14 @@ Um perfil vale para todos os modelos da API. **Modelo padrão** é opcional e pr
 
 Só a OpenKodo por enquanto: `GET https://api.openkodo.ai/api/plugin/usage` com a chave do perfil ([documentação](https://openkodo.ai/docs/api#subscription-usage-for-quota-plugins)). A chave só vai para esse host, sem seguir redirecionamento; a resposta fica 60 s em cache; falha não mostra o texto do provedor. Interface em [ui.md](ui.md).
 
+## Provedores adicionais e pontes experimentais
+
+- **OpenCode Zen (`opencode-zen`) e OpenCode Go (`opencode-go`):** usam chave de API própria no cofre, enviam `x-opencode-session` com o ID da sessão e roteiam cada modelo para o adaptador nativo correto da Luna (Anthropic Messages, Gemini, OpenAI Responses ou Chat Completions).
+- **OpenAI Codex (`openai-codex`):** usa `OpenAIResponsesProvider` (`/responses`, SSE) e fluxo OAuth 2.0 PKCE (com fallback de Device Code) cujos tokens ficam exclusivamente no cofre do SO, com renovação automática. Nenhum arquivo de `~/.codex` é lido.
+- **Claude Code (`claude-cli`, Experimental):** executa `claude -p` usando um relay HTTP local (`127.0.0.1`) que encaminha apenas uma chamada por turno e retorna `tool_use` para o motor da Luna. Remove variáveis de chave do ambiente filho e nunca lê credenciais do CLI.
+- **Antigravity (`antigravity-cli`, Experimental):** executa `agy -p --output-format stream-json`, mantendo o histórico na Luna. Remove `GEMINI_API_KEY` e `GOOGLE_API_KEY` do ambiente filho e avisa caso `agy` não esteja no `PATH`.
+- Os drivers ACP atuais de Claude Code e Antigravity permanecem intactos.
+
 ## Resumo da conversa
 
 - **Teto:** a janela do modelo menos 16 mil tokens de folga (como o Pi; um quarto da janela se ela for pequena). O usuário pode definir um valor menor no provedor (`compactAt`) ou na sessão com `@auto-compact-luna 100k` (`auto` volta ao padrão); mínimo de 32 mil.

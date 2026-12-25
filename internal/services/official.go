@@ -12,9 +12,9 @@ const (
 	promptSystemCommand = "luna-prompt-system"
 	visualsCommand      = "luna-visuals"
 
-	officialPluginPrefix    = "official-plugin:"
-	promptSystemLevelKey    = "prompt-system-level"
-	defaultPromptSystemLvl  = "full"
+	officialPluginPrefix   = "official-plugin:"
+	promptSystemLevelKey   = "prompt-system-level"
+	defaultPromptSystemLvl = "full"
 )
 
 //go:embed prompt-system-guide.md

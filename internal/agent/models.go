@@ -83,10 +83,16 @@ func listModels(ctx context.Context, kind, base, key string, client *http.Client
 		switch kind {
 		case "openai":
 			base = "https://api.openai.com/v1"
+		case "openai-codex":
+			base = CodexBaseURL
 		case "anthropic":
 			base = "https://api.anthropic.com/v1"
 		case "google":
 			base = "https://generativelanguage.googleapis.com/v1beta"
+		case "opencode-zen":
+			base = OpenCodeZenBaseURL
+		case "opencode-go":
+			base = OpenCodeGoBaseURL
 		}
 	}
 	if err := validateEndpoint(base, allowInsecure); err != nil {

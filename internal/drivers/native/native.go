@@ -128,6 +128,12 @@ func (c *conversation) models(ctx context.Context, p agent.ProviderConfig) []age
 	if p.Model != "" && !slices.ContainsFunc(models, func(m agent.ModelInfo) bool { return m.ID == p.Model }) {
 		models = append([]agent.ModelInfo{{ID: p.Model}}, models...)
 	}
+	if len(models) == 0 && p.Kind == "claude-cli" {
+		models = agent.ClaudeCLIModels(p.Model)
+	}
+	if len(models) == 0 && p.Kind == "antigravity-cli" {
+		models = []agent.ModelInfo{{ID: "default", Efforts: agent.AntigravityCLIEfforts}}
+	}
 	return models
 }
 
@@ -165,7 +171,7 @@ func (c *conversation) Options() core.ModelOptions {
 		return options
 	}
 	all = slices.DeleteFunc(all, func(p agent.ProviderConfig) bool {
-		return p.Credential == "missing" || (p.Credential == "none" && p.Kind != "compatible")
+		return p.Credential == "missing" || (p.Credential == "none" && p.Kind != "compatible" && p.Kind != "claude-cli" && p.Kind != "antigravity-cli")
 	})
 	ctx, cancel := context.WithTimeout(c.ctx, 10*time.Second)
 	defer cancel()
@@ -179,8 +185,8 @@ func (c *conversation) Options() core.ModelOptions {
 				choice.Group = p.Name
 			}
 			options.Models = append(options.Models, choice)
-			// Only the OpenAI-compatible adapters can send an effort.
-			if p.Kind == "compatible" || p.Kind == "openai" {
+			// Adapters that accept a reasoning effort level.
+			if p.Kind == "compatible" || p.Kind == "openai" || p.Kind == "openai-codex" || p.Kind == "opencode-zen" || p.Kind == "opencode-go" || p.Kind == "claude-cli" || p.Kind == "antigravity-cli" {
 				efforts[id] = model.Efforts
 			}
 			if first == "" && model.ID == p.Model {
@@ -364,6 +370,33 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 				effort = ""
 			}
 			tuner.Tune(effort, info.MaxOutput, info.ContextWindow)
+		}
+		if scoped, ok := provider.(interface{ SetSession(string) }); ok {
+			scoped.SetSession(c.sessionID)
+		}
+		if ctxAware, ok := provider.(interface{ SetSessionContext(string, bool) }); ok {
+			ctxAware.SetSessionContext(c.dir, c.allowAll)
+		}
+		if hooked, ok := provider.(interface {
+			SetConversationHooks(string, func(string), func(string, string, string, string, string))
+		}); ok {
+			savedConv := ""
+			if c.store != nil && c.sessionID != "" {
+				savedConv, _ = c.store.NativeState(c.sessionID, "agy_conv")
+			}
+			hooked.SetConversationHooks(savedConv, func(id string) {
+				if c.store != nil && c.sessionID != "" && id != "" {
+					_ = c.store.SetNativeState(c.sessionID, "agy_conv", id)
+				}
+			}, func(id, title, status, input, output string) {
+				c.emit(drivers.ToolCall{
+					ID:     fmt.Sprintf("turn-%d-%s", turnID, id),
+					Title:  title,
+					Status: status,
+					Input:  input,
+					Output: output,
+				})
+			})
 		}
 		provider = agent.OriginProvider{Provider: provider, Source: model}
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
