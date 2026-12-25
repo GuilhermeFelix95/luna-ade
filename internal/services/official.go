@@ -3,7 +3,6 @@ package services
 import (
 	_ "embed"
 	"errors"
-	"strings"
 )
 
 var errInvalidPluginID = errors.New("plugin oficial desconhecido")
@@ -12,9 +11,7 @@ const (
 	promptSystemCommand = "luna-prompt-system"
 	visualsCommand      = "luna-visuals"
 
-	officialPluginPrefix   = "official-plugin:"
-	promptSystemLevelKey   = "prompt-system-level"
-	defaultPromptSystemLvl = "full"
+	officialPluginPrefix = "official-plugin:"
 )
 
 //go:embed prompt-system-guide.md
@@ -32,7 +29,6 @@ type OfficialPlugin struct {
 	Command     string `json:"command"`
 	Description string `json:"description"`
 	Enabled     bool   `json:"enabled"`
-	Level       string `json:"level,omitempty"` // only for luna-prompt-system: lite|full|ultra
 }
 
 var officialCatalog = []OfficialPlugin{
@@ -40,7 +36,7 @@ var officialCatalog = []OfficialPlugin{
 		ID:          promptSystemCommand,
 		Name:        "Prompt System",
 		Command:     "@" + promptSystemCommand,
-		Description: "Engenharia enxuta e eficiente (lite, full, ultra) aplicada por padrão em qualquer CLI ou motor próprio",
+		Description: "Diretriz enxuta para reutilizar código, evitar over-engineering e manter testes",
 	},
 	{
 		ID:          visualsCommand,
@@ -72,32 +68,15 @@ func isValidOfficialPlugin(id string) bool {
 	return false
 }
 
-// normalizePromptSystemLevel returns a valid level, defaulting to "full".
-func normalizePromptSystemLevel(level string) string {
-	switch strings.ToLower(strings.TrimSpace(level)) {
-	case "lite", "full", "ultra":
-		return strings.ToLower(strings.TrimSpace(level))
-	default:
-		return defaultPromptSystemLvl
-	}
-}
-
 // OfficialPlugins returns the 4 official plugins with their persisted state.
 func (p *Plugins) OfficialPlugins() ([]OfficialPlugin, error) {
 	out := make([]OfficialPlugin, 0, len(officialCatalog))
-	level, err := p.PromptSystemLevel()
-	if err != nil {
-		return nil, err
-	}
 	for _, item := range officialCatalog {
 		val, err := p.store.Setting(officialPluginPrefix + item.ID)
 		if err != nil {
 			return nil, err
 		}
 		item.Enabled = val != "off"
-		if item.ID == promptSystemCommand {
-			item.Level = level
-		}
 		out = append(out, item)
 	}
 	return out, nil
@@ -115,27 +94,8 @@ func (p *Plugins) SetOfficialEnabled(id string, on bool) error {
 	return p.store.SetSetting(officialPluginPrefix+id, val)
 }
 
-// PromptSystemLevel returns the active level for luna-prompt-system.
-func (p *Plugins) PromptSystemLevel() (string, error) {
-	val, err := p.store.Setting(promptSystemLevelKey)
-	if err != nil {
-		return "", err
-	}
-	return normalizePromptSystemLevel(val), nil
-}
-
-// SetPromptSystemLevel saves the active level (lite, full, or ultra).
-func (p *Plugins) SetPromptSystemLevel(level string) error {
-	return p.store.SetSetting(promptSystemLevelKey, normalizePromptSystemLevel(level))
-}
-
-// promptSystemText renders the embedded luna-prompt-system guide at the given level.
-func promptSystemText(level string) string {
-	return strings.ReplaceAll(promptSystemGuide, "{{level}}", normalizePromptSystemLevel(level))
-}
-
 // promptSystemForSessions reads whether luna-prompt-system is enabled and returns
-// its rendered prompt and cache key. Returns ("", "") when disabled.
+// its prompt and cache key. Returns ("", "") when disabled.
 func (s *Sessions) promptSystemForSessions() (string, string) {
 	if s.store == nil {
 		return "", ""
@@ -144,12 +104,7 @@ func (s *Sessions) promptSystemForSessions() (string, string) {
 	if err != nil || val == "off" {
 		return "", ""
 	}
-	lvl, err := s.store.Setting(promptSystemLevelKey)
-	if err != nil {
-		return "", ""
-	}
-	lvl = normalizePromptSystemLevel(lvl)
-	return promptSystemText(lvl), promptSystemCommand + ":" + lvl
+	return promptSystemGuide, promptSystemCommand
 }
 
 func (s *Sessions) officialEnabled(id string) bool {

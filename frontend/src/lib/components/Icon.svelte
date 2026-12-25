@@ -35,6 +35,8 @@
       'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.4 9.5a2.6 2.6 0 1 1 4.1 2.1c-.9.6-1.5 1.2-1.5 2.4M12 17h.01',
     copy: 'M9 9h11v11H9zM15 5H4v11h1',
     check: 'M5 12l5 5 9-10',
+    pin: 'M12 17v5M9 11V5h6v6l2 2v2H7v-2z',
+    search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   };
   let { name }: { name: keyof typeof paths } = $props();
 </script>

@@ -25,7 +25,17 @@ export interface ParsedPlanSummary {
   after: string;
 }
 
-const planSummaryPattern = /```luna-plan-summary\s*\n([\s\S]*?)```/;
+const planSummaryPattern = /```[ \t]*luna-plan-summary[ \t]*\r?\n([\s\S]*?)```/i;
+const streamingPlanSummaryPattern = /```[ \t]*luna-plan-summary(?:\s|$)[\s\S]*$/i;
+
+export function stripStreamingPlanSummaryBlock(text: string): {
+  before: string;
+  streaming: boolean;
+} {
+  const match = streamingPlanSummaryPattern.exec(text);
+  if (!match) return { before: text, streaming: false };
+  return { before: text.slice(0, match.index).trim(), streaming: true };
+}
 
 export function parsePlanSummaryBlock(text: string): ParsedPlanSummary | null {
   const match = planSummaryPattern.exec(text);

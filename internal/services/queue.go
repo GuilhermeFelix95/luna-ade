@@ -2,6 +2,7 @@ package services
 
 import (
 	"slices"
+	"strings"
 
 	"luna/internal/core"
 )
@@ -78,4 +79,43 @@ func (s *Sessions) Unqueue(id string, index int, text string) {
 	}
 	c.queue = slices.Delete(c.queue, index, index+1)
 	s.sink.Queue(id, texts(c.queue))
+}
+
+// EditQueue replaces the text of a waiting message. The old text must match:
+// the queue may have moved since the user saw it.
+func (s *Sessions) EditQueue(id string, index int, oldText, newText string) {
+	newText = strings.TrimSpace(newText)
+	if newText == "" {
+		return
+	}
+	c := s.chat(id)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if index < 0 || index >= len(c.queue) || c.queue[index].Text != oldText {
+		return
+	}
+	c.queue[index].Text = newText
+	s.sink.Queue(id, texts(c.queue))
+}
+
+// PromoteQueue moves a waiting message to the front of the queue without
+// cancelling the turn in progress. If the agent is already idle, it sends next.
+func (s *Sessions) PromoteQueue(id string, index int, text string) {
+	c := s.chat(id)
+	c.mu.Lock()
+	if index < 0 || index >= len(c.queue) || c.queue[index].Text != text {
+		c.mu.Unlock()
+		return
+	}
+	if index > 0 {
+		m := c.queue[index]
+		c.queue = slices.Delete(c.queue, index, index+1)
+		c.queue = slices.Insert(c.queue, 0, m)
+		s.sink.Queue(id, texts(c.queue))
+	}
+	idle := !c.busy && c.opening == nil
+	c.mu.Unlock()
+	if idle {
+		go s.next(id, c)
+	}
 }

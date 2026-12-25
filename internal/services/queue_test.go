@@ -28,6 +28,19 @@ func TestMessagesWaitForTheTurnToEnd(t *testing.T) {
 	if got := f.sessions.Queue(v.ID); !slices.Equal(got, []string{"um", "dois"}) {
 		t.Fatalf("queue %q", got)
 	}
+	// Edit and promote without cancelling the running turn.
+	f.sessions.EditQueue(v.ID, 1, "errado", "nao muda")
+	f.sessions.EditQueue(v.ID, 1, "dois", "dois editado")
+	f.sessions.PromoteQueue(v.ID, 1, "dois editado")
+	if got := f.sessions.Queue(v.ID); !slices.Equal(got, []string{"dois editado", "um"}) {
+		t.Fatalf("queue after edit+promote %q", got)
+	}
+	// Put back in original order for the rest of the test.
+	f.sessions.EditQueue(v.ID, 0, "dois editado", "dois")
+	f.sessions.PromoteQueue(v.ID, 1, "um")
+	if got := f.sessions.Queue(v.ID); !slices.Equal(got, []string{"um", "dois"}) {
+		t.Fatalf("queue restored %q", got)
+	}
 
 	// Stopping ends only this answer: the queue goes on, one per turn.
 	if err := f.sessions.Cancel(v.ID); err != nil {

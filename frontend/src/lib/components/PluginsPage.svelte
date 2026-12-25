@@ -43,12 +43,6 @@
       officials = await Plugins.OfficialList();
     });
 
-  const setLevel = (level: string) =>
-    run(async () => {
-      await Plugins.SetPromptSystemLevel(level);
-      officials = await Plugins.OfficialList();
-    });
-
   async function install(event: SubmitEvent) {
     event.preventDefault();
     if (installing || !address.trim()) return;
@@ -109,19 +103,6 @@
             onclick={() => setOfficial(item.id, !item.enabled)}
           />
         </div>
-        {#if item.id === 'luna-prompt-system' && item.enabled}
-          <div class="levels" role="group" aria-label={texts.promptSystemLevel}>
-            {#each ['lite', 'full', 'ultra'] as level (level)}
-              <button
-                class={{ active: item.level === level }}
-                aria-pressed={item.level === level}
-                onclick={() => setLevel(level)}
-              >
-                {texts.promptSystemLevels[level]}
-              </button>
-            {/each}
-          </div>
-        {/if}
       </article>
     {/each}
   </div>
@@ -278,31 +259,6 @@
   }
   .pill.cmd {
     font-family: ui-monospace, 'JetBrains Mono', monospace;
-  }
-  .levels {
-    display: inline-flex;
-    grid-column: 1;
-    justify-self: start;
-    gap: 2px;
-    margin-top: 4px;
-    padding: 2px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-  }
-  .levels button {
-    padding: 3px 10px;
-    font-size: 11.5px;
-    color: var(--muted);
-    background: transparent;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-  .levels button.active {
-    color: var(--text);
-    background: var(--raise);
-    box-shadow: 0 0 0 1px var(--accent);
   }
   .toolbar {
     display: flex;

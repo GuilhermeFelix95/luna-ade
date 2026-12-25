@@ -28,11 +28,6 @@ func (s *Plugins) SetOfficialEnabled(id string, on bool) error {
 	return s.plugins.SetOfficialEnabled(id, on)
 }
 
-// SetPromptSystemLevel sets the active intensity level (lite, full, ultra) for luna-prompt-system.
-func (s *Plugins) SetPromptSystemLevel(level string) error {
-	return s.plugins.SetPromptSystemLevel(level)
-}
-
 // Safe says Luna was started with --no-plugins.
 func (s *Plugins) Safe() bool { return s.plugins.Safe() }
 

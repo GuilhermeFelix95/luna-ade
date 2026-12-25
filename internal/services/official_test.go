@@ -27,16 +27,6 @@ func TestOfficialPluginsCatalogAndSettings(t *testing.T) {
 			t.Fatalf("unexpected entry %d: %+v", i, list[i])
 		}
 	}
-	if list[0].Level != "full" {
-		t.Fatalf("expected default level full, got %q", list[0].Level)
-	}
-
-	if err := p.SetPromptSystemLevel("ULTRA"); err != nil {
-		t.Fatal(err)
-	}
-	if lvl, err := p.PromptSystemLevel(); err != nil || lvl != "ultra" {
-		t.Fatalf("expected ultra, got %q err=%v", lvl, err)
-	}
 
 	if err := p.SetOfficialEnabled("luna-visuals", false); err != nil {
 		t.Fatal(err)
