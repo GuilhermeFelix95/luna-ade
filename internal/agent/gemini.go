@@ -182,7 +182,7 @@ func (p *GeminiProvider) Complete(ctx context.Context, messages []Message, tools
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return Message{}, providerStatus(res.StatusCode)
+		return Message{}, refusal(res)
 	}
 	var response struct {
 		Usage *struct {

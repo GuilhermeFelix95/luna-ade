@@ -86,7 +86,7 @@ func TestCutResponseIsRetriedInSmallerParts(t *testing.T) {
 	}))
 	defer server.Close()
 	provider := &OpenAIProvider{BaseURL: server.URL, Model: "m"}
-	provider.Tune("high", 1_000_000)
+	provider.Tune("high", 1_000_000, 0)
 	engine := Engine{Provider: provider, MaxSteps: 5, OnDelta: func(string) {}}
 	messages, err := engine.Run(context.Background(), nil, "write")
 	if err != nil || len(sent) != 3 || messages[len(messages)-1].Text != "x" {

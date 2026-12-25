@@ -2,10 +2,12 @@
 package native
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -230,7 +232,40 @@ func (c *conversation) SetOption(ctx context.Context, kind, value string) error 
 	}
 	return nil
 }
-func (c *conversation) Commands(context.Context) []core.Command { return nil }
+func (c *conversation) Commands(context.Context) []core.Command { return lunaCommands }
+
+// compactAt is the ceiling chosen for this session, 0 for none.
+func (c *conversation) compactAt() int {
+	if c.store == nil || c.sessionID == "" {
+		return 0
+	}
+	saved, err := c.store.NativeState(c.sessionID, "compact")
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(saved)
+	return n
+}
+
+// setLimit answers @auto-compact-luna.
+func (c *conversation) setLimit(value string) error {
+	n, err := tokens(value)
+	if err != nil {
+		return err
+	}
+	if c.store == nil || c.sessionID == "" {
+		return errors.New("agent: sessão sem armazenamento")
+	}
+	if err = c.store.SetNativeState(c.sessionID, "compact", strconv.Itoa(n)); err != nil {
+		return err
+	}
+	text := "Nesta sessão, volta a valer o teto do provedor ou, sem ele, a janela do modelo."
+	if n > 0 {
+		text = fmt.Sprintf("Nesta sessão, a conversa será resumida ao passar de %d tokens (ou antes, no limite do modelo).", n)
+	}
+	c.emit(drivers.Text{Text: text})
+	return nil
+}
 func (c *conversation) Ref() string {
 	if c.sessionID == "" {
 		return ""
@@ -265,6 +300,19 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			c.mu.Unlock()
 			cancel()
 			c.emit(drivers.TurnEnd{Err: err})
+		}
+		name, value, isCommand := command(text)
+		follow := ""
+		if isCommand {
+			follow = rest(text)
+		}
+		if isCommand && name == limitCommand {
+			if err := c.setLimit(value); err != nil || follow == "" {
+				finish(err)
+				return
+			}
+			isCommand, text = false, follow
+			c.emit(drivers.Text{Text: "\n\n"})
 		}
 		images, attachedText, err := attachments(ctx, files)
 		if err != nil {
@@ -305,12 +353,12 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			c.emit(drivers.Billing{Usage: core.AgentUsage{InputTokens: state.InputTokens, OutputTokens: state.OutputTokens, CostMicros: state.CostMicros, CostKnown: state.CostKnown, Uncertain: state.Uncertain, Pending: state.Pending, TokenLimit: selected.TokenLimit, MoneyLimitMicros: selected.MoneyLimitMicros}})
 		}
 		report(c.meter.Snapshot())
-		if tuner, ok := provider.(interface{ Tune(string, int) }); ok {
-			info := c.info(model)
+		info := c.info(model)
+		if tuner, ok := provider.(interface{ Tune(string, int, int) }); ok {
 			if !slices.Contains(info.Efforts, effort) {
 				effort = ""
 			}
-			tuner.Tune(effort, info.MaxOutput)
+			tuner.Tune(effort, info.MaxOutput, info.ContextWindow)
 		}
 		provider = agent.OriginProvider{Provider: provider, Source: model}
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
@@ -321,7 +369,30 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 				baseTools = append(baseTools, tool)
 			}
 		}
-		tools = append(tools, agent.DelegateTool(provider, baseTools, c, maxAgents, gate.allow, func(run uint64, index int, m agent.Message) {
+		ceiling := c.compactAt()
+		if ceiling == 0 {
+			ceiling = selected.CompactAt
+		}
+		if ceiling > 0 { // values saved before the minimum grew
+			ceiling = max(ceiling, agent.MinCompactAt)
+		}
+		limit := agent.CompactLimit(info, ceiling)
+		size := limit // the meter shows the model's window unless the user set less
+		if ceiling == 0 {
+			size = cmp.Or(info.ContextWindow, agent.UnknownWindow)
+		}
+		meterContext := func(used int) {
+			c.emit(drivers.Context{Usage: core.ContextUsage{Used: int64(used), Size: int64(size)}})
+		}
+		compactor := agent.Compactor{Provider: provider, Limit: limit, OnCompact: func(before, after int) {
+			c.emit(drivers.Text{Text: fmt.Sprintf("\n\n> Conversa resumida para liberar contexto: cerca de %d → %d tokens.\n\n", before, after)})
+			meterContext(after)
+		}}
+		childCompactor := compactor
+		childCompactor.OnCompact = func(before, after int) { // the meter is the main conversation's
+			c.emit(drivers.Text{Text: fmt.Sprintf("\n\n> Subagente resumiu a própria conversa: cerca de %d → %d tokens.\n\n", before, after)})
+		}
+		tools = append(tools, agent.DelegateTool(provider, baseTools, c, maxAgents, gate.allow, &childCompactor, func(run uint64, index int, m agent.Message) {
 			if m.Text != "" {
 				c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-subagent-%d-%d", turnID, run, index), Title: fmt.Sprintf("Subagente %d", index+1), Status: "running", Output: m.Text})
 			}
@@ -330,13 +401,33 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		}, func(run uint64, index int, status string) {
 			c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-subagent-%d-%d", turnID, run, index), Title: fmt.Sprintf("Subagente %d", index+1), Status: status})
 		}))
-		engine := agent.Engine{Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error { return saveHistory(c.store, c.sessionID, messages) }, Approver: c, MaxSteps: 100, Guard: gate.allow, AfterResponse: func(m agent.Message) bool {
+		if isCommand { // only @compactar is left
+			compacted, err := compactor.Compact(ctx, history, true)
+			if err == nil && agent.ContextTokens(compacted) >= agent.ContextTokens(history) {
+				c.emit(drivers.Text{Text: "Ainda não há o que resumir."})
+			}
+			if err == nil {
+				c.mu.Lock()
+				c.history = compacted
+				c.mu.Unlock()
+				err = saveHistory(c.store, c.sessionID, compacted)
+			}
+			if err != nil || follow == "" {
+				finish(err)
+				return
+			}
+			history, text = compacted, follow
+		}
+		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error { return saveHistory(c.store, c.sessionID, messages) }, Approver: c, MaxSteps: 100, Guard: gate.allow, AfterResponse: func(m agent.Message) bool {
 			stop := gate.after(m)
 			if stop {
 				c.emit(drivers.Text{Text: "\n\nPara autorizar a implementação, responda: pode implementar."})
 			}
 			return stop
 		}, OnDelta: func(delta string) { c.emit(drivers.Text{Text: delta}) }, OnMessage: func(m agent.Message) {
+			if u := m.Usage; u != nil {
+				meterContext(int(u.InputTokens + u.OutputTokens))
+			}
 			if m.Text != "" {
 				c.emit(drivers.Text{Text: m.Text})
 			}

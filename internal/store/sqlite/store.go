@@ -85,6 +85,8 @@ INSERT INTO projects (id, name, path, created_at) VALUES ('', '', '', 0);
 `, `
 INSERT INTO agents (id, name, mode, command, builtin) VALUES ('luna-native', 'Luna (API própria)', 'acp', '', 1);
 CREATE TABLE native_state (session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, history TEXT NOT NULL DEFAULT '', usage TEXT NOT NULL DEFAULT '');
+`, `
+ALTER TABLE native_state ADD COLUMN compact TEXT NOT NULL DEFAULT '';
 `}
 
 // Store is a SQLite database.
@@ -393,6 +395,8 @@ func (s *Store) NativeState(id, field string) (string, error) {
 		query = "SELECT history FROM native_state WHERE session_id = ?"
 	case "usage":
 		query = "SELECT usage FROM native_state WHERE session_id = ?"
+	case "compact":
+		query = "SELECT compact FROM native_state WHERE session_id = ?"
 	default:
 		return "", errors.New("invalid native state field")
 	}
@@ -411,6 +415,8 @@ func (s *Store) SetNativeState(id, field, value string) error {
 	switch field {
 	case "history":
 		query = "INSERT INTO native_state(session_id,history) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET history=excluded.history"
+	case "compact":
+		query = "INSERT INTO native_state(session_id,compact) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET compact=excluded.compact"
 	case "usage":
 		query = "INSERT INTO native_state(session_id,usage) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET usage=excluded.usage"
 	default:

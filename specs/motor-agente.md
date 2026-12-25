@@ -62,3 +62,18 @@ Um perfil vale para todos os modelos da API. **Modelo padrão** é opcional e pr
 - `run_command` guarda o começo e o fim da saída (64 KiB cada) e informa quanto omitiu.
 - `delegate_tasks` aceita até 8 tarefas por chamada (ou o limite de simultâneos, se maior); rodam 4 por vez por padrão (configurável de 1 a 16) e as demais aguardam.
 - O confinamento das ferramentas de arquivo é a pasta da sessão, não uma subpasta pedida no texto. Comandos não são confinados.
+
+## Resumo da conversa
+
+- **Teto:** a janela do modelo menos 16 mil tokens de folga (como o Pi; um quarto da janela se ela for pequena). O usuário pode definir um valor menor no provedor (`compactAt`) ou na sessão com `@auto-compact-luna 100k` (`auto` volta ao padrão); mínimo de 32 mil.
+- **Janela do modelo:** a informada pela API (`context_length`, `max_input_tokens`, `inputTokenLimit`); senão, a do models.dev para OpenAI, Anthropic e Google. Sem essa informação assume 400 mil (um valor definido pelo usuário vale mesmo que maior).
+- **Resposta:** o `max_tokens` enviado é reduzido quando entrada e saída não caberiam na janela conhecida.
+- **Comando com pedido:** o que vier nas linhas depois de `@auto-compact-luna` ou `@compactar` é executado como pedido, após o comando.
+- **Contexto recusado** pelo provedor: resume na hora e tenta uma vez. O texto do erro do provedor não é exibido.
+- Subagentes usam o mesmo teto e resumem a própria conversa.
+- Antes de cada chamada, se passar do teto, o mesmo modelo resume a parte antiga a partir das saídas originais; o resumo copia os valores obtidos e lista o que já foi lido. Ficam intactos os cerca de 20 mil tokens mais recentes (um terço do teto, se menor), sem separar chamada de resultado. Saídas e argumentos antigos só são cortados se o resumo falhar.
+- **Trava de repetição:** depois de um resumo, 3 passos seguidos só repetindo leituras já feitas (`read_file`, `list_files`, `search_files`) encerram o agente com aviso de teto pequeno.
+- `@compactar` resume na hora. Se o resumo falhar, segue com o histórico encurtado.
+- O chat mostra o aviso com o tamanho antes e depois; o medidor de contexto mostra o uso em relação à janela do modelo, ou ao valor do usuário quando definido. O resumo é uma chamada cobrada. O histórico visível no chat não muda.
+
+**Chamadas de ferramenta:** nas APIs compatíveis, argumentos vazios viram `{}`, e a falta de tipo ou identificador é tolerada. Chamada inválida (sem nome ou JSON quebrado) é descartada e pedida de novo, até 2 vezes por turno.

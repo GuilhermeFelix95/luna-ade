@@ -3,6 +3,7 @@ package agent
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -111,7 +112,8 @@ func readSSE(reader io.Reader, handle func(string) error) error {
 }
 func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
 	var text, reasoning strings.Builder
-	calls := map[int]*openAICall{}
+	calls := map[int]*openAICall{} // by index, then by id
+	var all []*openAICall
 	var usage json.RawMessage
 	reason := ""
 	done := false
@@ -166,13 +168,18 @@ func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
 			}
 			for _, delta := range choice.Delta.ToolCalls {
 				call := calls[delta.Index]
-				if call == nil {
+				// Some servers number every call 0: a new id is a new call.
+				if call == nil || (delta.ID != "" && call.ID != "" && delta.ID != call.ID) {
 					call = &openAICall{}
 					calls[delta.Index] = call
+					all = append(all, call)
 				}
-				call.ID += delta.ID
-				call.Type += delta.Type
-				call.Function.Name += delta.Function.Name
+				// Id, type and name come once; some servers repeat them.
+				call.ID = cmp.Or(call.ID, delta.ID)
+				call.Type = cmp.Or(call.Type, delta.Type)
+				if delta.Function.Name != call.Function.Name {
+					call.Function.Name += delta.Function.Name
+				}
 				call.Function.Arguments += delta.Function.Arguments
 			}
 		}
@@ -185,17 +192,12 @@ func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
 		return nil, stopError(reason)
 	}
 	_ = done
-	indices := make([]int, 0, len(calls))
-	for i := range calls {
-		indices = append(indices, i)
-	}
-	sort.Ints(indices)
-	all := make([]openAICall, 0, len(indices))
-	for _, i := range indices {
-		all = append(all, *calls[i])
+	merged := make([]openAICall, 0, len(all))
+	for _, call := range all {
+		merged = append(merged, *call)
 	}
 	content, _ := json.Marshal(text.String())
-	if text.Len() == 0 && len(all) > 0 {
+	if text.Len() == 0 && len(merged) > 0 {
 		content = []byte("null")
 	}
 	result := struct {
@@ -208,7 +210,7 @@ func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
 	result.Choices = append(result.Choices, struct {
 		Message      openAIMessage `json:"message"`
 		FinishReason string        `json:"finish_reason"`
-	}{openAIMessage{Role: "assistant", Content: content, ToolCalls: all, ReasoningContent: reasoning.String()}, reason})
+	}{openAIMessage{Role: "assistant", Content: content, ToolCalls: merged, ReasoningContent: reasoning.String()}, reason})
 	return json.Marshal(result)
 }
 

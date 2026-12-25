@@ -20,10 +20,12 @@ type OpenAIProvider struct {
 	StreamUsage         bool
 	Effort              string
 	MaxTokens           int // sent only when the API tells the model's limit
+	Window              int // 0 when unknown
 }
 
 // Tune sets the reasoning effort and the output limit of the next requests.
-func (p *OpenAIProvider) Tune(effort string, maxOutput int) {
+func (p *OpenAIProvider) Tune(effort string, maxOutput, window int) {
+	p.Window = window
 	p.Effort, p.MaxTokens = effort, min(maxOutput, maxOutputTokens)
 }
 
@@ -119,7 +121,7 @@ func (p *OpenAIProvider) Complete(ctx context.Context, messages []Message, tools
 		Tools    []openAITool    `json:"tools,omitempty"`
 		Effort   string          `json:"reasoning_effort,omitempty"`
 		Max      int             `json:"max_tokens,omitempty"`
-	}{p.Model, apiMessages, apiTools, p.Effort, p.MaxTokens}
+	}{p.Model, apiMessages, apiTools, p.Effort, fit(p.MaxTokens, p.Window, messages)}
 	payload, err := json.Marshal(request)
 	if err != nil {
 		return Message{}, err
@@ -144,7 +146,7 @@ func (p *OpenAIProvider) Complete(ctx context.Context, messages []Message, tools
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return Message{}, providerStatus(res.StatusCode)
+		return Message{}, refusal(res)
 	}
 	var response struct {
 		Usage *struct {
@@ -181,11 +183,28 @@ func (p *OpenAIProvider) Complete(ctx context.Context, messages []Message, tools
 	if selected.ReasoningContent != "" {
 		out.ProviderData, _ = json.Marshal(openAIReasoning{selected.ReasoningContent})
 	}
-	for _, call := range selected.ToolCalls {
-		if call.Type != "function" || call.ID == "" || call.Function.Name == "" || !json.Valid([]byte(call.Function.Arguments)) {
-			return Message{}, errors.New("agent: invalid provider tool call")
+	for i, call := range selected.ToolCalls {
+		// Servers differ: no type, no id, or "" for a call without arguments.
+		name, arguments := call.Function.Name, strings.TrimSpace(call.Function.Arguments)
+		if arguments == "" {
+			arguments = "{}"
 		}
-		out.Calls = append(out.Calls, Call{ID: call.ID, Name: call.Function.Name, Arguments: json.RawMessage(call.Function.Arguments)})
+		if call.ID == "" {
+			id, err := randomID()
+			if err != nil {
+				return Message{}, err
+			}
+			call.ID = fmt.Sprintf("call_%d_%s", i, id[:12])
+		}
+		switch {
+		case call.Type != "" && call.Type != "function":
+			return Message{}, &badCall{fmt.Sprintf("tipo %.40q não suportado", call.Type)}
+		case name == "":
+			return Message{}, &badCall{"sem o nome da ferramenta"}
+		case !json.Valid([]byte(arguments)):
+			return Message{}, &badCall{fmt.Sprintf("os argumentos de %.64s não são JSON válido (%d bytes)", name, len(arguments))}
+		}
+		out.Calls = append(out.Calls, Call{ID: call.ID, Name: name, Arguments: json.RawMessage(arguments)})
 	}
 	return out, nil
 }

@@ -21,6 +21,8 @@ type ModelInfo struct {
 	ID        string
 	Efforts   []string // reasoning levels it accepts, if the API says
 	MaxOutput int      // largest answer, 0 when unknown
+
+	ContextWindow int // 0 when unknown
 }
 
 type listedModel struct {
@@ -31,6 +33,9 @@ type listedModel struct {
 	Efforts    []string `json:"reasoning_efforts"`
 	MaxOutput  int      `json:"max_output_tokens"`
 	MaxTokens  int      `json:"max_tokens"` // Anthropic
+	Window     int      `json:"context_length"`
+	MaxInput   int      `json:"max_input_tokens"` // Anthropic
+	InputLimit int      `json:"inputTokenLimit"`  // Google
 	Output     struct {
 		Modalities []string `json:"output_modalities"`
 	} `json:"architecture"`
@@ -132,7 +137,7 @@ func listModels(ctx context.Context, kind, base, key string, client *http.Client
 		}
 		for _, model := range append(body.Data, body.Models...) {
 			if id, ok := model.usable(kind); ok {
-				models = append(models, ModelInfo{ID: id, Efforts: model.Efforts, MaxOutput: max(model.MaxOutput, model.MaxTokens)})
+				models = append(models, ModelInfo{ID: id, Efforts: model.Efforts, MaxOutput: max(model.MaxOutput, model.MaxTokens), ContextWindow: max(model.Window, model.MaxInput, model.InputLimit)})
 			}
 		}
 		if kind == "google" && body.Next != "" {

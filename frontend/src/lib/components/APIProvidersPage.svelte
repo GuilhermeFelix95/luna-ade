@@ -241,6 +241,17 @@
       <h4>Uso e limites por sessão</h4>
       <div class="grid">
         <label>
+          Resumir a conversa ao passar de (tokens)
+          <input
+            type="number"
+            min="0"
+            max="100000000"
+            step="1000"
+            bind:value={current.compactAt}
+            placeholder="0 = janela do modelo"
+          />
+        </label>
+        <label>
           Limite de tokens
           <input type="number" min="0" max="1000000000" step="1" bind:value={current.tokenLimit} />
         </label>

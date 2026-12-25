@@ -4,6 +4,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { ContextUsage } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
+  import { shortTokens as short } from '../tokens.ts';
 
   // How full the conversation's context window is. Hidden until the agent says.
   // The parent recreates this component for each session.
@@ -13,7 +14,6 @@
   const percent = $derived(
     usage?.size ? Math.min(100, Math.round((usage.used / usage.size) * 100)) : 0,
   );
-  const short = (tokens: number) => `${Math.round(tokens / 1000)}K`;
 
   onMount(() => {
     const id = untrack(() => sessionId);
@@ -50,6 +50,7 @@
 <style>
   .context {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
     margin-left: auto;

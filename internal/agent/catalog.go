@@ -23,6 +23,10 @@ type CatalogQuote struct {
 type catalogModel struct {
 	Cost    map[string]any `json:"cost"`
 	Updated string         `json:"last_updated"`
+	Limit   struct {
+		Context int `json:"context"`
+		Output  int `json:"output"`
+	} `json:"limit"`
 }
 type catalogProvider struct {
 	Models map[string]catalogModel `json:"models"`
@@ -47,30 +51,8 @@ func (c *PricingCatalog) Lookup(ctx context.Context, kind, model string) (Catalo
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.models == nil || time.Since(c.fetched) > 24*time.Hour {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, nil)
-		if err != nil {
-			return CatalogQuote{}, errors.New("catálogo indisponível")
-		}
-		req.Header.Set("User-Agent", "Luna-ADE/1.0")
-		res, err := c.client.Do(req)
-		if err != nil {
-			return CatalogQuote{}, errors.New("não foi possível consultar o catálogo")
-		}
-		defer res.Body.Close()
-		if res.StatusCode != http.StatusOK {
-			return CatalogQuote{}, errors.New("catálogo indisponível")
-		}
-		data, err := io.ReadAll(io.LimitReader(res.Body, 16<<20+1))
-		if err != nil || len(data) > 16<<20 {
-			return CatalogQuote{}, errors.New("resposta inválida do catálogo")
-		}
-		var all map[string]catalogProvider
-		if err = json.Unmarshal(data, &all); err != nil {
-			return CatalogQuote{}, errors.New("resposta inválida do catálogo")
-		}
-		c.models = all
-		c.fetched = time.Now().UTC()
+	if err := c.load(ctx); err != nil {
+		return CatalogQuote{}, err
 	}
 	v, ok := c.models[kind].Models[model]
 	if !ok {
@@ -85,6 +67,51 @@ func (c *PricingCatalog) Lookup(ctx context.Context, kind, model string) (Catalo
 		input = write
 	}
 	return CatalogQuote{InputMicros: input, OutputMicros: output, Updated: v.Updated, Fetched: c.fetched.Format(time.RFC3339), Source: "models.dev"}, nil
+}
+
+// load fetches the catalog once a day. The caller holds c.mu.
+func (c *PricingCatalog) load(ctx context.Context) error {
+	if c.models == nil || time.Since(c.fetched) > 24*time.Hour {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, nil)
+		if err != nil {
+			return errors.New("catálogo indisponível")
+		}
+		req.Header.Set("User-Agent", "Luna-ADE/1.0")
+		res, err := c.client.Do(req)
+		if err != nil {
+			return errors.New("não foi possível consultar o catálogo")
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			return errors.New("catálogo indisponível")
+		}
+		data, err := io.ReadAll(io.LimitReader(res.Body, 16<<20+1))
+		if err != nil || len(data) > 16<<20 {
+			return errors.New("resposta inválida do catálogo")
+		}
+		var all map[string]catalogProvider
+		if err = json.Unmarshal(data, &all); err != nil {
+			return errors.New("resposta inválida do catálogo")
+		}
+		c.models = all
+		c.fetched = time.Now().UTC()
+	}
+	return nil
+}
+
+// Limits is the context window and largest answer of an official model, zeros
+// when the catalog does not know it.
+func (c *PricingCatalog) Limits(ctx context.Context, kind, model string) (window, output int) {
+	if kind != "openai" && kind != "anthropic" && kind != "google" {
+		return 0, 0 // another host may serve the same name with other limits
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.load(ctx) != nil {
+		return 0, 0
+	}
+	limit := c.models[kind].Models[model].Limit
+	return limit.Context, limit.Output
 }
 
 // Use the highest available text price in the catalog, including longer-context

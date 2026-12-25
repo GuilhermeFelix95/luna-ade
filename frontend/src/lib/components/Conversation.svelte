@@ -555,6 +555,7 @@
     padding: 8px;
     background: var(--raise);
     border-radius: 14px;
+    container-type: inline-size;
   }
   .below {
     width: calc(100% - 40px);
@@ -576,8 +577,7 @@
     padding: 6px 8px;
   }
   .controls {
-    display: flex;
-    flex-wrap: wrap;
+    display: flex; /* one line: the pickers shorten their names to fit */
     gap: 8px;
     align-items: center;
   }
@@ -606,7 +606,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* A narrow pane of the grid has no room for one line. */
+  @container (max-width: 460px) {
+    .controls {
+      flex-wrap: wrap;
+    }
+  }
+  .controls > :global(button.icon) {
+    flex: none;
+  }
   .send {
+    flex: none;
     width: 34px;
     height: 34px;
     margin-left: auto;
