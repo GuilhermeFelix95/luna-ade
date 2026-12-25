@@ -589,3 +589,18 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Lembrança | painéis e foco voltam ao reabrir a Luna; sessão excluída ou arquivada sai da grade |
 | Barra direita | recolhe quando a grade abre, para sobrar largura; num painel de sessão nova mostra só os arquivos do projeto (e painéis de plugin); sem projeto, não aparece, pois ainda não há pasta |
 | Teclado | só o painel em foco recebe o cursor ao abrir; "×" não muda o foco, a não ser que feche o painel focado |
+
+## Avisos do sistema
+
+**Status: aguardando aprovação.** Cenários "Avisos: …" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Quando | só com a janela da Luna fora de foco. Em chat: o agente termina a resposta (sem mensagem na fila), pede permissão ou para com erro. No terminal: só quando a CLI encerra, pois a Luna não sabe o que se passa dentro dela |
+| Texto | título: o nome da sessão. Corpo: "{CLI} terminou · {projeto}", "{CLI} pede permissão · {projeto}", "{CLI} parou com um erro · {projeto}" ou "A CLI encerrou · {projeto}" |
+| Privacidade | nada do que o agente escreveu, nenhum comando nem caminho; o aviso pode aparecer na tela de bloqueio |
+| Clicar | abre a sessão (na grade, foca o painel dela) e pede ao sistema para trazer a Luna para a frente |
+| Aprovar | nunca pelo aviso: a decisão é sempre dentro da Luna |
+| Configurações | Geral, grupo "Avisos", interruptor "Avisos do sistema", ligado por padrão. Som e exibição são os do sistema |
+| Sem serviço de avisos | a Luna segue normal, sem erro na tela |
+
