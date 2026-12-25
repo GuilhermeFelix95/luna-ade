@@ -22,7 +22,6 @@
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
   import { loadPlugins, plugins, sendMessage } from './lib/plugins/plugins.svelte.ts';
-  import TerminalView from './lib/components/TerminalView.svelte';
   import {
     app,
     attempt,
@@ -267,7 +266,9 @@
       {#if chat}
         <Conversation session={selected} onterminal={() => showPanel('term')} />
       {:else}
-        <TerminalView session={selected} />
+        {#await import('./lib/components/TerminalView.svelte') then { default: TerminalView }}
+          <TerminalView session={selected} />
+        {/await}
       {/if}
     {/key}
   {:else if project}

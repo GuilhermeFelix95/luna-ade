@@ -31,7 +31,6 @@
   import BrowserPage from './BrowserPage.svelte';
   import Choice from './Choice.svelte';
   import Icon from './Icon.svelte';
-  import LoginTerminal from './LoginTerminal.svelte';
   import PluginsPage from './PluginsPage.svelte';
   import Switch from './Switch.svelte';
   import { plugins, setTheme, themeList } from '../plugins/plugins.svelte.ts';
@@ -524,7 +523,11 @@
                   </button>
                 </div>
                 {#if connecting === item.id}
-                  {#key item.id}<LoginTerminal program={item.id} onexit={loginEnded} />{/key}
+                  {#key item.id}
+                    {#await import('./LoginTerminal.svelte') then { default: LoginTerminal }}
+                      <LoginTerminal program={item.id} onexit={loginEnded} />
+                    {/await}
+                  {/key}
                 {/if}
               {/if}
               <div class="cli-programs">
@@ -568,7 +571,9 @@
                   </div>
                   {#if installing === program.id}
                     {#key program.id}
-                      <LoginTerminal program={program.id} mode="install" onexit={installEnded} />
+                      {#await import('./LoginTerminal.svelte') then { default: LoginTerminal }}
+                        <LoginTerminal program={program.id} mode="install" onexit={installEnded} />
+                      {/await}
                     {/key}
                   {/if}
                 {/each}

@@ -10,7 +10,6 @@
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
   import NewSession, { type Choice } from './NewSession.svelte';
-  import TerminalView from './TerminalView.svelte';
 
   let { key, oncreate }: { key: string; oncreate: (key: string, choice: Choice) => Promise<void> } =
     $props();
@@ -73,7 +72,9 @@
   </header>
   {#if session}
     {#if isTerminal(session.agentId)}
-      <TerminalView {session} {focused} />
+      {#await import('./TerminalView.svelte') then { default: TerminalView }}
+        <TerminalView {session} {focused} />
+      {/await}
     {:else}
       <Conversation {session} onterminal={() => showPanel('term')} />
     {/if}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"time"
 
@@ -33,6 +34,7 @@ var version string
 var updatesKey []byte
 
 func main() {
+	debug.SetMemoryLimit(96 << 20)
 	preparePlatform()
 	self := core.IdentityOf(version)
 	var window *application.WebviewWindow
