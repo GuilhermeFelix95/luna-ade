@@ -647,7 +647,7 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 | Baixando | barra com o que foi baixado e "Cancelar" |
 | Pronta | "Depois" ou "Reiniciar". Com agente trabalhando, o cartão diz quantos, e "Depois" é o botão principal; o outro é "Reiniciar mesmo assim" |
 | Falha | o motivo, "Nada foi alterado", "Tentar de novo" e "Abrir a página" |
-| Instalada por `.deb` | só avisa; "Abrir a página" no lugar de "Atualizar" |
+| Instalada onde a Luna não pode gravar (`.deb`; no macOS, app fora de uma pasta gravável) | só avisa; "Abrir a página" no lugar de "Atualizar" |
 | Compilada do código | "Versão local", botão desligado, "Esta cópia não se atualiza." |
 | Segurança | só o GitHub Releases deste repositório; o arquivo só é instalado com assinatura ed25519 válida (chave pública embutida no programa). Nada do usuário é enviado além do pedido HTTP |
 

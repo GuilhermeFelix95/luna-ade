@@ -65,7 +65,7 @@ export const texts = {
   self: {
     available: (version: string) => `Luna ${version} disponível`,
     using: (version: string) => `Você usa a ${version}.`,
-    manual: 'Esta instalação (.deb) não se atualiza sozinha. Baixe o pacote novo.',
+    manual: 'Esta instalação não se atualiza sozinha. Baixe o pacote novo.',
     changes: 'O que mudou',
     openPage: 'Abrir a página',
     downloading: (version: string) => `Baixando a Luna ${version}`,

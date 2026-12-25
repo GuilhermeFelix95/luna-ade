@@ -53,16 +53,31 @@ specs/
 - Público, `GuilhermeFelix95/luna-ade`, Apache 2.0. Documentos públicos em inglês (README também em português); specs em português.
 - `main` protegida: só por pull request, com o CI verde e uma aprovação; o administrador pode passar pela aprovação nos próprios PRs.
 - CI (`.github/workflows/ci.yml`): um job em `ubuntu-24.04` que roda `make verify`. Actions fixadas por commit.
-- Linux é a plataforma suportada. Windows e macOS entram como beta, depois do porte.
+- Linux é a plataforma suportada. Windows (x64) e macOS (arm64 e amd64) são **beta**: ver [Windows e macOS](#windows-e-macos-beta).
 
 ## Distribuição e atualização
 
-- Uma tag `vX.Y.Z` dispara `.github/workflows/release.yml`, que roda `make verify`, gera os arquivos (`scripts/dist.sh`) e publica a release.
+- Uma tag `vX.Y.Z` dispara `.github/workflows/release.yml`, que roda `make verify`, gera os arquivos (`scripts/darwin.sh` num runner macOS; `scripts/dist.sh`, que chama `scripts/windows.sh`, no Linux), assina (`scripts/sign.sh`) e publica a release. Os arquivos beta têm `beta` no nome.
 - Arquivos: `install.sh` (instala em `~/.local/bin`, onde a Luna se atualiza sozinha), `luna-install-linux-amd64.tar.gz`, `luna_amd64.deb`, `luna-linux-amd64.tar.gz` (o que a atualização baixa), `update.json` e `SHA256SUMS`.
 - `update.json` descreve a versão e traz a assinatura ed25519ph. A chave pública fica em `cmd/luna/updates.pub`; a privada, só com o mantenedor e no segredo `UPDATE_KEY` do ambiente `release`, liberado apenas para tags de versão.
 - A versão entra no programa só no build de release; o build feito do código não se atualiza.
 - A atualização usa o `pkg/updater` do Wails: baixa ao lado do programa, confere a assinatura, troca o arquivo e reabre.
 - `install.sh` confere o `SHA256SUMS` da mesma release; não verifica a assinatura.
+
+## Windows e macOS (beta)
+
+| Ponto | Linux | Windows | macOS |
+|---|---|---|---|
+| Fim dos processos | grupo + `/proc` | job object + árvore por pai | grupo + `sysctl` |
+| Terminal | PTY | ConPTY | PTY |
+| Lixeira | `gio trash` | Lixeira (`SHFileOperationW`) | `/usr/bin/trash` (macOS 14+) |
+| Dados | `~/.local/share/luna` | `%LOCALAPPDATA%\luna` | `~/Library/Application Support/luna` |
+| Shell da aba de terminal | `$SHELL` | PowerShell | `$SHELL` |
+| Colar imagem/arquivo | GTK | só o que o WebView entrega à página | idem |
+
+- Windows: um console oculto é criado ao abrir, para os programas filhos não piscarem janelas. Programas `.cmd` (instalados por npm) rodam via `cmd.exe`; argumentos com `& | < > ^ % ! "` são recusados.
+- macOS: o `PATH` é completado com Homebrew e `~/.local/bin`; a assinatura é só ad-hoc (sem conta Apple).
+- O CI roda a suíte completa só no Linux; no Windows e no macOS compila e testa os pacotes de sistema. O comportamento da interface nesses dois não foi verificado.
 
 ## Segurança
 

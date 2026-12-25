@@ -11,9 +11,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
+	"luna/internal/proctree"
 	"luna/internal/store/sqlite"
 )
 
@@ -113,7 +113,7 @@ func (b *Browser) Launch() error {
 		return errBrowserMissing
 	}
 	cmd := exec.Command(program)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	proctree.Detach(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}

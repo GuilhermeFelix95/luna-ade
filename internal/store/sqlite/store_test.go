@@ -4,13 +4,18 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"luna/internal/core"
 )
 
 func TestOpenIsPrivateDurableAndGuardsProjects(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "data dir?#", "luna.db")
+	name := "data dir?#"
+	if runtime.GOOS == "windows" {
+		name = "data dir #%" // "?" cannot be in a name there
+	}
+	path := filepath.Join(t.TempDir(), name, "luna.db")
 	s, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
@@ -33,7 +38,14 @@ func TestOpenIsPrivateDurableAndGuardsProjects(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for file, want := range map[string]os.FileMode{path: 0o600, filepath.Dir(path): 0o700} {
+	modes := map[string]os.FileMode{path: 0o600, filepath.Dir(path): 0o700}
+	if runtime.GOOS == "windows" {
+		modes = nil // access there is by the user's folder, not by mode
+		if _, err := os.Stat(path); err != nil {
+			t.Fatalf("not created where asked: %v", err)
+		}
+	}
+	for file, want := range modes {
 		info, err := os.Stat(file)
 		if err != nil {
 			t.Fatal(err)

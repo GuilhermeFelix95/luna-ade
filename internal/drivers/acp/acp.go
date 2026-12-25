@@ -8,13 +8,13 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
-	"syscall"
 	"time"
 
 	sdk "github.com/coder/acp-go-sdk"
 
 	"luna/internal/core"
 	"luna/internal/drivers"
+	"luna/internal/proctree"
 )
 
 const (
@@ -99,11 +99,14 @@ func (d Driver) spawn(dir string) (*conversation, error) {
 	if err != nil {
 		return nil, errors.Join(err, inRead.Close(), inWrite.Close())
 	}
+	if err := proctree.SafeArgs(d.Path, d.Args); err != nil {
+		return nil, errors.Join(err, inRead.Close(), inWrite.Close(), outRead.Close(), outWrite.Close())
+	}
 	stderr := &tail{}
 	cmd := exec.Command(d.Path, d.Args...)
 	cmd.Dir, cmd.Env = dir, d.Env
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = inRead, outWrite, stderr
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // to kill the whole tree
+	proctree.Lead(cmd) // to kill the whole tree
 	cmd.WaitDelay = stopGrace
 	err = cmd.Start()
 	_, _ = inRead.Close(), outWrite.Close() // the child has its own copies
@@ -112,6 +115,8 @@ func (d Driver) spawn(dir string) (*conversation, error) {
 	}
 	c := &conversation{
 		cmd:     cmd,
+		input:   inWrite,
+		group:   proctree.Join(cmd.Process),
 		stderr:  stderr,
 		events:  make(chan drivers.Event, 64),
 		stopped: make(chan struct{}),

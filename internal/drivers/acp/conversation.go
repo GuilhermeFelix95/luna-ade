@@ -5,9 +5,9 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"sync"
-	"syscall"
 	"time"
 
 	sdk "github.com/coder/acp-go-sdk"
@@ -25,6 +25,8 @@ type pending struct {
 type conversation struct {
 	seesImages bool // the agent takes pictures in a prompt
 	cmd        *exec.Cmd
+	group      *proctree.Group
+	input      *os.File
 	conn       *sdk.ClientSideConnection
 	stderr     *tail
 	id         sdk.SessionId
@@ -70,7 +72,8 @@ func (c *conversation) emit(ev drivers.Event) {
 // wait reaps the process and closes the events.
 func (c *conversation) wait(stdin, stdout *os.File) {
 	err := c.cmd.Wait()
-	_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGKILL) // leftovers of the group
+	c.group.Kill() // leftovers of the group
+	defer c.group.Close()
 	close(c.exited)
 	// Let what the process wrote before exiting be handled.
 	select {
@@ -104,11 +107,14 @@ func (c *conversation) Stop() error {
 	default:
 		tree = proctree.Descendants(c.cmd.Process.Pid) // before they lose their parent
 	}
-	_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGTERM)
+	if runtime.GOOS == "windows" {
+		_ = c.input.Close() // the polite way there
+	}
+	c.group.Terminate()
 	select {
 	case <-c.exited:
 	case <-time.After(stopGrace):
-		_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGKILL)
+		c.group.Kill()
 		<-c.exited
 	}
 	tree.End(killGrace)

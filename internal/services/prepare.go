@@ -357,6 +357,11 @@ func (t *lastBytes) String() string {
 // install runs the command in the copy, with no shell and no input.
 func (s *Sessions) install(ctx context.Context, dir string, run *PrepRun, started time.Time) error {
 	args := strings.Fields(run.Command)
+	if found, err := exec.LookPath(args[0]); err == nil {
+		if err := proctree.SafeArgs(found, args[1:]); err != nil {
+			return err
+		}
+	}
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir = dir
 	out := &lastBytes{}

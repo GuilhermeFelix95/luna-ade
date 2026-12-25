@@ -8,7 +8,36 @@ permissions:
   contents: read
 
 jobs:
-  linux:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
+      - name: Build
+        run: |
+          "$(go env GOPATH)/bin/wails3" generate bindings -ts -d frontend/bindings ./cmd/luna
+          (cd frontend && npm ci --no-fund --no-audit && npm run build)
+          scripts/darwin.sh "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: macos
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Holds UPDATE_KEY; only version tags may use it.
@@ -29,22 +58,30 @@ jobs:
       - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev nsis
       - name: Install Wails CLI
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
       - name: Install frontend dependencies
         run: npm ci --no-fund --no-audit
         working-directory: frontend
       - run: make verify
-      - name: Build and sign
+      - name: Build
+        run: scripts/dist.sh "${GITHUB_REF_NAME#v}"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos
+          path: dist/
+      - name: Sign
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
         run: |
           umask 077
           printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/updater.key"
-          scripts/dist.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/updater.key"
+          scripts/sign.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/updater.key"
           rm "$RUNNER_TEMP/updater.key"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "Luna ${GITHUB_REF_NAME#v}"
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "Luna ${GITHUB_REF_NAME#v}" \
+          --notes "Windows and macOS builds (the files with beta in the name) are beta."

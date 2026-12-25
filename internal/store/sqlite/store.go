@@ -100,8 +100,7 @@ func Open(path string) (*Store, error) {
 	if err := f.Close(); err != nil {
 		return nil, err
 	}
-	dsn := url.URL{Scheme: "file", Path: path, RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"}
-	db, err := sql.Open("sqlite", dsn.String())
+	db, err := sql.Open("sqlite", address(path))
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +110,18 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	return &Store{db}, nil
+}
+
+// address is the URI SQLite opens path with, so no character of it is read as an
+// option.
+func address(path string) string {
+	// A Windows path goes as /C:/folder/file.
+	slashed := filepath.ToSlash(path)
+	if filepath.VolumeName(path) != "" {
+		slashed = "/" + slashed
+	}
+	uri := url.URL{Scheme: "file", Path: slashed, RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"}
+	return uri.String()
 }
 
 func migrate(db *sql.DB) error {

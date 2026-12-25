@@ -8,7 +8,7 @@ Luna does not ship an agent. It runs the coding agent CLIs already installed on 
 
 Português: [README.pt-BR.md](README.pt-BR.md).
 
-> **Platform status:** Linux is the supported platform. Windows and macOS are planned as beta and are not available yet.
+> **Platform status:** Linux is the supported platform. Windows and macOS builds are **beta**: compiled and partly tested by CI, but not yet tried by the maintainer on a real machine. See [Windows and macOS (beta)](#windows-and-macos-beta).
 
 ## Features
 
@@ -54,6 +54,13 @@ This installs Luna in `~/.local/bin`, where it updates itself after you click. T
 sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
 ```
+
+## Windows and macOS (beta)
+
+Download from the [latest release](https://github.com/GuilhermeFelix95/luna-ade/releases/latest). Nothing is signed by a paid certificate, so both systems warn on first run.
+
+- **Windows 10/11 (x64):** run `luna-beta-setup-windows-amd64.exe` (installs for your user only). SmartScreen: *More info → Run anyway*. Needs the WebView2 runtime (included in Windows 11).
+- **macOS 12+:** unzip `luna-beta-darwin-arm64.zip` (Apple Silicon) or `luna-beta-darwin-amd64.zip` (Intel), move `Luna.app` to Applications, open it once, then allow it in *System Settings → Privacy & Security → Open Anyway*. Moving files to the Trash needs macOS 14.
 
 ## Build from source
 

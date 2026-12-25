@@ -18,6 +18,7 @@ import (
 
 	"luna/internal/core"
 	"luna/internal/git"
+	"luna/internal/proctree"
 )
 
 // maxDiff bounds what is sent to the UI for one file.
@@ -348,6 +349,9 @@ func openIn(v core.Session, file, editor string) error {
 	}
 	if rel, err := filepath.Rel(top, target); err != nil || !filepath.IsLocal(rel) {
 		return core.ErrOutsidePath
+	}
+	if err := proctree.SafeArgs(editor, []string{target}); err != nil {
+		return core.ErrUnsupported
 	}
 	cmd := exec.Command(editor, target)
 	cmd.Dir = v.Worktree

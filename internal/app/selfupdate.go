@@ -68,8 +68,20 @@ func NewSelf(u *updater.Updater, o SelfOptions) (*Self, error) {
 	if err != nil {
 		return s, err
 	}
-	s.build = SelfBuild{Version: o.Version, Manual: !writable(filepath.Dir(o.Executable))}
+	s.build = SelfBuild{Version: o.Version, Manual: !writable(replaced(o.Executable))}
 	return s, nil
+}
+
+// replaced is the folder of what an update swaps: the program, or on macOS the
+// whole Luna.app it is in.
+func replaced(executable string) string {
+	dir := filepath.Dir(executable)
+	contents := filepath.Dir(dir)
+	bundle := filepath.Dir(contents)
+	if filepath.Base(dir) == "MacOS" && filepath.Base(contents) == "Contents" && filepath.Ext(bundle) == ".app" {
+		return filepath.Dir(bundle)
+	}
+	return dir
 }
 
 // writable says whether the new program can be put beside the current one.
