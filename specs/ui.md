@@ -589,3 +589,18 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Lembrança | painéis e foco voltam ao reabrir a Luna; sessão excluída ou arquivada sai da grade |
 | Barra direita | recolhe quando a grade abre, para sobrar largura; num painel de sessão nova mostra só os arquivos do projeto (e painéis de plugin); sem projeto, não aparece, pois ainda não há pasta |
 | Teclado | só o painel em foco recebe o cursor ao abrir; "×" não muda o foco, a não ser que feche o painel focado |
+
+## Pantera animada
+
+**Status: aprovada e implementada.** Gestos da [demo](mockup/mascote.html), em SVG e CSS, sem biblioteca. Em vez de animação contínua, ela alterna duas poses num intervalo (a animação contínua gastava mais de um núcleo de CPU na janela de teste). Com "reduzir movimento" no sistema ela fica parada. É a logo da Luna (`data-luna="logo"`), então plugins não a trocam.
+
+| Onde | Estado | Gesto | Texto ao lado |
+|---|---|---|---|
+| Sessão nova (72 px; nos painéis da grade não aparece, por espaço) | parada | pisca a cada 5 s | — |
+| Fim da conversa (44 px), sem resposta ainda ou raciocinando | pensando | olha para os lados, mexe a orelha | "Pensando" |
+| Fim da conversa, usando ferramenta ou escrevendo | trabalhando | olhos e cabeça acompanham | "Trabalhando" |
+| Fim da conversa, aguardando aprovação | pede permissão | inclina a cabeça, olhos âmbar | "Pede permissão" |
+| Fim da conversa, 4 s após a resposta | terminou | pula, olhos fechados | "Terminou" |
+| Fim da conversa, último item é erro | erro | cabeça tombada e olhos vermelhos, parada | "Erro" |
+
+Fora desses casos ela não aparece na conversa. A barra lateral segue com o ícone parado.

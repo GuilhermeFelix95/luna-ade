@@ -162,6 +162,13 @@ export const texts = {
     'antigravity-acp': 'agy',
   },
   openInTerminal: 'Abrir a CLI no terminal',
+  moods: {
+    think: 'Pensando',
+    work: 'Trabalhando',
+    wait: 'Pede permissão',
+    done: 'Terminou',
+    error: 'Erro',
+  },
   openAs: 'Abrir sessões como',
   openAsChat: 'Chat',
   openAsTerm: 'Terminal',

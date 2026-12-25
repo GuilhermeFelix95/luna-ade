@@ -9,6 +9,8 @@
   import { texts } from '../texts.ts';
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
+  import Panther from './Panther.svelte';
+  import { moodOf, type Mood } from '../mood.ts';
   import BrowserButton from './BrowserButton.svelte';
   import { marked } from '../attachments.ts';
   import Approval from './Approval.svelte';
@@ -116,9 +118,29 @@
   // While the agent works, an empty box stops it; anything written is queued.
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
 
-  // The list above the box takes room from the thread: keep its end in sight.
+  // The answer that just ended is celebrated for a moment.
+  let done = $state(false);
+  let worked = false;
+  $effect(() => {
+    const ended = worked && session.status === 'idle';
+    worked = busy;
+    if (!ended) return;
+    done = true;
+    const timer = setTimeout(() => (done = false), 4000);
+    return () => {
+      clearTimeout(timer);
+      done = false;
+    };
+  });
+  const mood = $derived.by((): Mood => {
+    const now = moodOf(session.status, items);
+    return now === 'idle' && done ? 'done' : now;
+  });
+
+  // The list above the box and the panther take room from the thread: keep its
+  // end in sight.
   $effect.pre(() => {
-    void queue.length;
+    void [queue.length, mood];
     if (thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40) void toEnd();
   });
 
@@ -187,6 +209,12 @@
       {/if}
     </div>
   {/each}
+  {#if mood !== 'idle'}
+    <div class="mood muted" role="status">
+      <Panther {mood} size={44} />
+      {texts.moods[mood]}
+    </div>
+  {/if}
   {#if opening}
     <p class="center muted" role="status">{texts.browserOpening}</p>
   {:else if session.status === 'starting'}
@@ -327,6 +355,12 @@
     flex: none;
     content-visibility: auto;
     contain-intrinsic-height: auto 40px;
+  }
+  .mood {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
   }
   .failure {
     color: var(--error);
