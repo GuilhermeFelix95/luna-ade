@@ -78,6 +78,7 @@ type Providers struct {
 	vault     Vault
 	temporary map[string]string
 	models    map[string]modelList
+	quotas    map[string]quota
 	limits    func(context.Context, string, string) (int, int) // for APIs that do not tell
 }
 

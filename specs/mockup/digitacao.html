@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Mockup: digitação e rolagem</title>
+<style>
+  :root { --canvas:#181924; --surface:#20212e; --raise:#292b3b; --line:#323447; --text:#ecebf4; --muted:#9899b0; --accent:#aba6ff; --on-accent:#17162b; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--canvas); color:var(--text); font:14px/1.6 'Inter','Ubuntu Sans',system-ui,sans-serif; }
+  header { display:flex; gap:8px; align-items:center; padding:8px 16px; color:var(--muted); border-bottom:1px solid var(--line); }
+  button { font:inherit; color:inherit; background:var(--surface); border:0; border-radius:999px; min-height:30px; padding:0 14px; cursor:pointer; }
+  .wrap { position:relative; flex:1; min-height:0; }
+  .thread { height:100%; overflow:auto; padding:16px 20px; }
+  .col { max-width:700px; margin:0 auto; }
+  .user { margin:18px 0 8px auto; width:fit-content; max-width:80%; background:var(--raise); border-radius:14px; padding:8px 14px; }
+  .thought { color:var(--muted); font-style:italic; white-space:pre-wrap; }
+  .answer { white-space:pre-wrap; }
+  .typing::after { content:''; display:inline-block; width:7px; height:1.05em; margin-left:2px; vertical-align:text-bottom; background:var(--accent); border-radius:1px; animation:blink 1s steps(2,start) infinite; }
+  @keyframes blink { to { visibility:hidden; } }
+  .down { position:absolute; left:50%; bottom:10px; translate:-50% 0; width:34px; height:34px; padding:0; border-radius:50%; box-shadow:0 0 0 1px var(--line),0 12px 32px -16px #000; transition:opacity .18s, translate .18s; }
+  .down[hidden] { display:block; opacity:0; translate:-50% 8px; pointer-events:none; }
+  .composer { width:calc(100% - 40px); max-width:700px; margin:0 auto 14px; padding:14px 16px; color:var(--muted); background:var(--raise); border-radius:14px; }
+</style>
+<header>
+  <button id="again">Nova resposta</button>
+  <button id="burst">Resposta que chega de uma vez</button>
+  <span>Role para cima durante a digitação.</span>
+</header>
+<div class="wrap">
+  <div class="thread" id="thread"><div class="col" id="col"></div></div>
+  <button class="down" id="down" hidden aria-label="Ir para o final" title="Ir para o final">↓</button>
+</div>
+<div class="composer">Mensagem para o agente</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const thread = $('thread'), col = $('col'), down = $('down');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let follow = true;
+  const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
+  const toEnd = () => (thread.scrollTop = thread.scrollHeight);
+  // Só um gesto do usuário muda o "acompanhar": o texto crescendo não conta.
+  let last = 0;
+  thread.addEventListener('scroll', () => {
+    if (thread.scrollTop < last) follow = false;
+    if (atEnd()) follow = true;
+    last = thread.scrollTop;
+    down.hidden = atEnd();
+  });
+  down.onclick = () => { follow = true; thread.scrollTo({ top: thread.scrollHeight, behavior: still ? 'auto' : 'smooth' }); };
+  const add = (cls, text = '') => { const el = col.appendChild(document.createElement('div')); el.className = cls; el.textContent = text; return el; };
+  const paragraph = 'Li os arquivos do projeto e conferi os códigos de cada um. A tabela abaixo bate com o que o grep devolveu, sem divergências. ';
+
+  // Revela o que já chegou em no máximo 500 ms, nunca abaixo de 200 caracteres por segundo.
+  function typer(el) {
+    let text = '', shown = 0, deadline = 0, before = 0, running = false;
+    function frame(now) {
+      const dt = Math.min(now - before, 50); before = now;
+      const backlog = text.length - shown;
+      shown += Math.min(backlog, Math.ceil(Math.max((backlog * dt) / Math.max(deadline - now, dt), dt * 0.2)));
+      el.textContent = text.slice(0, shown);
+      running = shown < text.length;
+      el.classList.toggle('typing', running || el.dataset.open === '1');
+      if (follow) toEnd();
+      down.hidden = atEnd();
+      if (running) requestAnimationFrame(frame);
+    }
+    return (chunk) => {
+      text += chunk; deadline = performance.now() + 500;
+      if (still) { el.textContent = text; if (follow) toEnd(); return; }
+      if (!running) { running = true; before = performance.now(); requestAnimationFrame(frame); }
+    };
+  }
+
+  let turn = 0;
+  function answer(burst) {
+    const mine = ++turn;
+    document.querySelectorAll('.typing').forEach((e) => { e.classList.remove('typing'); delete e.dataset.open; });
+    follow = true;
+    add('user', burst ? 'Manda tudo de uma vez.' : 'Confira os arquivos.');
+    const stream = (cls, chunks, then) => {
+      const el = add(cls); el.dataset.open = '1'; el.classList.add('typing');
+      const push = typer(el);
+      let i = 0;
+      const timer = setInterval(() => {
+        if (mine !== turn) return clearInterval(timer);
+        push(chunks[i++]);
+        if (i < chunks.length) return;
+        clearInterval(timer); delete el.dataset.open; then?.();
+      }, 80);
+    };
+    if (burst) return stream('answer', [(paragraph + '\n\n').repeat(12)]);
+    stream('thought', paragraph.match(/.{1,30}/g), () => stream('answer', (paragraph + '\n\n').repeat(8).match(/[\s\S]{1,45}/g)));
+  }
+  $('again').onclick = () => answer(false);
+  $('burst').onclick = () => answer(true);
+  for (let i = 1; i <= 6; i++) { add('user', 'Mensagem antiga ' + i); add('answer', paragraph.repeat(2)); }
+  toEnd();
+  answer(false);
+</script>

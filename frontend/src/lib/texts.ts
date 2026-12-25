@@ -109,7 +109,8 @@ export const texts = {
     opencode: 'opencode auth login',
     agy: 'agy login',
   },
-  usageWindow: (minutes: number) => (minutes >= 10080 ? 'Semana' : `${minutes / 60} horas`),
+  usageWindow: (minutes: number) =>
+    minutes >= 40320 ? 'Mês' : minutes >= 10080 ? 'Semana' : `${minutes / 60} horas`,
   usageResets: (when: string) => `Zera ${when}`,
   usageToday: 'Hoje',
   usageWeek: '7 dias',
@@ -375,6 +376,7 @@ export const texts = {
   projectChip: (name: string) => `Projeto: ${name}. Começar uma sessão em outro`,
   cancel: 'Cancelar',
   attach: 'Anexar arquivo',
+  toEnd: 'Ir para o final',
   dropToAttach: 'Solte para anexar',
   removeAttached: (name: string) => `Remover ${name}`,
   attachedTooBig: (name: string) => `${name} tem mais de 10 MB e não foi anexado.`,

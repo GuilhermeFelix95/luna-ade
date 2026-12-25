@@ -5,9 +5,22 @@
   import Markdown from './Markdown.svelte';
   import Mentions from './Mentions.svelte';
   import Shot from './Shot.svelte';
+  import Typed from './Typed.svelte';
 
   // What the agent thought and did between two messages.
-  let { steps, folder }: { steps: Item[]; folder: string } = $props();
+  let {
+    steps,
+    folder,
+    fresh,
+    writing,
+    onstep,
+  }: {
+    steps: Item[];
+    folder: string;
+    fresh: Set<number>;
+    writing: boolean;
+    onstep: () => void;
+  } = $props();
   const title = (step: Item) => withoutFolder(step.title ?? '', folder);
 
   let open = $state(false); // the content is only built once it is asked for
@@ -49,7 +62,16 @@
         {:else if step.type === 'tool'}
           <p class={['tool', step.status]}><Mentions text={title(step)} /></p>
         {:else}
-          <div class="muted"><Markdown text={step.text ?? ''} /></div>
+          <div class="muted">
+            <Typed
+              text={step.text ?? ''}
+              fresh={fresh.has(step.seq)}
+              writing={writing && step.seq === steps.at(-1)?.seq}
+              {onstep}
+            >
+              {#snippet children(text)}<Markdown {text} />{/snippet}
+            </Typed>
+          </div>
         {/if}
       {/each}
     </div>

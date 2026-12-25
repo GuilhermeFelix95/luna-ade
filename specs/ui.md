@@ -718,3 +718,30 @@ Em todos os agentes. Cada mensagem do usuário (alinhado à direita) e o fim de 
 **Tabelas:** as colunas não quebram palavras no meio; se a tabela não couber, rola na horizontal.
 
 No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao passar de (tokens)**; 0 usa a janela do modelo (400 mil se desconhecida). O agente Luna oferece `@compactar` e `@auto-compact-luna` no menu e usa o medidor de contexto existente.
+
+## Digitação e rolagem da conversa
+
+**Status: aprovado em 2026-12-25.** Mockup: `specs/mockup/digitacao.html`.
+
+| Item | Regra |
+|---|---|
+| Onde | resposta e raciocínio, em todos os agentes |
+| Ritmo | o que chegou aparece em até 500 ms, nunca abaixo de 200 caracteres por segundo |
+| O que não anima | histórico ao abrir a conversa, mensagens do usuário, cartões de ferramenta; com "reduzir movimento", o texto aparece direto |
+| Cursor | bloco discreto na cor de destaque, piscando, só no texto que está sendo escrito |
+| Acompanhar | a conversa rola sozinha enquanto está no final; rolar para cima para; voltar ao final (ou enviar mensagem) retoma |
+| Botão | "Ir para o final", redondo, seta para baixo, centralizado sobre o fim da conversa; aparece só fora do final |
+| Copiar | copia o texto inteiro que já chegou, não só o revelado |
+
+## Uso e limite do provedor (agente Luna)
+
+**Status: aprovado em 2026-12-25.** Mockup: `specs/mockup/uso.html`. Decisões de 2026-12-25.
+
+| Item | Regra |
+|---|---|
+| Embaixo do campo | uma linha, sem quebrar: `5h 12% · 7d 38%` quando o provedor informa limite; senão `2,8k tokens` |
+| Cores | âmbar a partir de 80%; vermelho em 100% |
+| Dica | plano, janelas e quando zeram; tokens da sessão e custo estimado quando conhecido |
+| Tela "Uso" | um bloco por provedor com limite, junto das CLIs: 5 horas, Semana e Mês |
+| Fonte | OpenKodo: `GET /api/plugin/usage` com a chave do cofre; consulta ao abrir e ao fim de cada resposta, no máximo uma a cada 60 s |
+| Falha | a linha volta a mostrar os tokens; na tela, "Não foi possível consultar" |

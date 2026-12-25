@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Mockup: uso e limite do provedor</title>
+<style>
+  :root { --canvas:#181924; --surface:#20212e; --raise:#292b3b; --line:#323447; --text:#ecebf4; --muted:#9899b0; --accent:#aba6ff; --moon:#f3c56b; --error:#ff9d9f; color-scheme: dark; }
+  body { margin:0; padding:24px; background:var(--canvas); color:var(--text); font:14px/1.5 'Inter','Ubuntu Sans',system-ui,sans-serif; }
+  h1 { font-size:13px; font-weight:600; color:var(--muted); margin:24px 0 8px; }
+  .composer { max-width:700px; background:var(--raise); border-radius:14px; padding:14px 16px; color:var(--muted); }
+  .below { max-width:700px; display:flex; gap:22px; align-items:center; padding:8px 12px; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .usage { margin-left:auto; font-variant-numeric:tabular-nums; cursor:help; }
+  .usage b { font-weight:400; } .high { color:var(--moon); } .full { color:var(--error); }
+  .tip { max-width:320px; margin-left:auto; margin-right:12px; background:var(--surface); box-shadow:0 0 0 1px var(--line); border-radius:8px; padding:8px 12px; font-size:12px; white-space:pre-line; }
+  .modal { max-width:760px; background:var(--surface); border-radius:14px; padding:16px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { background:var(--raise); border-radius:12px; padding:12px 14px; display:grid; gap:8px; align-content:start; }
+  .card h3 { margin:0; font-size:13px; } .card small { color:var(--muted); font-weight:400; }
+  .line { display:grid; grid-template-columns:64px 1fr 40px; gap:2px 10px; align-items:center; }
+  .line small { grid-column:2 / -1; font-size:11.5px; }
+  .track { height:6px; background:var(--line); border-radius:999px; overflow:hidden; }
+  .track i { display:block; height:100%; background:var(--accent); }
+  .line.high i { background:var(--moon); } .line span:last-of-type { text-align:right; }
+</style>
+
+<h1>Embaixo do campo: provedor com limite (OpenKodo)</h1>
+<div class="composer">Mensagem para o agente</div>
+<div class="below"><span>projeto teste</span><span>Worktree</span><span>feat/landing-gatinhos</span><span>Planejamento</span><span class="usage">5h 12% · 7d 38%</span></div>
+<div class="tip">OpenKodo · Pro
+5 horas: 12%, zera hoje às 16:11
+Semana: 38%, zera 07/01
+Esta sessão: 2.819 tokens (custo desconhecido)</div>
+
+<h1>Perto do limite (a partir de 80%)</h1>
+<div class="below"><span>projeto teste</span><span>Worktree</span><span class="usage"><b class="high">5h 94%</b> · 7d 38%</span></div>
+
+<h1>Provedor sem leitura de limite</h1>
+<div class="below"><span>projeto teste</span><span>Worktree</span><span class="usage">2,8k tokens</span></div>
+<div class="tip">Esta sessão: 2.819 tokens
+Custo estimado: US$ 0,0031 (quando o preço é conhecido)</div>
+
+<h1>Tela "Uso": bloco novo ao lado das CLIs</h1>
+<div class="modal">
+  <div class="card"><h3>Claude <small>Max</small></h3>
+    <div class="line"><span>5 horas</span><span class="track"><i style="width:40%"></i></span><span>40%</span></div>
+    <div class="line"><span>Semana</span><span class="track"><i style="width:22%"></i></span><span>22%</span></div>
+  </div>
+  <div class="card"><h3>OpenKodo <small>Pro</small></h3>
+    <div class="line high"><span>5 horas</span><span class="track"><i style="width:94%"></i></span><span>94%</span><small>Zera hoje às 16:11</small></div>
+    <div class="line"><span>Semana</span><span class="track"><i style="width:38%"></i></span><span>38%</span><small>Zera 07/01</small></div>
+    <div class="line"><span>Mês</span><span class="track"><i style="width:19%"></i></span><span>19%</span><small>Zera 30/01</small></div>
+  </div>
+</div>
