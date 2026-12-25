@@ -64,6 +64,7 @@
     });
     observer.observe(element);
 
+    let alive = true;
     const start = async () => {
       opening = true;
       failure = '';
@@ -71,8 +72,10 @@
       delete (shell ? app.shellCodes : app.exitCodes)[id];
       try {
         await Sessions.Start(id, term.cols, term.rows);
+        if (!alive) return;
         if (untrack(() => focused)) term.focus();
       } catch (error) {
+        if (!alive) return;
         failure = errorText(error);
       }
       opening = false;
@@ -81,16 +84,19 @@
 
     void (async () => {
       const snap = await Sessions.Attach(id);
+      if (!alive) return;
       join.snapshot(snap);
       if (snap.exitCode !== null) (shell ? app.shellCodes : app.exitCodes)[id] = snap.exitCode;
       // A CLI session that was just created, or a shell never opened.
       const fresh = shell ? !snap.seq && snap.exitCode === null : session.status === 'starting';
       if (fresh && !session.archivedAt) await start();
       else void Sessions.Resize(id, term.cols, term.rows).catch(() => {});
+      if (!alive) return;
       if (untrack(() => focused)) term.focus();
     })();
 
     return () => {
+      alive = false;
       observer.disconnect();
       clearTimeout(settle);
       off();

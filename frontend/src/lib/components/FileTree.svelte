@@ -1,6 +1,15 @@
 <script module lang="ts">
+  const EXPANDED_LIMIT = 30;
   // What was left open in each session's tree, while the app runs.
   const expanded = new Map<string, Set<string>>();
+  function rememberExpanded(id: string, set: Set<string>) {
+    expanded.delete(id);
+    expanded.set(id, set);
+    if (expanded.size > EXPANDED_LIMIT) {
+      const oldest = expanded.keys().next().value;
+      if (oldest !== undefined) expanded.delete(oldest);
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -60,18 +69,28 @@
     }
   }
 
-  async function load(dir: string) {
-    folders.set(dir, (await Sessions.Browse(id, dir, showIgnored)) ?? []);
+  let refreshSeq = 0;
+
+  async function load(dir: string, seq = refreshSeq) {
+    const entries = (await Sessions.Browse(id, dir, showIgnored)) ?? [];
+    if (seq === refreshSeq) folders.set(dir, entries);
   }
 
   const refresh = () =>
     attempt(async () => {
-      await load('');
+      const mine = ++refreshSeq;
+      await load('', mine);
       // A folder that is gone is just closed.
-      for (const dir of open) await load(dir).catch(() => open.delete(dir));
+      await Promise.allSettled(
+        [...open].map((dir) =>
+          load(dir, mine).catch(() => {
+            if (mine === refreshSeq) open.delete(dir);
+          }),
+        ),
+      );
     });
 
-  const remember = () => expanded.set(id, new Set(open));
+  const remember = () => rememberExpanded(id, new Set(open));
 
   async function expand(dir: string) {
     open.add(dir);

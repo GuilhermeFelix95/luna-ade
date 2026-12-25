@@ -2,11 +2,21 @@
   import type { Item as CachedItem } from '../../../bindings/luna/internal/core';
 
   const PAGE_SIZE = 40;
+  const CACHE_LIMIT = 30;
   // Keeps already-visited conversations in memory so switching back renders on
   // the very first frame without a blank flash while refreshing from disk.
   const historyCache = new Map<string, CachedItem[]>();
   const hasMoreCache = new Map<string, boolean>();
   const existingCache = new Map<string, Record<string, string | undefined>>();
+
+  function setLRU<V>(map: Map<string, V>, key: string, value: V) {
+    map.delete(key);
+    map.set(key, value);
+    if (map.size > CACHE_LIMIT) {
+      const oldest = map.keys().next().value;
+      if (oldest !== undefined) map.delete(oldest);
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -82,24 +92,34 @@
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
+  const grouped = $derived(blocks(items));
 
   // The thread follows its end until the user scrolls up to read.
+  let alive = true;
   let following = true;
   let away = $state(false);
   let top = 0;
   let lastHeight = 0;
   let scrolling = false;
   let scrollTimer = 0;
+  let followFrame = 0;
   // Items that arrived while open are typed; the saved ones are just shown.
   const fresh = new Set<number>();
   const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
   const follow = () => {
-    if (!following || !thread) return;
+    if (!alive || !following || !thread) return;
     const target = Math.max(0, thread.scrollHeight - thread.clientHeight);
     if (thread.scrollTop !== target) thread.scrollTop = target;
     top = thread.scrollTop;
     lastHeight = thread.scrollHeight;
     away = !atEnd();
+  };
+  const scheduleFollow = () => {
+    if (!alive || !following || followFrame) return;
+    followFrame = requestAnimationFrame(() => {
+      followFrame = 0;
+      follow();
+    });
   };
 
   function onscroll() {
@@ -135,15 +155,15 @@
   }
 
   async function add(item: Item) {
+    if (!alive) return;
     if (!items.some((i) => i.seq === item.seq)) {
       fresh.add(item.seq);
       if (item.type === 'user') following = true;
     }
     const next = mergeItem(items, item);
     items = next;
-    historyCache.set(session.id, next);
-    await tick();
-    follow();
+    setLRU(historyCache, session.id, next);
+    scheduleFollow();
   }
 
   // An item only gets its real height when painted, some frames after it comes
@@ -151,7 +171,7 @@
   async function toEnd() {
     await tick();
     const step = (left: number) => {
-      if (!thread || !following) return;
+      if (!alive || !thread || !following) return;
       follow();
       if (left) requestAnimationFrame(() => step(left - 1));
     };
@@ -163,9 +183,10 @@
   $effect(() => untrack(() => wake()));
 
   onMount(() => {
+    alive = true;
     const id = untrack(() => session.id);
     const observer = new ResizeObserver(() => {
-      if (following) follow();
+      if (following) scheduleFollow();
       else if (thread) away = !atEnd();
     });
     observer.observe(thread);
@@ -179,25 +200,33 @@
     });
     void attempt(async () => {
       const page = await Sessions.HistoryPage(id, 0, PAGE_SIZE);
+      if (!alive) return;
       const next = mergeItems(items, page.items ?? []);
       if (next !== items) {
-        historyCache.set(id, next);
+        setLRU(historyCache, id, next);
         items = next;
       }
       if (!cachedItems || next.length === (page.items?.length ?? 0)) {
         hasMore = !!page.hasMore;
-        hasMoreCache.set(id, hasMore);
+        setLRU(hasMoreCache, id, hasMore);
       }
       loaded = true;
       if (next !== cachedItems || !positioned) {
         await toEnd();
+        if (!alive) return;
         positioned = true;
       }
-      app.queues[id] = (await Sessions.Queue(id)) ?? [];
+      const queued = (await Sessions.Queue(id)) ?? [];
+      if (!alive) return;
+      app.queues[id] = queued;
     });
     return () => {
+      alive = false;
       observer.disconnect();
       clearTimeout(scrollTimer);
+      clearTimeout(checking);
+      checking = 0;
+      cancelAnimationFrame(followFrame);
       off();
     };
   });
@@ -222,21 +251,22 @@
     const prevTop = thread?.scrollTop ?? 0;
     try {
       const page = await Sessions.HistoryPage(id, beforeSeq, PAGE_SIZE);
+      if (!alive) return;
       const next = mergeItems(items, page.items ?? []);
-      historyCache.set(id, next);
+      setLRU(historyCache, id, next);
       items = next;
       hasMore = !!page.hasMore;
-      hasMoreCache.set(id, hasMore);
+      setLRU(hasMoreCache, id, hasMore);
       await tick();
-      if (thread) {
+      if (alive && thread) {
         thread.scrollTop = prevTop + (thread.scrollHeight - prevHeight);
         top = thread.scrollTop;
         lastHeight = thread.scrollHeight;
       }
     } catch (error) {
-      failure = errorText(error);
+      if (alive) failure = errorText(error);
     } finally {
-      loadingMore = false;
+      if (alive) loadingMore = false;
     }
   }
 
@@ -245,27 +275,66 @@
     untrack(() => existingCache.get(session.id) ?? {}),
   );
   let checking = 0;
+  let lastWorktree = untrack(() => session.worktree);
+  const extractedBySeq = new Map<number, { rev: number; names: string[] }>();
+  const checkedNames = new Set<string>(Object.keys(untrack(() => known)));
 
   async function check() {
     checking = 0;
-    const written = items.flatMap((i) =>
-      namesIn(withoutFolder(`${i.title ?? ''}\n${i.text ?? ''}`, session.worktree)),
-    );
-    const names = [...new Set(written)].slice(-500);
+    if (!alive) return;
+    if (session.worktree !== lastWorktree) {
+      lastWorktree = session.worktree;
+      extractedBySeq.clear();
+      checkedNames.clear();
+    }
+    const pending: string[] = [];
+    for (const item of items) {
+      const rev = item.rev ?? 0;
+      let cached = extractedBySeq.get(item.seq);
+      if (!cached || cached.rev !== rev) {
+        cached = {
+          rev,
+          names: namesIn(
+            withoutFolder(`${item.title ?? ''}\n${item.text ?? ''}`, session.worktree),
+          ),
+        };
+        extractedBySeq.set(item.seq, cached);
+      }
+      for (const name of cached.names) {
+        if (!checkedNames.has(name)) {
+          checkedNames.add(name);
+          pending.push(name);
+        }
+      }
+    }
+    const names = pending.slice(-500);
     if (!names.length) return;
     // Without the links the conversation reads the same: a failure is silent.
-    known = await Sessions.Existing(session.id, names).then(
-      (found) => {
-        existingCache.set(session.id, found as Record<string, string>);
-        return found as Record<string, string>;
-      },
-      () => known,
-    );
+    const found = await Sessions.Existing(session.id, names).catch(() => null);
+    if (!alive || !found) return;
+    let changed = false;
+    const merged: Record<string, string | undefined> = { ...known };
+    for (const [k, v] of Object.entries(found)) {
+      if (merged[k] !== v) {
+        merged[k] = v;
+        changed = true;
+      }
+    }
+    if (changed) {
+      setLRU(existingCache, session.id, merged);
+      known = merged;
+    }
   }
 
   $effect(() => {
     void [items, session.status, session.worktree];
     checking ||= window.setTimeout(check, 400);
+    return () => {
+      if (checking) {
+        clearTimeout(checking);
+        checking = 0;
+      }
+    };
   });
 
   setFileLinks({
@@ -283,8 +352,8 @@
       if (item.type === 'question' && !item.resolved) {
         return { kind: 'mcp' as const, item };
       }
-      if (item.type === 'message') {
-        const parsed = parseQuestionBlock(item.text ?? '');
+      if (item.type === 'message' && item.text?.includes('luna-plan')) {
+        const parsed = parseQuestionBlock(item.text);
         if (parsed) {
           return {
             kind: 'block' as const,
@@ -367,11 +436,11 @@
 </script>
 
 <!-- A message being written: typed on screen, with a cursor while it grows. -->
-{#snippet message(item: Item, text: string)}
-  {const qBlock = $derived(parseQuestionBlock(text))}
+{#snippet message(item: Item, text: string, streaming: boolean)}
+  {const qBlock = $derived(text.includes('luna-plan') ? parseQuestionBlock(text) : null)}
   {#if qBlock}
     {#if qBlock.before}
-      <Markdown text={qBlock.before} />
+      <Markdown text={qBlock.before} {streaming} />
     {/if}
     {#if activeQuestion?.item.seq !== item.seq}
       <QuestionCard
@@ -380,30 +449,34 @@
       />
     {/if}
     {#if qBlock.after}
-      <Markdown text={qBlock.after} />
+      <Markdown text={qBlock.after} {streaming} />
     {/if}
   {:else}
-    {const streamQ = $derived(stripStreamingQuestionBlock(text))}
-    {#if streamQ.streaming}
+    {const streamQ = $derived(
+      text.includes('luna-plan') ? stripStreamingQuestionBlock(text) : null,
+    )}
+    {#if streamQ?.streaming}
       {#if streamQ.before}
-        <Markdown text={streamQ.before} />
+        <Markdown text={streamQ.before} {streaming} />
       {/if}
       <div class="question-loading muted" role="status">
         <span class="dot-pulse" aria-hidden="true"></span>
         Preparando perguntas…
       </div>
     {:else}
-      {const planBlock = $derived(parsePlanSummaryBlock(text))}
+      {const planBlock = $derived(
+        text.includes('luna-plan-summary') ? parsePlanSummaryBlock(text) : null,
+      )}
       {#if planBlock}
         {#if planBlock.before}
-          <Markdown text={planBlock.before} />
+          <Markdown text={planBlock.before} {streaming} />
         {/if}
         <PlanCard plan={planBlock.plan} />
         {#if planBlock.after}
-          <Markdown text={planBlock.after} />
+          <Markdown text={planBlock.after} {streaming} />
         {/if}
       {:else}
-        <Markdown {text} />
+        <Markdown {text} {streaming} />
       {/if}
     {/if}
   {/if}
@@ -425,7 +498,7 @@
           </button>
         </div>
       {/if}
-      {#each blocks(items) as { seq, item, steps } (seq)}
+      {#each grouped as { seq, item, steps } (seq)}
         <div class="item">
           {#if steps}
             <Steps
@@ -433,7 +506,7 @@
               folder={session.worktree}
               {fresh}
               writing={busy && steps.at(-1)?.seq === items.at(-1)?.seq}
-              onstep={follow}
+              onstep={scheduleFollow}
             />
           {:else if item.type === 'user'}
             <div class="user-row">
@@ -450,7 +523,7 @@
                         const text = await Sessions.Rewind(session.id, item.seq);
                         const next = items.filter((it) => it.seq < item.seq);
                         items = next;
-                        historyCache.set(session.id, next);
+                        setLRU(historyCache, session.id, next);
                         app.drafts[session.id] = text;
                       })
                     }
@@ -462,14 +535,15 @@
               </div>
             </div>
           {:else if item.type === 'message'}
+            {const itemWriting = $derived(busy && item.seq === items.at(-1)?.seq)}
             <Typed
               text={item.text ?? ''}
               fresh={fresh.has(item.seq)}
-              writing={busy && item.seq === items.at(-1)?.seq}
-              onstep={follow}
+              writing={itemWriting}
+              onstep={scheduleFollow}
             >
               {#snippet children(text)}
-                {@render message(item, text)}
+                {@render message(item, text, itemWriting)}
               {/snippet}
             </Typed>
           {:else if item.type === 'plan'}

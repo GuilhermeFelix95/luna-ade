@@ -225,11 +225,15 @@
     void run(async () => {});
     void check();
   }
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(copyTimer));
+
   async function copyInstall(id: string, command: string) {
     try {
       await navigator.clipboard.writeText(command);
       copiedId = id;
-      setTimeout(() => {
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
         if (copiedId === id) copiedId = '';
       }, 1800);
     } catch (error) {

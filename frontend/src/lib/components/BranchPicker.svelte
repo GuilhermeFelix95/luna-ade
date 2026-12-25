@@ -20,15 +20,19 @@
   let creating = $state('');
   let box = $state<HTMLDivElement>();
 
+  let req = 0;
   $effect(() => {
     const [p, s] = [projectId, sessionId];
     if (!p && !s) return;
+    const mine = ++req;
     Sessions.Branches(p, s).then(
       (res) => {
+        if (mine !== req) return;
         current = res.current;
         branches = res.branches ?? [];
       },
       () => {
+        if (mine !== req) return;
         current = '';
         branches = [];
       },

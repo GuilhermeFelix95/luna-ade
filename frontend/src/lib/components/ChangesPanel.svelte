@@ -52,6 +52,9 @@
 
   let request = 0; // only the newest answer is used
 
+  let alive = true;
+  let refreshSeq = 0;
+
   async function show(path: string) {
     const id = untrack(() => session.id);
     const mine = ++request;
@@ -60,27 +63,35 @@
     if (!path) return;
     try {
       const next = await Sessions.FileDiff(id, path);
-      if (mine === request) diff = next;
+      if (!alive || mine !== request) return;
+      if (diff && next.fingerprint === diff.fingerprint && next.text === diff.text) return;
+      diff = next;
     } catch (error) {
-      if (mine === request) failure = errorText(error);
+      if (alive && mine === request) failure = errorText(error);
     }
   }
 
   export async function refresh() {
+    const mine = ++refreshSeq;
     try {
       const id = untrack(() => session.id);
       const list = (await Sessions.Files(id)) ?? [];
+      if (!alive || mine !== refreshSeq) return;
       files = list;
       oncount(list.length);
       failure = '';
       if (untrack(() => visible)) {
-        if (session.branch) publication = await Sessions.Publication(id);
+        if (session.branch) {
+          const pub = await Sessions.Publication(id);
+          if (!alive || mine !== refreshSeq) return;
+          publication = pub;
+        }
         await show(list.some((f) => f.path === selected) ? selected : (list[0]?.path ?? ''));
       }
     } catch (error) {
-      failure = errorText(error);
+      if (alive && mine === refreshSeq) failure = errorText(error);
     }
-    loaded = true;
+    if (alive && mine === refreshSeq) loaded = true;
   }
 
   // Runs refresh soon, at most once per interval while events keep coming.
@@ -110,6 +121,7 @@
       if (visible && document.hasFocus()) void refresh();
     }, 3000);
     return () => {
+      alive = false;
       offItem();
       offOutput();
       window.removeEventListener('focus', later);

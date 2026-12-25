@@ -6,11 +6,18 @@
   import Mentions from './Mentions.svelte';
 
   // plain: text that is not Markdown, shown as written but with its links.
-  let { text, plain = false }: { text: string; plain?: boolean } = $props();
+  // streaming: avoids polluting the LRU markdown cache with intermediate prefixes.
+  let {
+    text,
+    plain = false,
+    streaming = false,
+  }: { text: string; plain?: boolean; streaming?: boolean } = $props();
 
   const files = getFileLinks();
   const mentioned = (name: string) => (files?.mentions ? files.find(name) : undefined);
-  const tree = $derived<Block[]>(plain ? [{ type: 'p', children: linkify(text) }] : markdown(text));
+  const tree = $derived<Block[]>(
+    plain ? [{ type: 'p', children: linkify(text) }] : markdown(text, !streaming),
+  );
 </script>
 
 <!-- Every piece of the agent's text goes in as text, never as HTML. -->

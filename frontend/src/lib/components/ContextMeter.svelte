@@ -79,6 +79,6 @@
     background: var(--moon);
   }
   .full .track span {
-    background: var(--del);
+    background: var(--error);
   }
 </style>

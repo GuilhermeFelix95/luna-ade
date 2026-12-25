@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { WorktreeEntry } from '../../../bindings/luna/internal/services';
-  import { app } from '../state.svelte.ts';
+  import { show } from '../grid.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
 
@@ -60,7 +60,7 @@
             <button
               class="session-link"
               onclick={() => {
-                if (wt.sessionId) app.selected = wt.sessionId;
+                if (wt.sessionId) show(wt.sessionId);
               }}
             >
               {wt.sessionTitle}

@@ -57,7 +57,8 @@
       else if (now) app.edits[at] = { text: now.text, saved: sent.text, print };
       if (path === file) content = { kind: 'text', text: sent.text, data: '', print };
       saved = true;
-      setTimeout(() => (saved = false), 2500);
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => (saved = false), 2500);
     } catch (error) {
       if (String(error).includes('file_changed')) await read(path);
       else failure = texts.saveFailed(errorText(error));
@@ -87,10 +88,15 @@
     }
   }
 
+  let savedTimer: ReturnType<typeof setTimeout> | undefined;
+  let readSeq = 0;
+  $effect(() => () => clearTimeout(savedTimer));
+
   const read = (path: string) =>
     attempt(async () => {
+      const mine = ++readSeq;
       const next = await Sessions.ReadFile(id, path);
-      if (path !== file) return; // another one may have been opened since
+      if (mine !== readSeq || path !== file) return; // another one may have been opened since
       content = next;
       // The disk already has what was typed: nothing is left to save.
       if (next.kind === 'text' && app.edits[key]?.text === next.text) delete app.edits[key];
