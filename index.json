@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T14:33:18.327Z",
+  "pluginCount": 0,
+  "repositoryCount": 0,
+  "source": {
+    "provider": "github",
+    "query": "topic:luna-plugin is:public archived:false",
+    "totalCount": 0,
+    "collectedCount": 0,
+    "missingManifestCount": 0,
+    "invalidManifestCount": 0,
+    "unavailableRepositoryCount": 0,
+    "truncated": false
+  },
+  "plugins": []
+}
