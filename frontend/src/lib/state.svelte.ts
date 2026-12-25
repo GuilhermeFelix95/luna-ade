@@ -14,6 +14,8 @@ export const app = $state({
   // Project a new session is being written for.
   newIn: '',
   picking: false, // the window that chooses where a new session goes
+  adding: false, // it was opened to add a pane
+  panes: [] as string[], // the sessions side by side; empty with a single one
   showArchived: false,
   exitCodes: {} as Record<string, number>,
   shellCodes: {} as Record<string, number>,

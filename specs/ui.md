@@ -573,7 +573,7 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 
 ## Grade de painéis
 
-**Status: aguardando aprovação.** Cenários "Grade: …" do [mockup](mockup/index.html).
+**Status: aprovada e implementada.** Cenários "Grade: …" do [mockup](mockup/index.html).
 
 | Item | Regra |
 |---|---|
@@ -586,4 +586,5 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Foco | um painel tem a borda na cor de destaque; clicar no painel o foca; alterações, terminal e arquivos da direita são os dele |
 | Barra lateral | clicar numa sessão a coloca no painel em foco; se ela já está na grade, o foco vai para o painel dela |
 | Lembrança | painéis e foco voltam ao reabrir a Luna; sessão excluída ou arquivada sai da grade |
-| Barra direita | recolhida por padrão na grade, para sobrar largura |
+| Barra direita | recolhe quando a grade abre, para sobrar largura; fechada num painel de sessão nova, que não tem alterações nem arquivos |
+| Teclado | só o painel em foco recebe o cursor ao abrir; "×" não muda o foco, a não ser que feche o painel focado |

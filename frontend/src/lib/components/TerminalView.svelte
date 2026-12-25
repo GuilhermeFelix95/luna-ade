@@ -12,7 +12,8 @@
   import { decodeBase64, errorText, isTerminal, joiner } from '../view.ts';
 
   // The parent recreates this component for each session.
-  let { session }: { session: Session } = $props();
+  // Of several panes, only the focused one takes the keyboard.
+  let { session, focused = true }: { session: Session; focused?: boolean } = $props();
 
   let element: HTMLDivElement;
   let opening = $state(false);
@@ -69,7 +70,7 @@
       delete (shell ? app.shellCodes : app.exitCodes)[id];
       try {
         await Sessions.Start(id, term.cols, term.rows);
-        term.focus();
+        if (untrack(() => focused)) term.focus();
       } catch (error) {
         failure = errorText(error);
       }
@@ -85,7 +86,7 @@
       const fresh = shell ? !snap.seq && snap.exitCode === null : session.status === 'starting';
       if (fresh && !session.archivedAt) await start();
       else void Sessions.Resize(id, term.cols, term.rows).catch(() => {});
-      term.focus();
+      if (untrack(() => focused)) term.focus();
     })();
 
     return () => {

@@ -3,6 +3,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
+  import { show, startNew } from '../grid.svelte.ts';
   import { projectless } from '../projects.ts';
   import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
@@ -51,10 +52,7 @@
   const groups = $derived(
     sessionsOf('').length ? [...app.projects, projectless('', texts.noProject)] : app.projects,
   );
-  const open = (id: string) => {
-    app.selected = id;
-    app.newIn = '';
-  };
+  const open = (id: string) => show(id);
   const label = (status: string) => texts.status[status as keyof typeof texts.status] ?? status;
 </script>
 
@@ -91,7 +89,7 @@
                 class="quiet icon"
                 aria-label={texts.newSessionIn(project.name)}
                 title={texts.newSessionIn(project.name)}
-                onclick={() => (app.newIn = project.id)}
+                onclick={() => startNew(project.id)}
               >
                 <Icon name="plus" />
               </button>

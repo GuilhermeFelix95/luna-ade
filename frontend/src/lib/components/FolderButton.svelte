@@ -12,7 +12,10 @@
   class="chip"
   aria-label={texts.projectChip(name)}
   title={texts.projectChip(name)}
-  onclick={() => (app.picking = true)}
+  onclick={() => {
+    app.adding = false;
+    app.picking = true;
+  }}
 >
   <Icon name="folder" />
   <span>{name}</span>

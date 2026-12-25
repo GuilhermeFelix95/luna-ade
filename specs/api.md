@@ -112,6 +112,7 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 | Usage | `Programs()`, `Get(program)` (`claude`, `codex` ou `opencode`; nunca recebe caminho) |
 | Updates | `Check()`, `Run(program)` (`claude` ou `codex`; nunca recebe caminho) |
 | Window | `Ready()`, `Layout()`, `SetLayout({left, right, width})` |
+| Window | `Panes()` → `{keys, focus}`; `SetPanes({keys, focus})`: a grade. Cada chave é o id de uma sessão ou, para uma ainda não criada, o do projeto (`-` sem projeto), com `~n` quando há mais de uma. O núcleo descarta o que não tem esse formato e o que passa de 4 |
 
 Eventos: `login.output` `{data}` (base64) e `login.exit` `{exitCode}`.
 
