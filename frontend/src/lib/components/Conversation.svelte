@@ -597,9 +597,7 @@
       {/if}
       {#if opening}
         <p class="center muted" role="status">{texts.browserOpening}</p>
-      {:else if session.status === 'starting' && app.preps[session.id]?.state !== 'run'}
-        <p class="center muted" role="status">{texts.startingAgent}</p>
-      {:else if loaded && !items.length && !blocked}
+      {:else if loaded && !items.length && !blocked && !busy}
         <p class="center muted">{texts.describeTask}</p>
       {/if}
       {#if blocked}

@@ -49,7 +49,6 @@ const pt = {
   describeTask: 'Descreva a tarefa para o agente.',
   rewindHere: 'Voltar aqui',
   loadEarlier: 'Carregar mensagens anteriores',
-  startingAgent: 'Iniciando o agente…',
   thought: 'Raciocínio',
   agentImage: 'Imagem enviada pelo agente',
   image: 'Imagem',
