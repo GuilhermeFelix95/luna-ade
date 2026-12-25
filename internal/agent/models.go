@@ -81,6 +81,10 @@ func listModels(ctx context.Context, kind, base, key string, client *http.Client
 			base = "https://api.anthropic.com/v1"
 		case "google":
 			base = "https://generativelanguage.googleapis.com/v1beta"
+		case "opencode-zen":
+			base = OpenCodeZenBaseURL
+		case "opencode-go":
+			base = OpenCodeGoBaseURL
 		}
 	}
 	if err := ValidateEndpoint(base); err != nil {

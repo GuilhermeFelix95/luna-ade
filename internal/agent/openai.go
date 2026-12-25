@@ -21,6 +21,7 @@ type OpenAIProvider struct {
 	Effort              string
 	MaxTokens           int // sent only when the API tells the model's limit
 	Window              int // 0 when unknown
+	Headers             map[string]string
 }
 
 // Tune sets the reasoning effort and the output limit of the next requests.
@@ -134,6 +135,7 @@ func (p *OpenAIProvider) Complete(ctx context.Context, messages []Message, tools
 	if p.Key != "" {
 		req.Header.Set("Authorization", "Bearer "+p.Key)
 	}
+	applyHeaders(req.Header, p.Headers)
 	client := &http.Client{Timeout: requestTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if p.Client != nil {
 		copyClient := *p.Client

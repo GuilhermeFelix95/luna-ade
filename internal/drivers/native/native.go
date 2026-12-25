@@ -179,7 +179,7 @@ func (c *conversation) Options() core.ModelOptions {
 			}
 			options.Models = append(options.Models, choice)
 			// Only the OpenAI-compatible adapters can send an effort.
-			if p.Kind == "compatible" || p.Kind == "openai" {
+			if p.Kind == "compatible" || p.Kind == "openai" || p.Kind == "opencode-zen" || p.Kind == "opencode-go" {
 				efforts[id] = model.Efforts
 			}
 			if first == "" && model.ID == p.Model {
@@ -359,6 +359,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 				effort = ""
 			}
 			tuner.Tune(effort, info.MaxOutput, info.ContextWindow)
+		}
+		if scoped, ok := provider.(interface{ SetSession(string) }); ok {
+			scoped.SetSession(c.sessionID)
 		}
 		provider = agent.OriginProvider{Provider: provider, Source: model}
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}

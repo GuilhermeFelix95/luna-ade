@@ -17,6 +17,7 @@ import (
 type GeminiProvider struct {
 	BaseURL, Model, Key string
 	Client              *http.Client
+	Headers             map[string]string
 }
 type geminiCall struct {
 	Name string          `json:"name"`
@@ -170,6 +171,7 @@ func (p *GeminiProvider) Complete(ctx context.Context, messages []Message, tools
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-goog-api-key", p.Key)
+	applyHeaders(req.Header, p.Headers)
 	client := &http.Client{Timeout: requestTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if p.Client != nil {
 		copyClient := *p.Client

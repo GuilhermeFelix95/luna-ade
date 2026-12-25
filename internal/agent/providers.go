@@ -168,7 +168,7 @@ func validateProvider(c ProviderConfig) error {
 		return errors.New("agent: invalid subagent limit")
 	}
 	switch c.Kind {
-	case "openai", "anthropic", "google", "compatible":
+	case "openai", "anthropic", "google", "compatible", "opencode-zen", "opencode-go":
 	default:
 		return errors.New("agent: unsupported provider")
 	}
@@ -413,6 +413,18 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 		return &AnthropicProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key}, v.ProviderConfig, nil
 	case "google":
 		return &GeminiProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key}, v.ProviderConfig, nil
+	case "opencode-zen":
+		base := v.BaseURL
+		if base == "" {
+			base = OpenCodeZenBaseURL
+		}
+		return &OpenCodeProvider{BaseURL: base, Model: v.Model, Key: key}, v.ProviderConfig, nil
+	case "opencode-go":
+		base := v.BaseURL
+		if base == "" {
+			base = OpenCodeGoBaseURL
+		}
+		return &OpenCodeProvider{BaseURL: base, Model: v.Model, Key: key}, v.ProviderConfig, nil
 	}
 	return nil, ProviderConfig{}, errors.New("agent: unsupported provider")
 }

@@ -191,6 +191,8 @@
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic</option>
             <option value="google">Google</option>
+            <option value="opencode-zen">OpenCode Zen</option>
+            <option value="opencode-go">OpenCode Go</option>
             <option value="compatible">Compatível com OpenAI</option>
           </select>
         </label>
