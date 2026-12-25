@@ -8,7 +8,6 @@
   import FilesPanel from './FilesPanel.svelte';
   import Icon from './Icon.svelte';
   import PluginPanel from './PluginPanel.svelte';
-  import TerminalView from './TerminalView.svelte';
   import WorktreesPanel from './WorktreesPanel.svelte';
 
   // The parent recreates this component for each session. A new session not yet
@@ -231,7 +230,9 @@
     </div>
   {/if}
   {#if open && tab === 'term' && session}
-    <TerminalView {session} />
+    {#await import('./TerminalView.svelte') then { default: TerminalView }}
+      <TerminalView {session} />
+    {/await}
   {/if}
   {#if open && tab === 'files'}
     <FilesPanel

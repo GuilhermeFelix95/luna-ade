@@ -17,7 +17,7 @@ import (
 // without anything to do; restLong, one that cannot.
 const (
 	restAfter = 2 * time.Minute
-	restLong  = 30 * time.Minute
+	restLong  = 10 * time.Minute
 )
 
 // newScreen is the one spare of the "new session" screen; the others are kept

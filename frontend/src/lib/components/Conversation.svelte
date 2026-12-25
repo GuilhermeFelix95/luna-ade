@@ -2,7 +2,7 @@
   import type { Item as CachedItem } from '../../../bindings/luna/internal/core';
 
   const PAGE_SIZE = 40;
-  const CACHE_LIMIT = 30;
+  const CACHE_LIMIT = 8;
   // Keeps already-visited conversations in memory so switching back renders on
   // the very first frame without a blank flash while refreshing from disk.
   const historyCache = new Map<string, CachedItem[]>();
