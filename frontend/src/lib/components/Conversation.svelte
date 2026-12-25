@@ -9,7 +9,13 @@
   import { waker } from '../wake.ts';
   import { texts } from '../texts.ts';
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
-  import { formatQuestionReply, parseQuestionBlock } from '../questions.ts';
+  import {
+    formatQuestionReply,
+    parsePlanSummaryBlock,
+    parseQuestionBlock,
+    stripStreamingQuestionBlock,
+  } from '../questions.ts';
+  import PlanCard from './PlanCard.svelte';
   import Markdown from './Markdown.svelte';
   import Panther from './Panther.svelte';
   import PrepButton from './PrepButton.svelte';
@@ -125,6 +131,28 @@
     open: (path) => openFile(session.id, path),
   });
 
+  // The active pending question card is pinned right above the composer so the
+  // user can always see and answer it without scrolling.
+  const activeQuestion = $derived.by(() => {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      if (item.type === 'user') break;
+      if (item.type === 'question' && !item.resolved) {
+        return { kind: 'mcp' as const, item };
+      }
+      if (item.type === 'message') {
+        const parsed = parseQuestionBlock(item.text ?? '');
+        if (parsed) {
+          return {
+            kind: 'block' as const,
+            item: { ...item, questions: parsed.questions, resolved: false },
+          };
+        }
+      }
+    }
+    return null;
+  });
+
   const queue = $derived(app.queues[session.id] ?? []);
   // While the agent works, an empty box stops it; anything written is queued.
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
@@ -204,20 +232,34 @@
           {#if parseQuestionBlock(item.text ?? '')?.before}
             <Markdown text={parseQuestionBlock(item.text ?? '')?.before ?? ''} />
           {/if}
-          <QuestionCard
-            item={{
-              ...item,
-              questions: parseQuestionBlock(item.text ?? '')?.questions ?? [],
-              resolved:
-                seq < (items.at(-1)?.seq ?? 0) &&
-                items.some((x) => x.seq > seq && x.type === 'user'),
-            }}
-            onanswer={(answers) =>
-              attempt(() => sendMessage(session.id, formatQuestionReply(answers), []))
-            }
-          />
+          {#if activeQuestion?.item.seq !== item.seq}
+            <QuestionCard
+              item={{
+                ...item,
+                questions: parseQuestionBlock(item.text ?? '')?.questions ?? [],
+                resolved: true,
+              }}
+              onanswer={() => {}}
+            />
+          {/if}
           {#if parseQuestionBlock(item.text ?? '')?.after}
             <Markdown text={parseQuestionBlock(item.text ?? '')?.after ?? ''} />
+          {/if}
+        {:else if stripStreamingQuestionBlock(item.text ?? '').streaming}
+          {#if stripStreamingQuestionBlock(item.text ?? '').before}
+            <Markdown text={stripStreamingQuestionBlock(item.text ?? '').before} />
+          {/if}
+          <div class="question-loading muted" role="status">
+            <span class="dot-pulse" aria-hidden="true"></span>
+            Preparando perguntas…
+          </div>
+        {:else if parsePlanSummaryBlock(item.text ?? '')}
+          {#if parsePlanSummaryBlock(item.text ?? '')?.before}
+            <Markdown text={parsePlanSummaryBlock(item.text ?? '')?.before ?? ''} />
+          {/if}
+          <PlanCard plan={parsePlanSummaryBlock(item.text ?? '')?.plan ?? ''} />
+          {#if parsePlanSummaryBlock(item.text ?? '')?.after}
+            <Markdown text={parsePlanSummaryBlock(item.text ?? '')?.after ?? ''} />
           {/if}
         {:else}
           <Markdown text={item.text ?? ''} />
@@ -242,12 +284,14 @@
           }
         />
       {:else if item.type === 'question'}
-        <QuestionCard
-          {item}
-          onanswer={(answers) =>
-            attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
-          }
-        />
+        {#if activeQuestion?.item.seq !== item.seq}
+          <QuestionCard
+            {item}
+            onanswer={(answers) =>
+              attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
+            }
+          />
+        {/if}
       {:else}
         <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
       {/if}
@@ -297,6 +341,20 @@
       <button onclick={send}>{texts.retry}</button>
     {/if}
   </p>
+{/if}
+{#if activeQuestion && !blocked && !session.archivedAt}
+  <div class="pinned-question">
+    <QuestionCard
+      item={activeQuestion.item}
+      onanswer={(answers) =>
+        attempt(() =>
+          activeQuestion.kind === 'mcp'
+            ? Sessions.AnswerQuestion(session.id, activeQuestion.item.requestId ?? '', answers)
+            : sendMessage(session.id, formatQuestionReply(answers), []),
+        )
+      }
+    />
+  </div>
 {/if}
 {#if !blocked && !session.archivedAt}
   <div
@@ -415,6 +473,34 @@
     flex: none;
     content-visibility: auto;
     contain-intrinsic-height: auto 40px;
+  }
+  .pinned-question {
+    flex: none;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding: 0 max(20px, calc(50% - 350px)) 10px;
+  }
+  .question-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--moon) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moon) 35%, transparent);
+    font-size: 13px;
+  }
+  .dot-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--moon);
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes pulse {
+    to {
+      opacity: 0.35;
+    }
   }
   .log {
     max-height: 200px;

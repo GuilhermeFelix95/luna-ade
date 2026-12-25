@@ -16,12 +16,23 @@ import (
 )
 
 const (
-	questionCommand = "luna-question"
-	questionSession = "question:"
+	questionCommand     = "luna-plan"
+	questionLegacyAlias = "luna-question"
+	questionSession     = "question:"
+	planAutoImplKey     = "plan_auto_implement"
 )
 
 //go:embed question-guide.md
 var questionGuide string
+
+// effectiveQuestionGuide appends the auto-implement or wait-for-confirm closing rule.
+func (s *Sessions) effectiveQuestionGuide() string {
+	value, err := s.store.Setting(planAutoImplKey)
+	if err == nil && value == "off" {
+		return questionGuide + "\n\n## Regra após montar o plano\n\n- Mostre o plano dentro de um bloco ```` ```luna-plan-summary ```` e **PARE** aguardando confirmação explícita do usuário antes de alterar qualquer arquivo."
+	}
+	return questionGuide + "\n\n## Regra após montar o plano\n\n- Mostre o plano dentro de um bloco ```` ```luna-plan-summary ```` e **comece a implementar imediatamente**, sem pedir confirmação extra."
+}
 
 var errQuestionMissing = errors.New("pergunta não encontrada ou já respondida")
 

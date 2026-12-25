@@ -32,6 +32,7 @@ export const app = $state({
   kinds: {} as Record<string, string | undefined>, // of new sessions that keep theirs
   notices: true, // the system's notifications
   notifySound: true, // cute chime when notifying
+  planAutoImplement: true, // execute after finishing a Planejamento plan
   updates: 0, // counts changes of what the agents offer
   panelTab: 'diff', // 'diff', 'term', 'files' or a plugin's panel
   choices: { agent: '', allowAll: false }, // of the last new session
@@ -73,6 +74,7 @@ export async function loadLayout() {
   app.openAs = await Window.OpenAs();
   app.notices = await Window.Notices();
   app.notifySound = await Window.NotifySound();
+  app.planAutoImplement = await Window.PlanAutoImplement();
   const { tab, ...choices } = await Window.Choices();
   app.choices = choices;
   app.panelTab = tab || app.panelTab;
@@ -131,6 +133,11 @@ export function setNotices(on: boolean) {
 export function setNotifySound(on: boolean) {
   app.notifySound = on;
   void attempt(() => Window.SetNotifySound(on));
+}
+
+export function setPlanAutoImplement(on: boolean) {
+  app.planAutoImplement = on;
+  void attempt(() => Window.SetPlanAutoImplement(on));
 }
 
 export function saveLayout() {

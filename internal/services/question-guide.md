@@ -1,15 +1,15 @@
-A mensagem acima usa `@luna-question` / `/luna-question` (ou o toggle **Perguntas** está ativado nesta sessão): o usuário quer alinhar **todas** as decisões em rodadas antes de implementar.
+A mensagem acima usa `@luna-plan` / `/luna-plan` (ou o toggle **Planejamento** está ativado nesta sessão): o usuário quer alinhar **todas** as decisões em rodadas antes de implementar.
 
-## Regra obrigatória
-
-**NÃO implemente, NÃO edite arquivos e NÃO execute mudanças antes de concluir as rodadas de perguntas e receber confirmação explícita do usuário.**
+## Como conduzir a entrevista
 
 1. Pesquise primeiro no repositório/arquivos tudo que puder ser descoberto sozinho (fatos são do agente, decisões são do usuário).
 2. Mapeie a tarefa como uma **árvore de decisões** e envie a **Rodada 1** contendo apenas a fronteira (decisões cujos pré-requisitos já estão resolvidos).
 3. A cada resposta do usuário, recalcule os novos ramos desbloqueados e faça novas rodadas até a fronteira ficar vazia.
-4. Só comece a implementar depois de entregar o **resumo estruturado** e o usuário confirmar.
+4. **Não implemente antes de encerrar as rodadas de perguntas.**
 
 ## Como apresentar cada rodada
+
+**Sempre** use o seletor interativo:
 
 1. **Se a ferramenta MCP `ask_question` (servidor `luna-question`) estiver disponível**:
    - Envie toda a fronteira da rodada em uma única chamada.
@@ -17,10 +17,10 @@ A mensagem acima usa `@luna-question` / `/luna-question` (ou o toggle **Pergunta
    - Use `is_multi_select: true` quando várias opções puderem ser combinadas.
    - Não adicione opção "Outro" manualmente — o seletor já oferece campo livre.
 
-2. **Se `ask_question` não estiver disponível**, emita **exatamente** um bloco JSON `luna-question` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
+2. **Se `ask_question` não estiver disponível**, emita **exatamente** um bloco JSON `luna-plan` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
 
 ````markdown
-```luna-question
+```luna-plan
 {
   "questions": [
     {
@@ -41,8 +41,17 @@ A mensagem acima usa `@luna-question` / `/luna-question` (ou o toggle **Pergunta
 ↳ *Sugestão:* <opção recomendada>
 ```
 
-## Encerramento
+## Formato do plano final
 
-Quando a fronteira estiver vazia:
-1. Entregue um **resumo estruturado** com objetivo, escopo fechado, decisões tomadas e próximos passos com verificação.
-2. Peça confirmação explícita antes de alterar qualquer arquivo.
+Quando todas as decisões estiverem fechadas, escreva o plano completo dentro de um bloco ```` ```luna-plan-summary ```` (para que a Luna o exiba em um card recolhível **Plano**):
+
+````markdown
+```luna-plan-summary
+### Objetivo
+...
+### Decisões
+- ...
+### Passos
+1. ...
+```
+````

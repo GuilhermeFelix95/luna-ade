@@ -112,7 +112,7 @@ func TestQuestionToggleControlsEveryMessage(t *testing.T) {
 	}
 	f.until(t, v.ID, core.StatusIdle)
 	h := f.history(t, v.ID)
-	if !strings.Contains(h, "echo: nova tarefa sem comando\n\nA mensagem acima usa `@luna-question`") {
+	if !strings.Contains(h, "echo: nova tarefa sem comando\n\nA mensagem acima usa `@luna-plan`") {
 		t.Fatalf("expected embedded question guide in prompt, got: %s", h)
 	}
 	if err := f.sessions.SetQuestionOn(v.ID, false); err != nil {

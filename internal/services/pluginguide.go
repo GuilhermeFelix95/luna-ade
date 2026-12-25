@@ -19,18 +19,20 @@ func WithBuiltins(commands []core.Command) []core.Command {
 	own := []core.Command{
 		{Name: pluginCommand, Description: "Criar um plugin para a Luna"},
 		{Name: browserCommand, Description: "Controlar o seu navegador"},
-		{Name: questionCommand, Description: "Alinhar decisões com perguntas interativas"},
+		{Name: questionCommand, Description: "Modo planejamento: alinha decisões em rodadas antes de codar"},
 	}
 	rest := slices.DeleteFunc(slices.Clone(commands), func(c core.Command) bool {
-		return c.Name == pluginCommand || c.Name == browserCommand || c.Name == questionCommand
+		return c.Name == pluginCommand || c.Name == browserCommand || c.Name == questionCommand || c.Name == questionLegacyAlias
 	})
 	return append(own, rest...)
 }
 
 // mentions says the message asks for one of Luna's own commands.
 func mentions(typed, name string) bool {
-	if name == questionCommand && strings.Contains(typed, "/"+questionCommand) {
-		return true
+	if name == questionCommand {
+		if strings.Contains(typed, "/"+questionCommand) || strings.Contains(typed, "/"+questionLegacyAlias) || strings.Contains(typed, "@"+questionLegacyAlias) {
+			return true
+		}
 	}
 	for _, m := range mention.FindAllStringSubmatch(typed, -1) {
 		if strings.TrimRight(m[2], ".:") == name {
@@ -50,7 +52,7 @@ func (s *Sessions) withGuide(typed, sent string) string {
 		sent += "\n\n" + browserGuide
 	}
 	if mentions(typed, questionCommand) {
-		sent += "\n\n" + questionGuide
+		sent += "\n\n" + s.effectiveQuestionGuide()
 	}
 	return sent
 }

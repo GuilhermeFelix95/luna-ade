@@ -13,7 +13,7 @@ func TestLunaPluginSendsTheGuideAndKeepsWhatWasTyped(t *testing.T) {
 	v := f.conversation(t)
 
 	list := WithBuiltins([]core.Command{{Name: "craft"}, {Name: "luna-plugin", Description: "do agente"}})
-	if len(list) != 4 || list[0].Name != "luna-plugin" || list[1].Name != "luna-browser" || list[2].Name != "luna-question" || list[0].Description == "do agente" {
+	if len(list) != 4 || list[0].Name != "luna-plugin" || list[1].Name != "luna-browser" || list[2].Name != "luna-plan" || list[0].Description == "do agente" {
 		t.Fatalf("commands %+v", list)
 	}
 
