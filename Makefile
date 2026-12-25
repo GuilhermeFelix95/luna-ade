@@ -44,5 +44,7 @@ measure: deb
 # "Luna Dev" in this user's menu, running the build in this folder.
 install-user: build
 	install -Dm644 packaging/dev.luna.app.dev.svg "$(USERDATA)/icons/hicolor/scalable/apps/dev.luna.app.dev.svg"
+	# The desktop only looks for new icons when the theme folder changes.
+	touch "$(USERDATA)/icons/hicolor"
 	mkdir -p "$(USERDATA)/applications"
 	sed 's|^Exec=.*|Exec="$(CURDIR)/$(BIN)"|' packaging/dev.luna.app.dev.desktop > "$(USERDATA)/applications/dev.luna.app.dev.desktop"

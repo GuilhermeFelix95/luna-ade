@@ -19,6 +19,8 @@ main() {
   bin=$HOME/.local/bin/luna
   install -Dm755 "$tmp/luna" "$bin"
   install -Dm644 "$tmp/dev.luna.app.svg" "$data/icons/hicolor/scalable/apps/dev.luna.app.svg"
+  # The desktop only looks for new icons when the theme folder changes.
+  touch "$data/icons/hicolor"
   mkdir -p "$data/applications"
   sed "s|^Exec=.*|Exec=\"$bin\"|" "$tmp/dev.luna.app.desktop" > "$data/applications/dev.luna.app.desktop"
 
