@@ -83,12 +83,17 @@
       await restorePanes(); // once it is known what still exists
     });
     void attempt(loadPreferences);
+    const onFocus = () => void attempt(loadPreferences);
+    window.addEventListener('focus', onFocus);
     requestAnimationFrame(() => {
       void Window.Ready();
       void loadUsage(); // ready before the dialog is asked for
       void loadPlugins();
     });
-    return off;
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      off();
+    };
   });
 
   function ask(q: Omit<Question, 'answer'>): Promise<boolean> {

@@ -9,7 +9,11 @@
   import { texts } from '../texts.ts';
   import { decodeBase64, errorText } from '../view.ts';
 
-  let { program, onexit }: { program: string; onexit: () => void } = $props();
+  let {
+    program,
+    mode = 'login',
+    onexit,
+  }: { program: string; mode?: 'login' | 'install'; onexit: () => void } = $props();
 
   let element: HTMLDivElement;
   let message = $state('');
@@ -34,13 +38,12 @@
     });
     // Input to a command that ended is rejected; there is nothing to do.
     term.onData((data) => void Settings.WriteLogin(data).catch(() => {}));
-    void Settings.StartLogin(
-      untrack(() => program),
-      term.cols,
-      term.rows,
-    )
-      .then(() => term.focus())
-      .catch((error) => (message = errorText(error)));
+    const target = untrack(() => program);
+    const start =
+      untrack(() => mode) === 'install'
+        ? Settings.StartInstall(target, term.cols, term.rows)
+        : Settings.StartLogin(target, term.cols, term.rows);
+    void start.then(() => term.focus()).catch((error) => (message = errorText(error)));
 
     return () => {
       offOutput();

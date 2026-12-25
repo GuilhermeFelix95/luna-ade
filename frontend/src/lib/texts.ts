@@ -375,7 +375,11 @@ const pt = {
     const account = id === 'agy' ? ' da sua conta Google' : '';
     return `A Luna roda "${command}" aqui; o ${id} guarda a credencial${account}.`;
   },
-  installNote: (name: string) => `Instale o ${name} ou informe abaixo onde está o programa.`,
+  installNote: (name: string) =>
+    `Instale o ${name} pelo botão abaixo ou informe onde está o programa.`,
+  copyCommand: 'Copiar',
+  commandCopied: 'Copiado',
+  downloadPage: 'Site oficial',
   collapseProjects: 'Recolher projetos',
   showProjects: 'Mostrar projetos',
   askPermission: 'Pedir permissão',

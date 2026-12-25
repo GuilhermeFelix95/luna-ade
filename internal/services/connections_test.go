@@ -25,6 +25,8 @@ func fakeCLI(t *testing.T, paths *Paths, program, script string) {
 
 func TestConnectionsAskEachCLI(t *testing.T) {
 	paths := NewPaths(newFixture(t, "true").sessions.store)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("PATH", "")
 	fakeCLI(t, paths, ProgramClaude, `echo '{"loggedIn": true}'`)
 	fakeCLI(t, paths, ProgramCodex, `echo 'Not logged in'; exit 1`)
 	fakeCLI(t, paths, ProgramOpenCode, `echo 'No authenticated integrations'`)

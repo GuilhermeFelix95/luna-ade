@@ -5,6 +5,7 @@
   import { Browser, Events } from '@wailsio/runtime';
   import { APIProviders, Settings } from '../../../bindings/luna/internal/app';
   import { ProviderConfig } from '../../../bindings/luna/internal/agent';
+  import type { InstallInfo } from '../../../bindings/luna/internal/services';
   import {
     app,
     loadConnections,
@@ -57,6 +58,10 @@
   let found = $state<boolean>(); // the browser, once its page asked
   let connecting = $state(''); // id of the CLI whose login terminal is on screen
   let ended = $state(false); // the login command finished
+  let installing = $state(''); // id of the program whose installer is on screen
+  let installDone = $state(false);
+  let copiedId = $state('');
+  let installSpecs = $state.raw<InstallInfo[]>([]);
   let activateAfterLogin = $state(''); // CLI id to enable in Luna engine after login exits
   let lunaProfiles = $state.raw<ProviderConfig[]>([]);
   let opencodeOpen = $state(false);
@@ -69,6 +74,13 @@
     APIProviders.List()
       .then((list) => (lunaProfiles = list ?? []))
       .catch(() => {});
+
+  const loadInstallSpecs = () =>
+    Settings.InstallCommands()
+      .then((list) => (installSpecs = list ?? []))
+      .catch(() => {});
+
+  const installFor = (id: string) => installSpecs.find((s) => s.program === id);
 
   const lunaProfileFor = (cliId: string) => {
     const kinds =
@@ -166,7 +178,11 @@
   }
 
   $effect(() => {
-    if (section === 'clis') void loadLunaProfiles();
+    if (section === 'clis') {
+      void run(async () => {});
+      void loadLunaProfiles();
+      void loadInstallSpecs();
+    }
   });
 
   onMount(() =>
@@ -183,6 +199,7 @@
   function show(id: string) {
     section = id;
     connecting = ''; // leaving a page ends its login
+    installing = '';
     failure = '';
     codexWaiting = false;
   }
@@ -195,7 +212,29 @@
 
   function connect(id: string) {
     ended = false;
+    installing = '';
     connecting = connecting === id ? '' : id;
+  }
+  function startInstall(id: string) {
+    installDone = false;
+    connecting = '';
+    installing = installing === id ? '' : id;
+  }
+  function installEnded() {
+    installDone = true;
+    void run(async () => {});
+    void check();
+  }
+  async function copyInstall(id: string, command: string) {
+    try {
+      await navigator.clipboard.writeText(command);
+      copiedId = id;
+      setTimeout(() => {
+        if (copiedId === id) copiedId = '';
+      }, 1800);
+    } catch (error) {
+      failure = errorText(error);
+    }
   }
   function loginEnded() {
     ended = true;
@@ -213,6 +252,11 @@
     if (!preferences) return undefined;
     return preferences.claude.path && preferences.adapter.path ? states.claude : 'missing';
   });
+  const prog = (id: string, found: { path: string; version: string } | undefined) => ({
+    id,
+    found,
+    spec: !found?.path ? installFor(id) : undefined,
+  });
   // The id of a CLI is also the name of its program.
   const clis = $derived([
     {
@@ -220,30 +264,27 @@
       name: texts.claude,
       state: claude,
       programs: [
-        { id: 'claude', found: preferences?.claude },
-        { id: 'claude-agent-acp', found: preferences?.adapter },
+        prog('claude', preferences?.claude),
+        prog('claude-agent-acp', preferences?.adapter),
       ],
     },
     {
       id: 'codex',
       name: 'Codex',
       state: states.codex,
-      programs: [
-        { id: 'codex', found: preferences?.codex },
-        { id: 'codex-acp', found: preferences?.codexAdapter },
-      ],
+      programs: [prog('codex', preferences?.codex), prog('codex-acp', preferences?.codexAdapter)],
     },
     {
       id: 'opencode',
       name: 'OpenCode',
       state: states.openCode,
-      programs: [{ id: 'opencode', found: preferences?.openCode }],
+      programs: [prog('opencode', preferences?.openCode)],
     },
     {
       id: 'agy',
       name: 'Antigravity',
       state: states.antigravity,
-      programs: [{ id: 'agy', found: preferences?.antigravity }],
+      programs: [prog('agy', preferences?.antigravity)],
     },
   ]);
   const pages: Record<string, string> = {
@@ -491,8 +532,41 @@
                         , {program.found.version}
                       {/if}
                     </small>
-                    <button onclick={() => pick(program.id)}>{texts.choose}</button>
+                    <div class="program-actions">
+                      {#if program.spec?.command}
+                        <button type="button" onclick={() => startInstall(program.id)}>
+                          {installing === program.id
+                            ? installDone
+                              ? texts.close
+                              : texts.cancel
+                            : texts.install}
+                        </button>
+                        <button
+                          type="button"
+                          class="quiet"
+                          title={program.spec.command}
+                          onclick={() => copyInstall(program.id, program.spec!.command)}
+                        >
+                          {copiedId === program.id ? texts.commandCopied : texts.copyCommand}
+                        </button>
+                      {/if}
+                      {#if program.spec?.url}
+                        <button
+                          type="button"
+                          class="quiet"
+                          onclick={() => void Browser.OpenURL(program.spec!.url)}
+                        >
+                          {texts.downloadPage}
+                        </button>
+                      {/if}
+                      <button type="button" onclick={() => pick(program.id)}>{texts.choose}</button>
+                    </div>
                   </div>
+                  {#if installing === program.id}
+                    {#key program.id}
+                      <LoginTerminal program={program.id} mode="install" onexit={installEnded} />
+                    {/key}
+                  {/if}
                 {/each}
               </div>
             </div>
@@ -743,15 +817,19 @@
     grid-row: 1 / span 2;
   }
   .sound-actions,
-  .font-actions {
+  .font-actions,
+  .program-actions {
     grid-column: 2;
     grid-row: 1 / span 2;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
   .sound-actions button,
-  .font-actions button {
+  .font-actions button,
+  .program-actions button {
     min-width: auto;
   }
   .cli-head {

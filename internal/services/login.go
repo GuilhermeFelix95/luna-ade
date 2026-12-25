@@ -50,16 +50,21 @@ func (l *Login) Start(program string, cols, rows uint16) error {
 	if err != nil {
 		return err
 	}
+	return l.start(path, args, nil, cols, rows)
+}
+
+func (l *Login) start(path string, args, extraEnv []string, cols, rows uint16) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
 	}
+	env := append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	env = append(env, extraEnv...)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.stop()
 	run, err := l.open(path, args).Start(context.Background(), drivers.StartConfig{
-		Dir: home, Cols: cols, Rows: rows,
-		Env: append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor"),
+		Dir: home, Cols: cols, Rows: rows, Env: env,
 	})
 	if err != nil {
 		return err

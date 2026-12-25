@@ -29,6 +29,14 @@ func (s *Settings) StartLogin(program string, cols, rows uint16) error {
 	return s.login.Start(program, cols, rows)
 }
 
+// InstallCommands returns the allowlisted user-space install commands and links.
+func (s *Settings) InstallCommands() []services.InstallInfo { return services.InstallCommands() }
+
+// StartInstall runs the allowlisted installer for program in the login terminal.
+func (s *Settings) StartInstall(program string, cols, rows uint16) error {
+	return s.login.StartInstall(program, cols, rows)
+}
+
 // WriteLogin sends what the user typed in the login terminal.
 func (s *Settings) WriteLogin(data string) error { return s.login.Write(data) }
 
