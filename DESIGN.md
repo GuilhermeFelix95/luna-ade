@@ -49,6 +49,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-24: plugins mudam a Luna com tema, comandos no `@` e botões no topo da sessão; aviso curto de plugin aparece no alto da janela; painel de plugin é uma aba da barra direita, marcada pela inicial.
 - 2026-12-24: aba "Arquivos" na barra direita; só a aba ativa mostra o nome. O editor (etapa 2) usará CodeMirror 6, exceção aprovada à regra de biblioteca nova.
 - 2026-12-24: CLI, permissão e aba do painel são lembradas entre aberturas.
+- 2026-12-25: na barra esquerda, a lua de status aparece ao lado do texto e os estados ativos animam; o topo do painel mantém a lua original.
 
 ## Open questions
 

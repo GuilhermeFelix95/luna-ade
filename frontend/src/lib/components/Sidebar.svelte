@@ -139,13 +139,14 @@
                 <ProjectIcon {project} />
                 <!-- Collapsed there is no status text: the moon stays, in a corner. -->
                 {#if app.projectsCollapsed}
-                  <span class="badge"><Moon status={session.status} /></span>
+                  <span class="badge"><Moon status={session.status} live /></span>
                 {/if}
               </span>
               {#if !app.projectsCollapsed}
                 <span class="name">
                   <span class="title">{session.title}</span>
                   <small class={{ waiting: session.status === 'waiting_approval' }}>
+                    <Moon status={session.status} live />
                     {label(session.status)}
                   </small>
                 </span>
@@ -374,9 +375,16 @@
     opacity: 0.6;
   }
   small {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 5px;
     color: var(--muted);
     font-size: 11.5px;
+  }
+  small :global(.moon) {
+    width: 12px;
+    height: 12px;
+    margin: 0;
   }
   small.waiting {
     color: var(--moon);
@@ -394,7 +402,11 @@
     background: var(--canvas);
     border-radius: 50%;
     padding: 1px;
-    scale: 0.75;
+  }
+  .badge :global(.moon) {
+    width: 10px;
+    height: 10px;
+    margin: 0;
   }
   .collapsed .mark {
     margin-top: 0;

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mockup: status animados na barra esquerda</title>
+    <style>
+      :root {
+        --canvas: #181924;
+        --surface: #20212e;
+        --raise: #292b3b;
+        --line: #323447;
+        --text: #ecebf4;
+        --muted: #9899b0;
+        --accent: #aba6ff;
+        --moon: #f3c56b;
+        --error: #ff9d9f;
+        --shadow: 0 12px 32px -16px #0009;
+        color-scheme: dark;
+      }
+      :root[data-theme='light'] {
+        --canvas: #eceef4;
+        --surface: #fff;
+        --raise: #f1f2f7;
+        --line: #e1e3ec;
+        --text: #1c1d2b;
+        --muted: #5d5f76;
+        --accent: #4a43c9;
+        --moon: #8f5d00;
+        --error: #b02a30;
+        --shadow: 0 12px 32px -18px #1c1d2b40;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        padding: 24px;
+        background: var(--canvas);
+        color: var(--text);
+        font: 14px/1.55 'Inter', 'Ubuntu Sans', Cantarell, system-ui, sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      h1 {
+        font-size: 16px;
+        font-weight: 600;
+        margin-right: auto;
+      }
+      header p {
+        width: 100%;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      button.demo {
+        min-height: 30px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--raise);
+        color: var(--text);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      main {
+        display: flex;
+        align-items: flex-start;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+      section {
+        display: grid;
+        gap: 8px;
+      }
+      h2 {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .sidebar {
+        width: 232px;
+        min-height: 430px;
+        padding: 8px 10px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        outline: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .collapsed {
+        width: 52px;
+        padding: 8px 8px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding-left: 8px;
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .brand .mark {
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        background: #f3c56b;
+        color: #151820;
+        font-size: 12px;
+        font-weight: 800;
+      }
+      .collapsed .brand {
+        height: auto;
+        padding: 0;
+        justify-content: center;
+      }
+      .new {
+        min-height: 34px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 8px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        color: var(--text);
+        font: inherit;
+      }
+      .collapsed .new {
+        padding: 0;
+      }
+      .tree {
+        display: grid;
+        gap: 1px;
+      }
+      .project {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 14px 0 4px;
+        padding-left: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .collapsed .project {
+        display: none;
+      }
+      .sess {
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 10px;
+        width: 100%;
+        margin-top: 1px;
+        padding: 7px 8px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--text);
+        text-align: left;
+        font: inherit;
+        font-weight: 400;
+      }
+      .sess.current {
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+      .mark {
+        position: relative;
+        flex: none;
+        margin-top: 2px;
+      }
+      .picon {
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        background: var(--line);
+        color: var(--text);
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .name {
+        flex: 1;
+        min-width: 0;
+      }
+      .title {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sess small {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+      .sess small.waiting {
+        color: var(--moon);
+      }
+      .sess small .moon {
+        width: 12px;
+        height: 12px;
+        margin: 0;
+      }
+      .collapsed .sess {
+        justify-content: center;
+        padding: 9px 0;
+      }
+      .collapsed .mark {
+        margin-top: 0;
+      }
+      .collapsed .name {
+        display: none;
+      }
+      .badge {
+        position: absolute;
+        right: -6px;
+        bottom: -5px;
+        display: flex;
+        padding: 1px;
+        border-radius: 50%;
+        background: var(--canvas);
+      }
+      .badge .moon {
+        width: 10px;
+        height: 10px;
+        margin: 0;
+      }
+      .pane-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 300px;
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 10px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .pane-head .moon {
+        margin: 0;
+      }
+      .pane-head small {
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 400;
+      }
+      .note {
+        max-width: 300px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      /* Componente Moon: mesmo CSS do app. */
+      .moon {
+        flex: none;
+        width: 13px;
+        height: 13px;
+        margin-top: 3px;
+        border-radius: 50%;
+        border: 1.5px solid var(--muted);
+      }
+      .starting {
+        box-shadow: inset 3px 0 0 var(--muted);
+      }
+      .running {
+        border-color: var(--accent);
+        box-shadow: inset 7px 0 0 var(--accent);
+        animation: wax 1.8s ease-in-out infinite alternate;
+      }
+      .waiting_approval {
+        border-color: var(--moon);
+        background: var(--moon);
+        box-shadow: 0 0 6px var(--moon);
+      }
+      .idle {
+        background: linear-gradient(90deg, var(--muted) 50%, transparent 50%);
+      }
+      .error {
+        border-color: var(--error);
+      }
+      .live {
+        position: relative;
+      }
+      .live.starting {
+        animation: start-pulse 1.8s ease-in-out infinite alternate;
+      }
+      .live.running {
+        animation: wax 1.8s ease-in-out infinite alternate;
+      }
+      .live.running::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: 50%;
+        box-shadow: 0 0 7px 1px var(--accent);
+        opacity: 0.2;
+        animation: halo 1.8s ease-in-out infinite alternate;
+        pointer-events: none;
+      }
+      .live.waiting_approval {
+        animation: wait-glow 1.8s ease-in-out infinite alternate;
+      }
+      @keyframes wax {
+        from {
+          box-shadow: inset 3px 0 0 var(--accent);
+        }
+        to {
+          box-shadow: inset 10px 0 0 var(--accent);
+        }
+      }
+      @keyframes start-pulse {
+        from {
+          opacity: 0.55;
+          box-shadow:
+            inset 3px 0 0 var(--muted),
+            0 0 0 transparent;
+        }
+        to {
+          opacity: 1;
+          box-shadow:
+            inset 3px 0 0 var(--muted),
+            0 0 6px var(--muted);
+        }
+      }
+      @keyframes halo {
+        from {
+          opacity: 0.12;
+          transform: scale(0.92);
+        }
+        to {
+          opacity: 0.55;
+          transform: scale(1.1);
+        }
+      }
+      @keyframes wait-glow {
+        from {
+          box-shadow: 0 0 4px var(--moon);
+        }
+        to {
+          box-shadow: 0 0 9px 2px var(--moon);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .moon,
+        .moon::after {
+          animation: none !important;
+        }
+      }
+      body.still .moon,
+      body.still .moon::after {
+        animation: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Barra esquerda: lua de status animada</h1>
+      <button class="demo" id="theme">Alternar tema</button>
+      <button class="demo" id="still">Simular reduzir movimento</button>
+      <p>
+        Barra aberta: lua em fase antes do texto, em todos os estados. Só Iniciando, Rodando e
+        Aguardando aprovação animam. O topo do painel continua como antes.
+      </p>
+    </header>
+    <main>
+      <section>
+        <h2>Barra aberta (232 px)</h2>
+        <nav class="sidebar" aria-label="Exemplo da barra aberta">
+          <div class="brand"><span class="mark">L</span>Luna</div>
+          <div class="new">Nova sessão</div>
+          <div class="tree">
+            <div class="project">api-pedidos</div>
+            <button class="sess current">
+              <span class="mark"><span class="picon">A</span></span>
+              <span class="name">
+                <span class="title">Paginação em /pedidos</span>
+                <small class="waiting"
+                  ><span class="moon waiting_approval live"></span>Aguardando aprovação</small
+                >
+              </span>
+            </button>
+            <button class="sess">
+              <span class="mark"><span class="picon">A</span></span>
+              <span class="name">
+                <span class="title">Corrigir timeout do webhook</span>
+                <small><span class="moon running live"></span>Rodando</small>
+              </span>
+            </button>
+            <button class="sess">
+              <span class="mark"><span class="picon">A</span></span>
+              <span class="name">
+                <span class="title">Preparar cópia do projeto</span>
+                <small><span class="moon starting live"></span>Iniciando</small>
+              </span>
+            </button>
+            <button class="sess">
+              <span class="mark"><span class="picon">A</span></span>
+              <span class="name">
+                <span class="title">Atualizar dependências</span>
+                <small><span class="moon idle"></span>Ociosa</small>
+              </span>
+            </button>
+            <div class="project">site</div>
+            <button class="sess">
+              <span class="mark"><span class="picon">S</span></span>
+              <span class="name">
+                <span class="title">Página de preços</span>
+                <small><span class="moon exited"></span>Encerrada</small>
+              </span>
+            </button>
+            <button class="sess">
+              <span class="mark"><span class="picon">S</span></span>
+              <span class="name">
+                <span class="title">Ajustar formulário de contato</span>
+                <small><span class="moon error"></span>Erro</small>
+              </span>
+            </button>
+          </div>
+        </nav>
+      </section>
+
+      <section>
+        <h2>Barra recolhida (52 px)</h2>
+        <nav class="sidebar collapsed" aria-label="Exemplo da barra recolhida">
+          <div class="brand"><span class="mark">L</span></div>
+          <div class="new">+</div>
+          <div class="tree">
+            <button class="sess current">
+              <span class="mark"
+                ><span class="picon">A</span
+                ><span class="badge"><span class="moon waiting_approval live"></span></span
+              ></span>
+            </button>
+            <button class="sess">
+              <span class="mark"
+                ><span class="picon">A</span
+                ><span class="badge"><span class="moon running live"></span></span
+              ></span>
+            </button>
+            <button class="sess">
+              <span class="mark"
+                ><span class="picon">A</span
+                ><span class="badge"><span class="moon starting live"></span></span
+              ></span>
+            </button>
+            <button class="sess">
+              <span class="mark"
+                ><span class="picon">A</span
+                ><span class="badge"><span class="moon idle"></span></span
+              ></span>
+            </button>
+            <button class="sess">
+              <span class="mark"
+                ><span class="picon">S</span
+                ><span class="badge"><span class="moon exited"></span></span
+              ></span>
+            </button>
+            <button class="sess">
+              <span class="mark"
+                ><span class="picon">S</span
+                ><span class="badge"><span class="moon error"></span></span
+              ></span>
+            </button>
+          </div>
+        </nav>
+      </section>
+
+      <section>
+        <h2>Topo do painel (inalterado)</h2>
+        <div class="pane-head">
+          <span class="moon running"></span>
+          Corrigir timeout do webhook
+          <small>api-pedidos</small>
+        </div>
+        <p class="note">
+          Mantém a lua original: só Rodando anima, sem halo e sem as animações novas de Iniciando e
+          Aguardando aprovação.
+        </p>
+      </section>
+    </main>
+    <script>
+      const root = document.documentElement;
+      document.getElementById('theme').onclick = () => {
+        root.dataset.theme = root.dataset.theme === 'light' ? '' : 'light';
+      };
+      document.getElementById('still').onclick = () => document.body.classList.toggle('still');
+    </script>
+  </body>
+</html>
