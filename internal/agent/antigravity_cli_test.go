@@ -2,10 +2,12 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAntigravityCLIProviderStreamJSON(t *testing.T) {
@@ -113,4 +115,79 @@ echo '{"event":"result","result":{"conversation_id":"conv-xyz-1","status":"SUCCE
 	if strings.Join(steps, ",") != "run_command:running,run_command:done" {
 		t.Fatalf("unexpected steps: %v", steps)
 	}
+}
+
+func TestAntigravityCLIProviderKeepsProcess(t *testing.T) {
+	dir := t.TempDir()
+	fake, starts := filepath.Join(dir, "agy"), filepath.Join(dir, "starts")
+	// One line per start; each stdin line is one turn. "die" ends the process
+	// after answering, "hang" never answers.
+	script := `#!/bin/sh
+echo "$@" >> ` + starts + `
+while read -r line; do
+  case "$line" in *hang*) exec sleep 30;; esac
+  echo '{"event":"step_update","conversation_id":"c1","step_update":{"step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"ok","usage":{"input_tokens":5,"output_tokens":1}}}'
+  echo '{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"ok","usage":{"input_tokens":99,"output_tokens":99}}}'
+  case "$line" in *die*) exit 0;; esac
+done
+`
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	session := &AntigravitySession{}
+	defer session.Close()
+	conv := ""
+	turn := func(ctx context.Context, model, text string) (Message, error) {
+		p := &AntigravityCLIProvider{Binary: fake, Model: model, Session: session, ConversationID: conv, OnConversation: func(id string) { conv = id }}
+		return p.Complete(ctx, []Message{{Role: "user", Text: text}}, nil)
+	}
+	count := func() int {
+		b, _ := os.ReadFile(starts)
+		return strings.Count(string(b), "\n")
+	}
+	for i, step := range []struct {
+		model, text string
+		starts      int
+	}{{"a", "one", 1}, {"a", "die", 1}, {"a", "after death", 2}, {"b", "new model", 3}} {
+		msg, err := turn(context.Background(), step.model, step.text)
+		if err != nil || msg.Text != "ok" || msg.Usage.InputTokens != 5 || count() != step.starts {
+			t.Fatalf("turn %d: msg=%+v err=%v starts=%d", i, msg, err, count())
+		}
+	}
+	if b, _ := os.ReadFile(starts); !strings.Contains(string(b), "--model b --conversation c1") {
+		t.Fatalf("restart did not resume: %s", b)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	began := time.Now()
+	if _, err := turn(ctx, "b", "hang"); !errors.Is(err, context.DeadlineExceeded) || time.Since(began) > 3*time.Second {
+		t.Fatalf("cancel: err=%v after %s", err, time.Since(began))
+	}
+}
+
+func TestStaleAntigravityModelsDoNotBlock(t *testing.T) {
+	dir := t.TempDir()
+	script := "#!/bin/sh\n/bin/sleep 1\nprintf 'new-model\\tNew\\n'\n"
+	if err := os.WriteFile(filepath.Join(dir, "agy"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	p := NewProvidersWithVault(memorySettings{}, &fakeVault{secrets: map[string]string{}})
+	saved, err := p.Save(ProviderConfig{Name: "agy", Kind: "antigravity-cli"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.models[saved.ID] = modelList{ids: []ModelInfo{{ID: "old-model"}}}
+	began := time.Now()
+	got, err := p.Models(context.Background(), saved.ID)
+	if err != nil || got[0].ID != "old-model" || time.Since(began) > 500*time.Millisecond {
+		t.Fatalf("stale list: %+v err=%v after %s", got, err, time.Since(began))
+	}
+	for range 50 {
+		time.Sleep(100 * time.Millisecond)
+		if got, _ = p.Models(context.Background(), saved.ID); got[0].ID == "new-model" {
+			return
+		}
+	}
+	t.Fatalf("list not refreshed: %+v", got)
 }

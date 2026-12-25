@@ -2,7 +2,6 @@ package agent
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -67,6 +66,7 @@ type AntigravityCLIProvider struct {
 	ConversationID string
 	OnConversation func(string)
 	OnStep         func(id, title, status, input, output string)
+	Session        *AntigravitySession // nil: one process per turn
 }
 
 // SetSessionContext configures the session working directory and permission mode.
@@ -81,6 +81,9 @@ func (p *AntigravityCLIProvider) SetConversationHooks(convID string, onConv func
 	p.OnConversation = onConv
 	p.OnStep = onStep
 }
+
+// UseProcess keeps the agy process of a session between turns.
+func (p *AntigravityCLIProvider) UseProcess(s *AntigravitySession) { p.Session = s }
 
 // Tune sets reasoning effort for the next Antigravity CLI turn.
 func (p *AntigravityCLIProvider) Tune(effort string, _, _ int) {
@@ -159,6 +162,7 @@ func parseAntigravityStream(r io.Reader, onText func(string), onConv func(string
 	var resultText string
 	var usage *Usage
 	reportedConv := ""
+	steps := map[int]Usage{}
 	type agyUsage struct {
 		Input     int64 `json:"input_tokens"`
 		Output    int64 `json:"output_tokens"`
@@ -249,7 +253,10 @@ func parseAntigravityStream(r io.Reader, onText func(string), onConv func(string
 			continue
 		}
 		if ev.StepUpdate != nil {
-			takeUsage(ev.StepUpdate.Usage)
+			if u := ev.StepUpdate.Usage; u != nil {
+				takeUsage(u)
+				steps[ev.StepUpdate.StepIndex] = *usage
+			}
 			if ev.StepUpdate.StepType == "agent_response" && ev.StepUpdate.TextDelta != "" {
 				text.WriteString(ev.StepUpdate.TextDelta)
 				if onText != nil {
@@ -309,25 +316,29 @@ func parseAntigravityStream(r io.Reader, onText func(string), onConv func(string
 	if final == "" {
 		return Message{}, errors.New("agent: a ponte Antigravity não retornou texto")
 	}
+	if len(steps) > 0 {
+		usage = &Usage{}
+		for _, u := range steps {
+			usage.InputTokens += u.InputTokens
+			usage.OutputTokens += u.OutputTokens
+			usage.CachedTokens += u.CachedTokens
+		}
+	}
 	return Message{Role: "assistant", Text: final, Usage: usage}, nil
 }
 
-// Complete runs one non-interactive prompt via agy -p --output-format stream-json.
+// Complete runs one turn of the Antigravity CLI.
 func (p *AntigravityCLIProvider) Complete(ctx context.Context, messages []Message, tools []Tool) (Message, error) {
 	return p.Stream(ctx, messages, tools, nil)
 }
 
-// Stream runs agy -p --output-format stream-json and emits deltas via onText.
+// Stream sends the turn to agy (stream-json on stdin) and emits deltas via onText.
 func (p *AntigravityCLIProvider) Stream(ctx context.Context, messages []Message, _ []Tool, onText func(string)) (Message, error) {
 	bin, err := p.resolveBinary()
 	if err != nil {
 		return Message{}, err
 	}
-	prompt := formatAntigravityPrompt(messages, p.ConversationID != "")
-	args := []string{"-p", prompt, "--output-format", "stream-json"}
-	if p.ConversationID != "" {
-		args = append(args, "--conversation", p.ConversationID)
-	}
+	args := []string{"--input-format", "stream-json", "--output-format", "stream-json"}
 	if m := strings.TrimSpace(p.Model); m != "" && m != "default" {
 		args = append(args, "--model", m)
 	}
@@ -337,33 +348,61 @@ func (p *AntigravityCLIProvider) Stream(ctx context.Context, messages []Message,
 	if p.AllowAll {
 		args = append(args, "--dangerously-skip-permissions")
 	}
-	cmd := exec.CommandContext(ctx, bin, args...)
-	if strings.TrimSpace(p.Dir) != "" {
-		cmd.Dir = p.Dir
+	session := p.Session
+	if session == nil {
+		session = &AntigravitySession{}
+		defer session.Close()
 	}
-	cmd.Env = filteredAntigravityEnv(os.Environ())
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return Message{}, fmt.Errorf("agent: falha ao iniciar Antigravity CLI: %w", err)
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	dir := strings.TrimSpace(p.Dir)
+	key := strings.Join(append([]string{bin, dir}, args...), "\x00")
+	// A new model, effort, folder, permission or conversation needs a new process.
+	if proc := session.proc; proc != nil && (proc.key != key || proc.conv != p.ConversationID) {
+		session.drop()
 	}
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	if err := cmd.Start(); err != nil {
-		return Message{}, fmt.Errorf("agent: falha ao iniciar Antigravity CLI: %w", err)
-	}
-	msg, parseErr := parseAntigravityStream(stdout, onText, p.OnConversation, p.OnStep)
-	waitErr := cmd.Wait()
-	if parseErr != nil {
+	prompt := formatAntigravityPrompt(messages, p.ConversationID != "")
+	for {
+		proc, reused := session.proc, session.proc != nil
+		if !reused {
+			if proc, err = startAgy(bin, dir, args, p.ConversationID); err != nil {
+				return Message{}, fmt.Errorf("agent: falha ao iniciar Antigravity CLI: %w", err)
+			}
+			proc.key, session.proc = key, proc
+		}
+		stop := context.AfterFunc(ctx, proc.kill)
+		sendErr := proc.send(prompt) // a failure shows up as missing output
+		turn := &agyTurn{out: proc.out}
+		if sendErr != nil && reused {
+			turn.done = true
+		}
+		msg, parseErr := parseAntigravityStream(turn, onText, func(id string) {
+			proc.conv = id
+			if p.OnConversation != nil {
+				p.OnConversation(id)
+			}
+		}, p.OnStep)
+		alive := stop()
 		if ctx.Err() != nil {
+			session.drop()
 			return Message{}, ctx.Err()
 		}
-		if detail := lastNonEmptyLine(stderr.String()); detail != "" && !strings.Contains(parseErr.Error(), "Permitir tudo") {
+		if parseErr == nil && alive && turn.result {
+			session.rest()
+			return msg, nil
+		}
+		session.proc = nil
+		proc.reap()
+		// The kept process died while idle: nothing ran, so start over once.
+		if reused && turn.lines == 0 {
+			continue
+		}
+		if parseErr == nil {
+			return msg, nil
+		}
+		if detail := lastNonEmptyLine(proc.stderr.String()); detail != "" && !strings.Contains(parseErr.Error(), "Permitir tudo") {
 			return Message{}, fmt.Errorf("%w (%s)", parseErr, detail)
 		}
 		return Message{}, parseErr
 	}
-	if waitErr != nil && ctx.Err() != nil {
-		return Message{}, ctx.Err()
-	}
-	return msg, nil
 }

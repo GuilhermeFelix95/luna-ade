@@ -79,6 +79,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 
 type conversation struct {
 	mu            sync.Mutex
+	agy           agent.AntigravitySession // kept agy process, used by the antigravity-cli profile
 	registry      Registry
 	workspace     *agent.Workspace
 	dir           string
@@ -377,6 +378,11 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		if ctxAware, ok := provider.(interface{ SetSessionContext(string, bool) }); ok {
 			ctxAware.SetSessionContext(c.dir, c.allowAll)
 		}
+		if kept, ok := provider.(interface {
+			UseProcess(*agent.AntigravitySession)
+		}); ok {
+			kept.UseProcess(&c.agy)
+		}
 		if hooked, ok := provider.(interface {
 			SetConversationHooks(string, func(string), func(string, string, string, string, string))
 		}); ok {
@@ -536,6 +542,7 @@ func (c *conversation) Stop() error {
 			_ = remote.session.Close()
 		}
 		c.user.close()
+		c.agy.Close()
 		_ = c.workspace.Close()
 		close(c.events)
 	})
