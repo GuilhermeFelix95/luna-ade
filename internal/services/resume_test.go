@@ -89,9 +89,11 @@ func TestATerminalSessionReturnsToItsConversation(t *testing.T) {
 	// program in the same folder is not this session's.
 	const mine, theirs = "01a2a9c3-2917-7c13-9643-f0dca276aa64", "01a2a9c3-2917-7c13-9643-f0dca276aa65"
 	rollout := func(id, originator, dir string) string {
+		target := home + "/.codex/sessions/2026/12/24/rollout-$$-" + id + ".jsonl"
+		tmp := target + ".tmp"
 		return "mkdir -p " + home + "/.codex/sessions/2026/12/24 && printf '{\"type\":\"session_meta\",\"payload\":{\"id\":\"" + id +
 			"\",\"originator\":\"" + originator + "\",\"cwd\":\"" + dir + "\",\"timestamp\":\"%s\"}}\\n' \"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\" > " +
-			home + "/.codex/sessions/2026/12/24/rollout-x-" + id + ".jsonl\n"
+			tmp + " && mv " + tmp + " " + target + "\n"
 	}
 	codex := create(core.AgentCodexTerminal)
 	leave(rollout(mine, "codex-tui", codex.Worktree) + rollout(theirs, "@agentclientprotocol/codex-acp", codex.Worktree))
