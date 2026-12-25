@@ -1,0 +1,237 @@
+// Package agent contains the provider-independent primitives of Luna's agent.
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+)
+
+// Message represents a message exchanged with a model.
+type Message struct {
+	Role   string
+	Text   string
+	Calls  []Call
+	CallID string
+	Images []Image
+	Usage  *Usage
+	// ProviderData preserves opaque provider response blocks for subsequent turns.
+	ProviderData json.RawMessage
+	// ProviderSource names the model that produced ProviderData.
+	ProviderSource string
+}
+
+// Usage is measured token usage reported by a provider for a request.
+type Usage struct {
+	InputTokens  int64
+	OutputTokens int64
+	CachedTokens int64
+}
+
+// Image is an image attached to a user message.
+type Image struct {
+	Mark string
+	Mime string
+	Data []byte `json:"-"`
+	Path string `json:"path,omitempty"`
+}
+
+// Call is a model's request to invoke a tool.
+type Call struct {
+	ID        string
+	Name      string
+	Arguments json.RawMessage
+}
+
+// Tool describes a tool available to the model.
+type Tool struct {
+	Name             string
+	Description      string
+	Schema           json.RawMessage
+	Run              func(context.Context, json.RawMessage) (string, error)
+	RequiresApproval bool
+}
+
+// Provider makes one model request. Implementations must respect cancellation.
+type Provider interface {
+	Complete(context.Context, []Message, []Tool) (Message, error)
+}
+
+// Approver authorizes a specific tool call before execution.
+type Approver interface {
+	Approve(context.Context, Call) (bool, error)
+}
+
+// Engine executes model turns and tool calls. A turn is bounded to avoid endless loops.
+type Engine struct {
+	Provider       Provider
+	Tools          []Tool
+	Approver       Approver
+	MaxSteps       int
+	InputImages    []Image
+	OnMessage      func(Message)
+	OnDelta        func(string)
+	OnTool         func(Call, string, string)
+	SaveCheckpoint func([]Message) error
+	AfterResponse  func(Message) bool
+	Guard          func(Call, Tool) (bool, string)
+}
+
+// Run appends the user message and executes tool calls until the model completes.
+func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Message, error) {
+	if e.Provider == nil || e.MaxSteps <= 0 {
+		return history, errors.New("agent: provider and positive step limit required")
+	}
+	tools := make(map[string]Tool, len(e.Tools))
+	for _, tool := range e.Tools {
+		if tool.Name == "" || tool.Run == nil {
+			return history, errors.New("agent: invalid tool")
+		}
+		if _, ok := tools[tool.Name]; ok {
+			return history, errors.New("agent: duplicate tool")
+		}
+		tools[tool.Name] = tool
+	}
+	messages := append(append([]Message(nil), history...), Message{Role: "user", Text: text, Images: e.InputImages})
+	if e.SaveCheckpoint != nil {
+		if err := e.SaveCheckpoint(messages); err != nil {
+			return messages, err
+		}
+	}
+	truncated, dropped := 0, 0
+	for range e.MaxSteps {
+		if err := ctx.Err(); err != nil {
+			return messages, err
+		}
+		var response Message
+		var err error
+		streamed := false
+		if provider, ok := e.Provider.(StreamingProvider); ok && e.OnDelta != nil {
+			response, err = provider.Stream(ctx, messages, e.Tools, func(delta string) {
+				if delta != "" {
+					streamed = true
+					e.OnDelta(delta)
+				}
+			})
+		} else {
+			response, err = e.Provider.Complete(ctx, messages, e.Tools)
+		}
+		if err != nil {
+			if streamed {
+				e.OnDelta("\n\n")
+			}
+			switch {
+			case errors.Is(err, ErrTruncated) && truncated < 2:
+				truncated++
+				messages = append(messages, Message{Role: "user", Text: "Sua resposta anterior foi cortada no limite de saída e foi descartada. Continue em partes menores: crie arquivos grandes curtos e complete-os com edit_file."})
+			case errors.Is(err, ErrDropped) && dropped < 1:
+				dropped++
+			case errors.Is(err, ErrTruncated):
+				return messages, ErrTruncated
+			case errors.Is(err, ErrDropped):
+				return messages, ErrDropped
+			default:
+				return messages, err
+			}
+			continue
+		}
+		response.Role = "assistant"
+		messages = append(messages, response)
+		if e.SaveCheckpoint != nil {
+			if err := e.SaveCheckpoint(messages); err != nil {
+				return messages, err
+			}
+		}
+		if e.OnMessage != nil {
+			observed := response
+			if streamed {
+				observed.Text = ""
+			}
+			e.OnMessage(observed)
+		}
+		if e.AfterResponse != nil && e.AfterResponse(response) {
+			for _, call := range response.Calls {
+				messages = append(messages, Message{Role: "tool", CallID: call.ID, Text: "Aguardando autorização para implementar o plano."})
+			}
+			if e.SaveCheckpoint != nil {
+				if err := e.SaveCheckpoint(messages); err != nil {
+					return messages, err
+				}
+			}
+			return messages, nil
+		}
+		if len(response.Calls) == 0 {
+			return messages, nil
+		}
+		for _, call := range response.Calls {
+			if err := ctx.Err(); err != nil {
+				return messages, err
+			}
+			if e.OnTool != nil {
+				e.OnTool(call, "running", "")
+			}
+			tool, ok := tools[call.Name]
+			if !ok {
+				return messages, fmt.Errorf("agent: unknown tool %q", call.Name)
+			}
+			if !json.Valid(call.Arguments) {
+				return messages, fmt.Errorf("agent: invalid arguments for %q", call.Name)
+			}
+			if e.Guard != nil {
+				allowed, reason := e.Guard(call, tool)
+				if !allowed {
+					if e.OnTool != nil {
+						e.OnTool(call, "failed", reason)
+					}
+					messages = append(messages, Message{Role: "tool", CallID: call.ID, Text: reason})
+					if e.SaveCheckpoint != nil {
+						if err := e.SaveCheckpoint(messages); err != nil {
+							return messages, err
+						}
+					}
+					continue
+				}
+			}
+			if tool.RequiresApproval {
+				if e.Approver == nil {
+					return messages, errors.New("agent: approval required")
+				}
+				allowed, err := e.Approver.Approve(ctx, call)
+				if err != nil {
+					return messages, err
+				}
+				if !allowed {
+					if e.OnTool != nil {
+						e.OnTool(call, "failed", "Permission denied")
+					}
+					messages = append(messages, Message{Role: "tool", CallID: call.ID, Text: "Permission denied"})
+					if e.SaveCheckpoint != nil {
+						if err := e.SaveCheckpoint(messages); err != nil {
+							return messages, err
+						}
+					}
+					continue
+				}
+			}
+			result, err := tool.Run(ctx, call.Arguments)
+			if err != nil {
+				result += "\nTool error: " + err.Error()
+			}
+			status := "completed"
+			if err != nil {
+				status = "failed"
+			}
+			if e.OnTool != nil {
+				e.OnTool(call, status, result)
+			}
+			messages = append(messages, Message{Role: "tool", CallID: call.ID, Text: result})
+			if e.SaveCheckpoint != nil {
+				if err := e.SaveCheckpoint(messages); err != nil {
+					return messages, err
+				}
+			}
+		}
+	}
+	return messages, errors.New("agent: step limit reached")
+}

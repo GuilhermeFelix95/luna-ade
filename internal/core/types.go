@@ -12,6 +12,7 @@ const (
 
 // Built-in agents.
 const (
+	AgentLuna           = "luna-native"     // Luna native agent with user API providers
 	AgentClaudeACP      = "claude-acp"      // conversation, user's API key
 	AgentClaudeTerminal = "claude-terminal" // original CLI, user's login
 	AgentCodex          = "codex-acp"       // conversation, user's codex login
@@ -83,6 +84,7 @@ type Message struct {
 type Item struct {
 	Seq     int         `json:"seq"`
 	Rev     int         `json:"rev"`
+	At      int64       `json:"at,omitempty"` // unix seconds of its creation
 	Type    string      `json:"type"`
 	Text    string      `json:"text,omitempty"` // message, or what an approval would run
 	Title   string      `json:"title,omitempty"`
@@ -124,7 +126,7 @@ type Option struct {
 // IsConversation reports whether the agent is driven by ACP.
 func IsConversation(agentID string) bool {
 	switch agentID {
-	case AgentClaudeACP, AgentCodex, AgentOpenCode, AgentAntigravity:
+	case AgentLuna, AgentClaudeACP, AgentCodex, AgentOpenCode, AgentAntigravity:
 		return true
 	}
 	return false
@@ -147,8 +149,9 @@ const (
 
 // Choice is one value the agent offers.
 type Choice struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Group string `json:"group,omitempty"` // heading in a list of several providers
 }
 
 // ModelOptions are the models and effort levels an agent offers, and the ones
@@ -165,4 +168,16 @@ type Command struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Call        string `json:"-"` // how the agent takes it
+}
+
+// AgentUsage is the native agent's accumulated usage for a Luna session.
+type AgentUsage struct {
+	InputTokens      int64 `json:"inputTokens"`
+	OutputTokens     int64 `json:"outputTokens"`
+	CostMicros       int64 `json:"costMicros"`
+	CostKnown        bool  `json:"costKnown"`
+	Uncertain        bool  `json:"uncertain"`
+	Pending          int64 `json:"pending"`
+	TokenLimit       int64 `json:"tokenLimit"`
+	MoneyLimitMicros int64 `json:"moneyLimitMicros"`
 }

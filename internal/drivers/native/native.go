@@ -1,0 +1,414 @@
+// Package native adapts Luna's agent engine to its conversation contract.
+package native
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"luna/internal/agent"
+	"luna/internal/core"
+	"luna/internal/drivers"
+)
+
+type Registry interface {
+	List() ([]agent.ProviderConfig, error)
+	ResolveProfile(string) (agent.Provider, agent.ProviderConfig, error)
+}
+type Driver struct {
+	Registry Registry
+	Store    agent.SessionStore
+}
+
+func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drivers.Conversation, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if d.Registry == nil {
+		return nil, errors.New("agent: provider registry unavailable")
+	}
+	if cfg.Later != nil {
+		select {
+		case cfg.Dir = <-cfg.Later:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	w, err := agent.OpenWorkspace(cfg.Dir)
+	if err != nil {
+		return nil, err
+	}
+	meter, err := agent.NewMeter(d.Store, cfg.SessionID)
+	if err != nil {
+		_ = w.Close()
+		return nil, err
+	}
+	history, resumed, err := loadHistory(d.Store, cfg.SessionID, cfg.ResumeID, cfg.AttachmentDir)
+	if err != nil {
+		_ = w.Close()
+		return nil, err
+	}
+	runCtx, cancel := context.WithCancel(context.Background())
+	remotes := []*remoteTools{}
+	for _, cfgRemote := range []struct {
+		address, prefix string
+		approval        bool
+	}{{cfg.Question, "", false}, {cfg.Browser, "browser_", true}} {
+		if cfgRemote.address == "" {
+			continue
+		}
+		remote, err := connectMCP(ctx, cfgRemote.address, cfgRemote.prefix, cfgRemote.approval)
+		if err != nil {
+			for _, r := range remotes {
+				_ = r.session.Close()
+			}
+			cancel()
+			_ = w.Close()
+			return nil, err
+		}
+		remotes = append(remotes, remote)
+	}
+	return &conversation{history: history, meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, pending: map[string]chan bool{}}, nil
+}
+
+type conversation struct {
+	mu            sync.Mutex
+	registry      Registry
+	workspace     *agent.Workspace
+	dir           string
+	events        chan drivers.Event
+	ctx           context.Context
+	stop          context.CancelFunc
+	turn          context.CancelFunc
+	wg            sync.WaitGroup
+	once          sync.Once
+	model         string
+	effort        string // empty: the API's default
+	history       []agent.Message
+	allowAll      bool
+	planning      bool
+	autoImplement bool
+	pending       map[string]chan bool
+	requestSeq    uint64
+	turnSeq       uint64
+	remotes       []*remoteTools
+	user          userServers // touched only by the running turn and by Stop after it
+	store         agent.SessionStore
+	sessionID     string
+	resumed       bool
+	meter         *agent.Meter
+}
+
+func (c *conversation) Events() <-chan drivers.Event { return c.events }
+func (c *conversation) emit(ev drivers.Event) {
+	select {
+	case c.events <- ev:
+	case <-c.ctx.Done():
+	}
+}
+
+// modelLister is a registry that can ask each API which models it offers.
+type modelLister interface {
+	Models(context.Context, string) ([]agent.ModelInfo, error)
+}
+
+// models lists a profile's models, plus its default one when the API does not.
+func (c *conversation) models(ctx context.Context, p agent.ProviderConfig) []agent.ModelInfo {
+	var models []agent.ModelInfo
+	if lister, ok := c.registry.(modelLister); ok {
+		models, _ = lister.Models(ctx, p.ID)
+	}
+	if p.Model != "" && !slices.ContainsFunc(models, func(m agent.ModelInfo) bool { return m.ID == p.Model }) {
+		models = append([]agent.ModelInfo{{ID: p.Model}}, models...)
+	}
+	return models
+}
+
+// info is what the API says about the chosen "profile:model".
+func (c *conversation) info(ref string) agent.ModelInfo {
+	id, model, _ := strings.Cut(ref, ":")
+	all, err := c.registry.List()
+	if err != nil {
+		return agent.ModelInfo{}
+	}
+	ctx, cancel := context.WithTimeout(c.ctx, 10*time.Second)
+	defer cancel()
+	for _, p := range all {
+		if p.ID != id {
+			continue
+		}
+		for _, m := range c.models(ctx, p) {
+			if m.ID == model {
+				return m
+			}
+		}
+	}
+	return agent.ModelInfo{}
+}
+
+// defaultEffort leaves the choice to the API.
+const defaultEffort = "default"
+
+// Options offers every model of every profile as "profile:model", grouped by
+// profile. A profile whose list fails still offers its default model.
+func (c *conversation) Options() core.ModelOptions {
+	options := core.ModelOptions{}
+	all, err := c.registry.List()
+	if err != nil {
+		return options
+	}
+	all = slices.DeleteFunc(all, func(p agent.ProviderConfig) bool {
+		return p.Credential == "missing" || (p.Credential == "none" && p.Kind != "compatible")
+	})
+	ctx, cancel := context.WithTimeout(c.ctx, 10*time.Second)
+	defer cancel()
+	efforts := map[string][]string{}
+	first := ""
+	for _, p := range all {
+		for _, model := range c.models(ctx, p) {
+			id := p.ID + ":" + model.ID
+			choice := core.Choice{ID: id, Name: model.ID}
+			if len(all) > 1 {
+				choice.Group = p.Name
+			}
+			options.Models = append(options.Models, choice)
+			// Only the OpenAI-compatible adapters can send an effort.
+			if p.Kind == "compatible" || p.Kind == "openai" {
+				efforts[id] = model.Efforts
+			}
+			if first == "" && model.ID == p.Model {
+				first = id
+			}
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	options.Model = c.model
+	if options.Model == "" {
+		options.Model = first
+	}
+	if options.Model == "" && len(options.Models) > 0 {
+		options.Model = options.Models[0].ID
+	}
+	if levels := efforts[options.Model]; len(levels) > 0 {
+		options.Efforts = []core.Choice{{ID: defaultEffort, Name: "Padrão"}}
+		for _, level := range levels {
+			options.Efforts = append(options.Efforts, core.Choice{ID: level, Name: level})
+		}
+		options.Effort = defaultEffort
+		if slices.Contains(levels, c.effort) {
+			options.Effort = c.effort
+		}
+	}
+	return options
+}
+func (c *conversation) SetOption(ctx context.Context, kind, value string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	options := c.Options()
+	choices := options.Models
+	if kind == core.KindEffort {
+		choices = options.Efforts
+	}
+	if (kind != core.KindModel && kind != core.KindEffort) || !slices.ContainsFunc(choices, func(o core.Choice) bool { return o.ID == value }) {
+		return core.ErrNotFound
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.turn != nil {
+		return errors.New("agent: turn in progress")
+	}
+	if kind == core.KindModel {
+		c.model = value
+	} else {
+		c.effort = value
+	}
+	return nil
+}
+func (c *conversation) Commands(context.Context) []core.Command { return nil }
+func (c *conversation) Ref() string {
+	if c.sessionID == "" {
+		return ""
+	}
+	return "native:" + c.sessionID
+}
+func (c *conversation) Resumed() bool   { return c.resumed }
+func (c *conversation) CanResume() bool { return c.store != nil && c.sessionID != "" }
+func (c *conversation) Prompt(text string, files []drivers.File, more ...string) {
+	c.mu.Lock()
+	if c.ctx.Err() != nil || c.turn != nil {
+		c.mu.Unlock()
+		return
+	}
+	ctx, cancel := context.WithCancel(c.ctx)
+	c.turnSeq++
+	turnID := c.turnSeq
+	c.turn = cancel
+	model := c.model
+	effort := c.effort
+	history := append([]agent.Message(nil), c.history...)
+	if len(history) == 0 {
+		history = append(history, agent.Message{Role: "system", Text: "Você é o agente da Luna. Trabalhe no projeto usando as ferramentas disponíveis, verifique suas alterações e siga as instruções do usuário. Peça aprovação para alterações e comandos quando solicitado. A pasta da sessão é o diretório de trabalho; comandos não são isolados. Responda em português quando o usuário escrever em português."})
+	}
+	c.wg.Add(1)
+	c.mu.Unlock()
+	go func() {
+		defer c.wg.Done()
+		finish := func(err error) {
+			c.mu.Lock()
+			c.turn = nil
+			c.mu.Unlock()
+			cancel()
+			c.emit(drivers.TurnEnd{Err: err})
+		}
+		images, attachedText, err := attachments(ctx, files)
+		if err != nil {
+			finish(err)
+			return
+		}
+		text += attachedText
+		if model == "" {
+			options := c.Options()
+			model = options.Model
+		}
+		provider, selected, err := c.registry.ResolveProfile(model)
+		if err != nil {
+			finish(err)
+			return
+		}
+		for _, extra := range more {
+			if extra != "" {
+				text += "\n\n" + extra
+			}
+		}
+		tools := append(c.workspace.Tools(), agent.CommandTool(c.dir))
+		for _, remote := range c.remotes {
+			tools = append(tools, remote.tools...)
+		}
+		userTools, err := c.user.tools(ctx, c.dir, selected.MCPServers)
+		if err != nil {
+			finish(err)
+			return
+		}
+		tools = append(tools, userTools...)
+		maxAgents := selected.MaxSubagents
+		if maxAgents < 1 {
+			maxAgents = 4
+		}
+		price := agent.Price{Known: selected.PriceKnown, InputMicros: selected.InputPriceMicros, OutputMicros: selected.OutputPriceMicros}
+		report := func(state agent.MeterState) {
+			c.emit(drivers.Billing{Usage: core.AgentUsage{InputTokens: state.InputTokens, OutputTokens: state.OutputTokens, CostMicros: state.CostMicros, CostKnown: state.CostKnown, Uncertain: state.Uncertain, Pending: state.Pending, TokenLimit: selected.TokenLimit, MoneyLimitMicros: selected.MoneyLimitMicros}})
+		}
+		report(c.meter.Snapshot())
+		if tuner, ok := provider.(interface{ Tune(string, int) }); ok {
+			info := c.info(model)
+			if !slices.Contains(info.Efforts, effort) {
+				effort = ""
+			}
+			tuner.Tune(effort, info.MaxOutput)
+		}
+		provider = agent.OriginProvider{Provider: provider, Source: model}
+		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
+		gate := newPlanningGate(c.planning, c.autoImplement, history, text)
+		baseTools := make([]agent.Tool, 0, len(tools))
+		for _, tool := range tools {
+			if tool.Name != "ask_question" {
+				baseTools = append(baseTools, tool)
+			}
+		}
+		tools = append(tools, agent.DelegateTool(provider, baseTools, c, maxAgents, gate.allow, func(run uint64, index int, m agent.Message) {
+			if m.Text != "" {
+				c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-subagent-%d-%d", turnID, run, index), Title: fmt.Sprintf("Subagente %d", index+1), Status: "running", Output: m.Text})
+			}
+		}, func(run uint64, index int, call agent.Call, status, result string) {
+			c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-subagent-%d-%d-%s", turnID, run, index, call.ID), Title: fmt.Sprintf("Subagente %d · %s", index+1, call.Name), Status: status, Input: string(call.Arguments), Output: result})
+		}, func(run uint64, index int, status string) {
+			c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-subagent-%d-%d", turnID, run, index), Title: fmt.Sprintf("Subagente %d", index+1), Status: status})
+		}))
+		engine := agent.Engine{Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error { return saveHistory(c.store, c.sessionID, messages) }, Approver: c, MaxSteps: 100, Guard: gate.allow, AfterResponse: func(m agent.Message) bool {
+			stop := gate.after(m)
+			if stop {
+				c.emit(drivers.Text{Text: "\n\nPara autorizar a implementação, responda: pode implementar."})
+			}
+			return stop
+		}, OnDelta: func(delta string) { c.emit(drivers.Text{Text: delta}) }, OnMessage: func(m agent.Message) {
+			if m.Text != "" {
+				c.emit(drivers.Text{Text: m.Text})
+			}
+		}, OnTool: func(call agent.Call, status, result string) {
+			c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-%s", turnID, call.ID), Title: call.Name, Status: status, Input: string(call.Arguments), Output: result})
+		}}
+		result, err := engine.Run(ctx, history, text)
+		c.mu.Lock()
+		c.history = repairHistory(result)
+		c.mu.Unlock()
+		if err != nil {
+			_ = saveHistory(c.store, c.sessionID, repairHistory(result))
+		}
+		finish(err)
+	}()
+}
+func (c *conversation) Approve(ctx context.Context, call agent.Call) (bool, error) {
+	if c.allowAll {
+		return true, nil
+	}
+	c.mu.Lock()
+	c.requestSeq++
+	id := fmt.Sprintf("luna-approval-%d", c.requestSeq)
+	response := make(chan bool, 1)
+	c.pending[id] = response
+	c.mu.Unlock()
+	defer func() { c.mu.Lock(); delete(c.pending, id); c.mu.Unlock() }()
+	c.emit(drivers.Permission{RequestID: id, Title: call.Name, Detail: string(call.Arguments), Options: []core.Option{{ID: "allow", Name: "Permitir uma vez", Kind: "allow_once"}, {ID: "deny", Name: "Negar", Kind: "reject_once"}}})
+	select {
+	case allowed := <-response:
+		return allowed, nil
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+}
+func (c *conversation) Respond(id, option string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	ch := c.pending[id]
+	if ch == nil {
+		return core.ErrNotFound
+	}
+	if option != "allow" && option != "deny" {
+		return core.ErrNotFound
+	}
+	select {
+	case ch <- option == "allow":
+		return nil
+	default:
+		return errors.New("agent: approval already answered")
+	}
+}
+func (c *conversation) Cancel() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.turn != nil {
+		c.turn()
+	}
+	return nil
+}
+func (c *conversation) Stop() error {
+	c.once.Do(func() {
+		c.mu.Lock()
+		c.stop()
+		c.mu.Unlock()
+		c.wg.Wait()
+		for _, remote := range c.remotes {
+			_ = remote.session.Close()
+		}
+		c.user.close()
+		_ = c.workspace.Close()
+		close(c.events)
+	})
+	return nil
+}

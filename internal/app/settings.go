@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"luna/internal/agent"
 	"luna/internal/drivers"
 	"luna/internal/drivers/terminal"
 	"luna/internal/services"
@@ -10,14 +11,14 @@ import (
 
 // Settings is bound to the frontend. It never returns a secret.
 type Settings struct {
-	paths *services.Paths
-	login *services.Login
+	paths     *services.Paths
+	login     *services.Login
+	providers *agent.Providers
 }
 
 // NewSettings binds the preferences.
-func NewSettings(paths *services.Paths) *Settings {
-	return &Settings{paths, services.NewLogin(paths, Events{},
-		func(path string, args []string) drivers.Driver { return terminal.Driver{Path: path, Args: args} })}
+func NewSettings(paths *services.Paths, providers *agent.Providers) *Settings {
+	return &Settings{paths: paths, providers: providers, login: services.NewLogin(paths, Events{}, func(path string, args []string) drivers.Driver { return terminal.Driver{Path: path, Args: args} })}
 }
 
 // Connections says which CLIs are logged in. It runs them, so it takes a while.
@@ -48,9 +49,10 @@ type Program struct {
 
 // Preferences is what the settings dialog shows.
 type Preferences struct {
-	Claude  Program `json:"claude"`
-	Adapter Program `json:"adapter"`
-	Editor  Program `json:"editor"`
+	LunaReady bool    `json:"lunaReady"`
+	Claude    Program `json:"claude"`
+	Adapter   Program `json:"adapter"`
+	Editor    Program `json:"editor"`
 
 	Codex        Program `json:"codex"`
 	CodexAdapter Program `json:"codexAdapter"`
@@ -72,10 +74,22 @@ func (s *Settings) program(name string) Program {
 
 // Get returns the preferences.
 func (s *Settings) Get() Preferences {
+	ready := false
+	if s.providers != nil {
+		if profiles, err := s.providers.List(); err == nil {
+			for _, p := range profiles {
+				if p.Credential == "stored" || p.Credential == "temporary" || (p.Kind == "compatible" && p.Credential == "none") {
+					ready = true
+					break
+				}
+			}
+		}
+	}
 	return Preferences{
-		Claude:  s.program(services.ProgramClaude),
-		Adapter: s.program(services.ProgramAdapter),
-		Editor:  s.program(services.ProgramEditor),
+		LunaReady: ready,
+		Claude:    s.program(services.ProgramClaude),
+		Adapter:   s.program(services.ProgramAdapter),
+		Editor:    s.program(services.ProgramEditor),
 
 		Codex:        s.program(services.ProgramCodex),
 		CodexAdapter: s.program(services.ProgramCodexAdapter),

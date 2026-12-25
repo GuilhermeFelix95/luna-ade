@@ -28,6 +28,7 @@ type Sink interface {
 	ShellExit(sessionID string, exitCode int)
 	Item(sessionID string, item core.Item)
 	Context(sessionID string, usage core.ContextUsage)
+	Billing(sessionID string, usage core.AgentUsage)
 	// Queue reports the messages waiting; Returned gives back unsent ones.
 	Queue(sessionID string, texts []string)
 	Returned(sessionID string, messages []core.Message)

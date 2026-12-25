@@ -171,3 +171,7 @@ sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
 - Adaptador Claude: https://github.com/agentclientprotocol/claude-agent-acp
 - Oxc: https://oxc.rs/compatibility
 - svelte-check: https://www.npmjs.com/package/svelte-check
+
+## Motor Luna — implementação em andamento
+
+O pacote `internal/agent` reúne o loop do agente, limites compartilhados, adaptadores de provedores, ferramentas e registro de provedores; `internal/drivers/native` adapta eventos e aprovações ao contrato de conversas existente. Credenciais dos provedores do motor são uma exceção aprovada à regra anterior sobre segredos: usam o cofre do sistema, ou memória volátil se o cofre não estiver disponível; jamais SQLite ou logs.

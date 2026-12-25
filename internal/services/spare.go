@@ -44,7 +44,7 @@ type spare struct {
 // Wake opens the session's agent behind a conversation the user is looking at.
 func (s *Sessions) Wake(id string) error {
 	v, p, err := s.load(id)
-	if err != nil || !core.IsConversation(v.AgentID) {
+	if err != nil || !core.IsConversation(v.AgentID) || v.AgentID == core.AgentLuna {
 		return err
 	}
 	c := s.chat(id)
@@ -93,7 +93,7 @@ func (s *Sessions) waiting(slot string, want spareFor) bool {
 // WakeNew opens the agent of a session that does not exist yet. With a copy,
 // only its program starts: the folder comes with the first message.
 func (s *Sessions) WakeNew(projectID, agentID string, allowAll, isolate bool) error {
-	if projectID == "" || !core.IsConversation(agentID) {
+	if projectID == "" || !core.IsConversation(agentID) || agentID == core.AgentLuna {
 		return nil
 	}
 	p, err := s.store.Project(projectID)
@@ -203,8 +203,8 @@ func (s *Sessions) drop(slot string) {
 
 // spareConversation is the agent already opened for what this session needs, or
 // nil: then it is opened as usual, which also reports what went wrong.
-func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, browser string) drivers.Conversation {
-	if browser != "" {
+func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, browser, question string) drivers.Conversation {
+	if browser != "" || question != "" {
 		s.drop(v.ID)
 		return nil
 	}

@@ -85,3 +85,7 @@ Sessões na pasta do projeto guardam um repositório git em `<dados>/snapshots/<
 ## Listas dos agentes
 
 Em `settings`, chave `catalog <agente> <modelo>`: modelos, effort, skills e comandos da última consulta, em JSON. São mostrados na hora e conferidos em segundo plano (ao abrir a Luna e depois de atualizar um programa). Se a consulta falhar, a cópia salva continua valendo. Não há segredo ali.
+
+## Credenciais de provedores do agente Luna — implementação em andamento
+
+Exceção aprovada à regra geral de não armazenar segredos: chaves de API de provedores configurados pelo usuário ficam no cofre do sistema operacional, nunca em SQLite, arquivos do projeto, histórico ou logs. Se o cofre não puder gravar, ficam apenas na memória do processo e precisam ser informadas novamente depois do encerramento da Luna. SQLite guarda somente configurações não secretas, um identificador aleatório da credencial e o tipo de armazenamento; não guarda a chave.

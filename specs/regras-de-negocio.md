@@ -135,3 +135,7 @@ A Luna mostra só os provedores declarados em `provider` no `opencode.json` (ou 
 
 - O agente inicia ao abrir a sessão nova (projeto e CLI escolhidos) ou uma conversa antiga, sem nada visível. Ele roda na pasta da sessão, com os hooks e MCPs do projeto, antes de o usuário enviar.
 - Agente ocioso é encerrado (2 min; 30 min se não retoma). O que ele deixou rodando, como um servidor de desenvolvimento, encerra junto.
+
+## Agente próprio e provedores de API — implementação em andamento
+
+O agente Luna usa chaves fornecidas pelo usuário, guardadas no cofre do sistema ou temporariamente em memória se o cofre estiver indisponível. Essa é uma exceção aprovada à regra anterior sobre a Luna não guardar credenciais. Provedores nativos previstos: OpenAI, Anthropic e Google, além de endpoints compatíveis com OpenAI. Editar arquivos e executar comandos requerem aprovação, exceto no modo **Permitir tudo** escolhido para a sessão. O diretório de trabalho não é um sandbox para comandos.
