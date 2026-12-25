@@ -18,7 +18,7 @@ var pluginGuide string
 func WithBuiltins(commands []core.Command) []core.Command {
 	own := []core.Command{
 		{Name: pluginCommand, Description: "Criar um plugin para a Luna"},
-		{Name: promptSystemCommand, Description: "Engenharia enxuta e eficiente (lite, full, ultra)"},
+		{Name: promptSystemCommand, Description: "Diretriz enxuta para reutilizar código e evitar over-engineering"},
 		{Name: visualsCommand, Description: "Design, estados, sistema visual e autocrítica"},
 		{Name: browserCommand, Description: "Controlar o seu navegador"},
 		{Name: questionCommand, Description: "Modo planejamento: alinha decisões em rodadas antes de codar"},
@@ -51,13 +51,7 @@ func (s *Sessions) withGuide(typed, sent string) string {
 		sent += "\n\n" + strings.ReplaceAll(pluginGuide, "{{dir}}", s.PluginDir)
 	}
 	if s.officialEnabled(promptSystemCommand) && mentions(typed, promptSystemCommand) {
-		lvl := defaultPromptSystemLvl
-		if s.store != nil {
-			if saved, err := s.store.Setting(promptSystemLevelKey); err == nil {
-				lvl = normalizePromptSystemLevel(saved)
-			}
-		}
-		sent += "\n\n" + promptSystemText(lvl)
+		sent += "\n\n" + promptSystemGuide
 	}
 	if s.officialEnabled(visualsCommand) && mentions(typed, visualsCommand) {
 		sent += "\n\n" + visualsGuide
