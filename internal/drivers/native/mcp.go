@@ -54,6 +54,9 @@ func connectTransport(ctx context.Context, transport mcp.Transport, prefix strin
 				_ = session.Close()
 				return nil, errors.New("agent: invalid MCP tool")
 			}
+			if len(schema) == 0 || string(schema) == "null" {
+				schema = json.RawMessage(`{"type":"object","properties":{}}`)
+			}
 			name := remote.Name
 			toolName := prefix + name
 			// Providers reject the whole request over one invalid tool name.
@@ -67,8 +70,19 @@ func connectTransport(ctx context.Context, transport mcp.Transport, prefix strin
 				}
 				var text []string
 				for _, content := range response.Content {
-					if item, ok := content.(*mcp.TextContent); ok {
+					switch item := content.(type) {
+					case *mcp.TextContent:
 						text = append(text, item.Text)
+					case *mcp.ImageContent:
+						text = append(text, fmt.Sprintf("[imagem %s (%d bytes)]", item.MIMEType, len(item.Data)))
+					case *mcp.EmbeddedResource:
+						if item.Resource != nil && item.Resource.Text != "" {
+							text = append(text, item.Resource.Text)
+						} else if item.Resource != nil {
+							text = append(text, fmt.Sprintf("[recurso %s]", item.Resource.URI))
+						}
+					default:
+						text = append(text, fmt.Sprintf("[conteúdo %T]", content))
 					}
 				}
 				joined := strings.Join(text, "\n")

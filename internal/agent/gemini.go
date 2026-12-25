@@ -16,12 +16,22 @@ import (
 
 type GeminiProvider struct {
 	BaseURL, Model, Key string
+	MaxTokens, Window   int
 	Client              *http.Client
 	// AllowInsecureHTTP is for the evaluation binary only: it accepts a plain
 	// HTTP endpoint outside loopback. The product never sets it.
 	AllowInsecureHTTP bool
 	Headers           map[string]string
 }
+
+// Tune sets max output tokens and model context window for Gemini requests.
+func (p *GeminiProvider) Tune(_ string, maxOutput, window int) {
+	if maxOutput > 0 {
+		p.MaxTokens = min(maxOutput, maxOutputTokens)
+	}
+	p.Window = window
+}
+
 type geminiCall struct {
 	Name string          `json:"name"`
 	Args json.RawMessage `json:"args"`
@@ -223,7 +233,12 @@ func (p *GeminiProvider) Complete(ctx context.Context, messages []Message, tools
 			if part.FunctionCall.Name == "" || !json.Valid(part.FunctionCall.Args) {
 				return Message{}, errors.New("agent: invalid provider tool call")
 			}
-			out.Calls = append(out.Calls, Call{ID: fmt.Sprintf("gemini-%d-%d", len(messages), len(out.Calls)), Name: part.FunctionCall.Name, Arguments: part.FunctionCall.Args})
+			uid, err := randomID()
+			callID := fmt.Sprintf("gemini-%d-%d", len(messages), len(out.Calls))
+			if err == nil && uid != "" {
+				callID = "gemini-" + uid
+			}
+			out.Calls = append(out.Calls, Call{ID: callID, Name: part.FunctionCall.Name, Arguments: part.FunctionCall.Args})
 		}
 	}
 	out.ProviderData = append(json.RawMessage(nil), candidate.Content.RawParts...)

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"regexp"
 	"strings"
 	"sync"
@@ -266,6 +267,7 @@ func (p *Providers) Save(c ProviderConfig, key string) (ProviderConfig, error) {
 	c.SecretID = ""
 	entry := storedProvider{ProviderConfig: c, SecretID: secretID}
 	delete(p.models, c.ID)
+	delete(p.quotas, c.ID)
 	if i < 0 {
 		all = append(all, entry)
 	} else {
@@ -311,6 +313,7 @@ func (p *Providers) Delete(id string) error {
 			}
 			delete(p.temporary, v.SecretID)
 			delete(p.models, id)
+			delete(p.quotas, id)
 			return nil
 		}
 	}
@@ -358,13 +361,14 @@ func (p *Providers) find(id string) (storedProvider, string, error) {
 func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) {
 	p.mu.Lock()
 	cached, known := p.models[id]
+	if known && time.Now().Before(cached.expires) {
+		p.mu.Unlock()
+		return cached.ids, cached.err
+	}
 	v, key, err := p.find(id)
 	p.mu.Unlock()
 	if err != nil {
 		return nil, err
-	}
-	if known && time.Now().Before(cached.expires) {
-		return cached.ids, cached.err
 	}
 	// `agy models` takes seconds and runs before a turn: answer with the old
 	// list and refresh it behind.
@@ -393,6 +397,39 @@ func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) 
 		if err != nil {
 			ids = []ModelInfo{{ID: "default", Efforts: AntigravityCLIEfforts}}
 		}
+	case "openai-codex":
+		var tok OAuthToken
+		if json.Unmarshal([]byte(key), &tok) != nil {
+			tok = OAuthToken{AccessToken: key}
+		}
+		if tok.Expired(time.Now()) && tok.RefreshToken != "" {
+			if renewed, rerr := RefreshCodexToken(ctx, "", tok.RefreshToken, nil); rerr == nil {
+				tok = renewed
+				if raw, merr := json.Marshal(renewed); merr == nil {
+					p.mu.Lock()
+					if v.Credential == "stored" && p.vault != nil && v.SecretID != "" {
+						_ = p.vault.Set(v.SecretID, string(raw))
+					} else if v.SecretID != "" {
+						p.temporary[v.SecretID] = string(raw)
+					}
+					p.mu.Unlock()
+				}
+			}
+		}
+		var client *http.Client
+		if tok.AccountID != "" {
+			acct := tok.AccountID
+			client = &http.Client{
+				Timeout:       10 * time.Second,
+				CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+				Transport:     &headerTransport{base: http.DefaultTransport, headers: map[string]string{"chatgpt-account-id": acct}},
+			}
+		}
+		base := v.BaseURL
+		if base == "" {
+			base = CodexBaseURL
+		}
+		ids, err = listModels(ctx, "openai", base, tok.AccessToken, client, false)
 	default:
 		ids, err = listModels(ctx, v.Kind, v.BaseURL, key, nil, false)
 	}
@@ -489,4 +526,17 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 		return &OpenCodeProvider{BaseURL: base, Model: v.Model, Key: key}, v.ProviderConfig, nil
 	}
 	return nil, ProviderConfig{}, errors.New("agent: unsupported provider")
+}
+
+type headerTransport struct {
+	base    http.RoundTripper
+	headers map[string]string
+}
+
+func (t *headerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	clone := req.Clone(req.Context())
+	for k, v := range t.headers {
+		clone.Header.Set(k, v)
+	}
+	return t.base.RoundTrip(clone)
 }

@@ -176,10 +176,20 @@ func (c *conversation) Options() core.ModelOptions {
 	})
 	ctx, cancel := context.WithTimeout(c.ctx, 10*time.Second)
 	defer cancel()
+	perProfile := make([][]agent.ModelInfo, len(all))
+	var wg sync.WaitGroup
+	for i, p := range all {
+		wg.Add(1)
+		go func(idx int, prof agent.ProviderConfig) {
+			defer wg.Done()
+			perProfile[idx] = c.models(ctx, prof)
+		}(i, p)
+	}
+	wg.Wait()
 	efforts := map[string][]string{}
 	first := ""
-	for _, p := range all {
-		for _, model := range c.models(ctx, p) {
+	for i, p := range all {
+		for _, model := range perProfile[i] {
 			id := p.ID + ":" + model.ID
 			choice := core.Choice{ID: id, Name: model.ID}
 			if len(all) > 1 {
@@ -335,6 +345,13 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		if model == "" {
 			options := c.Options()
 			model = options.Model
+			if model != "" {
+				c.mu.Lock()
+				if c.model == "" {
+					c.model = model
+				}
+				c.mu.Unlock()
+			}
 		}
 		provider, selected, err := c.registry.ResolveProfile(model)
 		if err != nil {
@@ -404,8 +421,16 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 				})
 			})
 		}
+		// Build an isolated provider (without shared --conversation/OnStep) for
+		// compaction and subagents when the underlying provider supports it.
+		var standaloneProvider agent.Provider = provider
+		if iso, ok := provider.(interface{ Standalone() agent.Provider }); ok {
+			standaloneProvider = iso.Standalone()
+		}
 		provider = agent.OriginProvider{Provider: provider, Source: model}
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
+		standaloneProvider = agent.OriginProvider{Provider: standaloneProvider, Source: model}
+		standaloneProvider = &agent.MeteredProvider{Provider: standaloneProvider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
 		gate := newPlanningGate(c.planning, c.autoImplement, history, text)
 		baseTools := make([]agent.Tool, 0, len(tools))
 		for _, tool := range tools {
@@ -428,7 +453,10 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		meterContext := func(used int) {
 			c.emit(drivers.Context{Usage: core.ContextUsage{Used: int64(used), Size: int64(size)}})
 		}
-		compactor := agent.Compactor{Provider: provider, Limit: limit, OnCompact: func(before, after int) {
+		compactor := agent.Compactor{Provider: standaloneProvider, Limit: limit, OnCompact: func(before, after int) {
+			if c.store != nil && c.sessionID != "" {
+				_ = c.store.SetNativeState(c.sessionID, "agy_conv", "")
+			}
 			c.emit(drivers.Text{Text: fmt.Sprintf("\n\n> Conversa resumida para liberar contexto: cerca de %d → %d tokens.\n\n", before, after)})
 			meterContext(after)
 		}}
@@ -436,7 +464,11 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		childCompactor.OnCompact = func(before, after int) { // the meter is the main conversation's
 			c.emit(drivers.Text{Text: fmt.Sprintf("\n\n> Subagente resumiu a própria conversa: cerca de %d → %d tokens.\n\n", before, after)})
 		}
-		tools = append(tools, agent.DelegateTool(provider, baseTools, c, maxAgents, gate.allow, &childCompactor, func(run uint64, index int, m agent.Message) {
+		var guardFn func(agent.Call, agent.Tool) (bool, string)
+		if c.planning {
+			guardFn = gate.allow
+		}
+		tools = append(tools, agent.DelegateTool(standaloneProvider, baseTools, c, maxAgents, guardFn, &childCompactor, func(run uint64, index int, m agent.Message) {
 			if m.Text != "" {
 				c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-subagent-%d-%d", turnID, run, index), Title: fmt.Sprintf("Subagente %d", index+1), Status: "running", Output: m.Text})
 			}
@@ -462,7 +494,7 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			}
 			history, text = compacted, follow
 		}
-		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error { return saveHistory(c.store, c.sessionID, messages) }, Approver: c, MaxSteps: 100, Guard: gate.allow, AfterResponse: func(m agent.Message) bool {
+		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error { return saveHistory(c.store, c.sessionID, messages) }, Approver: c, MaxSteps: 100, Guard: guardFn, AfterResponse: func(m agent.Message) bool {
 			stop := gate.after(m)
 			if stop {
 				c.emit(drivers.Text{Text: "\n\nPara autorizar a implementação, responda: pode implementar."})
@@ -479,11 +511,12 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			c.emit(drivers.ToolCall{ID: fmt.Sprintf("turn-%d-%s", turnID, call.ID), Title: call.Name, Status: status, Input: string(call.Arguments), Output: result})
 		}}
 		result, err := engine.Run(ctx, history, text)
+		repaired := repairHistory(result)
 		c.mu.Lock()
-		c.history = repairHistory(result)
+		c.history = repaired
 		c.mu.Unlock()
 		if err != nil {
-			_ = saveHistory(c.store, c.sessionID, repairHistory(result))
+			_ = saveHistory(c.store, c.sessionID, repaired)
 		}
 		finish(err)
 	}()

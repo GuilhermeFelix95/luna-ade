@@ -3,6 +3,7 @@ package agent
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -50,16 +51,22 @@ func ClaudeCLIModels(defaultModel string) []ModelInfo {
 // history, tool execution, approvals, and compaction. It never reads or stores
 // CLI credential files.
 type ClaudeCLIProvider struct {
-	Binary   string // defaults to "claude" resolved via PATH
-	Model    string
-	Effort   string
-	Upstream string // defaults to https://api.anthropic.com
-	Client   *http.Client
+	Binary    string // defaults to "claude" resolved via PATH
+	Model     string
+	Effort    string
+	MaxTokens int
+	Window    int
+	Upstream  string // defaults to https://api.anthropic.com
+	Client    *http.Client
 }
 
-// Tune sets reasoning effort for the next Claude CLI turn.
-func (p *ClaudeCLIProvider) Tune(effort string, _, _ int) {
+// Tune sets reasoning effort, max output tokens, and window for the next Claude CLI turn.
+func (p *ClaudeCLIProvider) Tune(effort string, maxOutput, window int) {
 	p.Effort = strings.TrimSpace(effort)
+	if maxOutput > 0 {
+		p.MaxTokens = min(maxOutput, maxOutputTokens)
+	}
+	p.Window = window
 }
 
 func (p *ClaudeCLIProvider) resolveBinary() (string, error) {
@@ -174,8 +181,22 @@ func (p *ClaudeCLIProvider) buildAnthropicRequest(messages []Message, tools []To
 		case "system":
 			system = append(system, m.Text)
 		case "user":
-			apiMsgs = append(apiMsgs, anthropicMessage{Role: "user", Content: []anthropicBlock{{Type: "text", Text: m.Text}}})
+			blocks := make([]anthropicBlock, 0, len(m.Images)+1)
+			for _, img := range m.Images {
+				blocks = append(blocks, anthropicBlock{
+					Type:   "image",
+					Source: &anthropicImage{Type: "base64", MediaType: img.Mime, Data: base64.StdEncoding.EncodeToString(img.Data)},
+				})
+			}
+			if m.Text != "" || len(blocks) == 0 {
+				blocks = append(blocks, anthropicBlock{Type: "text", Text: m.Text})
+			}
+			apiMsgs = append(apiMsgs, anthropicMessage{Role: "user", Content: blocks})
 		case "assistant":
+			if len(m.ProviderData) > 0 && json.Valid(m.ProviderData) {
+				apiMsgs = append(apiMsgs, anthropicMessage{Role: "assistant", RawContent: m.ProviderData})
+				continue
+			}
 			blocks := []anthropicBlock{}
 			if m.Text != "" {
 				blocks = append(blocks, anthropicBlock{Type: "text", Text: m.Text})
@@ -236,10 +257,17 @@ func (p *ClaudeCLIProvider) Stream(ctx context.Context, messages []Message, tool
 
 	capture := &relayCapture{}
 	upstream := p.upstreamBase()
-	httpClient := p.Client
-	if httpClient == nil {
-		httpClient = &http.Client{Timeout: requestTimeout}
+	httpClient := &http.Client{Timeout: requestTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if p.Client != nil {
+		cp := *p.Client
+		cp.CheckRedirect = httpClient.CheckRedirect
+		httpClient = &cp
 	}
+	maxOut := p.MaxTokens
+	if maxOut <= 0 {
+		maxOut = 8192
+	}
+	maxOut = fit(maxOut, p.Window, messages)
 
 	srv := &http.Server{
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -253,6 +281,10 @@ func (p *ClaudeCLIProvider) Stream(ctx context.Context, messages []Message, tool
 				_, _ = w.Write([]byte(`{"type":"error","error":{"type":"conflict","message":"single turn limit reached"}}`))
 				return
 			}
+			model := strings.TrimSpace(p.Model)
+			if model == "default" {
+				model = ""
+			}
 			reqBody := struct {
 				Model     string             `json:"model"`
 				MaxTokens int                `json:"max_tokens"`
@@ -260,8 +292,8 @@ func (p *ClaudeCLIProvider) Stream(ctx context.Context, messages []Message, tool
 				Messages  []anthropicMessage `json:"messages"`
 				Tools     []anthropicTool    `json:"tools,omitempty"`
 			}{
-				Model:     p.Model,
-				MaxTokens: 8192,
+				Model:     model,
+				MaxTokens: maxOut,
 				System:    strings.Join(system, "\n\n"),
 				Messages:  apiMsgs,
 				Tools:     apiTools,
@@ -309,7 +341,8 @@ func (p *ClaudeCLIProvider) Stream(ctx context.Context, messages []Message, tool
 				return
 			}
 			if upRes.StatusCode < 200 || upRes.StatusCode >= 300 {
-				capture.set(Message{}, providerStatus(upRes.StatusCode))
+				upRes.Body = io.NopCloser(bytes.NewReader(respBody))
+				capture.set(Message{}, refusal(upRes))
 				w.WriteHeader(upRes.StatusCode)
 				_, _ = w.Write(respBody)
 				return

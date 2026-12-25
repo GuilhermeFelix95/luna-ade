@@ -106,20 +106,25 @@ func readSSE(reader io.Reader, handle func(string) error) error {
 		}
 	}
 	if err := scanner.Err(); err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return err
+		}
 		return errors.New("agent: invalid provider stream")
 	}
 	return flush()
 }
 func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
+	type streamCall struct {
+		call openAICall
+		args strings.Builder
+	}
 	var text, reasoning strings.Builder
-	calls := map[int]*openAICall{} // by index, then by id
-	var all []*openAICall
+	calls := map[int]*streamCall{} // by index, then by id
+	var all []*streamCall
 	var usage json.RawMessage
 	reason := ""
-	done := false
 	err := readSSE(reader, func(data string) error {
 		if data == "[DONE]" {
-			done = true
 			return nil
 		}
 		var chunk struct {
@@ -167,20 +172,20 @@ func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
 				}
 			}
 			for _, delta := range choice.Delta.ToolCalls {
-				call := calls[delta.Index]
+				sc := calls[delta.Index]
 				// Some servers number every call 0: a new id is a new call.
-				if call == nil || (delta.ID != "" && call.ID != "" && delta.ID != call.ID) {
-					call = &openAICall{}
-					calls[delta.Index] = call
-					all = append(all, call)
+				if sc == nil || (delta.ID != "" && sc.call.ID != "" && delta.ID != sc.call.ID) {
+					sc = &streamCall{}
+					calls[delta.Index] = sc
+					all = append(all, sc)
 				}
 				// Id, type and name come once; some servers repeat them.
-				call.ID = cmp.Or(call.ID, delta.ID)
-				call.Type = cmp.Or(call.Type, delta.Type)
-				if delta.Function.Name != call.Function.Name {
-					call.Function.Name += delta.Function.Name
+				sc.call.ID = cmp.Or(sc.call.ID, delta.ID)
+				sc.call.Type = cmp.Or(sc.call.Type, delta.Type)
+				if delta.Function.Name != sc.call.Function.Name {
+					sc.call.Function.Name += delta.Function.Name
 				}
-				call.Function.Arguments += delta.Function.Arguments
+				sc.args.WriteString(delta.Function.Arguments)
 			}
 		}
 		return nil
@@ -191,10 +196,10 @@ func decodeOpenAIStream(reader io.Reader, onText func(string)) ([]byte, error) {
 	if reason != "stop" && reason != "tool_calls" {
 		return nil, stopError(reason)
 	}
-	_ = done
 	merged := make([]openAICall, 0, len(all))
-	for _, call := range all {
-		merged = append(merged, *call)
+	for _, sc := range all {
+		sc.call.Function.Arguments = sc.args.String()
+		merged = append(merged, sc.call)
 	}
 	content, _ := json.Marshal(text.String())
 	if text.Len() == 0 && len(merged) > 0 {
@@ -330,7 +335,7 @@ func decodeAnthropicStream(reader io.Reader, onText func(string)) ([]byte, error
 			if b.input.Len() > 0 {
 				raw := json.RawMessage(b.input.String())
 				if !json.Valid(raw) {
-					return nil, errors.New("agent: incomplete tool arguments")
+					return nil, &badCall{"os argumentos da ferramenta não são JSON válido"}
 				}
 				b.fields["input"] = raw
 			}

@@ -55,10 +55,16 @@ func loadHistory(store agent.SessionStore, sessionID, ref, attachmentDir string)
 		}
 	}()
 	for i := range history {
+		if len(history[i].Images) == 0 {
+			continue
+		}
+		kept := make([]agent.Image, 0, len(history[i].Images))
+		missing := 0
 		for j := range history[i].Images {
-			image := &history[i].Images[j]
+			image := history[i].Images[j]
 			if attachmentDir == "" || image.Path == "" {
-				return nil, false, errors.New("imagem anterior não está disponível")
+				missing++
+				continue
 			}
 			rel, err := filepath.Rel(attachmentDir, image.Path)
 			if err != nil || !filepath.IsLocal(rel) {
@@ -67,24 +73,38 @@ func loadHistory(store agent.SessionStore, sessionID, ref, attachmentDir string)
 			if root == nil {
 				root, err = os.OpenRoot(attachmentDir)
 				if err != nil {
-					return nil, false, errors.New("imagem anterior não está disponível")
+					missing++
+					continue
 				}
 			}
 			f, err := root.Open(rel)
 			if err != nil {
-				return nil, false, errors.New("imagem anterior não está disponível")
+				missing++
+				continue
 			}
 			info, err := f.Stat()
 			if err != nil || !info.Mode().IsRegular() {
 				_ = f.Close()
-				return nil, false, errors.New("imagem anterior inválida")
+				missing++
+				continue
 			}
 			data, err := io.ReadAll(io.LimitReader(f, maxAttachmentBytes+1))
 			_ = f.Close()
 			if err != nil || len(data) > maxAttachmentBytes || http.DetectContentType(data) != image.Mime {
-				return nil, false, errors.New("imagem anterior inválida")
+				missing++
+				continue
 			}
 			image.Data = data
+			kept = append(kept, image)
+		}
+		history[i].Images = kept
+		if missing > 0 {
+			note := "[imagem anterior indisponível]"
+			if history[i].Text == "" {
+				history[i].Text = note
+			} else {
+				history[i].Text += "\n" + note
+			}
 		}
 	}
 	return history, true, nil

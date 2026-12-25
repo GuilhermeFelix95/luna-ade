@@ -112,7 +112,7 @@ echo '{"event":"result","result":{"conversation_id":"conv-xyz-1","status":"SUCCE
 	if msg.Text != "Feito" || gotConv != "conv-xyz-1" {
 		t.Fatalf("msg=%q conv=%q", msg.Text, gotConv)
 	}
-	if strings.Join(steps, ",") != "run_command:running,run_command:done" {
+	if strings.Join(steps, ",") != "run_command:running,run_command:completed" {
 		t.Fatalf("unexpected steps: %v", steps)
 	}
 }

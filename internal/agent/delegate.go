@@ -78,7 +78,7 @@ func DelegateTool(provider Provider, tools []Tool, approver Approver, maxAgents 
 				}
 				answer := text.String()
 				if len(answer) > 16000 {
-					answer = answer[:16000] + "…"
+					answer = strings.ToValidUTF8(answer[:16000], "") + "…"
 				}
 				output[index] = fmt.Sprintf("Subagente %d: %s", index+1, answer)
 				if onDone != nil {
