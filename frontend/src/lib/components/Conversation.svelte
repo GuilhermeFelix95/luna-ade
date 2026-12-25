@@ -1,9 +1,12 @@
 <script module lang="ts">
   import type { Item as CachedItem } from '../../../bindings/luna/internal/core';
 
+  const PAGE_SIZE = 40;
   // Keeps already-visited conversations in memory so switching back renders on
   // the very first frame without a blank flash while refreshing from disk.
   const historyCache = new Map<string, CachedItem[]>();
+  const hasMoreCache = new Map<string, boolean>();
+  const existingCache = new Map<string, Record<string, string | undefined>>();
 </script>
 
 <script lang="ts">
@@ -16,7 +19,14 @@
   import { app, openFile, attempt, reload } from '../state.svelte.ts';
   import { waker } from '../wake.ts';
   import { texts } from '../texts.ts';
-  import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
+  import {
+    blockedReason,
+    blocks,
+    errorText,
+    mergeItem,
+    mergeItems,
+    providerEntries,
+  } from '../view.ts';
   import {
     formatQuestionReply,
     parsePlanSummaryBlock,
@@ -56,6 +66,8 @@
 
   const cachedItems = untrack(() => historyCache.get(session.id));
   let items = $state.raw<Item[]>(cachedItems ?? []);
+  let hasMore = $state(untrack(() => hasMoreCache.get(session.id) ?? false));
+  let loadingMore = $state(false);
   let thread: HTMLDivElement;
   let content: HTMLDivElement;
   let field = $state<HTMLTextAreaElement>();
@@ -166,14 +178,21 @@
       if (data.sessionId === id) void add(data.item);
     });
     void attempt(async () => {
-      // Build the merged list before assigning so the thread renders once.
-      let next = items;
-      for (const item of (await Sessions.History(id)) ?? []) next = mergeItem(next, item);
-      historyCache.set(id, next);
-      items = next;
+      const page = await Sessions.HistoryPage(id, 0, PAGE_SIZE);
+      const next = mergeItems(items, page.items ?? []);
+      if (next !== items) {
+        historyCache.set(id, next);
+        items = next;
+      }
+      if (!cachedItems || next.length === (page.items?.length ?? 0)) {
+        hasMore = !!page.hasMore;
+        hasMoreCache.set(id, hasMore);
+      }
       loaded = true;
-      await toEnd();
-      positioned = true;
+      if (next !== cachedItems || !positioned) {
+        await toEnd();
+        positioned = true;
+      }
       app.queues[id] = (await Sessions.Queue(id)) ?? [];
     });
     return () => {
@@ -194,8 +213,37 @@
     }
   }
 
+  async function loadEarlier() {
+    if (loadingMore || !hasMore || !items.length) return;
+    loadingMore = true;
+    const id = session.id;
+    const beforeSeq = items[0].seq;
+    const prevHeight = thread?.scrollHeight ?? 0;
+    const prevTop = thread?.scrollTop ?? 0;
+    try {
+      const page = await Sessions.HistoryPage(id, beforeSeq, PAGE_SIZE);
+      const next = mergeItems(items, page.items ?? []);
+      historyCache.set(id, next);
+      items = next;
+      hasMore = !!page.hasMore;
+      hasMoreCache.set(id, hasMore);
+      await tick();
+      if (thread) {
+        thread.scrollTop = prevTop + (thread.scrollHeight - prevHeight);
+        top = thread.scrollTop;
+        lastHeight = thread.scrollHeight;
+      }
+    } catch (error) {
+      failure = errorText(error);
+    } finally {
+      loadingMore = false;
+    }
+  }
+
   // Names written in the conversation that are files of the session's folder.
-  let known = $state.raw<Record<string, string | undefined>>({});
+  let known = $state.raw<Record<string, string | undefined>>(
+    untrack(() => existingCache.get(session.id) ?? {}),
+  );
   let checking = 0;
 
   async function check() {
@@ -207,7 +255,10 @@
     if (!names.length) return;
     // Without the links the conversation reads the same: a failure is silent.
     known = await Sessions.Existing(session.id, names).then(
-      (found) => found as Record<string, string>,
+      (found) => {
+        existingCache.set(session.id, found as Record<string, string>);
+        return found as Record<string, string>;
+      },
       () => known,
     );
   }
@@ -317,37 +368,44 @@
 
 <!-- A message being written: typed on screen, with a cursor while it grows. -->
 {#snippet message(item: Item, text: string)}
-  {#if parseQuestionBlock(text)}
-    {#if parseQuestionBlock(text)?.before}
-      <Markdown text={parseQuestionBlock(text)?.before ?? ''} />
+  {const qBlock = $derived(parseQuestionBlock(text))}
+  {#if qBlock}
+    {#if qBlock.before}
+      <Markdown text={qBlock.before} />
     {/if}
     {#if activeQuestion?.item.seq !== item.seq}
       <QuestionCard
-        item={{ ...item, questions: parseQuestionBlock(text)?.questions ?? [], resolved: true }}
+        item={{ ...item, questions: qBlock.questions, resolved: true }}
         onanswer={() => {}}
       />
     {/if}
-    {#if parseQuestionBlock(text)?.after}
-      <Markdown text={parseQuestionBlock(text)?.after ?? ''} />
-    {/if}
-  {:else if stripStreamingQuestionBlock(text).streaming}
-    {#if stripStreamingQuestionBlock(text).before}
-      <Markdown text={stripStreamingQuestionBlock(text).before} />
-    {/if}
-    <div class="question-loading muted" role="status">
-      <span class="dot-pulse" aria-hidden="true"></span>
-      Preparando perguntas…
-    </div>
-  {:else if parsePlanSummaryBlock(text)}
-    {#if parsePlanSummaryBlock(text)?.before}
-      <Markdown text={parsePlanSummaryBlock(text)?.before ?? ''} />
-    {/if}
-    <PlanCard plan={parsePlanSummaryBlock(text)?.plan ?? ''} />
-    {#if parsePlanSummaryBlock(text)?.after}
-      <Markdown text={parsePlanSummaryBlock(text)?.after ?? ''} />
+    {#if qBlock.after}
+      <Markdown text={qBlock.after} />
     {/if}
   {:else}
-    <Markdown {text} />
+    {const streamQ = $derived(stripStreamingQuestionBlock(text))}
+    {#if streamQ.streaming}
+      {#if streamQ.before}
+        <Markdown text={streamQ.before} />
+      {/if}
+      <div class="question-loading muted" role="status">
+        <span class="dot-pulse" aria-hidden="true"></span>
+        Preparando perguntas…
+      </div>
+    {:else}
+      {const planBlock = $derived(parsePlanSummaryBlock(text))}
+      {#if planBlock}
+        {#if planBlock.before}
+          <Markdown text={planBlock.before} />
+        {/if}
+        <PlanCard plan={planBlock.plan} />
+        {#if planBlock.after}
+          <Markdown text={planBlock.after} />
+        {/if}
+      {:else}
+        <Markdown {text} />
+      {/if}
+    {/if}
   {/if}
 {/snippet}
 
@@ -360,6 +418,13 @@
     {onwheel}
   >
     <div class="content" bind:this={content}>
+      {#if hasMore}
+        <div class="load-earlier">
+          <button type="button" class="quiet" disabled={loadingMore} onclick={loadEarlier}>
+            {texts.loadEarlier}
+          </button>
+        </div>
+      {/if}
       {#each blocks(items) as { seq, item, steps } (seq)}
         <div class="item">
           {#if steps}
@@ -383,7 +448,9 @@
                     onclick={() =>
                       attempt(async () => {
                         const text = await Sessions.Rewind(session.id, item.seq);
-                        items = items.filter((it) => it.seq < item.seq);
+                        const next = items.filter((it) => it.seq < item.seq);
+                        items = next;
+                        historyCache.set(session.id, next);
                         app.drafts[session.id] = text;
                       })
                     }
@@ -612,6 +679,11 @@
       />
     {/if}
     <QuestionButton {session} onfail={(error) => (failure = errorText(error))} />
+    {#if session.allowAll}
+      <span class="allow-all" title={texts.allowAll} aria-label={texts.allowAll} role="img">
+        <Icon name="zap" />
+      </span>
+    {/if}
     {#if session.agentId === 'luna-native'}<AgentUsage sessionId={session.id} />{/if}
     {#if session.branch}<PrepButton projectId={session.projectId} />{/if}
   </div>
@@ -648,6 +720,11 @@
     translate: -50% 0;
     opacity: 1;
     pointer-events: auto;
+  }
+  .allow-all {
+    display: inline-flex;
+    align-items: center;
+    color: var(--error);
   }
   .thread {
     display: flex;
@@ -839,5 +916,10 @@
     margin-left: auto;
     padding: 0;
     border-radius: 50%;
+  }
+  .load-earlier {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 8px;
   }
 </style>

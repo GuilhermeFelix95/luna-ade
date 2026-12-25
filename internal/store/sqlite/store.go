@@ -326,6 +326,65 @@ func (s *Store) Items(sessionID string) ([]core.Item, error) {
 	return items, rows.Err()
 }
 
+// ItemsPage returns up to limit items before beforeSeq (or the latest when beforeSeq <= 0),
+// ordered by ascending seq, plus whether older items exist.
+func (s *Store) ItemsPage(sessionID string, beforeSeq, limit int) ([]core.Item, bool, error) {
+	if limit <= 0 {
+		limit = 40
+	}
+	var (
+		rows interface {
+			Next() bool
+			Scan(dest ...any) error
+			Err() error
+			Close() error
+		}
+		err error
+	)
+	if beforeSeq > 0 {
+		rows, err = s.db.Query(
+			"SELECT payload, created_at FROM events WHERE session_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?",
+			sessionID, beforeSeq, limit+1,
+		)
+	} else {
+		rows, err = s.db.Query(
+			"SELECT payload, created_at FROM events WHERE session_id = ? ORDER BY seq DESC LIMIT ?",
+			sessionID, limit+1,
+		)
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = rows.Close() }()
+	items := []core.Item{}
+	for rows.Next() {
+		var payload string
+		var item core.Item
+		var created int64
+		if err := rows.Scan(&payload, &created); err != nil {
+			return nil, false, err
+		}
+		if err := json.Unmarshal([]byte(payload), &item); err != nil {
+			return nil, false, err
+		}
+		if item.At == 0 {
+			item.At = created
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	for i, j := 0, len(items)-1; i < j; i, j = i+1, j-1 {
+		items[i], items[j] = items[j], items[i]
+	}
+	return items, hasMore, nil
+}
+
 // DeleteItemsFrom removes conversation items with seq >= fromSeq for a session.
 func (s *Store) DeleteItemsFrom(sessionID string, fromSeq int) error {
 	_, err := s.db.Exec("DELETE FROM events WHERE session_id = ? AND seq >= ?", sessionID, fromSeq)

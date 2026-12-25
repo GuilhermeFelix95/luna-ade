@@ -226,15 +226,6 @@
     <header data-luna="header">
       <div class="head">
         <h2>{selected.title}</h2>
-        <div class="meta">
-          {#if selected.allowAll}<strong class="danger">{texts.allowAll}</strong>,{/if}
-          {agentKind(selected.agentId)},
-          {!selected.projectId
-            ? texts.withoutProject
-            : selected.branch
-              ? texts.inCopy(selected.branch)
-              : texts.inFolder}
-        </div>
       </div>
       {#if plugins.buttons.length}
         <div class="plugins">
@@ -328,9 +319,6 @@
       var(--shadow);
     transform: translateX(-50%);
   }
-  .danger {
-    color: var(--error);
-  }
   /* A theme's picture, behind what the conversation draws. */
   main::before {
     content: '';
@@ -374,29 +362,28 @@
   header {
     display: flex;
     align-items: center;
-    gap: 2px;
-    height: 52px;
+    gap: 10px;
+    height: 48px;
     flex: none;
     padding: 0 12px 0 20px;
     border-bottom: 1px solid var(--line);
   }
   .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     flex: 1;
     min-width: 0;
   }
-  h2,
-  .meta {
+  h2 {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  h2 {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
-  }
-  .meta {
-    font-size: 11.5px;
-    color: var(--muted);
+    letter-spacing: -0.01em;
   }
   .banner {
     display: flex;

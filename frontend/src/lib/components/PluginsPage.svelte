@@ -87,71 +87,96 @@
 </script>
 
 {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-<section class="official" aria-labelledby="official-plugins-title">
-  <h3 id="official-plugins-title">{texts.officialPlugins}</h3>
-  <p class="note">{texts.officialPluginsHint}</p>
-  {#each officials as item (item.id)}
-    <div class="plugin">
-      <b>{item.name} <span>{item.command}</span></b>
-      <small>{item.description}</small>
-      <Switch
-        checked={item.enabled}
-        label={texts.enablePlugin(item.name)}
-        onclick={() => setOfficial(item.id, !item.enabled)}
-      />
-      {#if item.id === 'luna-prompt-system' && item.enabled}
-        <div class="levels" role="group" aria-label={texts.promptSystemLevel}>
-          {#each ['lite', 'full', 'ultra'] as level (level)}
-            <button
-              class={{ active: item.level === level }}
-              aria-pressed={item.level === level}
-              onclick={() => setLevel(level)}
-            >
-              {texts.promptSystemLevels[level]}
-            </button>
-          {/each}
-        </div>
-      {/if}
-    </div>
-  {/each}
-</section>
-<h3 class="section">{texts.communityPlugins}</h3>
-<div class="bar">
-  <button onclick={() => run(refresh)}>{texts.reloadPlugins}</button>
-  <button onclick={() => run(() => Plugins.OpenFolder())}>{texts.openFolder}</button>
-</div>
-<form class="bar" onsubmit={install}>
-  <input aria-label={texts.gitAddress} placeholder={texts.gitExample} bind:value={address} />
-  <button disabled={installing || !address.trim()}>
-    {installing ? texts.installing : texts.install}
-  </button>
-</form>
-{#if plugins.safe}<p class="note">{texts.pluginsSafe}</p>{/if}
-{#each plugins.list as plugin (plugin.id)}
-  <div class="plugin">
-    <b>{plugin.name} <span>{plugin.version}</span></b>
-    <small class={{ failure: errorOf(plugin) }}>
-      {#if plugins.building === plugin.id}
-        {texts.building}
-      {:else}
-        {errorOf(plugin) ? texts.pluginFailed(errorOf(plugin)) : about(plugin)}
-      {/if}
-    </small>
-    <Switch
-      checked={plugin.enabled}
-      label={texts.enablePlugin(plugin.name)}
-      onclick={() => (plugin.enabled ? set(plugin.id, false) : (asking = plugin))}
-    />
-    {#if plugin.source}
-      <div class="source">
-        <button onclick={() => check(plugin)}>{texts.update}</button>
-        {#if upToDate === plugin.id}<span role="status">{texts.upToDate}</span>{/if}
-      </div>
-    {/if}
+<section class="group" aria-labelledby="official-plugins-title">
+  <div class="group-head">
+    <h3 id="official-plugins-title">{texts.officialPlugins}</h3>
+    <span class="pill official-tag">Oficial</span>
   </div>
-{:else}
-  <p class="note">{texts.noPlugins(luna.dev)}</p>
-{/each}
+  <p class="note">{texts.officialPluginsHint}</p>
+  <div class="cards">
+    {#each officials as item (item.id)}
+      <article class={['card', { off: !item.enabled }]}>
+        <div class="card-top">
+          <b>{item.name}</b>
+          <span class="pill official-tag">Oficial</span>
+          <code class="pill cmd">{item.command}</code>
+        </div>
+        <small>{item.description}</small>
+        <div class="card-switch">
+          <Switch
+            checked={item.enabled}
+            label={texts.enablePlugin(item.name)}
+            onclick={() => setOfficial(item.id, !item.enabled)}
+          />
+        </div>
+        {#if item.id === 'luna-prompt-system' && item.enabled}
+          <div class="levels" role="group" aria-label={texts.promptSystemLevel}>
+            {#each ['lite', 'full', 'ultra'] as level (level)}
+              <button
+                class={{ active: item.level === level }}
+                aria-pressed={item.level === level}
+                onclick={() => setLevel(level)}
+              >
+                {texts.promptSystemLevels[level]}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </article>
+    {/each}
+  </div>
+</section>
+
+<section class="group" aria-labelledby="community-plugins-title">
+  <div class="group-head">
+    <h3 id="community-plugins-title">{texts.communityPlugins}</h3>
+  </div>
+  <div class="toolbar">
+    <form class="install-row" onsubmit={install}>
+      <input aria-label={texts.gitAddress} placeholder={texts.gitExample} bind:value={address} />
+      <button disabled={installing || !address.trim()}>
+        {installing ? texts.installing : texts.install}
+      </button>
+    </form>
+    <div class="toolbar-actions">
+      <button onclick={() => run(refresh)}>{texts.reloadPlugins}</button>
+      <button onclick={() => run(() => Plugins.OpenFolder())}>{texts.openFolder}</button>
+    </div>
+  </div>
+  {#if plugins.safe}<p class="note">{texts.pluginsSafe}</p>{/if}
+  <div class="cards">
+    {#each plugins.list as plugin (plugin.id)}
+      <article class={['card', { off: !plugin.enabled }]}>
+        <div class="card-top">
+          <b>{plugin.name}</b>
+          {#if plugin.version}<span class="pill">{plugin.version}</span>{/if}
+        </div>
+        <small class={{ failure: errorOf(plugin) }}>
+          {#if plugins.building === plugin.id}
+            {texts.building}
+          {:else}
+            {errorOf(plugin) ? texts.pluginFailed(errorOf(plugin)) : about(plugin)}
+          {/if}
+        </small>
+        <div class="card-switch">
+          <Switch
+            checked={plugin.enabled}
+            label={texts.enablePlugin(plugin.name)}
+            onclick={() => (plugin.enabled ? set(plugin.id, false) : (asking = plugin))}
+          />
+        </div>
+        {#if plugin.source}
+          <div class="source">
+            <button onclick={() => check(plugin)}>{texts.update}</button>
+            {#if upToDate === plugin.id}<span role="status">{texts.upToDate}</span>{/if}
+          </div>
+        {/if}
+      </article>
+    {:else}
+      <p class="empty-card note">{texts.noPlugins(luna.dev)}</p>
+    {/each}
+  </div>
+</section>
 
 {#if asking}
   <ConfirmDialog
@@ -186,40 +211,116 @@
 {/if}
 
 <style>
-  .official {
-    margin-bottom: 20px;
+  .group {
+    margin-bottom: 24px;
+  }
+  .group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
   }
   h3 {
-    margin: 0 0 4px;
-    font-size: 13px;
+    margin: 0;
+    font-size: 13.5px;
     font-weight: 600;
   }
-  .section {
-    margin: 16px 0 8px;
-  }
-  .levels {
-    display: flex;
-    grid-column: 1;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .levels button {
-    padding: 4px 10px;
-    font-size: 12px;
+  .note {
+    margin: 0 0 10px;
     color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 14px;
     background: var(--raise);
     border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .card.off {
+    opacity: 0.72;
+  }
+  .card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    grid-column: 1;
+  }
+  .card-switch {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+  }
+  .pill {
+    padding: 2px 7px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .pill.official-tag {
+    color: var(--accent);
+    font-weight: 600;
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .pill.cmd {
+    font-family: ui-monospace, 'JetBrains Mono', monospace;
+  }
+  .levels {
+    display: inline-flex;
+    grid-column: 1;
+    justify-self: start;
+    gap: 2px;
+    margin-top: 4px;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .levels button {
+    padding: 3px 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
     border-radius: 6px;
     cursor: pointer;
   }
   .levels button.active {
     color: var(--text);
-    border-color: var(--accent);
+    background: var(--raise);
+    box-shadow: 0 0 0 1px var(--accent);
   }
-  .bar {
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 12px;
+    padding: 10px;
+    background: var(--raise);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .install-row {
     display: flex;
     gap: 6px;
-    margin-bottom: 12px;
+  }
+  .toolbar-actions {
+    display: flex;
+    gap: 6px;
   }
   input {
     flex: 1;
@@ -227,8 +328,8 @@
     padding: 7px 10px;
     color: inherit;
     font: inherit;
-    background: var(--raise);
-    border: 1px solid transparent;
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: 8px;
   }
   .source {
@@ -236,35 +337,23 @@
     grid-column: 1;
     align-items: center;
     gap: 8px;
-    margin-top: 6px;
+    margin-top: 4px;
     color: var(--muted);
   }
-  .note {
-    color: var(--muted);
-    overflow-wrap: anywhere;
-  }
-  .plugin {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 2px 16px;
-    padding: 12px 0;
-    border-top: 1px solid var(--line);
-  }
-  b span {
-    color: var(--muted);
-    font-weight: 400;
+  .empty-card {
+    margin: 0;
+    padding: 14px;
+    text-align: center;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
   }
   small {
     grid-column: 1;
     color: var(--muted);
+    font-size: 12px;
     overflow-wrap: anywhere;
   }
   .failure {
     color: var(--error);
-  }
-  .plugin :global([role='switch']) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
   }
 </style>

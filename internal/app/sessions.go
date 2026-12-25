@@ -165,6 +165,11 @@ func (s *Sessions) Context(id string) core.ContextUsage { return s.service.Conte
 // History returns the session's conversation.
 func (s *Sessions) History(id string) ([]core.Item, error) { return s.service.History(id) }
 
+// HistoryPage returns a slice of the session's conversation before beforeSeq.
+func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (services.HistoryPage, error) {
+	return s.service.HistoryPage(id, beforeSeq, limit)
+}
+
 // Files lists the session's changed files.
 func (s *Sessions) Files(id string) ([]services.File, error) { return s.service.Files(id) }
 

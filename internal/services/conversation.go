@@ -562,6 +562,38 @@ func (s *Sessions) closeChat(id string) (release func()) {
 	return c.open.Unlock
 }
 
+// HistoryPage is one slice of a session's conversation ordered by ascending seq.
+type HistoryPage struct {
+	Items   []core.Item `json:"items"`
+	HasMore bool        `json:"hasMore"`
+}
+
+// HistoryPage returns up to limit items before beforeSeq (or the latest when
+// beforeSeq <= 0), including what is still growing on the initial page.
+func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (HistoryPage, error) {
+	if limit <= 0 {
+		limit = 40
+	} else if limit > 200 {
+		limit = 200
+	}
+	c := s.chat(id)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	items, hasMore, err := s.store.ItemsPage(id, beforeSeq, limit)
+	if err != nil {
+		return HistoryPage{}, err
+	}
+	for i := range items {
+		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
+			items[i].Resolved = true
+		}
+	}
+	if beforeSeq <= 0 && c.stream != nil {
+		items = append(items, *c.stream)
+	}
+	return HistoryPage{Items: items, HasMore: hasMore}, nil
+}
+
 // History returns the session's conversation, including what is still growing.
 func (s *Sessions) History(id string) ([]core.Item, error) {
 	c := s.chat(id)

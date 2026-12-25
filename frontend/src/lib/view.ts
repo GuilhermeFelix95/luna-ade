@@ -144,6 +144,47 @@ export function mergeItem<T extends { seq: number; rev: number }>(items: T[], it
   return items[at].rev > item.rev ? items : items.toSpliced(at, 1, item);
 }
 
+// Merges two seq-sorted item lists in O(n + m), returning current unchanged
+// when no new or newer item was introduced (avoids redundant Svelte renders).
+export function mergeItems<T extends { seq: number; rev: number }>(
+  current: T[],
+  incoming: T[],
+): T[] {
+  if (!incoming.length) return current;
+  if (!current.length) return incoming;
+  let i = 0;
+  let j = 0;
+  let changed = false;
+  const out: T[] = [];
+  while (i < current.length && j < incoming.length) {
+    const a = current[i];
+    const b = incoming[j];
+    if (a.seq < b.seq) {
+      out.push(a);
+      i++;
+    } else if (b.seq < a.seq) {
+      out.push(b);
+      changed = true;
+      j++;
+    } else {
+      if (b.rev > a.rev) {
+        out.push(b);
+        changed = true;
+      } else {
+        out.push(a);
+      }
+      i++;
+      j++;
+    }
+  }
+  while (i < current.length) out.push(current[i++]);
+  if (j < incoming.length) {
+    changed = true;
+    while (j < incoming.length) out.push(incoming[j++]);
+  }
+  return changed ? out : current;
+}
+
 // The thread as it is drawn: reasoning and commands in a row are one block,
 // closed until clicked; anything else stands alone.
 export function blocks<T extends { seq: number; type: string }>(items: T[]) {

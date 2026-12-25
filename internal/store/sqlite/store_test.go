@@ -100,3 +100,35 @@ func TestNativeStateFollowsSessionLifecycle(t *testing.T) {
 		t.Fatal("state accepted for deleted session")
 	}
 }
+
+func TestItemsPageReturnsOrderedSlices(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "luna.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	p, err := s.AddProject(core.Project{ID: "p", Name: "p", Path: "/project"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.AddSession(core.Session{ID: "s", ProjectID: p.ID, AgentID: core.AgentLuna, Status: core.StatusIdle}); err != nil {
+		t.Fatal(err)
+	}
+	for seq := 1; seq <= 5; seq++ {
+		if err = s.PutItem("s", core.Item{Seq: seq, Type: core.ItemMessage, Text: "m"}, int64(seq)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, hasMore, err := s.ItemsPage("s", 0, 2)
+	if err != nil || !hasMore || len(got) != 2 || got[0].Seq != 4 || got[1].Seq != 5 {
+		t.Fatalf("latest page: got=%+v hasMore=%v err=%v", got, hasMore, err)
+	}
+	older, hasMore, err := s.ItemsPage("s", 4, 2)
+	if err != nil || !hasMore || len(older) != 2 || older[0].Seq != 2 || older[1].Seq != 3 {
+		t.Fatalf("older page: got=%+v hasMore=%v err=%v", older, hasMore, err)
+	}
+	first, hasMore, err := s.ItemsPage("s", 2, 2)
+	if err != nil || hasMore || len(first) != 1 || first[0].Seq != 1 {
+		t.Fatalf("first page: got=%+v hasMore=%v err=%v", first, hasMore, err)
+	}
+}
