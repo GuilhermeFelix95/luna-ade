@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Self } from '../../../bindings/luna/internal/app';
-  import { checkUpdates, downloadUpdate, luna } from '../selfupdate.svelte.ts';
+  import { checkUpdates, downloadUpdate, loadNotes, luna } from '../selfupdate.svelte.ts';
   import { texts } from '../texts.ts';
   import Markdown from './Markdown.svelte';
 
@@ -8,6 +8,11 @@
   let { onupdate }: { onupdate: () => void } = $props();
 
   const offered = $derived(['found', 'downloading', 'ready'].includes(luna.step));
+  const target = $derived(offered ? luna.latest : luna.version);
+
+  $effect(() => {
+    if (target) void loadNotes(target);
+  });
 
   function act() {
     if (!offered) return void checkUpdates();
@@ -42,17 +47,19 @@
   {#if !luna.version}
     <p class="note">{texts.self.never}</p>
   {:else if offered}
-    {#if luna.notes}
-      <div class="release-notes">
-        <Markdown text={luna.notes} plain />
-      </div>
-    {:else}
+    {#if !luna.notes}
       <p class="note">{texts.self.changes}</p>
     {/if}
   {:else if luna.step === 'failed'}
     <p class="note failure">{luna.error}</p>
   {:else}
     <p class="note">{luna.step === 'current' ? texts.self.upToDate : texts.self.onOpen}</p>
+  {/if}
+  {#if luna.version && luna.notes && luna.notesVersion === target}
+    <div class="release-notes">
+      <p class="notes-title">{texts.self.changes} · {target}</p>
+      <Markdown text={luna.notes} plain />
+    </div>
   {/if}
 </section>
 
@@ -70,12 +77,18 @@
     color: var(--error);
   }
   .release-notes {
-    margin-top: 12px;
+    margin-top: 14px;
     padding: 12px 14px;
     border-radius: 10px;
     background: var(--raise);
     box-shadow: inset 0 0 0 1px var(--line);
-    max-height: 260px;
+    max-height: min(360px, 45vh);
     overflow: auto;
+  }
+  .notes-title {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
   }
 </style>

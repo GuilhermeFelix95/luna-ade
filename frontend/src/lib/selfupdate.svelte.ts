@@ -11,6 +11,7 @@ export const luna = $state({
   manual: false,
   latest: '',
   notes: '',
+  notesVersion: '',
   step: 'idle' as Step,
   written: 0,
   total: 0,
@@ -30,19 +31,27 @@ export async function startUpdates() {
   else luna.step = 'idle';
 }
 
+export async function loadNotes(version: string) {
+  if (!version || (luna.notesVersion === version && luna.notes)) return;
+  luna.notesVersion = version;
+  luna.notes = '';
+  try {
+    const text = await Self.Notes(version);
+    if (luna.notesVersion === version) luna.notes = text;
+  } catch {
+    if (luna.notesVersion === version) luna.notes = '';
+  }
+}
+
 export async function checkUpdates() {
   if (luna.step === 'downloading' || luna.step === 'ready') return;
   luna.step = 'checking';
   luna.error = '';
   try {
     luna.latest = await Self.Check();
-    luna.notes = '';
     if (luna.latest) {
       luna.step = 'found';
-      Self.Notes(luna.latest).then(
-        (text) => (luna.notes = text),
-        () => (luna.notes = ''),
-      );
+      void loadNotes(luna.latest);
     } else {
       luna.step = 'current';
     }
