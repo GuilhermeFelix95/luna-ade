@@ -159,6 +159,7 @@ func (p *AnthropicProvider) Complete(ctx context.Context, messages []Message, to
 	if max <= 0 {
 		max = 8192
 	}
+	max = fit(max, p.Window, messages)
 	request := struct {
 		Model     string                 `json:"model"`
 		MaxTokens int                    `json:"max_tokens"`

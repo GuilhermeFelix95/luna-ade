@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -235,13 +236,16 @@ func (w *Workspace) search(ctx context.Context, input json.RawMessage) (string, 
 			return nil
 		}
 		data, err := io.ReadAll(io.LimitReader(f, maxFileBytes+1))
-		if err != nil || len(data) > maxFileBytes || strings.ContainsRune(string(data), '\x00') {
+		if err != nil || len(data) > maxFileBytes || bytes.IndexByte(data, 0) >= 0 {
+			return nil
+		}
+		if !bytes.Contains(data, []byte(args.Query)) {
 			return nil
 		}
 		for n, line := range strings.Split(string(data), "\n") {
 			if strings.Contains(line, args.Query) {
 				if len(line) > 2000 {
-					line = line[:2000]
+					line = strings.ToValidUTF8(line[:2000], "")
 				}
 				fmt.Fprintf(&out, "%s:%d: %s\n", path, n+1, line)
 				matches++

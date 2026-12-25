@@ -112,16 +112,23 @@ func pruned(messages []Message, first, end int) []Message {
 		if i < first || i >= end {
 			continue
 		}
+		changed := false
 		if out[i].Role == "tool" && len(out[i].Text) > longOutput {
 			out[i].Text = shorten(out[i].Text, keptOfOutput)
+			changed = true
 		}
 		calls := append([]Call(nil), out[i].Calls...)
 		for j := range calls {
 			if len(calls[j].Arguments) > longOutput {
 				calls[j].Arguments = []byte(`{"nota":"argumentos antigos encurtados"}`)
+				changed = true
 			}
 		}
 		out[i].Calls = calls
+		if changed {
+			out[i].ProviderData = nil
+			out[i].ProviderSource = ""
+		}
 	}
 	return out
 }

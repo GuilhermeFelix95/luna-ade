@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"luna/internal/agent"
+	"luna/internal/proctree"
 )
 
 const userToolPrefix = "mcp_"
@@ -26,14 +28,28 @@ func (u *userServers) tools(ctx context.Context, dir string, servers []agent.MCP
 	}
 	if key := string(data); key != u.key {
 		u.close()
-		for _, server := range servers {
-			remote, err := connectUserServer(ctx, dir, server)
-			if err != nil {
-				u.close()
-				return nil, fmt.Errorf("servidor MCP %q indisponível: %w", server.Name, err)
-			}
-			u.remotes = append(u.remotes, remote)
+		remotes := make([]*remoteTools, len(servers))
+		errs := make([]error, len(servers))
+		var wg sync.WaitGroup
+		for i, server := range servers {
+			wg.Add(1)
+			go func(idx int, srv agent.MCPServer) {
+				defer wg.Done()
+				remotes[idx], errs[idx] = connectUserServer(ctx, dir, srv)
+			}(i, server)
 		}
+		wg.Wait()
+		for i, cerr := range errs {
+			if cerr != nil {
+				for _, r := range remotes {
+					if r != nil {
+						_ = r.session.Close()
+					}
+				}
+				return nil, fmt.Errorf("servidor MCP %q indisponível: %w", servers[i].Name, cerr)
+			}
+		}
+		u.remotes = remotes
 		u.key = key
 	}
 	var tools []agent.Tool
@@ -58,5 +74,6 @@ func connectUserServer(ctx context.Context, dir string, server agent.MCPServer) 
 	// Not CommandContext: the process outlives the turn and ends with the session.
 	cmd := exec.Command(server.Command, server.Args...)
 	cmd.Dir = dir
+	proctree.Lead(cmd)
 	return connectTransport(ctx, &mcp.CommandTransport{Command: cmd}, prefix, true)
 }

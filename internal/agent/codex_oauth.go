@@ -276,7 +276,9 @@ func (p *CodexProvider) Tune(effort string, maxOutput, window int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.Effort = effort
-	p.MaxOut = maxOutput
+	if maxOutput > 0 {
+		p.MaxOut = min(maxOutput, maxOutputTokens)
+	}
 	p.Window = window
 }
 

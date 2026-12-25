@@ -32,11 +32,12 @@ type catalogProvider struct {
 	Models map[string]catalogModel `json:"models"`
 }
 type PricingCatalog struct {
-	mu      sync.Mutex
-	url     string
-	client  *http.Client
-	models  map[string]catalogProvider
-	fetched time.Time
+	mu       sync.Mutex
+	url      string
+	client   *http.Client
+	models   map[string]catalogProvider
+	fetched  time.Time
+	failedAt time.Time
 }
 
 func NewPricingCatalog() *PricingCatalog {
@@ -69,33 +70,49 @@ func (c *PricingCatalog) Lookup(ctx context.Context, kind, model string) (Catalo
 	return CatalogQuote{InputMicros: input, OutputMicros: output, Updated: v.Updated, Fetched: c.fetched.Format(time.RFC3339), Source: "models.dev"}, nil
 }
 
-// load fetches the catalog once a day. The caller holds c.mu.
+// load fetches the catalog once a day, with a 60s negative backoff on failure.
+// The caller holds c.mu; c.mu is released during the HTTP call.
 func (c *PricingCatalog) load(ctx context.Context) error {
-	if c.models == nil || time.Since(c.fetched) > 24*time.Hour {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, nil)
-		if err != nil {
-			return errors.New("catálogo indisponível")
-		}
-		req.Header.Set("User-Agent", "Luna-ADE/1.0")
-		res, err := c.client.Do(req)
-		if err != nil {
-			return errors.New("não foi possível consultar o catálogo")
-		}
-		defer res.Body.Close()
-		if res.StatusCode != http.StatusOK {
-			return errors.New("catálogo indisponível")
-		}
-		data, err := io.ReadAll(io.LimitReader(res.Body, 16<<20+1))
-		if err != nil || len(data) > 16<<20 {
-			return errors.New("resposta inválida do catálogo")
-		}
-		var all map[string]catalogProvider
-		if err = json.Unmarshal(data, &all); err != nil {
-			return errors.New("resposta inválida do catálogo")
-		}
-		c.models = all
-		c.fetched = time.Now().UTC()
+	if c.models != nil && time.Since(c.fetched) <= 24*time.Hour {
+		return nil
 	}
+	if !c.failedAt.IsZero() && time.Since(c.failedAt) < time.Minute {
+		return errors.New("catálogo indisponível")
+	}
+	url, client := c.url, c.client
+	c.mu.Unlock()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	var all map[string]catalogProvider
+	var loadErr error
+	if err != nil {
+		loadErr = errors.New("catálogo indisponível")
+	} else {
+		req.Header.Set("User-Agent", "Luna-ADE/1.0")
+		res, doErr := client.Do(req)
+		if doErr != nil {
+			loadErr = errors.New("não foi possível consultar o catálogo")
+		} else {
+			defer res.Body.Close()
+			if res.StatusCode != http.StatusOK {
+				loadErr = errors.New("catálogo indisponível")
+			} else {
+				data, readErr := io.ReadAll(io.LimitReader(res.Body, 16<<20+1))
+				if readErr != nil || len(data) > 16<<20 {
+					loadErr = errors.New("resposta inválida do catálogo")
+				} else if json.Unmarshal(data, &all) != nil {
+					loadErr = errors.New("resposta inválida do catálogo")
+				}
+			}
+		}
+	}
+	c.mu.Lock()
+	if loadErr != nil {
+		c.failedAt = time.Now().UTC()
+		return loadErr
+	}
+	c.models = all
+	c.fetched = time.Now().UTC()
+	c.failedAt = time.Time{}
 	return nil
 }
 

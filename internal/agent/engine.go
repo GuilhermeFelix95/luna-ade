@@ -205,23 +205,35 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 			call := response.Calls[i]
 			tool, ok := tools[call.Name]
 			if !ok {
+				err := fmt.Errorf("agent: unknown tool %q", call.Name)
 				if e.OnTool != nil {
-					e.OnTool(call, "running", "")
+					e.OnTool(call, "failed", err.Error())
 				}
-				return messages, fmt.Errorf("agent: unknown tool %q", call.Name)
+				return messages, err
 			}
 			if !json.Valid(call.Arguments) {
+				err := fmt.Errorf("agent: invalid arguments for %q", call.Name)
 				if e.OnTool != nil {
-					e.OnTool(call, "running", "")
+					e.OnTool(call, "failed", err.Error())
 				}
-				return messages, fmt.Errorf("agent: invalid arguments for %q", call.Name)
+				return messages, err
 			}
-			if e.Guard == nil && isReadOnlyTool(tool) {
+			canParallel := func(c Call, t Tool) bool {
+				if !isReadOnlyTool(t) {
+					return false
+				}
+				if e.Guard == nil {
+					return true
+				}
+				allowed, _ := e.Guard(c, t)
+				return allowed
+			}
+			if canParallel(call, tool) {
 				j := i + 1
 				for j < len(response.Calls) {
 					next := response.Calls[j]
 					nt, exists := tools[next.Name]
-					if !exists || !json.Valid(next.Arguments) || !isReadOnlyTool(nt) {
+					if !exists || !json.Valid(next.Arguments) || !canParallel(next, nt) {
 						break
 					}
 					j++
@@ -260,10 +272,10 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 							e.OnTool(bc, status, res)
 						}
 						messages = append(messages, Message{Role: "tool", CallID: bc.ID, Text: res})
-						if e.SaveCheckpoint != nil {
-							if err := e.SaveCheckpoint(messages); err != nil {
-								return messages, err
-							}
+					}
+					if e.SaveCheckpoint != nil {
+						if err := e.SaveCheckpoint(messages); err != nil {
+							return messages, err
 						}
 					}
 					i = j - 1

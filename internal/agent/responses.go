@@ -219,13 +219,20 @@ func decodeResponsesBody(body responsesBody) (Message, error) {
 	if body.Status == "failed" {
 		return Message{}, errors.New("agent: provider response failed")
 	}
-	if body.Status == "incomplete" && body.IncompleteDetails != nil {
-		if body.IncompleteDetails.Reason == "max_output_tokens" {
-			return Message{}, stopError("length")
+	if body.Status == "incomplete" {
+		if body.IncompleteDetails != nil {
+			switch body.IncompleteDetails.Reason {
+			case "max_output_tokens":
+				return Message{}, stopError("length")
+			case "content_filter":
+				return Message{}, stopError("content_filter")
+			default:
+				if body.IncompleteDetails.Reason != "" {
+					return Message{}, stopError(body.IncompleteDetails.Reason)
+				}
+			}
 		}
-		if body.IncompleteDetails.Reason == "content_filter" {
-			return Message{}, stopError("content_filter")
-		}
+		return Message{}, ErrDropped
 	}
 	out := Message{Role: "assistant"}
 	if body.Usage != nil {
@@ -355,8 +362,5 @@ func (p *OpenAIResponsesProvider) Stream(ctx context.Context, messages []Message
 		}
 		return msg, nil
 	}
-	if len(items) == 0 && text.Len() == 0 {
-		return Message{}, errors.New("agent: empty provider stream")
-	}
-	return decodeResponsesBody(responsesBody{Status: "completed", Output: items})
+	return Message{}, ErrDropped
 }

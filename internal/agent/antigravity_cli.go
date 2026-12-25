@@ -141,13 +141,25 @@ func formatAntigravityPrompt(messages []Message, resumed bool) string {
 	return strings.Join(parts, "\n\n")
 }
 
+// Standalone returns an isolated copy without conversation state, session process,
+// or step hooks — used by Compactor and subagents so they do not share --conversation.
+func (p *AntigravityCLIProvider) Standalone() Provider {
+	return &AntigravityCLIProvider{
+		Binary:   p.Binary,
+		Model:    p.Model,
+		Effort:   p.Effort,
+		Dir:      p.Dir,
+		AllowAll: p.AllowAll,
+	}
+}
+
 func lastNonEmptyLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		line := strings.TrimSpace(lines[i])
 		if line != "" {
 			if len(line) > 240 {
-				return line[:240] + "…"
+				return strings.ToValidUTF8(line[:240], "") + "…"
 			}
 			return line
 		}
@@ -280,7 +292,7 @@ func parseAntigravityStream(r io.Reader, onText func(string), onConv func(string
 				status := "running"
 				switch strings.ToUpper(ev.StepUpdate.State) {
 				case "DONE":
-					status = "done"
+					status = "completed"
 				case "ERROR", "FAILED":
 					status = "failed"
 				}
