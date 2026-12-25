@@ -4,7 +4,7 @@ import type { Preferences } from '../../bindings/luna/internal/app';
 import type { Project, Session } from '../../bindings/luna/internal/core';
 import type { Attached } from '../../bindings/luna/internal/core';
 import { giveBack } from './attachments.ts';
-import type { Draft } from './edits.ts';
+import { editKey, type Draft } from './edits.ts';
 import { errorText, panelWidth, withStatus } from './view.ts';
 
 export const app = $state({
@@ -28,6 +28,7 @@ export const app = $state({
   panelWidth: 380,
   usageOpen: false,
   openAs: 'chat', // how new sessions open: 'chat' or 'term'
+  kinds: {} as Record<string, string | undefined>, // of new sessions that keep theirs
   updates: 0, // counts changes of what the agents offer
   panelTab: 'diff', // 'diff', 'term', 'files' or a plugin's panel
   choices: { agent: '', allowAll: false }, // of the last new session
@@ -96,6 +97,18 @@ export function showPanel(tab: string) {
 export function openFile(sessionId: string, path: string) {
   app.openFiles[sessionId] = path;
   if (path) showPanel('files');
+}
+
+// Gives a session the files open before it existed, under its project's id.
+export function moveFiles(from: string, to: string) {
+  app.openFiles[to] = app.openFiles[from] ?? '';
+  delete app.openFiles[from];
+  for (const [key, draft] of Object.entries(app.edits)) {
+    const [id, path] = key.split('\n');
+    if (id !== from) continue;
+    app.edits[editKey(to, path)] = draft;
+    delete app.edits[key];
+  }
 }
 
 export function setOpenAs(value: string) {

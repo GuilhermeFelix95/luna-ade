@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Session } from '../../../bindings/luna/internal/core';
+  import type { Project, Session } from '../../../bindings/luna/internal/core';
   import { app, saveLayout, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { plugins } from '../plugins/plugins.svelte.ts';
@@ -10,17 +10,25 @@
   import PluginPanel from './PluginPanel.svelte';
   import TerminalView from './TerminalView.svelte';
 
-  // The parent recreates this component for each session.
-  let { session }: { session: Session } = $props();
+  // The parent recreates this component for each session. A new session not yet
+  // started only has its project's files.
+  let { session, project }: { session?: Session; project?: Project } = $props();
 
   // A terminal session already has its terminal in the middle.
-  const hasShell = $derived(!isTerminal(session.agentId));
-  const tab = $derived(
+  const hasShell = $derived(!!session && !isTerminal(session.agentId));
+  const chosen = $derived(
     panelTab(
       app.panelTab,
       plugins.panels.map((p) => p.key),
       hasShell,
     ),
+  );
+  // The choice saved is not changed by a pane that cannot show it.
+  const tab = $derived(!session && chosen === 'diff' ? 'files' : chosen);
+  // The files of a project are asked for by its id.
+  const folder = $derived(
+    session ??
+      ({ id: project!.id, projectId: project!.id, worktree: project!.path } as unknown as Session),
   );
   const extra = $derived(plugins.panels.find((p) => p.key === tab));
   const initial = (title: string) => title.trim().charAt(0).toUpperCase();
@@ -75,15 +83,17 @@
     ></div>
     <header>
       <div class="tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected={tab === 'diff'}
-          aria-label={texts.changes}
-          title={texts.changes}
-          onclick={() => showPanel('diff')}
-        >
-          <Icon name="diff" /><span class="label">{texts.changes}</span>
-        </button>
+        {#if session}
+          <button
+            role="tab"
+            aria-selected={tab === 'diff'}
+            aria-label={texts.changes}
+            title={texts.changes}
+            onclick={() => showPanel('diff')}
+          >
+            <Icon name="diff" /><span class="label">{texts.changes}</span>
+          </button>
+        {/if}
         {#if hasShell}
           <button
             role="tab"
@@ -149,15 +159,17 @@
       >
         <Icon name="left" />
       </button>
-      <button
-        class="quiet icon"
-        aria-label={changed}
-        title={changed}
-        onclick={() => showPanel('diff')}
-      >
-        <Icon name="diff" />
-        {#if count}<span class="badge">{count}</span>{/if}
-      </button>
+      {#if session}
+        <button
+          class="quiet icon"
+          aria-label={changed}
+          title={changed}
+          onclick={() => showPanel('diff')}
+        >
+          <Icon name="diff" />
+          {#if count}<span class="badge">{count}</span>{/if}
+        </button>
+      {/if}
       {#if hasShell}
         <button
           class="quiet icon"
@@ -189,21 +201,23 @@
     </div>
   {/if}
   <!-- Stays mounted when hidden: it counts the changed files. -->
-  <div class="pane" hidden={!open || tab !== 'diff'}>
-    <ChangesPanel
-      bind:this={changes}
-      {session}
-      visible={open && tab === 'diff'}
-      oncount={(n) => (count = n)}
-    />
-  </div>
-  {#if open && tab === 'term'}
+  {#if session}
+    <div class="pane" hidden={!open || tab !== 'diff'}>
+      <ChangesPanel
+        bind:this={changes}
+        {session}
+        visible={open && tab === 'diff'}
+        oncount={(n) => (count = n)}
+      />
+    </div>
+  {/if}
+  {#if open && tab === 'term' && session}
     <TerminalView {session} />
   {/if}
   {#if open && tab === 'files'}
     <FilesPanel
-      {session}
-      project={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
+      session={folder}
+      project={app.projects.find((p) => p.id === folder.projectId)?.name ?? texts.noProject}
     />
   {/if}
   {#if open && extra}

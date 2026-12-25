@@ -3,7 +3,7 @@
 import { Window } from '../../bindings/luna/internal/app';
 import { added, alive, freeKey, projectOf, shown } from './grid.ts';
 import { noProject } from './projects.ts';
-import { app, attempt, saveLayout } from './state.svelte.ts';
+import { app, attempt, saveLayout, setOpenAs } from './state.svelte.ts';
 
 // The key of what is on screen.
 export function currentKey() {
@@ -32,11 +32,22 @@ export function show(key: string) {
   if (grid) save();
 }
 
+// Chat or terminal for the sessions created from now on; the new ones already on
+// screen stay as they are.
+export function openNextAs(kind: string) {
+  for (const key of [...app.panes, currentKey()]) app.kinds[key] ??= app.openAs;
+  setOpenAs(kind);
+}
+
 // A new session of the project, in the focused pane or in one more.
 export function startNew(projectId: string, beside = false) {
-  if (!beside && app.newIn && projectOf(app.newIn) === projectId) return;
+  if (!beside && app.newIn && projectOf(app.newIn) === projectId) {
+    delete app.kinds[app.newIn];
+    return;
+  }
   const panes = app.panes.length || !beside ? app.panes : [currentKey()];
   const key = freeKey($state.snapshot(panes), projectId);
+  delete app.kinds[key];
   if (beside) addPane(key);
   else show(key);
 }

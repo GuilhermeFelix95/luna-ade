@@ -26,6 +26,7 @@
     listen,
     loadLayout,
     loadPreferences,
+    moveFiles,
     reload,
     showPanel,
   } from './lib/state.svelte.ts';
@@ -55,10 +56,14 @@
   );
   const newKey = $derived(app.newIn || (project?.id ?? ''));
   const chat = $derived(!!selected && !isTerminal(selected.agentId));
+  // The focused pane of a new session has its project's files at the right.
+  const paneProject = $derived(
+    app.panes.length ? app.projects.find((p) => !p.missing && p.id === project?.id) : undefined,
+  );
   const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
 
   // Closing the window with files not saved asks first.
-  const unsaved = $derived(unsavedFiles(app.edits, app.sessions));
+  const unsaved = $derived(unsavedFiles(app.edits, [...app.sessions, ...app.projects]));
   let quitting = $state(false);
   $effect(() => {
     const any = unsaved.length > 0;
@@ -133,6 +138,8 @@
       app.drafts[key] = '';
       app.attached[id] = choice.files ?? [];
       app.attached[key] = [];
+      // Same folder: what was open and not saved goes with the session.
+      if (!choice.isolate) moveFiles(projectId, id);
       started(key, id);
     });
     if (!id || !choice.message) return;
@@ -191,7 +198,7 @@
 
 <ProjectPicker onpick={(id) => startNew(id, app.adding)} onopen={addProject} onsession={addPane} />
 <Sidebar onaddsession={addSession} onremove={removeProject} onarchive={archive} ondelete={remove} />
-<main data-luna="main" class={{ alone: !selected, gridded: app.panes.length }}>
+<main data-luna="main" class={{ alone: !selected && !paneProject, gridded: app.panes.length }}>
   <UpdateNotice />
   {#if app.error}
     <div class="banner" role="alert">
@@ -253,6 +260,10 @@
   <!-- Remade when the session moves to a copy: diff and terminal change folder. -->
   {#key `${selected.id} ${selected.branch}`}
     <RightPanel session={selected} />
+  {/key}
+{:else if paneProject}
+  {#key paneProject.id}
+    <RightPanel project={paneProject} />
   {/key}
 {/if}
 

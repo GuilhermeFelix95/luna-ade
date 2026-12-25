@@ -50,10 +50,16 @@ type FileContent struct {
 	Print string `json:"print"`
 }
 
-// folder opens the session's folder.
+// folder opens the folder of a session or, for one not started yet, of the
+// project whose id is given.
 func (s *Sessions) folder(id string) (core.Session, *os.Root, error) {
 	v, p, err := s.load(id)
-	if err == nil {
+	switch {
+	case errors.Is(err, core.ErrNotFound):
+		if p, err = s.store.Project(id); err == nil {
+			v = core.Session{ProjectID: p.ID, Worktree: p.Path}
+		}
+	case err == nil:
 		err = s.workdir(v, p)
 	}
 	if err != nil {

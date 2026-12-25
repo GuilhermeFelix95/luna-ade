@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Session } from '../../../bindings/luna/internal/core';
-  import { currentKey } from '../grid.svelte.ts';
+  import { currentKey, openNextAs } from '../grid.svelte.ts';
   import { byRecentUse, matching, noProject } from '../projects.ts';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
+  import Switch from './Switch.svelte';
 
   // Where a new session goes: a saved project, none, or a folder to open. Adding
   // a pane also offers the sessions that exist.
@@ -82,7 +83,15 @@
   onclick={(event) => event.target === dialog && close()}
 >
   <div class="body">
-    <h2>{app.adding ? texts.addPane : texts.newSession}</h2>
+    <header>
+      <h2>{app.adding ? texts.addPane : texts.newSession}</h2>
+      <span>{texts.openInTerminal}</span>
+      <Switch
+        label={texts.openInTerminal}
+        checked={app.openAs === 'term'}
+        onclick={() => openNextAs(app.openAs === 'term' ? 'chat' : 'term')}
+      />
+    </header>
     <!-- svelte-ignore a11y_autofocus -->
     <input
       type="search"
@@ -145,8 +154,17 @@
   .body {
     padding: 14px;
   }
-  h2 {
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 2px 6px 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  h2 {
+    flex: 1;
+    color: var(--text);
     font-size: 16px;
     font-weight: 600;
   }

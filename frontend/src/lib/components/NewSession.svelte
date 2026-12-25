@@ -61,7 +61,7 @@
     choose({ allowAll: all });
   }
 
-  const term = $derived(app.openAs === 'term');
+  const term = $derived((app.kinds[slot ?? project.id] ?? app.openAs) === 'term');
   const reason = $derived(term ? missingCli : blockedReason);
   const installed = (id: string) => !reason(id, app.preferences);
 

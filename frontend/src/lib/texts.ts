@@ -161,6 +161,7 @@ export const texts = {
     'opencode-acp': 'opencode',
     'antigravity-acp': 'agy',
   },
+  openInTerminal: 'Abrir a CLI no terminal',
   openAs: 'Abrir sessões como',
   openAsChat: 'Chat',
   openAsTerm: 'Terminal',

@@ -584,7 +584,8 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Corpo | a conversa, com as aprovações dentro do painel, ou o terminal; cada painel com a sua caixa (anexo, CLI, modelo, effort, enviar ou parar) e, abaixo, pasta e Worktree |
 | Sessão nova | o painel mostra "O que vamos fazer em {projeto}?"; a CLI é escolhida na própria caixa |
 | Foco | um painel tem a borda na cor de destaque; clicar no painel o foca; alterações, terminal e arquivos da direita são os dele |
+| Chat ou terminal | a janela "Nova sessão" / "Adicionar painel" tem o interruptor "Abrir a CLI no terminal". É a mesma escolha de "Abrir sessões como" das Configurações e fica lembrada; vale para as sessões criadas dali em diante, sem mudar os painéis já abertos |
 | Barra lateral | clicar numa sessão a coloca no painel em foco; se ela já está na grade, o foco vai para o painel dela |
 | Lembrança | painéis e foco voltam ao reabrir a Luna; sessão excluída ou arquivada sai da grade |
-| Barra direita | recolhe quando a grade abre, para sobrar largura; fechada num painel de sessão nova, que não tem alterações nem arquivos |
+| Barra direita | recolhe quando a grade abre, para sobrar largura; num painel de sessão nova mostra só os arquivos do projeto (e painéis de plugin); sem projeto, não aparece, pois ainda não há pasta |
 | Teclado | só o painel em foco recebe o cursor ao abrir; "×" não muda o foco, a não ser que feche o painel focado |
