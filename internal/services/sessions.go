@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"luna/internal/core"
 	"luna/internal/drivers"
@@ -56,6 +57,9 @@ type Sessions struct {
 	OnPrep   func(PrepRun)
 	preps    map[string]*preparing
 	prepRuns map[string]PrepRun
+	spares   map[string]*spare
+	// How long an idle agent is kept, when it can resume and when it cannot.
+	spareRest, longRest time.Duration
 	// PluginDir is where @luna-plugin tells the agent to write.
 	PluginDir string
 	// ImageDir keeps the pictures the agents send; empty: they are dropped.
@@ -89,6 +93,7 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		scratches: filepath.Join(filepath.Dir(worktrees), "scratch"),
 		liv:       map[string]*live{}, chats: map[string]*chat{},
 		preps: map[string]*preparing{}, prepRuns: map[string]PrepRun{},
+		spares: map[string]*spare{}, spareRest: restAfter, longRest: restLong,
 		probed: map[string]probed{}, asked: map[string]bool{}, fresh: map[string]bool{}}, nil
 }
 

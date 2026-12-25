@@ -1,0 +1,235 @@
+package services
+
+import (
+	"context"
+	"os"
+	"time"
+
+	"luna/internal/core"
+	"luna/internal/drivers"
+)
+
+// A spare is an agent opened before it is needed, so that the first message
+// does not wait for it. Nothing about it is shown or stored until a message
+// takes it over.
+
+// restAfter is how long an agent that can resume its conversation is kept
+// without anything to do; restLong, one that cannot.
+const (
+	restAfter = 2 * time.Minute
+	restLong  = 30 * time.Minute
+)
+
+// newScreen is the one spare of the "new session" screen; the others are kept
+// under their session's id.
+const newScreen = ""
+
+// spareFor is what a spare was opened with: it serves only a message that
+// would open the same.
+type spareFor struct {
+	agent, project, dir, resume string // dir "" waits for the copy's folder
+	allowAll                    bool
+}
+
+type spare struct {
+	want    spareFor
+	cancel  context.CancelFunc
+	later   chan string
+	claimed chan struct{} // closed by whoever takes it over
+	done    chan struct{} // closed when conv and err are set
+	conv    drivers.Conversation
+	err     error
+}
+
+// Wake opens the session's agent behind a conversation the user is looking at.
+func (s *Sessions) Wake(id string) error {
+	v, p, err := s.load(id)
+	if err != nil || !core.IsConversation(v.AgentID) {
+		return err
+	}
+	c := s.chat(id)
+	c.mu.Lock()
+	running := c.opening != nil || c.busy || len(c.queue) > 0 || (c.conv != nil && !c.stale)
+	c.mu.Unlock()
+	// A browser is opened, and a copy prepared, only when a message asks.
+	browser, err := s.BrowserOn(id)
+	if err != nil {
+		return err
+	}
+	due, err := s.store.Setting(prepDue + id)
+	if err != nil || running || browser || due != "" || !isDir(v.Worktree) {
+		return err
+	}
+	ref, err := s.store.AgentRef(id)
+	if err != nil {
+		return err
+	}
+	want := spareFor{agent: v.AgentID, project: p.ID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll}
+	// A session just made takes the new screen's spare with its first message.
+	if ref == "" && s.waiting(newScreen, asNew(v)) {
+		return nil
+	}
+	s.keep(id, want)
+	return nil
+}
+
+// asNew is what the new screen's spare was opened with for a session like v.
+func asNew(v core.Session) spareFor {
+	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, allowAll: v.AllowAll}
+	if v.Branch != "" {
+		want.dir = "" // the copy did not exist yet
+	}
+	return want
+}
+
+// waiting says the slot holds a spare that serves.
+func (s *Sessions) waiting(slot string, want spareFor) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sp := s.spares[slot]
+	return sp != nil && sp.want == want
+}
+
+// WakeNew opens the agent of a session that does not exist yet. With a copy,
+// only its program starts: the folder comes with the first message.
+func (s *Sessions) WakeNew(projectID, agentID string, allowAll, isolate bool) error {
+	if projectID == "" || !core.IsConversation(agentID) {
+		return nil
+	}
+	p, err := s.store.Project(projectID)
+	if err != nil || !isDir(p.Path) {
+		return err
+	}
+	want := spareFor{agent: agentID, project: p.ID, dir: p.Path, allowAll: allowAll}
+	if isolate {
+		want.dir = ""
+	}
+	s.keep(newScreen, want)
+	return nil
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+// keep opens a spare in the slot, unless the one there already serves.
+func (s *Sessions) keep(slot string, want spareFor) {
+	driver := s.agents.Chats[want.agent]
+	if driver == nil {
+		return
+	}
+	cfg := drivers.ConversationConfig{Dir: want.dir, ResumeID: want.resume, AllowAll: want.allowAll}
+	var p core.Project
+	if want.dir == "" {
+		var err error
+		if p, err = s.store.Project(want.project); err != nil {
+			return
+		}
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old := s.spares[slot]
+	if s.ctx.Err() != nil || (old != nil && old.want == want) {
+		return
+	}
+	ctx, cancel := context.WithCancel(s.ctx)
+	sp := &spare{want: want, cancel: cancel, later: make(chan string, 1),
+		claimed: make(chan struct{}), done: make(chan struct{})}
+	if want.dir == "" {
+		cfg.Dir, cfg.Later = p.Path, sp.later
+	}
+	s.spares[slot] = sp
+	if old != nil {
+		old.cancel() // its own goroutine ends it
+	}
+	after := s.spareRest
+	s.background.Go(func() { s.hold(ctx, slot, sp, driver, cfg, after) })
+}
+
+// hold opens the spare and ends it if nobody takes it over.
+func (s *Sessions) hold(ctx context.Context, slot string, sp *spare, driver drivers.Converser, cfg drivers.ConversationConfig, after time.Duration) {
+	sp.conv, sp.err = driver.Open(ctx, cfg)
+	close(sp.done)
+	rest := time.NewTimer(after)
+	defer rest.Stop()
+	select {
+	case <-sp.claimed:
+		return
+	case <-ctx.Done():
+	case <-rest.C:
+	}
+	s.mu.Lock()
+	select {
+	case <-sp.claimed: // taken over just now
+		s.mu.Unlock()
+		return
+	default:
+	}
+	if s.spares[slot] == sp {
+		delete(s.spares, slot)
+	}
+	s.mu.Unlock()
+	sp.cancel()
+	if sp.err == nil {
+		_ = sp.conv.Stop()
+	}
+}
+
+// claim takes the slot's spare if it serves; one that does not is dropped.
+func (s *Sessions) claim(slot string, want spareFor) *spare {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sp := s.spares[slot]
+	if sp == nil || sp.want != want {
+		return nil
+	}
+	delete(s.spares, slot)
+	close(sp.claimed)
+	return sp
+}
+
+// drop ends the slot's spare, if any.
+func (s *Sessions) drop(slot string) {
+	s.mu.Lock()
+	sp := s.spares[slot]
+	delete(s.spares, slot)
+	s.mu.Unlock()
+	if sp != nil {
+		sp.cancel()
+	}
+}
+
+// spareConversation is the agent already opened for what this session needs, or
+// nil: then it is opened as usual, which also reports what went wrong.
+func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, browser string) drivers.Conversation {
+	if browser != "" {
+		s.drop(v.ID)
+		return nil
+	}
+	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll}
+	sp := s.claim(v.ID, want)
+	if sp == nil && ref == "" {
+		sp = s.claim(newScreen, asNew(v))
+	}
+	if sp == nil {
+		s.drop(v.ID)
+		return nil
+	}
+	sp.later <- v.Worktree
+	select {
+	case <-sp.done:
+	case <-ctx.Done():
+		sp.cancel()
+		<-sp.done
+	}
+	if sp.err != nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		_ = sp.conv.Stop()
+		return nil
+	}
+	return sp.conv
+}

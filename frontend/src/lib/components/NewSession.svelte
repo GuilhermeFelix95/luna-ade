@@ -4,6 +4,7 @@
   import type { Attached, Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, choose, attempt, loadConnections } from '../state.svelte.ts';
+  import { waker } from '../wake.ts';
   import { texts } from '../texts.ts';
   import {
     blockedReason,
@@ -106,6 +107,15 @@
     if (id === noProject) return;
     void attempt(async () => (folder = await Sessions.Inspect(id)));
   });
+
+  // The chosen agent is opened before the message is written. A new choice asks
+  // for another one, which replaces it.
+  const wake = $derived.by(() => {
+    const [id, agent, all, copy] = [project.id, agentId, allowAll, isolate];
+    const skip = term || id === noProject || project.missing || !!blocked || loggedOut;
+    return waker(() => (skip ? Promise.resolve() : Sessions.WakeNew(id, agent, all, copy)));
+  });
+  $effect(() => wake());
 
   const canCopy = $derived(!!folder && (folder.canIsolate || folder.needsCommit));
   // Set while the first commit is being asked about.
@@ -231,6 +241,7 @@
         <textarea
           bind:this={field}
           onpaste={(event) => attachments?.paste(event)}
+          oninput={() => wake()}
           autofocus={focused}
           aria-label={texts.message}
           placeholder={texts.describeHere}

@@ -273,6 +273,8 @@ func (s *Sessions) Shutdown() {
 	s.catalog.Lock()
 	s.cancel()
 	s.catalog.Unlock()
+	s.mu.Lock()   // no spare is being started past this point
+	s.mu.Unlock() //nolint:staticcheck
 	s.background.Wait()
 	s.ops.Lock()
 	defer s.ops.Unlock()

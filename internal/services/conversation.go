@@ -39,6 +39,8 @@ type chat struct {
 	tools   map[string]*core.Item
 	pending map[string]*core.Item // approvals by request id
 	context core.ContextUsage     // as last reported; not stored
+	rest    *time.Timer           // stops an agent with nothing to do
+	resting bool                  // conv is being stopped for that, quietly
 }
 
 func (s *Sessions) chat(id string) *chat {
@@ -252,9 +254,11 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 			s.save(v.ID, c.add(prepItem(*ready)))
 			c.mu.Unlock()
 		}
-		conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-			Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser,
-		})
+		if conv = s.spareConversation(ctx, v, ref, browser); conv == nil {
+			conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
+				Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser,
+			})
+		}
 	}
 	if errors.Is(err, core.ErrAuthRequired) {
 		err = core.ErrLoginRequired
@@ -287,8 +291,9 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
-	c.agent, c.stale, c.browser = v.AgentID, false, browser
+	c.agent, c.stale, c.browser, c.resting = v.AgentID, false, browser, false
 	go s.consume(v, c, conv, c.done)
+	s.restLater(v.ID, c)
 	return conv, nil
 }
 
@@ -395,6 +400,7 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		s.notice(id, NoticeAsk)
 	case drivers.TurnEnd:
 		s.endTurn(id, c)
+		s.restLater(id, c)
 		if e.Err != nil {
 			s.save(id, c.add(core.Item{Type: core.ItemError, Text: e.Err.Error()}))
 			s.giveBack(id, c)
@@ -428,6 +434,10 @@ func (s *Sessions) ended(id string, c *chat, code int) {
 	interrupted := c.busy
 	s.endTurn(id, c)
 	c.conv = nil
+	if c.resting { // stopped by Luna for having nothing to do: nothing to say
+		c.resting = false
+		return
+	}
 	if interrupted {
 		s.save(id, c.add(core.Item{Type: core.ItemError, Text: "O agente encerrou no meio da resposta."}))
 		s.giveBack(id, c)
@@ -494,6 +504,7 @@ func (s *Sessions) Cancel(id string) error {
 // closeChat stops the session's agent. The agent cannot be opened again until
 // the returned function is called.
 func (s *Sessions) closeChat(id string) (release func()) {
+	s.drop(id)
 	c := s.chat(id)
 	c.mu.Lock()
 	if c.opening != nil {

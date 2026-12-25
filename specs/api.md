@@ -185,6 +185,12 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 
 `Sessions.PrepSetup(projeto)` devolve o preparo salvo, os arquivos ignorados pelo git que podem ser marcados e a sugestão pelo arquivo de lock. `Sessions.SetPrep(projeto, arquivos, comando)` salva: caminhos relativos ao projeto (`path_outside_worktree` fora dele ou em `.git`) e um programa com argumentos, sem shell (`bad_command`). `Sessions.PrepState(id)`, `Sessions.StopPrep(id)` e `Sessions.SkipPrep(id)` (seguir sem preparar) valem para a sessão. O preparo roda sozinho antes do agente ou da CLI abrir; falha responde `prep_failed`.
 
+## Agente adiantado
+
+`Sessions.Wake(id)` (conversa aberta) e `Sessions.WakeNew(projeto, agente, permitirTudo, worktree)` (tela de sessão nova) abrem o agente antes da primeira mensagem. Nada aparece nem é guardado até uma mensagem adotá-lo; um erro só é mostrado no envio. Na tela nova há no máximo um esperando; com worktree só o programa inicia, e a conversa aguarda a pasta da cópia. Não vale para "Sem projeto", terminal, sessão com navegador ou cópia ainda por preparar.
+
+O agente sem nada a fazer é encerrado após 2 minutos (30 minutos se não sabe retomar; aí a próxima mensagem leva o resumo da conversa). O status da sessão não muda. Nunca com turno em andamento, aprovação pendente ou fila.
+
 ## Anexos
 
 - `PickAttachments()` abre o seletor do sistema e devolve `{files, tooBig}`. Arrastar e soltar chega pelo evento `attachments.dropped` (`target` é o `id` da caixa marcada com `data-file-drop-target`). `AttachPasted(name, base64)` recebe os bytes do que foi colado. `AttachClipboard()` é chamado num colar sem texto: o WebKitGTK anterior à 2.54.1 não entrega à página imagem nem arquivo copiados, então o núcleo os lê pelo GTK e só nesse momento. Nenhum método recebe caminho da interface.
