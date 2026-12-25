@@ -39,7 +39,7 @@ Topo (56 px) e rodapé (116 px) têm a mesma altura nas colunas; margem lateral 
 
 A aba Terminal existe em toda sessão, no worktree dela: em agente de terminal roda a CLI; em agente de conversa abre o shell do usuário. A aba Conversa só existe em agente de conversa (ACP).
 
-O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px, que também é o tamanho inicial.
+O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px e abre com 1764 × 1098 px; numa tela menor, o sistema a ajusta à área disponível.
 
 ## Componentes
 
