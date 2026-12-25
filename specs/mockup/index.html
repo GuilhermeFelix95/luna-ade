@@ -439,6 +439,32 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
 .user .inl svg{display:block;width:100%;height:auto;stroke:none;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
 .user .filechip{display:inline-flex;align-items:center;gap:6px;margin:0 2px;padding:1px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px}
 .user .filechip svg{width:13px;height:13px}
+/* Grade: até 4 sessões lado a lado. */
+#main.gridded{background:none;box-shadow:none;border-radius:0}
+#main.gridded>:not(#grid):not(#updates){display:none!important}
+#grid{flex:1;min-height:0;display:grid;gap:8px;grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+#grid.n3,#grid.n4{grid-template-rows:1fr 1fr}
+#grid.n3>:first-child{grid-row:span 2}
+.gpane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border-radius:14px;box-shadow:var(--shadow)}
+.gpane.on{box-shadow:inset 0 0 0 1.5px var(--accent),var(--shadow)}
+.gpane>.ghead{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 6px 0 12px;border-bottom:1px solid var(--line)}
+.ghead b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ghead small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.ghead .moon{margin:0}
+.gbody{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.gbody>*{flex:none}
+.gbody .user{align-self:flex-end;max-width:90%}
+.gbody pre.gterm{white-space:pre-wrap}
+.gbody.term{background:var(--term);color:#dfe0ee}
+.gfresh{margin:auto;text-align:center;font-size:15px;font-weight:600}
+.gbox{flex:none;margin:0 8px;background:var(--raise);border-radius:12px;padding:6px}
+.gbox textarea{display:block;resize:none;background:none;border:0;padding:4px 6px;height:30px}
+.gbar{display:flex;align-items:center;gap:4px;min-width:0}
+.gbar .pick{height:26px;padding:0 9px;border-radius:999px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
+.gbar .send{margin-left:auto;width:28px;height:28px;padding:0;border-radius:50%;flex:none}
+.gunder{display:flex;gap:4px;flex:none;padding:2px 8px 6px}
+.gunder .chip{height:24px;min-height:0;font-size:11.5px}
+#plist .gsub{color:var(--muted);font-size:11.5px;padding:8px 10px 2px}
 </style>
 </head>
 <body>
@@ -446,6 +472,11 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <b>Mockup</b>
   <label>Cenário
     <select id="scene">
+      <option value="gridOne">Grade: botão + numa sessão só</option>
+      <option value="grid2">Grade: 2 painéis</option>
+      <option value="grid3">Grade: 3 painéis (sessão nova no terceiro)</option>
+      <option value="grid4">Grade: 4 painéis (cheia, um no terminal)</option>
+      <option value="gridAdd">Grade: adicionar painel</option>
       <option value="normal">Conversa (aprovação pendente)</option>
       <option value="new">Nova sessão (projeto com git)</option>
       <option value="nogit">Nova sessão (pasta sem git)</option>
@@ -603,11 +634,12 @@ span.pick{display:inline-flex;align-items:center;padding:0 12px;color:var(--mute
   <main id="main">
     <div id="updates" role="status" hidden></div>
     <header>
-      <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div><div id="plugBtns"></div>
+      <div class="head"><h1 id="title"></h1><div class="meta" id="meta"></div></div><div id="plugBtns"></div><button class="quiet icon" id="addPane" aria-label="Adicionar painel" title="Adicionar painel (até 4)" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </header>
     <div id="view" class="scroll"></div>
     <div class="composer" id="composer"></div>
     <div class="under" id="under" hidden></div>
+    <div id="grid" hidden></div>
   </main>
 
   <aside id="changes" aria-label="Alterações">
@@ -1405,6 +1437,50 @@ $('scene').addEventListener('change',e=>{
   if(scene==='noProjDelete'){$('deleteNone').showModal()}
 });
 render();
+
+// ---- Grade ----
+const gico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+let gridFocus=0, gridN=0;
+const GRID=[
+  {t:'Paginação em /pedidos',p:'api-pedidos',cli:'Claude',m:'Opus',e:'High',s:'waiting_approval',body:'<div class="user">Adicione paginação na listagem.</div><p>Criei o tipo de página. Falta rodar os testes.</p><div class="approval"><b>O agente pede permissão: rodar um comando</b><pre>go test ./internal/orders/</pre><button class="primary">Permitir</button> <button>Recusar</button></div>'},
+  {t:'Corrigir o login',p:'site',cli:'Codex',m:'GPT-5.2 Codex',e:'Medium',s:'running',wt:true,body:'<div class="user">O botão de entrar não responde no celular.</div><p>Achei: o clique está num elemento coberto pelo rodapé. Estou ajustando.</p><div class="tool">Editar src/login.css</div>'},
+  {t:'Nova sessão',p:'api-pedidos',cli:'OpenCode',m:'Big Pickle',e:'',s:'idle',fresh:true},
+  {t:'Terminal Claude',p:'site',cli:'Claude',s:'idle',term:'$ claude\n> revise o README\n\nLendo README.md…\nSugiro três mudanças na seção de instalação.\n▌'}];
+function gpane(g,i,n){
+  const full=n>=4;
+  const head=`<div class="ghead ${g.s}"><span class="moon" title="${LABEL[g.s]||''}"></span><b>${g.t}</b><small>${g.cli}${g.term?', terminal':''} · ${g.p}</small><button class="quiet icon" data-gadd ${full?'disabled title="No máximo 4 painéis"':'title="Adicionar painel"'} aria-label="Adicionar painel">${gico('M12 5v14M5 12h14')}</button><button class="quiet icon" data-gclose="${i}" title="Tirar da grade (a sessão continua)" aria-label="Tirar da grade">${gico('M6 6l12 12M18 6L6 18')}</button></div>`;
+  const body=g.term?`<div class="gbody term"><pre class="gterm">${g.term}</pre></div>`:`<div class="gbody">${g.fresh?`<p class="gfresh">O que vamos fazer em ${g.p}?</p>`:g.body}</div>`;
+  const box=g.term?'':`<div class="gbox"><textarea rows="1" aria-label="Mensagem para ${g.t}" placeholder="Mensagem. @ usa skills."></textarea><div class="gbar">${clipBtn}<button class="pick">${g.cli}</button><button class="pick">${g.m}</button>${g.e?`<button class="pick">${g.e}</button>`:''}<button class="primary send" aria-label="${g.s==='idle'?'Enviar':'Parar'}">${gico(g.s==='idle'?'M12 19V5M6 11l6-6 6 6':'M8 8h8v8H8z')}</button></div></div>`;
+  const under=g.term?'':`<div class="gunder"><button class="chip" data-projects>${FOLDER_ICO}<span>${g.p}</span></button><button class="chip ${g.wt?'on':''}">${gico('M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9')}<span>Worktree</span></button></div>`;
+  return `<section class="gpane ${i===gridFocus?'on':''}" data-gpane="${i}" aria-label="${g.t}">${head}${body}${box}${under}</section>`;
+}
+function gridView(){
+  const on=/^grid(2|3|4|Add)$/.test(scene);
+  $('main').classList.toggle('gridded',on); $('grid').hidden=!on;
+  $('projects').querySelector('h2').textContent=scene==='gridAdd'?'Adicionar painel':'Nova sessão';
+  if(!on) return;
+  $('changes').hidden=false; $('app').classList.remove('nochanges'); $('app').classList.add('collapsed'); $('app').classList.remove('noside');
+  $('grid').className='n'+gridN;
+  $('grid').innerHTML=GRID.slice(0,gridN).map((g,i)=>gpane(g,i,gridN)).join('');
+}
+const plainRender=render;
+render=function(){ plainRender(); gridView(); };
+function gridScene(){
+  gridN={grid2:2,grid3:3,grid4:4,gridAdd:2}[scene]||0; gridFocus=scene==='grid3'?2:0;
+  gridView();
+  if(scene!=='gridAdd') return;
+  openProjects();
+  $('pq').placeholder='Buscar sessão ou projeto';
+  $('plist').insertAdjacentHTML('afterbegin','<p class="gsub">Sessão que já existe</p>'+[['Refatorar o webhook','api-pedidos'],['Atualizar dependências','site']].map(([t,p])=>`<button class="opt">${gico('M4 5h16v11H9l-5 4z')}<div>${t}<small>Claude · ${p}</small></div></button>`).join('')+'<p class="gsub">Sessão nova em</p>');
+}
+$('scene').addEventListener('change',()=>{ $('projects').querySelector('h2').textContent='Nova sessão'; $('pq').placeholder='Buscar projeto'; gridScene(); });
+document.addEventListener('click',e=>{
+  if(e.target.closest('#addPane')||e.target.closest('[data-gadd]')){ scene='gridAdd'; gridN=Math.max(gridN,1); render(); if(gridN<2){gridN=2} gridScene(); return }
+  const c=e.target.closest('[data-gclose]');
+  if(c){ gridN--; if(gridN<2){scene='gridOne'} else scene='grid'+gridN; gridFocus=0; render(); return }
+  const p=e.target.closest('[data-gpane]');
+  if(p&&+p.dataset.gpane!==gridFocus){ gridFocus=+p.dataset.gpane; gridView() }
+});
 </script>
 </body>
 </html>
