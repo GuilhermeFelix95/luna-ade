@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	"luna/internal/agent"
 	"luna/internal/core"
 	"luna/internal/services"
@@ -145,6 +147,11 @@ func (a *APIProviders) StartCodexLogin() (string, error) {
 			MaxSubagents: 4,
 		}, string(raw)); err == nil {
 			a.sessions.InvalidateCatalog(core.AgentLuna)
+			if app := application.Get(); app != nil {
+				app.Event.Emit("codex.login", CodexLogin{OK: true})
+			}
+		} else if app := application.Get(); app != nil {
+			app.Event.Emit("codex.login", CodexLogin{OK: false, Error: err.Error()})
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte("<h3>Login concluído!</h3><p>Você já pode fechar esta aba e voltar para a Luna.</p>"))

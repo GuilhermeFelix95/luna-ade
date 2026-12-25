@@ -79,3 +79,38 @@ echo '{"event":"result","result":{"status":"SUCCESS","response":"","denied_actio
 		t.Fatalf("expected Permitir tudo error, got %v", err)
 	}
 }
+
+func TestAntigravityCLIProviderConversationAndToolSteps(t *testing.T) {
+	fake := filepath.Join(t.TempDir(), "agy")
+	script := `#!/bin/sh
+echo '{"event":"init","conversation_id":"conv-xyz-1","init":{"model":"gemini-helium-low"}}'
+echo '{"event":"step_update","step_update":{"step_index":2,"state":"ACTIVE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"go test"}}}}'
+echo '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"run_command"}}'
+echo '{"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"Feito"}}'
+echo '{"event":"result","result":{"conversation_id":"conv-xyz-1","status":"SUCCESS","response":"Feito"}}'
+`
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var gotConv string
+	var steps []string
+	p := &AntigravityCLIProvider{
+		Binary:         fake,
+		Model:          "gemini-helium-low",
+		ConversationID: "conv-prev",
+		OnConversation: func(id string) { gotConv = id },
+		OnStep: func(id, title, status, input, output string) {
+			steps = append(steps, title+":"+status)
+		},
+	}
+	msg, err := p.Complete(context.Background(), []Message{{Role: "user", Text: "teste"}}, nil)
+	if err != nil {
+		t.Fatalf("Complete failed: %v", err)
+	}
+	if msg.Text != "Feito" || gotConv != "conv-xyz-1" {
+		t.Fatalf("msg=%q conv=%q", msg.Text, gotConv)
+	}
+	if strings.Join(steps, ",") != "run_command:running,run_command:done" {
+		t.Fatalf("unexpected steps: %v", steps)
+	}
+}

@@ -2,7 +2,7 @@
   import LunaVersion from './LunaVersion.svelte';
   import APIProvidersPage from './APIProvidersPage.svelte';
   import { onMount } from 'svelte';
-  import { Browser } from '@wailsio/runtime';
+  import { Browser, Events } from '@wailsio/runtime';
   import { APIProviders, Settings } from '../../../bindings/luna/internal/app';
   import { ProviderConfig } from '../../../bindings/luna/internal/agent';
   import {
@@ -168,6 +168,17 @@
   $effect(() => {
     if (section === 'clis') void loadLunaProfiles();
   });
+
+  onMount(() =>
+    Events.On('codex.login', ({ data }) => {
+      codexWaiting = false;
+      if (data?.ok) {
+        void loadLunaProfiles();
+      } else if (data?.error) {
+        failure = data.error;
+      }
+    }),
+  );
 
   function show(id: string) {
     section = id;

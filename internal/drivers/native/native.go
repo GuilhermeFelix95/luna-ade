@@ -372,6 +372,27 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		if ctxAware, ok := provider.(interface{ SetSessionContext(string, bool) }); ok {
 			ctxAware.SetSessionContext(c.dir, c.allowAll)
 		}
+		if hooked, ok := provider.(interface {
+			SetConversationHooks(string, func(string), func(string, string, string, string, string))
+		}); ok {
+			savedConv := ""
+			if c.store != nil && c.sessionID != "" {
+				savedConv, _ = c.store.NativeState(c.sessionID, "agy_conv")
+			}
+			hooked.SetConversationHooks(savedConv, func(id string) {
+				if c.store != nil && c.sessionID != "" && id != "" {
+					_ = c.store.SetNativeState(c.sessionID, "agy_conv", id)
+				}
+			}, func(id, title, status, input, output string) {
+				c.emit(drivers.ToolCall{
+					ID:     fmt.Sprintf("turn-%d-%s", turnID, id),
+					Title:  title,
+					Status: status,
+					Input:  input,
+					Output: output,
+				})
+			})
+		}
 		provider = agent.OriginProvider{Provider: provider, Source: model}
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
 		gate := newPlanningGate(c.planning, c.autoImplement, history, text)
