@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,8 +39,47 @@ type Paths struct{ store *sqlite.Store }
 // NewPaths returns a finder that honours the paths chosen by the user.
 func NewPaths(store *sqlite.Store) *Paths { return &Paths{store} }
 
-// Find returns the chosen path, or looks in PATH and ~/.local/bin: apps opened
-// from the desktop menu do not always have the latter in PATH.
+// searchDirs returns common user and system binary directories that desktop
+// launches may omit from PATH.
+func searchDirs(home string) []string {
+	dirs := []string{
+		"/opt/homebrew/bin",
+		"/usr/local/bin",
+	}
+	if home == "" {
+		return dirs
+	}
+	userDirs := []string{
+		filepath.Join(home, ".local", "bin"),
+		filepath.Join(home, ".npm-global", "bin"),
+		filepath.Join(home, ".bun", "bin"),
+		filepath.Join(home, ".volta", "bin"),
+		filepath.Join(home, ".asdf", "shims"),
+		filepath.Join(home, ".cargo", "bin"),
+	}
+	if matches, err := filepath.Glob(filepath.Join(home, ".nvm", "versions", "node", "*", "bin")); err == nil {
+		slices.Sort(matches)
+		slices.Reverse(matches) // prefer newer Node versions
+		userDirs = append(userDirs, matches...)
+	}
+	return append(userDirs, dirs...)
+}
+
+// enrichedPath returns os.Getenv("PATH") with missing searchDirs appended.
+func enrichedPath(home string) string {
+	current := os.Getenv("PATH")
+	parts := filepath.SplitList(current)
+	for _, d := range searchDirs(home) {
+		if !slices.Contains(parts, d) {
+			parts = append(parts, d)
+		}
+	}
+	return strings.Join(parts, string(os.PathListSeparator))
+}
+
+// Find returns the chosen path if it still exists, or falls back to PATH and
+// common user/system bin directories: apps opened from the desktop menu do not
+// always inherit those directories in PATH.
 func (p *Paths) Find(program string) (string, error) {
 	names, missing := []string{program}, core.ErrAgentNotFound
 	switch program {
@@ -60,19 +100,27 @@ func (p *Paths) Find(program string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	candidates := []string{chosen}
-	if chosen == "" {
-		candidates = nil
-		home, err := os.UserHomeDir()
-		for _, name := range names {
-			if rest, ok := strings.CutPrefix(name, "~/"); ok {
-				name = filepath.Join(home, rest)
+	var candidates []string
+	if chosen != "" {
+		candidates = append(candidates, chosen)
+	}
+	home, homeErr := os.UserHomeDir()
+	for _, name := range names {
+		if rest, ok := strings.CutPrefix(name, "~/"); ok {
+			if homeErr != nil {
+				continue
 			}
-			candidates = append(candidates, name)
+			name = filepath.Join(home, rest)
 		}
+		candidates = append(candidates, name)
+	}
+	if homeErr == nil {
+		dirs := searchDirs(home)
 		for _, name := range names {
-			if err == nil && !strings.Contains(name, "/") {
-				candidates = append(candidates, filepath.Join(home, ".local", "bin", name))
+			if !strings.Contains(name, "/") {
+				for _, dir := range dirs {
+					candidates = append(candidates, filepath.Join(dir, name))
+				}
 			}
 		}
 	}
