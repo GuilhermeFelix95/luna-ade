@@ -366,6 +366,24 @@ func (p *Providers) Models(ctx context.Context, id string) ([]ModelInfo, error) 
 	if known && time.Now().Before(cached.expires) {
 		return cached.ids, cached.err
 	}
+	// `agy models` takes seconds and runs before a turn: answer with the old
+	// list and refresh it behind.
+	if known && cached.err == nil && v.Kind == "antigravity-cli" {
+		p.mu.Lock()
+		cached.expires = time.Now().Add(time.Minute) // one refresh at a time
+		p.models[id] = cached
+		p.mu.Unlock()
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			if ids, err := ListAntigravityModels(ctx, ""); err == nil {
+				p.mu.Lock()
+				p.models[id] = modelList{ids, nil, time.Now().Add(10 * time.Minute)}
+				p.mu.Unlock()
+			}
+		}()
+		return cached.ids, nil
+	}
 	var ids []ModelInfo
 	switch v.Kind {
 	case "claude-cli":
