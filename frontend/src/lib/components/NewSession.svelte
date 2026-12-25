@@ -16,6 +16,7 @@
   import { noProject } from '../projects.ts';
   import { marked } from '../attachments.ts';
   import Panther from './Panther.svelte';
+  import PrepButton from './PrepButton.svelte';
   import Attachments from './Attachments.svelte';
   import CommandMenu from './CommandMenu.svelte';
   import FolderButton from './FolderButton.svelte';
@@ -174,6 +175,7 @@
     <Icon name="branch" />
     <span>{texts.worktree}</span>
   </label>
+  {#if isolate && canCopy}<PrepButton projectId={project.id} />{/if}
 {/snippet}
 
 {#snippet under()}

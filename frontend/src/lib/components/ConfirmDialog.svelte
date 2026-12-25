@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { texts } from '../texts.ts';
 
   let {
@@ -8,6 +9,7 @@
     warnings = [],
     confirm,
     cancellable = true,
+    extra,
     onanswer,
   }: {
     title: string;
@@ -16,6 +18,7 @@
     warnings?: string[];
     confirm: string;
     cancellable?: boolean;
+    extra?: Snippet;
     onanswer: (confirmed: boolean) => void;
   } = $props();
 
@@ -30,6 +33,7 @@
     {#if detail}<p class="detail">{detail}</p>{/if}
     <p>{body}</p>
     {#each warnings as warning (warning)}<p class="warning">{warning}</p>{/each}
+    {@render extra?.()}
     <div class="actions">
       {#if cancellable}<button value="">{texts.cancel}</button>{/if}
       <button class="primary" value="ok">{confirm}</button>

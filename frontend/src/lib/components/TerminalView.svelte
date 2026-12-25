@@ -6,7 +6,8 @@
   import { onMount, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
-  import { app } from '../state.svelte.ts';
+  import { app, attempt } from '../state.svelte.ts';
+  import PrepCard from './PrepCard.svelte';
   import { openLinks } from '../links.ts';
   import { texts } from '../texts.ts';
   import { decodeBase64, errorText, isTerminal, joiner } from '../view.ts';
@@ -99,6 +100,16 @@
 </script>
 
 <div class="terminal">
+  {#if !shell}
+    <div class="prepare">
+      <PrepCard
+        {session}
+        onretry={() => restart?.()}
+        onskip={() => restart?.()}
+        onstop={() => attempt(() => Sessions.StopPrep(session.id))}
+      />
+    </div>
+  {/if}
   <div class="screen" bind:this={element}></div>
   {#if opening}
     <div class="notice" role="status">{texts.opening}</div>
@@ -124,6 +135,12 @@
     overflow: hidden;
     border-radius: 10px;
     background: var(--term);
+  }
+  .prepare:not(:empty) {
+    max-height: 70%;
+    margin: 8px 14px;
+    overflow: auto;
+    color: var(--text);
   }
   .screen {
     flex: 1;

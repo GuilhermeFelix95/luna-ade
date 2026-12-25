@@ -88,9 +88,9 @@ Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no 
 
 Não existe método que devolva um segredo para a UI.
 
-Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`, `session.open` (clique num aviso do sistema; leva só o id da sessão). Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
+Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`, `session.open` (clique num aviso do sistema; leva só o id da sessão), `session.prep` (andamento do preparo da cópia). Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
 
-Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `agent_timeout`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
+Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `agent_timeout`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `bad_command`, `prep_failed`, `internal`).
 
 ## Agentes de conversa (M6)
 
@@ -180,6 +180,10 @@ Todos recebem a sessão e só alcançam a pasta dela. `Sessions.Browse(id, pasta
 ## Organizar arquivos
 
 `Sessions.NewEntry(id, caminho, pasta)`, `Sessions.Move(id, de, para)` e `Sessions.Trash(id, caminho)` recebem caminhos relativos à pasta da sessão. `Sessions.Folders(id)` lista até 500 pastas não ignoradas, como destinos de "Mover para…". Erros: `already_exists`, `bad_name`, `protected_path` (`.git`), `path_outside_worktree`, `not_found`, `no_permission`, `trash_failed`. A lixeira é a do sistema, via `gio trash --`; a Luna nunca apaga de vez.
+
+## Preparar a worktree
+
+`Sessions.PrepSetup(projeto)` devolve o preparo salvo, os arquivos ignorados pelo git que podem ser marcados e a sugestão pelo arquivo de lock. `Sessions.SetPrep(projeto, arquivos, comando)` salva: caminhos relativos ao projeto (`path_outside_worktree` fora dele ou em `.git`) e um programa com argumentos, sem shell (`bad_command`). `Sessions.PrepState(id)`, `Sessions.StopPrep(id)` e `Sessions.SkipPrep(id)` (seguir sem preparar) valem para a sessão. O preparo roda sozinho antes do agente ou da CLI abrir; falha responde `prep_failed`.
 
 ## Anexos
 

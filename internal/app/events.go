@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"luna/internal/core"
+	"luna/internal/services"
 )
 
 // Output is a chunk of terminal output; Data is base64 so that a split UTF-8
@@ -49,6 +50,7 @@ func init() {
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
 	application.RegisterEvent[Opened]("session.open")
+	application.RegisterEvent[services.PrepRun]("session.prep")
 	application.RegisterEvent[application.Void]("window.unsaved")
 }
 
@@ -136,3 +138,6 @@ func (Events) LoginOutput(data []byte) {
 
 // LoginExit implements services.LoginSink.
 func (Events) LoginExit(code int) { application.Get().Event.Emit("login.exit", LoginExit{code}) }
+
+// Prep tells the UI how the preparation of a copy goes.
+func (Events) Prep(run services.PrepRun) { application.Get().Event.Emit("session.prep", run) }

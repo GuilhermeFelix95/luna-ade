@@ -10,6 +10,8 @@
   import { blockedReason, blocks, errorText, mergeItem, providerEntries } from '../view.ts';
   import Markdown from './Markdown.svelte';
   import Panther from './Panther.svelte';
+  import PrepButton from './PrepButton.svelte';
+  import PrepCard from './PrepCard.svelte';
   import { moodOf, type Mood } from '../mood.ts';
   import BrowserButton from './BrowserButton.svelte';
   import { marked } from '../attachments.ts';
@@ -196,6 +198,11 @@
             <li class={entry.status}>{entry.content}</li>
           {/each}
         </ul>
+      {:else if item.type === 'prep'}
+        <details>
+          <summary>{texts.prepared} · {item.title}</summary>
+          <pre class="log">{item.output}</pre>
+        </details>
       {:else if item.type === 'approval'}
         <Approval
           {item}
@@ -209,6 +216,12 @@
       {/if}
     </div>
   {/each}
+  <PrepCard
+    {session}
+    onretry={send}
+    onskip={send}
+    onstop={() => attempt(() => Sessions.Cancel(session.id))}
+  />
   {#if mood !== 'idle'}
     <div class="mood muted" role="status">
       <Panther {mood} size={44} />
@@ -217,7 +230,7 @@
   {/if}
   {#if opening}
     <p class="center muted" role="status">{texts.browserOpening}</p>
-  {:else if session.status === 'starting'}
+  {:else if session.status === 'starting' && app.preps[session.id]?.state !== 'run'}
     <p class="center muted" role="status">{texts.startingAgent}</p>
   {:else if !items.length && !blocked}
     <p class="center muted">{texts.describeTask}</p>
@@ -337,6 +350,7 @@
       name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
     />
     <IsolateButton {session} {busy} onfail={(error) => (failure = errorText(error))} />
+    {#if session.branch}<PrepButton projectId={session.projectId} />{/if}
   </div>
 {/if}
 
@@ -355,6 +369,12 @@
     flex: none;
     content-visibility: auto;
     contain-intrinsic-height: auto 40px;
+  }
+  .log {
+    max-height: 200px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .mood {
     display: flex;

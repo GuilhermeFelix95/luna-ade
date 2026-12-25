@@ -107,6 +107,7 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog
+	sessions.OnPrep = app.Events{}.Prep
 	notifier := app.NewNotifier(store)
 	sessions.OnNotice = notifier.Notify
 	wails.RegisterService(application.NewService(notifier))
@@ -117,8 +118,8 @@ func main() {
 
 	window = wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Luna",
-		Width:            1764,
-		Height:           1098,
+		Width:            1366,
+		Height:           850,
 		MinWidth:         1260,
 		MinHeight:        784,
 		BackgroundColour: application.NewRGB(26, 33, 48),

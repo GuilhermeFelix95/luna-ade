@@ -39,7 +39,7 @@ Topo (56 px) e rodapé (116 px) têm a mesma altura nas colunas; margem lateral 
 
 A aba Terminal existe em toda sessão, no worktree dela: em agente de terminal roda a CLI; em agente de conversa abre o shell do usuário. A aba Conversa só existe em agente de conversa (ACP).
 
-O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px e abre com 1764 × 1098 px; numa tela menor, o sistema a ajusta à área disponível.
+O painel da direita pode ser recolhido. A janela mínima é 1260 × 784 px e abre com 1366 × 850 px, em janela e não em tela cheia; numa tela menor, o sistema a ajusta à área disponível.
 
 ## Componentes
 
@@ -618,3 +618,20 @@ Decisão: a Luna passa a ter gerenciador de arquivos, em três etapas: ver (esta
 | Fim da conversa, último item é erro | erro | cabeça tombada e olhos vermelhos, parada | "Erro" |
 
 Fora desses casos ela não aparece na conversa. A barra lateral segue com o ícone parado.
+
+## Preparar a worktree
+
+**Status: aprovada e implementada.** Cenários "Preparo: …" do [mockup](mockup/index.html).
+
+| Item | Regra |
+|---|---|
+| Onde configurar | botão ao lado de "Worktree" ("Preparar cópia…"; configurado, mostra o resumo, ex.: "2 arquivos · pnpm install"), na sessão nova com Worktree marcado e em sessão já numa cópia; e a linha "Preparo" no diálogo "Levar para a cópia" |
+| Vale para | o projeto: toda cópia nova dele. Guardado na Luna, nunca no repositório, para um repositório clonado não fazer a Luna rodar comandos |
+| Arquivos | lista dos arquivos ignorados pelo git na pasta do projeto, com caixa de marcar, mais um campo para outro caminho relativo. Marcado e fora do `.gitignore`: aviso de que aparece nas alterações. A Luna só copia; não mostra o conteúdo |
+| Comando | um programa e seus argumentos, sem shell ("&&", "\|" e ">" são recusados). Com arquivo de lock conhecido, oferece a sugestão; nunca preenche sozinho. Aviso: roda sem pedir permissão, com os scripts do repositório |
+| Quando roda | na sessão nova, assim que a cópia é criada, antes do agente ou da CLI abrir; depois de "Levar para a cópia", antes do próximo envio. A mensagem espera. No primeiro commit ("Criar e levar") não há a linha "Preparo" |
+| Andamento | cartão na conversa (ou no painel do terminal): arquivos copiados, comando, saída e "Parar" |
+| Falha | código de saída e saída; "Tentar de novo", "Enviar sem preparar" (no terminal, "Abrir sem preparar") e "Ajustar preparo". Arquivo que sumiu é pulado com aviso |
+| Pronto | recolhe numa linha: "Cópia preparada · {resumo} · {tempo}" |
+| Sem configuração | nada muda em relação a hoje |
+
