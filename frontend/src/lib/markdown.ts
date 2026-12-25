@@ -76,6 +76,8 @@ export function linkify(text: string): Inline[] {
     .filter((node) => node.type !== 'text' || node.text);
 }
 
+const plainRun = /[*_~`]+|[\s\S]/y;
+
 export function spans(text: string, depth = 0): Inline[] {
   if (depth > maxDepth) return [{ type: 'text', text }];
   const out: Inline[] = [];
@@ -95,9 +97,8 @@ export function spans(text: string, depth = 0): Inline[] {
       continue next;
     }
     // A run of markers that opened nothing stays whole.
-    const run = /[*_~`]+|[\s\S]/y;
-    run.lastIndex = i;
-    const [chars] = run.exec(text)!;
+    plainRun.lastIndex = i;
+    const [chars] = plainRun.exec(text)!;
     plain += chars;
     i += chars.length;
   }
@@ -214,18 +215,22 @@ function blocks(lines: string[], depth: number): Block[] {
 const MD_CACHE_LIMIT = 256;
 const mdCache = new Map<string, Block[]>();
 
-export function markdown(text: string): Block[] {
-  const cached = mdCache.get(text);
-  if (cached) {
-    mdCache.delete(text);
-    mdCache.set(text, cached);
-    return cached;
+export function markdown(text: string, cache = true): Block[] {
+  if (cache) {
+    const cached = mdCache.get(text);
+    if (cached) {
+      mdCache.delete(text);
+      mdCache.set(text, cached);
+      return cached;
+    }
   }
   const parsed = blocks(text.replace(/\r/g, '').split('\n'), 0);
-  mdCache.set(text, parsed);
-  if (mdCache.size > MD_CACHE_LIMIT) {
-    const oldest = mdCache.keys().next().value;
-    if (oldest !== undefined) mdCache.delete(oldest);
+  if (cache) {
+    mdCache.set(text, parsed);
+    if (mdCache.size > MD_CACHE_LIMIT) {
+      const oldest = mdCache.keys().next().value;
+      if (oldest !== undefined) mdCache.delete(oldest);
+    }
   }
   return parsed;
 }

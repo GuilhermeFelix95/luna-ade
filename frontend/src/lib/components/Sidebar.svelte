@@ -47,8 +47,20 @@
     });
   }
 
-  const sessionsOf = (id: string) =>
-    app.sessions.filter((s) => s.projectId === id && (app.showArchived || !s.archivedAt));
+  const sessionsByProject = $derived.by(() => {
+    const byProject = new Map<string, Session[]>();
+    for (const s of app.sessions) {
+      if (!app.showArchived && s.archivedAt) continue;
+      let list = byProject.get(s.projectId);
+      if (!list) {
+        list = [];
+        byProject.set(s.projectId, list);
+      }
+      list.push(s);
+    }
+    return byProject;
+  });
+  const sessionsOf = (id: string) => sessionsByProject.get(id) ?? [];
   // Sessions with no project are a group of their own, at the end.
   const groups = $derived(
     sessionsOf('').length ? [...app.projects, projectless('', texts.noProject)] : app.projects,

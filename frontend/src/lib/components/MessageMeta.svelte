@@ -6,7 +6,8 @@
   // Time of a message and the button that copies it.
   let { at, text, end = false }: { at: number; text: string; end?: boolean } = $props();
   let copied = $state(false);
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(timer));
 
   async function copy() {
     try {
