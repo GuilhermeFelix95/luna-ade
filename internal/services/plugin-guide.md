@@ -31,7 +31,7 @@ Limites: 30 s por pedido, 1 MB por linha. Use `bufio.Scanner` na entrada, termin
 
 ## Visual
 
-Um tema pode mudar todo o visual, não só as cores: tamanhos, bordas, fontes do sistema, a caixa de chat, as barras. Use as áreas com nome fixo (as classes internas mudam): `[data-luna="sidebar"]`, `[data-luna="main"]`, `[data-luna="header"]`, `[data-luna="conversation"]`, `[data-luna="composer"]` (a caixa de chat, com o `textarea` e os botões dentro), `[data-luna="new-session"]`, `[data-luna="panel"]`. O CSS da Luna é mais específico em alguns pontos: use `!important` quando a regra não pegar.
+Um tema pode mudar todo o visual, não só as cores: tamanhos, bordas, fontes do sistema, a caixa de chat, as barras. Use as áreas com nome fixo (as classes internas mudam): `[data-luna="sidebar"]`, `[data-luna="main"]`, `[data-luna="header"]`, `[data-luna="conversation"]`, `[data-luna="composer"]` (a caixa de chat, com o `textarea` e os botões dentro), `[data-luna="new-session"]`, `[data-luna="panel"]`. O CSS da Luna é mais específico em alguns pontos: use `!important` quando a regra não pegar. O `textarea` das caixas de mensagem não tem borda, contorno nem sombra próprios: o foco aparece na caixa inteira (`:focus-within`).
 
 **Não altere, esconda nem substitua a logo** (`[data-luna="logo"]`).
 

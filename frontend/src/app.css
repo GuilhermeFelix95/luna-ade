@@ -132,6 +132,14 @@ button.icon {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* The message boxes show focus on the whole box. A theme's focus ring must not
+   draw a second border around the text inside it. */
+:root [data-luna='composer'] textarea,
+:root [data-luna='new-session'] textarea {
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
 
 button:disabled {
   opacity: 0.4;
