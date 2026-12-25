@@ -343,7 +343,13 @@ func (s *Sessions) SetQuestionOn(id string, on bool) error {
 
 func (s *Sessions) askQuestion(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error) {
 	c := s.chat(sessionID)
-	ch := s.questions.register(requestID)
+	s.mu.Lock()
+	qs := s.questions
+	s.mu.Unlock()
+	if qs == nil {
+		return nil, true, nil
+	}
+	ch := qs.register(requestID)
 
 	c.mu.Lock()
 	s.flush(sessionID, c)
@@ -365,7 +371,7 @@ func (s *Sessions) askQuestion(ctx context.Context, sessionID, requestID string,
 		}
 		return reply.answers, false, nil
 	case <-ctx.Done():
-		s.questions.cancel(requestID)
+		qs.cancel(requestID)
 		c.mu.Lock()
 		if pending := c.pending[requestID]; pending != nil {
 			pending.Resolved = true
@@ -398,8 +404,10 @@ func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error 
 	if len(c.pending) == 0 && c.busy {
 		s.setStatus(id, core.StatusRunning, 0)
 	}
-	qs := s.questions
 	c.mu.Unlock()
+	s.mu.Lock()
+	qs := s.questions
+	s.mu.Unlock()
 
 	if qs != nil {
 		qs.resolve(requestID, questionReply{answers: answers})

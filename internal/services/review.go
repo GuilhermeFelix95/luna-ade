@@ -44,8 +44,7 @@ func hasGitHead(dir string) bool {
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
 		return false
 	}
-	_, err := git.Tip(dir, git.Branch(dir))
-	return err == nil
+	return git.HasHead(dir)
 }
 
 // reviewTree uses the real git repo when a folder session has commits, so
@@ -57,23 +56,28 @@ func (s *Sessions) reviewTree(v core.Session) (git.Tree, bool) {
 	return s.tree(v), false
 }
 
-// reviewable returns a session whose changes can be seen and undone.
-func (s *Sessions) reviewable(id string) (core.Session, error) {
+// reviewable returns a session whose changes can be seen and undone, along with
+// its resolved review tree to avoid redundant git subprocesses.
+func (s *Sessions) reviewable(id string) (core.Session, git.Tree, bool, error) {
 	v, p, err := s.load(id)
 	if err == nil {
 		err = s.workdir(v, p)
 	}
-	if err == nil && v.Branch == "" && !hasGitHead(v.Worktree) {
-		if _, statErr := os.Stat(s.tree(v).Shadow); statErr != nil {
-			err = core.ErrNoUndo
+	if err != nil {
+		return v, git.Tree{}, false, err
+	}
+	t, realGit := s.reviewTree(v)
+	if v.Branch == "" && !realGit {
+		if _, statErr := os.Stat(t.Shadow); statErr != nil {
+			return v, t, false, core.ErrNoUndo
 		}
 	}
-	return v, err
+	return v, t, realGit, nil
 }
 
 // publishable is reviewable for what only an isolated copy has: a branch.
 func (s *Sessions) publishable(id string) (core.Session, error) {
-	v, err := s.reviewable(id)
+	v, _, _, err := s.reviewable(id)
 	if (err == nil || err == core.ErrNoUndo) && v.Branch == "" {
 		err = core.ErrNotIsolated
 	}
@@ -95,11 +99,10 @@ func (s *Sessions) diffBase(v core.Session, realGit bool) string {
 // Files lists the changed files. A file is accepted only while it has the
 // content the user accepted, whatever the agent did to the git index.
 func (s *Sessions) Files(id string) ([]File, error) {
-	v, err := s.reviewable(id)
+	v, t, realGit, err := s.reviewable(id)
 	if err != nil {
 		return nil, err
 	}
-	t, realGit := s.reviewTree(v)
 	changes, err := git.Changes(t, s.diffBase(v, realGit))
 	if err != nil {
 		return nil, err
@@ -148,26 +151,25 @@ func (s *Sessions) accepted(v core.Session) (map[string]bool, error) {
 
 // changed opens the worktree if file is one of its changes: the UI cannot name
 // any other path.
-func (s *Sessions) changed(id, file string) (core.Session, *os.Root, error) {
-	v, err := s.reviewable(id)
+func (s *Sessions) changed(id, file string) (core.Session, git.Tree, bool, *os.Root, error) {
+	v, t, realGit, err := s.reviewable(id)
 	if err != nil {
-		return v, nil, err
+		return v, t, realGit, nil, err
 	}
-	t, realGit := s.reviewTree(v)
 	changes, err := git.Changes(t, s.diffBase(v, realGit))
 	if err != nil {
-		return v, nil, err
+		return v, t, realGit, nil, err
 	}
 	if !slices.ContainsFunc(changes, func(c git.Change) bool { return c.Path == file }) {
-		return v, nil, core.ErrFileChanged
+		return v, t, realGit, nil, core.ErrFileChanged
 	}
 	root, err := os.OpenRoot(v.Worktree)
-	return v, root, err
+	return v, t, realGit, root, err
 }
 
 // FileDiff returns the diff of one changed file.
 func (s *Sessions) FileDiff(id, file string) (Diff, error) {
-	v, root, err := s.changed(id, file)
+	v, t, realGit, root, err := s.changed(id, file)
 	if err != nil {
 		return Diff{}, err
 	}
@@ -176,16 +178,15 @@ func (s *Sessions) FileDiff(id, file string) (Diff, error) {
 	if err != nil {
 		return Diff{}, err
 	}
-	t, realGit := s.reviewTree(v)
 	text, truncated, err := git.Diff(t, s.diffBase(v, realGit), file, maxDiff)
 	return Diff{text, truncated, print}, err
 }
 
 // seen is changed, plus the check that the content is still what the user saw.
-func (s *Sessions) seen(id, file, print string) (core.Session, *os.Root, error) {
-	v, root, err := s.changed(id, file)
+func (s *Sessions) seen(id, file, print string) (core.Session, git.Tree, bool, *os.Root, error) {
+	v, t, realGit, root, err := s.changed(id, file)
 	if err != nil {
-		return v, nil, err
+		return v, t, realGit, nil, err
 	}
 	now, err := fingerprint(root, file)
 	if err == nil && now != print {
@@ -193,22 +194,23 @@ func (s *Sessions) seen(id, file, print string) (core.Session, *os.Root, error) 
 	}
 	if err != nil {
 		_ = root.Close()
-		return v, nil, err
+		return v, t, realGit, nil, err
 	}
-	return v, root, nil
+	return v, t, realGit, root, nil
 }
 
 // Accept stages the file: for the commit, or, in the project's folder, as the
 // new state to undo to.
 func (s *Sessions) Accept(id, file, print string) error {
-	s.ops.Lock()
-	defer s.ops.Unlock()
-	v, root, err := s.seen(id, file, print)
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
+	v, t, _, root, err := s.seen(id, file, print)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = root.Close() }()
-	if err := git.Stage(s.tree(v), file); err != nil {
+	if err := git.Stage(t, file); err != nil {
 		return err
 	}
 	if v.Branch == "" {
@@ -219,9 +221,10 @@ func (s *Sessions) Accept(id, file, print string) error {
 
 // Reject undoes the change to the file, after saving a copy of it.
 func (s *Sessions) Reject(id, file, print string) error {
-	s.ops.Lock()
-	defer s.ops.Unlock()
-	v, root, err := s.seen(id, file, print)
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
+	v, t, realGit, root, err := s.seen(id, file, print)
 	if err != nil {
 		return err
 	}
@@ -231,7 +234,6 @@ func (s *Sessions) Reject(id, file, print string) error {
 	if err != nil {
 		return err
 	}
-	t, realGit := s.reviewTree(v)
 	base := s.diffBase(v, realGit)
 	inBase := git.InBase(t, base, file)
 	if (info != nil && info.IsDir()) || (blocked && inBase) {
@@ -341,7 +343,7 @@ func fingerprint(root *os.Root, file string) (string, error) {
 
 // Edit opens a changed file in the external editor.
 func (s *Sessions) Edit(id, file, editor string) error {
-	v, root, err := s.changed(id, file)
+	v, _, _, root, err := s.changed(id, file)
 	if err != nil {
 		return err
 	}

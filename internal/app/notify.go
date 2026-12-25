@@ -29,7 +29,7 @@ const (
 )
 
 var cliNames = map[string]string{
-	"claude": "Claude", "codex": "Codex", "opencode": "OpenCode", "antigravity": "Antigravity",
+	"claude": "Claude", "codex": "Codex", "opencode": "OpenCode", "antigravity": "Antigravity", "luna": "Luna",
 }
 
 // Notifier shows the system's notices while Luna is not in focus. It has no

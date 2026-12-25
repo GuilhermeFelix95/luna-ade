@@ -119,7 +119,23 @@ func (u *Updates) Run(program string) (string, error) {
 // desktop menu do not always have it. An npm install also names its own prefix,
 // or the system's npm would write where the user cannot.
 func updateEnv(path string) []string {
-	env := append(os.Environ(), "PATH="+filepath.Dir(path)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	newPath := "PATH=" + filepath.Dir(path) + string(os.PathListSeparator) + os.Getenv("PATH")
+	raw := os.Environ()
+	env := make([]string, 0, len(raw)+2)
+	replaced := false
+	for _, entry := range raw {
+		if k, _, ok := strings.Cut(entry, "="); ok && strings.EqualFold(k, "PATH") {
+			if !replaced {
+				env = append(env, newPath)
+				replaced = true
+			}
+			continue
+		}
+		env = append(env, entry)
+	}
+	if !replaced {
+		env = append(env, newPath)
+	}
 	if real, err := filepath.EvalSymlinks(path); err == nil {
 		if prefix, _, found := strings.Cut(real, "/lib/node_modules/"); found {
 			env = append(env, "npm_config_prefix="+prefix)
@@ -151,11 +167,13 @@ func (u *Updates) latest(pkg string) string {
 	return body.Version
 }
 
+var digitsRe = regexp.MustCompile(`\d+`)
+
 // newer compares two x.y.z versions; anything else is not newer.
 func newer(a, b string) bool {
 	parts := func(v string) []int {
 		var out []int
-		for _, s := range regexp.MustCompile(`\d+`).FindAllString(version.FindString(v), -1) {
+		for _, s := range digitsRe.FindAllString(version.FindString(v), -1) {
 			n, _ := strconv.Atoi(s)
 			out = append(out, n)
 		}

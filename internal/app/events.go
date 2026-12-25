@@ -59,6 +59,7 @@ func init() {
 	application.RegisterEvent[Status]("session.status")
 	application.RegisterEvent[Opened]("session.open")
 	application.RegisterEvent[services.PrepRun]("session.prep")
+	application.RegisterEvent[NoticeSound]("notify.sound")
 	application.RegisterEvent[application.Void]("window.unsaved")
 }
 

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"luna/internal/core"
@@ -40,23 +41,23 @@ func paths(out string) []string {
 
 // Dirty lists the files whose content or index differs from HEAD.
 func Dirty(dir string) (map[string]bool, error) {
-	changed, err := run(dir, "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "HEAD", "--")
-	if err != nil {
-		return nil, err
-	}
-	staged, err := run(dir, "diff", "--cached", "--name-only", "-z", "--no-renames", "--no-ext-diff", "HEAD", "--")
-	if err != nil {
-		return nil, err
-	}
-	untracked, err := run(dir, "ls-files", "-z", "--others", "--exclude-standard")
+	out, err := run(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
 	if err != nil {
 		return nil, err
 	}
 	dirty := map[string]bool{}
-	for _, p := range slices.Concat(paths(changed), paths(staged), paths(untracked)) {
-		dirty[p] = true
+	for _, entry := range strings.Split(out, "\x00") {
+		if len(entry) > 3 {
+			dirty[entry[3:]] = true
+		}
 	}
 	return dirty, nil
+}
+
+// HasHead reports whether dir is a git repository with at least one commit.
+func HasHead(dir string) bool {
+	_, err := run(dir, "rev-parse", "--verify", "--quiet", "HEAD")
+	return err == nil
 }
 
 // Committed lists the files that differ between two commits.
@@ -145,16 +146,38 @@ func Push(dir, remote, head, branch string) error {
 	return err
 }
 
+var (
+	ghCacheMu sync.Mutex
+	ghPath    string
+	ghOK      bool
+	ghChecked time.Time
+)
+
 // GitHubCLI returns the path of gh when it is installed and logged in.
+// Result is cached briefly to avoid spawning `gh auth token` on every poll.
 func GitHubCLI() (string, bool) {
-	path, err := exec.LookPath("gh")
-	if err != nil {
-		return "", false
+	ghCacheMu.Lock()
+	if !ghChecked.IsZero() && time.Since(ghChecked) < 30*time.Second {
+		p, ok := ghPath, ghOK
+		ghCacheMu.Unlock()
+		return p, ok
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	// Reads only the local login; the token it prints is discarded.
-	return path, exec.CommandContext(ctx, path, "auth", "token").Run() == nil
+	ghCacheMu.Unlock()
+
+	path, err := exec.LookPath("gh")
+	ok := false
+	if err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		defer cancel()
+		// Reads only the local login; the token it prints is discarded.
+		ok = exec.CommandContext(ctx, path, "auth", "token").Run() == nil
+	} else {
+		path = ""
+	}
+	ghCacheMu.Lock()
+	ghPath, ghOK, ghChecked = path, ok, time.Now()
+	ghCacheMu.Unlock()
+	return path, ok
 }
 
 // CreatePR opens a pull request for a pushed branch and returns its URL.

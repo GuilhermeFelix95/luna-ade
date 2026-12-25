@@ -65,8 +65,9 @@ type answer struct {
 
 // program is a running plugin program: one JSON line per request and answer.
 type program struct {
-	stop context.CancelFunc
-	in   io.WriteCloser
+	stop    context.CancelFunc
+	in      io.WriteCloser
+	writeMu sync.Mutex // serializes NDJSON writes to r.in
 
 	mu      sync.Mutex // the fields below
 	next    int
@@ -150,8 +151,6 @@ func (r *program) call(method string, params json.RawMessage, timeout time.Durat
 	}
 	r.next++
 	id := r.next
-	waiter := make(chan answer, 1)
-	r.waiting[id] = waiter
 	r.mu.Unlock()
 	line, err := json.Marshal(struct {
 		ID     int             `json:"id"`
@@ -164,8 +163,21 @@ func (r *program) call(method string, params json.RawMessage, timeout time.Durat
 	if len(line) >= maxLine {
 		return nil, errors.New("pedido grande demais para o programa do plugin")
 	}
-	// A program that stops reading must not hold the caller past the timeout.
-	go func() { _, _ = r.in.Write(append(line, '\n')) }()
+	waiter := make(chan answer, 1)
+	r.mu.Lock()
+	if r.done {
+		defer r.mu.Unlock()
+		return nil, r.stopped()
+	}
+	r.waiting[id] = waiter
+	r.mu.Unlock()
+	// A program that stops reading must not hold the caller past the timeout,
+	// while writeMu prevents concurrent JSON lines from interleaving on the pipe.
+	go func() {
+		r.writeMu.Lock()
+		defer r.writeMu.Unlock()
+		_, _ = r.in.Write(append(line, '\n'))
+	}()
 	select {
 	case a, ok := <-waiter:
 		if !ok {

@@ -15,8 +15,11 @@ type BranchState struct {
 
 func (s *Sessions) branchDir(projectID, sessionID string) (string, error) {
 	if sessionID != "" {
-		v, err := s.store.Session(sessionID)
+		v, p, err := s.load(sessionID)
 		if err != nil {
+			return "", err
+		}
+		if err := s.workdir(v, p); err != nil {
 			return "", err
 		}
 		return v.Worktree, nil
@@ -56,6 +59,13 @@ func (s *Sessions) SwitchBranch(projectID, sessionID, name string, create bool) 
 	current, list, err := git.Branches(dir)
 	if err != nil {
 		return BranchState{}, err
+	}
+	if sessionID != "" && current != "" {
+		if v, err := s.store.Session(sessionID); err == nil && v.Branch != "" {
+			if err := s.store.UpdateBranch(sessionID, current, now()); err != nil {
+				return BranchState{}, err
+			}
+		}
 	}
 	return BranchState{Current: current, Branches: list}, nil
 }

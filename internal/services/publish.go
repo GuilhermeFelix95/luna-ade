@@ -85,8 +85,9 @@ func (s *Sessions) Commit(id, message string) error {
 	if message = strings.TrimSpace(message); message == "" {
 		return core.ErrNoMessage
 	}
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
 	v, err := s.publishable(id)
 	if err != nil {
 		return err

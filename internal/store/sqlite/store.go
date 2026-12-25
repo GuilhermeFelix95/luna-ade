@@ -87,6 +87,9 @@ INSERT INTO agents (id, name, mode, command, builtin) VALUES ('luna-native', 'Lu
 CREATE TABLE native_state (session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, history TEXT NOT NULL DEFAULT '', usage TEXT NOT NULL DEFAULT '');
 `, `
 ALTER TABLE native_state ADD COLUMN compact TEXT NOT NULL DEFAULT '';
+`, `
+CREATE INDEX IF NOT EXISTS idx_sessions_project_id ON sessions(project_id);
+ALTER TABLE native_state ADD COLUMN agy_conv TEXT NOT NULL DEFAULT '';
 `}
 
 // Store is a SQLite database.
@@ -125,7 +128,7 @@ func address(path string) string {
 	if filepath.VolumeName(path) != "" {
 		slashed = "/" + slashed
 	}
-	uri := url.URL{Scheme: "file", Path: slashed, RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"}
+	uri := url.URL{Scheme: "file", Path: slashed, RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)"}
 	return uri.String()
 }
 
@@ -462,6 +465,8 @@ func (s *Store) NativeState(id, field string) (string, error) {
 		query = "SELECT usage FROM native_state WHERE session_id = ?"
 	case "compact":
 		query = "SELECT compact FROM native_state WHERE session_id = ?"
+	case "agy_conv":
+		query = "SELECT agy_conv FROM native_state WHERE session_id = ?"
 	default:
 		return "", errors.New("invalid native state field")
 	}
@@ -484,9 +489,17 @@ func (s *Store) SetNativeState(id, field, value string) error {
 		query = "INSERT INTO native_state(session_id,compact) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET compact=excluded.compact"
 	case "usage":
 		query = "INSERT INTO native_state(session_id,usage) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET usage=excluded.usage"
+	case "agy_conv":
+		query = "INSERT INTO native_state(session_id,agy_conv) VALUES(?,?) ON CONFLICT(session_id) DO UPDATE SET agy_conv=excluded.agy_conv"
 	default:
 		return errors.New("invalid native state field")
 	}
 	_, err := s.db.Exec(query, id, value)
+	return err
+}
+
+// UpdateBranch updates the recorded branch of an isolated session.
+func (s *Store) UpdateBranch(id, branch string, at int64) error {
+	_, err := s.db.Exec("UPDATE sessions SET branch = ?, updated_at = ? WHERE id = ?", branch, at, id)
 	return err
 }

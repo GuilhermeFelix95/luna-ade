@@ -60,8 +60,9 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 	if hold, err := s.prepareCLI(ctx, id); hold || err != nil {
 		return err
 	}
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
 	v, p, err := s.load(id)
 	if err != nil {
 		return err
@@ -201,8 +202,10 @@ func (s *Sessions) record(l *live, data []byte) uint64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	l.history = append(l.history, data...)
-	if extra := len(l.history) - maxHistory; extra > 0 {
-		l.history = append([]byte(nil), l.history[extra:]...)
+	if len(l.history) > 2*maxHistory {
+		trimmed := make([]byte, maxHistory)
+		copy(trimmed, l.history[len(l.history)-maxHistory:])
+		l.history = trimmed
 	}
 	l.seq++
 	return l.seq
@@ -253,8 +256,9 @@ func (s *Sessions) Resize(id string, cols, rows uint16) error {
 
 // Stop ends the session's process, keeping its worktree.
 func (s *Sessions) Stop(id string) {
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
 	s.stop(id)
 }
 
@@ -277,21 +281,22 @@ func (s *Sessions) Shutdown() {
 	s.mu.Lock()   // no spare is being started past this point
 	s.mu.Unlock() //nolint:staticcheck
 	s.background.Wait()
-	s.ops.Lock()
-	defer s.ops.Unlock()
 	s.mu.Lock()
-	ids := make([]string, 0, len(s.liv))
+	seen := map[string]struct{}{}
 	for id := range s.liv {
-		ids = append(ids, id)
+		seen[id] = struct{}{}
 	}
 	for id := range s.chats {
-		ids = append(ids, id)
+		seen[id] = struct{}{}
 	}
 	s.mu.Unlock()
-	for _, id := range ids {
+	for id := range seen {
+		op := s.sessionOpLock(id)
+		op.Lock()
 		s.StopPrep(id)
 		s.stop(id)
 		s.closeChat(id)()
+		op.Unlock()
 	}
 	s.mu.Lock()
 	qs := s.questions
