@@ -332,7 +332,6 @@
       </div>
     {/if}
     {@render under()}
-    {#if creating}<p class="muted" role="status">{texts.startingAgent}</p>{/if}
     {#if project.missing}<p class="danger">{texts.missingFolder}</p>{/if}
     {#if blocked}
       <p class="danger">
