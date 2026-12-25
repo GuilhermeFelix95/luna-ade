@@ -638,7 +638,7 @@ Fora desses casos ela não aparece na conversa. A barra lateral segue com o íco
 
 ## Atualização da Luna
 
-**Status: proposto, aguardando aprovação.** [Mockup](mockup/atualizar.html).
+**Status: aprovado em 2026-12-24 e implementado.** [Mockup](mockup/atualizar.html).
 
 | Item | Regra |
 |---|---|

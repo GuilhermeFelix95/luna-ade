@@ -8,7 +8,7 @@ Luna does not ship an agent. It runs the coding agent CLIs already installed on 
 
 Português: [README.pt-BR.md](README.pt-BR.md).
 
-> **Platform status:** Linux is the supported platform. Windows and macOS are planned as beta and are not available yet. No release has been published yet; installers will be on the Releases page.
+> **Platform status:** Linux is the supported platform. Windows and macOS are planned as beta and are not available yet.
 
 ## Features
 
@@ -32,6 +32,14 @@ Luna is not a sandbox. Worktrees isolate files, but the agent keeps your user's 
 ## Warning about Claude
 
 The chat with Claude uses the `claude` installed on your machine, with your own login. Anthropic's [terms](https://code.claude.com/docs/en/legal-and-compliance) do not allow third-party apps to use the Free, Pro or Max plans: your account may be limited, and the risk is yours. The terminal session runs the original `claude`, without modification.
+
+## Install (Linux x86_64)
+
+```bash
+curl -fsSL https://github.com/GuilhermeFelix95/luna-ade/releases/latest/download/install.sh | sh
+```
+
+This installs Luna in `~/.local/bin`, where it updates itself after you click. The `.deb` on the [Releases](https://github.com/GuilhermeFelix95/luna-ade/releases) page only tells you about new versions.
 
 ## Requirements (Linux)
 

@@ -198,3 +198,16 @@ O agente sem nada a fazer é encerrado após 2 minutos (30 minutos se não sabe 
 - O driver ACP parte o texto depois de cada marcador: imagem vira bloco `image` se o agente anuncia `promptCapabilities.image`; o resto vira `resource_link` `file://` para a cópia.
 - A fila guarda `{text, files}`; `Unqueue` apaga as cópias; `session.returned` devolve `messages`.
 - A imagem é servida em `/session-images/<sessão ou staging>/<id>`.
+
+## Atualização da Luna
+
+Serviço `Self`. Nenhum método recebe endereço ou caminho.
+
+| Método | Faz |
+|---|---|
+| `Build()` | `{version, manual}`; versão vazia: build do código |
+| `Check()` | versão nova publicada, ou vazio |
+| `Download()` | baixa e confere; progresso no evento `wails:updater:download-progress` (`written`, `total`) |
+| `Cancel()` | interrompe o download |
+| `Restart()` | reabre na versão nova; recusa com arquivos não salvos |
+| `OpenPage()` | abre a página da release no navegador |
