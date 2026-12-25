@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 
 	sdk "github.com/coder/acp-go-sdk"
@@ -43,7 +44,11 @@ func fileBlock(f drivers.File, seesImages bool) sdk.ContentBlock {
 			return sdk.ImageBlock(base64.StdEncoding.EncodeToString(data), f.Mime)
 		}
 	}
-	link := url.URL{Scheme: "file", Path: f.Path}
+	slashed := filepath.ToSlash(f.Path)
+	if filepath.VolumeName(f.Path) != "" {
+		slashed = "/" + slashed // file:///C:/folder/file
+	}
+	link := url.URL{Scheme: "file", Path: slashed}
 	return sdk.ResourceLinkBlock(f.Name, link.String())
 }
 
