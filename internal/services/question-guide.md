@@ -1,13 +1,13 @@
-A mensagem acima usa `@luna-question` (ou o modo de perguntas está ativado nesta sessão): o usuário quer alinhar todas as decisões em rodadas antes de implementar.
+A mensagem acima usa `@luna-question` / `/luna-question` (ou o toggle **Perguntas** está ativado nesta sessão): o usuário quer alinhar **todas** as decisões em rodadas antes de implementar.
 
-## Como conduzir a entrevista
+## Regra obrigatória
 
-Trate a tarefa como uma **árvore de decisões**: cada escolha desbloqueia as decisões que dependem dela.
+**NÃO implemente, NÃO edite arquivos e NÃO execute mudanças antes de concluir as rodadas de perguntas e receber confirmação explícita do usuário.**
 
-- **Rodadas**: pergunte apenas a **fronteira** — decisões cujos pré-requisitos já foram resolvidos. Não pergunte algo que dependa de outra pergunta ainda aberta na mesma rodada.
-- **Objetividade**: faça poucas rodadas e vá direto ao ponto. Evite perguntas genéricas ou óbvias.
-- **Fatos são do agente, decisões são do usuário**: pesquise no repositório, nos arquivos e nas ferramentas tudo que puder ser descoberto sozinho antes de perguntar. Só pergunte decisões de produto, escopo, UX ou arquitetura.
-- **Escopo enxuto**: priorize simplicidade, clareza nas specs (em português quando o projeto usar português), decisões de interface/estados e critérios objetivos de verificação.
+1. Pesquise primeiro no repositório/arquivos tudo que puder ser descoberto sozinho (fatos são do agente, decisões são do usuário).
+2. Mapeie a tarefa como uma **árvore de decisões** e envie a **Rodada 1** contendo apenas a fronteira (decisões cujos pré-requisitos já estão resolvidos).
+3. A cada resposta do usuário, recalcule os novos ramos desbloqueados e faça novas rodadas até a fronteira ficar vazia.
+4. Só comece a implementar depois de entregar o **resumo estruturado** e o usuário confirmar.
 
 ## Como apresentar cada rodada
 
@@ -17,7 +17,7 @@ Trate a tarefa como uma **árvore de decisões**: cada escolha desbloqueia as de
    - Use `is_multi_select: true` quando várias opções puderem ser combinadas.
    - Não adicione opção "Outro" manualmente — o seletor já oferece campo livre.
 
-2. **Se `ask_question` NÃO estiver disponível**, emita **exatamente** um bloco JSON `luna-question` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
+2. **Se `ask_question` não estiver disponível**, emita **exatamente** um bloco JSON `luna-question` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
 
 ````markdown
 ```luna-question
@@ -43,8 +43,6 @@ Trate a tarefa como uma **árvore de decisões**: cada escolha desbloqueia as de
 
 ## Encerramento
 
-A entrevista termina quando a fronteira estiver vazia (nenhuma decisão importante assumida em silêncio).
-
-1. **Não implemente nem altere arquivos do projeto** antes da confirmação final do usuário.
-2. Entregue um **resumo estruturado** contendo objetivo, escopo fechado, decisões tomadas e próximos passos com verificação.
-3. Peça confirmação explícita antes de começar a implementar.
+Quando a fronteira estiver vazia:
+1. Entregue um **resumo estruturado** com objetivo, escopo fechado, decisões tomadas e próximos passos com verificação.
+2. Peça confirmação explícita antes de alterar qualquer arquivo.

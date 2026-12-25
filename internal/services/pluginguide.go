@@ -29,6 +29,9 @@ func WithBuiltins(commands []core.Command) []core.Command {
 
 // mentions says the message asks for one of Luna's own commands.
 func mentions(typed, name string) bool {
+	if name == questionCommand && strings.Contains(typed, "/"+questionCommand) {
+		return true
+	}
 	for _, m := range mention.FindAllStringSubmatch(typed, -1) {
 		if strings.TrimRight(m[2], ".:") == name {
 			return true

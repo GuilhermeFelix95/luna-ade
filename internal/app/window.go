@@ -170,3 +170,18 @@ func (w *Window) SetNotices(on bool) error {
 	}
 	return w.store.SetSetting("notify", value)
 }
+
+// NotifySound says whether Luna plays a chime on notifications; on by default.
+func (w *Window) NotifySound() (bool, error) {
+	value, err := w.store.Setting(notifySoundKey)
+	return value != noticesOff, err
+}
+
+// SetNotifySound turns notification sounds on or off.
+func (w *Window) SetNotifySound(on bool) error {
+	value := open
+	if !on {
+		value = noticesOff
+	}
+	return w.store.SetSetting(notifySoundKey, value)
+}

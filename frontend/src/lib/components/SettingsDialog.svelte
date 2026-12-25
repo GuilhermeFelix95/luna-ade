@@ -2,7 +2,25 @@
   import LunaVersion from './LunaVersion.svelte';
   import { onMount } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
-  import { app, loadConnections, loadPreferences, setNotices, setOpenAs } from '../state.svelte.ts';
+  import {
+    app,
+    loadConnections,
+    loadPreferences,
+    setNotices,
+    setNotifySound,
+    setOpenAs,
+  } from '../state.svelte.ts';
+  import { playNoticeSound } from '../sound.ts';
+  import {
+    applyFont,
+    DEFAULT_FONT_SIZE,
+    FONT_OPTIONS,
+    loadFontFamily,
+    loadFontSize,
+    MAX_FONT_SIZE,
+    MIN_FONT_SIZE,
+    type FontChoice,
+  } from '../appearance.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import BrowserPage from './BrowserPage.svelte';
@@ -16,17 +34,27 @@
   let dialog: HTMLDialogElement;
   let failure = $state('');
   let section = $state('general');
+  let fontSize = $state(loadFontSize());
+  let fontFamily = $state<FontChoice>(loadFontFamily());
+  function setFontSize(next: number) {
+    fontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, next));
+    applyFont(fontSize, fontFamily);
+  }
+  function setFontFamily(next: string) {
+    fontFamily = next as FontChoice;
+    applyFont(fontSize, fontFamily);
+  }
   let found = $state<boolean>(); // the browser, once its page asked
-  let connecting = $state(false); // the login terminal is on screen
+  let connecting = $state(''); // id of the CLI whose login terminal is on screen
   let ended = $state(false); // the login command finished
   function show(id: string) {
     section = id;
-    connecting = false; // leaving a page ends its login
+    connecting = ''; // leaving a page ends its login
     failure = '';
   }
-  function connect() {
+  function connect(id: string) {
     ended = false;
-    connecting = !connecting;
+    connecting = connecting === id ? '' : id;
   }
   function loginEnded() {
     ended = true;
@@ -72,9 +100,15 @@
       programs: [{ id: 'agy', found: preferences?.antigravity }],
     },
   ]);
-  const cli = $derived(clis.find((c) => c.id === section));
-  const pages: Record<string, string> = { plugins: texts.plugins, browser: texts.browser };
-  const title = $derived(cli?.name ?? pages[section] ?? texts.general);
+  const pages: Record<string, string> = {
+    appearance: texts.appearance,
+    notices: texts.notices,
+    updates: texts.updatesSection,
+    plugins: texts.plugins,
+    browser: texts.browser,
+    clis: texts.clis,
+  };
+  const title = $derived(pages[section] ?? texts.general);
   const themes = $derived([
     { value: '', name: 'Luna', detail: texts.themeLuna },
     ...themeList().map((t) => ({ ...t, detail: texts.themeFrom(t.plugin, !!t.image) })),
@@ -128,28 +162,29 @@
     <button autofocus aria-current={section === 'general'} onclick={() => show('general')}>
       {texts.general}
     </button>
+    <button aria-current={section === 'appearance'} onclick={() => show('appearance')}>
+      {texts.appearance}
+    </button>
+    <button aria-current={section === 'notices'} onclick={() => show('notices')}>
+      {texts.notices}
+    </button>
+    <button aria-current={section === 'updates'} onclick={() => show('updates')}>
+      {texts.updatesSection}
+    </button>
     <button aria-current={section === 'plugins'} onclick={() => show('plugins')}>
       {texts.plugins}
     </button>
     <button aria-current={section === 'browser'} onclick={() => show('browser')}>
       {texts.browser}
     </button>
-    <p>{texts.clis}</p>
-    {#each clis as item (item.id)}
-      <button
-        aria-current={section === item.id}
-        title="{item.name}: {label(item.state)}"
-        onclick={() => show(item.id)}
-      >
-        {item.name}<span class={['dot', item.state]} aria-hidden="true"></span>
-      </button>
-    {/each}
+    <button aria-current={section === 'clis'} onclick={() => show('clis')}>
+      {texts.clis}
+    </button>
   </nav>
 
   <div class="pane">
     <header>
       <h3>{title}</h3>
-      {#if cli}<span class={['state', cli.state]}>{label(cli.state)}</span>{/if}
       {#if section === 'browser' && found !== undefined}
         <span class={['state', found ? 'ok' : 'missing']}>
           {found ? texts.browserReady : texts.connection.missing}
@@ -170,12 +205,7 @@
         <PluginsPage />
       {:else if section === 'browser'}
         <BrowserPage onfound={(value) => (found = value)} />
-      {:else if !cli}
-        <section>
-          <h4>{texts.openAs}</h4>
-          <Choice label={texts.openAs} value={app.openAs} options={[...ways]} onpick={setOpenAs} />
-          <p class="note">{texts.forNewSessions}</p>
-        </section>
+      {:else if section === 'appearance'}
         <section>
           <h4>{texts.theme}</h4>
           <Choice
@@ -187,6 +217,48 @@
           <p class="note">{texts.themeHint}</p>
         </section>
         <section>
+          <h4>{texts.fontSize}</h4>
+          <div class="set">
+            <b>{fontSize}px</b>
+            <small>{texts.fontSizeHint}</small>
+            <div class="font-actions">
+              <button
+                type="button"
+                disabled={fontSize <= MIN_FONT_SIZE}
+                onclick={() => setFontSize(fontSize - 1)}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                disabled={fontSize >= MAX_FONT_SIZE}
+                onclick={() => setFontSize(fontSize + 1)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                class="quiet"
+                disabled={fontSize === DEFAULT_FONT_SIZE}
+                onclick={() => setFontSize(DEFAULT_FONT_SIZE)}
+              >
+                {texts.fontReset}
+              </button>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h4>{texts.fontFamily}</h4>
+          <Choice
+            label={texts.fontFamily}
+            value={fontFamily}
+            options={FONT_OPTIONS.map((f) => ({ value: f.value, name: f.label, detail: '' }))}
+            onpick={setFontFamily}
+          />
+          <p class="note">{texts.fontFamilyHint}</p>
+        </section>
+      {:else if section === 'notices'}
+        <section>
           <h4>{texts.notices}</h4>
           <div class="set">
             <b>{texts.systemNotices}</b>
@@ -197,54 +269,80 @@
               onclick={() => setNotices(!app.notices)}
             />
           </div>
+          <div class="set">
+            <b>{texts.notifySound}</b>
+            <small>{texts.notifySoundHint}</small>
+            <div class="sound-actions">
+              <button type="button" onclick={() => playNoticeSound('done')}>
+                {texts.notifySoundTest}
+              </button>
+              <Switch
+                label={texts.notifySound}
+                checked={app.notifySound}
+                onclick={() => setNotifySound(!app.notifySound)}
+              />
+            </div>
+          </div>
         </section>
+      {:else if section === 'updates'}
         <LunaVersion onupdate={() => dialog.close()} />
+      {:else if section === 'clis'}
+        {#each clis as item (item.id)}
+          <section class="cli-card">
+            <div class="cli-head">
+              <h4>{item.name}</h4>
+              <span class={['dot', item.state]} aria-hidden="true"></span>
+              <span class={['state', item.state]}>{label(item.state)}</span>
+            </div>
+            {#if item.state === 'missing'}
+              <p class="note">{texts.installNote(item.name)}</p>
+            {:else if item.id === 'claude'}
+              <div class="set">
+                <b>{texts.account}</b>
+                <small>
+                  {texts.claudeLoginNote}
+                  {#if item.state === 'disconnected'}{texts.runClaudeLogin}{/if}
+                </small>
+              </div>
+            {:else}
+              <div class="set">
+                <b>{texts.account}</b>
+                <small>{texts.loginNote(item.id)}</small>
+                <button disabled={!item.state} onclick={() => connect(item.id)}>
+                  {connecting !== item.id ? texts.connect : ended ? texts.close : texts.cancel}
+                </button>
+              </div>
+              {#if connecting === item.id}
+                {#key item.id}<LoginTerminal program={item.id} onexit={loginEnded} />{/key}
+              {/if}
+            {/if}
+            <div class="cli-programs">
+              {#each item.programs as program (program.id)}
+                <div class="set">
+                  <b>{program.id}</b>
+                  <small>
+                    {program.found?.path || texts.notFound}{#if program.found?.version}
+                      , {program.found.version}
+                    {/if}
+                  </small>
+                  <button onclick={() => pick(program.id)}>{texts.choose}</button>
+                </div>
+              {/each}
+            </div>
+          </section>
+        {/each}
+      {:else}
+        <section>
+          <h4>{texts.openAs}</h4>
+          <Choice label={texts.openAs} value={app.openAs} options={[...ways]} onpick={setOpenAs} />
+          <p class="note">{texts.forNewSessions}</p>
+        </section>
         <section>
           <div class="set">
             <b>{texts.editorPath}</b>
             <small>{preferences?.editor.path || texts.notFound}</small>
             <button onclick={() => pick('editor')}>{texts.choose}</button>
           </div>
-        </section>
-      {:else}
-        <section>
-          <h4>{texts.account}</h4>
-          {#if cli.state === 'missing'}
-            <p class="note">{texts.installNote(cli.name)}</p>
-          {:else if cli.id === 'claude'}
-            <div class="set">
-              <b>{label(cli.state)}</b>
-              <small>
-                {texts.claudeLoginNote}
-                {#if cli.state === 'disconnected'}{texts.runClaudeLogin}{/if}
-              </small>
-            </div>
-          {:else}
-            <div class="set">
-              <b>{label(cli.state)}</b>
-              <small>{texts.loginNote(cli.id)}</small>
-              <button disabled={!cli.state} onclick={connect}>
-                {!connecting ? texts.connect : ended ? texts.close : texts.cancel}
-              </button>
-            </div>
-            {#if connecting}
-              {#key cli.id}<LoginTerminal program={cli.id} onexit={loginEnded} />{/key}
-            {/if}
-          {/if}
-        </section>
-        <section>
-          <h4>{texts.programs}</h4>
-          {#each cli.programs as program (program.id)}
-            <div class="set">
-              <b>{program.id}</b>
-              <small>
-                {program.found?.path || texts.notFound}{#if program.found?.version}
-                  , {program.found.version}
-                {/if}
-              </small>
-              <button onclick={() => pick(program.id)}>{texts.choose}</button>
-            </div>
-          {/each}
         </section>
       {/if}
     </div>
@@ -253,10 +351,10 @@
 
 <style>
   .settings {
-    width: 820px;
-    max-width: 94vw;
-    height: 560px;
-    max-height: 90vh;
+    width: 1200px;
+    max-width: 95vw;
+    height: 800px;
+    max-height: 92vh;
     padding: 0;
     overflow: hidden;
   }
@@ -279,11 +377,6 @@
   nav h2 {
     padding: 0 8px;
     margin-bottom: 12px;
-  }
-  nav p {
-    padding: 14px 8px 4px;
-    color: var(--muted);
-    font-size: 11.5px;
   }
   nav button {
     display: flex;
@@ -386,6 +479,33 @@
   .set :global([role='switch']) {
     grid-column: 2;
     grid-row: 1 / span 2;
+  }
+  .sound-actions,
+  .font-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sound-actions button,
+  .font-actions button {
+    min-width: auto;
+  }
+  .cli-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .cli-head h4 {
+    margin: 0;
+  }
+  .cli-head .dot {
+    margin-left: 0;
+  }
+  .cli-programs {
+    margin-top: 12px;
   }
   .failure {
     margin-bottom: 8px;
