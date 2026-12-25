@@ -59,9 +59,17 @@ func ListAntigravityModels(ctx context.Context, binary string) ([]ModelInfo, err
 // state. Marked experimental because agy has no local relay or per-run flag to
 // disable plugins/native tools.
 type AntigravityCLIProvider struct {
-	Binary string // defaults to "agy" resolved via PATH
-	Model  string
-	Effort string
+	Binary   string // defaults to "agy" resolved via PATH
+	Model    string
+	Effort   string
+	Dir      string
+	AllowAll bool
+}
+
+// SetSessionContext configures the session working directory and permission mode.
+func (p *AntigravityCLIProvider) SetSessionContext(dir string, allowAll bool) {
+	p.Dir = dir
+	p.AllowAll = allowAll
 }
 
 // Tune sets reasoning effort for the next Antigravity CLI turn.
@@ -159,10 +167,14 @@ func parseAntigravityStream(r io.Reader, onText func(string)) (Message, error) {
 				Usage     *agyUsage `json:"usage"`
 			} `json:"step_update"`
 			ResultObj *struct {
-				Status   string    `json:"status"`
-				Response string    `json:"response"`
-				Error    string    `json:"error"`
-				Usage    *agyUsage `json:"usage"`
+				Status        string    `json:"status"`
+				Response      string    `json:"response"`
+				Error         string    `json:"error"`
+				Usage         *agyUsage `json:"usage"`
+				DeniedActions []struct {
+					Action      string `json:"action"`
+					DisplayName string `json:"display_name"`
+				} `json:"denied_actions"`
 			} `json:"result"`
 		}
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
@@ -178,6 +190,9 @@ func parseAntigravityStream(r io.Reader, onText func(string)) (Message, error) {
 			}
 			if ev.ResultObj.Response != "" {
 				resultText = ev.ResultObj.Response
+			}
+			if len(ev.ResultObj.DeniedActions) > 0 && text.Len() == 0 && resultText == "" {
+				return Message{}, errors.New("agent: o modo headless do Antigravity (agy -p) negou permissão para executar ferramentas; ative \"Permitir tudo\" na sessão para permitir")
 			}
 			continue
 		}
@@ -238,7 +253,13 @@ func (p *AntigravityCLIProvider) Stream(ctx context.Context, messages []Message,
 	if e := strings.TrimSpace(p.Effort); e != "" && e != "default" {
 		args = append(args, "--effort", e)
 	}
+	if p.AllowAll {
+		args = append(args, "--dangerously-skip-permissions")
+	}
 	cmd := exec.CommandContext(ctx, bin, args...)
+	if strings.TrimSpace(p.Dir) != "" {
+		cmd.Dir = p.Dir
+	}
 	cmd.Env = filteredAntigravityEnv(os.Environ())
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {

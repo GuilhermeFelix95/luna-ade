@@ -64,3 +64,18 @@ printf "claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)\n"
 		t.Fatalf("expected efforts on antigravity model, got %+v", models[0].Efforts)
 	}
 }
+
+func TestAntigravityCLIProviderDeniedActionsMessage(t *testing.T) {
+	fake := filepath.Join(t.TempDir(), "agy")
+	script := `#!/bin/sh
+echo '{"event":"result","result":{"status":"SUCCESS","response":"","denied_actions":[{"action":"command","display_name":"Bash"}]}}'
+`
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p := &AntigravityCLIProvider{Binary: fake, Model: "gemini-helium-low", AllowAll: false}
+	_, err := p.Complete(context.Background(), []Message{{Role: "user", Text: "run date"}}, nil)
+	if err == nil || !strings.Contains(err.Error(), "Permitir tudo") {
+		t.Fatalf("expected Permitir tudo error, got %v", err)
+	}
+}

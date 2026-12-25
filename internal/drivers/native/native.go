@@ -369,6 +369,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		if scoped, ok := provider.(interface{ SetSession(string) }); ok {
 			scoped.SetSession(c.sessionID)
 		}
+		if ctxAware, ok := provider.(interface{ SetSessionContext(string, bool) }); ok {
+			ctxAware.SetSessionContext(c.dir, c.allowAll)
+		}
 		provider = agent.OriginProvider{Provider: provider, Source: model}
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
 		gate := newPlanningGate(c.planning, c.autoImplement, history, text)
