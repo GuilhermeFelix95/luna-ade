@@ -162,9 +162,6 @@ func (s *Sessions) Respond(id, requestID, optionID string) error {
 // Context returns how full the session's context window is.
 func (s *Sessions) Context(id string) core.ContextUsage { return s.service.Context(id) }
 
-// History returns the session's conversation.
-func (s *Sessions) History(id string) ([]core.Item, error) { return s.service.History(id) }
-
 // HistoryPage returns a slice of the session's conversation before beforeSeq.
 func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (services.HistoryPage, error) {
 	return s.service.HistoryPage(id, beforeSeq, limit)
@@ -255,9 +252,6 @@ func (s *Sessions) Push(id, head, url string) error { return s.service.Push(id, 
 func (s *Sessions) CreatePR(id, title, body string) (string, error) {
 	return s.service.CreatePR(id, title, body)
 }
-
-// Stop ends the process.
-func (s *Sessions) Stop(id string) { s.service.Stop(id) }
 
 // Archive hides the session.
 func (s *Sessions) Archive(id string) error { return s.service.Archive(id) }

@@ -86,7 +86,7 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 		}
 	}
 	started := time.Now()
-	run, err := driver.Start(ctx, drivers.StartConfig{AllowAll: v.AllowAll, Args: args,
+	run, err := driver.Start(ctx, drivers.StartConfig{Args: args,
 		Dir:  v.Worktree,
 		Env:  append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor"),
 		Cols: cols,

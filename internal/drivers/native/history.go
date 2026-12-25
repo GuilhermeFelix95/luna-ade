@@ -136,30 +136,3 @@ func repairHistory(messages []agent.Message) []agent.Message {
 	}
 	return out
 }
-
-// rewindHistory truncates history at keepUpTo (exclusive) and ensures no
-// assistant tool call is left without its matching tool results.
-func rewindHistory(messages []agent.Message, keepUpTo int) []agent.Message {
-	if keepUpTo <= 0 {
-		return nil
-	}
-	if keepUpTo >= len(messages) {
-		return append([]agent.Message(nil), messages...)
-	}
-	cut := append([]agent.Message(nil), messages[:keepUpTo]...)
-	return repairHistory(cut)
-}
-
-// branchHistory returns a copy of history ending at the message with targetID
-// (inclusive), repairing any incomplete tool calls so a new branch can continue.
-func branchHistory(messages []agent.Message, targetID string) ([]agent.Message, bool) {
-	if targetID == "" {
-		return nil, false
-	}
-	for i, m := range messages {
-		if m.ID == targetID {
-			return rewindHistory(messages, i+1), true
-		}
-	}
-	return nil, false
-}
