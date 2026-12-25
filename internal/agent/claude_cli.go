@@ -40,9 +40,9 @@ func (p *ClaudeCLIProvider) resolveBinary() (string, error) {
 	if bin == "" {
 		bin = "claude"
 	}
-	path, err := exec.LookPath(bin)
+	path, err := findCLIBinary(bin)
 	if err != nil {
-		return "", errors.New("agent: CLI do Claude Code (claude) não encontrada no PATH; instale e execute 'claude auth login'")
+		return "", errors.New("agent: CLI do Claude Code (claude) não encontrada no PATH nem em ~/.local/bin; instale e execute 'claude auth login'")
 	}
 	return path, nil
 }

@@ -27,9 +27,9 @@ func (p *AntigravityCLIProvider) resolveBinary() (string, error) {
 	if bin == "" {
 		bin = "agy"
 	}
-	path, err := exec.LookPath(bin)
+	path, err := findCLIBinary(bin)
 	if err != nil {
-		return "", errors.New("agent: CLI do Antigravity (agy) não encontrada no PATH; instale e faça login no Antigravity")
+		return "", errors.New("agent: CLI do Antigravity (agy) não encontrada no PATH nem em ~/.local/bin; instale e faça login no Antigravity")
 	}
 	return path, nil
 }

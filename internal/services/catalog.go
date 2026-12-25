@@ -46,7 +46,7 @@ func (s *Sessions) cached(key string) (probed, bool) {
 		return p, true
 	}
 	saved, err := s.store.Setting("catalog " + key)
-	if err != nil || saved == "" || json.Unmarshal([]byte(saved), &p) != nil {
+	if err != nil || saved == "" || json.Unmarshal([]byte(saved), &p) != nil || len(p.Options.Models) == 0 {
 		return probed{}, false
 	}
 	s.probed[key] = p
@@ -118,6 +118,9 @@ func (s *Sessions) ask(agentID string) (probed, error) {
 	p, err := s.open(agentID, s.agents.Chats[agentID])
 	if err != nil {
 		return p, err
+	}
+	if len(p.Options.Models) == 0 {
+		return p, nil
 	}
 	s.catalog.Lock()
 	s.probed[key], s.fresh[key], s.asked[key] = p, true, true
