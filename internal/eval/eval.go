@@ -15,7 +15,7 @@ import (
 )
 
 // DefaultSystemPrompt is the prompt the native driver uses for a new conversation.
-const DefaultSystemPrompt = "Você é o agente da Luna. Trabalhe no projeto usando as ferramentas disponíveis, verifique suas alterações e siga as instruções do usuário. Peça aprovação para alterações e comandos quando solicitado. A pasta da sessão é o diretório de trabalho; comandos não são isolados. Responda em português quando o usuário escrever em português."
+const DefaultSystemPrompt = agent.DefaultSystemPrompt
 
 const (
 	// DefaultMaxSteps and DefaultCommandTimeout mirror the native driver.
@@ -224,5 +224,5 @@ func brief(text string, limit int) string {
 	if len(text) <= limit {
 		return text
 	}
-	return text[:limit] + "…"
+	return strings.ToValidUTF8(text[:limit], "") + "…"
 }

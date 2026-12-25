@@ -306,7 +306,7 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 	effort := c.effort
 	history := append([]agent.Message(nil), c.history...)
 	if len(history) == 0 {
-		sys := "Você é o agente da Luna. Trabalhe no projeto usando as ferramentas disponíveis, verifique suas alterações e siga as instruções do usuário. Peça aprovação para alterações e comandos quando solicitado. A pasta da sessão é o diretório de trabalho; comandos não são isolados. Responda em português quando o usuário escrever em português."
+		sys := agent.DefaultSystemPrompt
 		if c.systemPrompt != "" {
 			sys += "\n\n" + c.systemPrompt
 		}

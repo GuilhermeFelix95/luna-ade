@@ -9,16 +9,17 @@ import (
 	"sync"
 )
 
+// DefaultSystemPrompt is the system prompt the native driver uses for a new conversation.
+const DefaultSystemPrompt = "Você é o agente da Luna. Trabalhe no projeto usando as ferramentas disponíveis, verifique suas alterações e siga as instruções do usuário. Peça aprovação para alterações e comandos quando solicitado. A pasta da sessão é o diretório de trabalho; comandos não são isolados. Responda em português quando o usuário escrever em português."
+
 // Message represents a message exchanged with a model.
 type Message struct {
-	ID       string `json:"ID,omitempty"`
-	ParentID string `json:"ParentID,omitempty"`
-	Role     string
-	Text     string
-	Calls    []Call
-	CallID   string
-	Images   []Image
-	Usage    *Usage
+	Role   string
+	Text   string
+	Calls  []Call
+	CallID string
+	Images []Image
+	Usage  *Usage
 	// ProviderData preserves opaque provider response blocks for subsequent turns.
 	ProviderData json.RawMessage
 	// ProviderSource names the model that produced ProviderData.

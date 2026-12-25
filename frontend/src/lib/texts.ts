@@ -350,7 +350,6 @@ const pt = {
   updateBody: 'O código novo terá o mesmo acesso que o atual: tudo o que você faz na Luna.',
   clis: 'CLIs',
   account: 'Conta',
-  programs: 'Programas',
   claude: 'Claude',
   claudeLoginNote: 'Usa o login do claude na sua máquina.',
   connection: {
@@ -367,8 +366,6 @@ const pt = {
   cliLunaMode: 'Motor da Luna (experimental)',
   cliModeIntro:
     'Cada CLI abaixo funciona de duas formas: como agente oficial (ACP) direto no seletor ou como provedor dentro do motor próprio da Luna.',
-  cliLunaHint: (kind: string) =>
-    `Para usar com o motor da Luna, adicione o tipo "${kind}" em Provedores de API.`,
   noLunaModels: 'Nenhum modelo carregado. Confira sua chave ou provedor em Provedores de API.',
   loginNote: (id: string) => {
     const command = { codex: 'codex login', opencode: 'opencode auth login', agy: 'agy login' }[id];
@@ -403,7 +400,6 @@ const pt = {
   newSessionAt: 'Sessão nova em',
   noProjectHint: 'Uma pasta vazia só desta sessão',
   noProjectNoCopy: 'Sem projeto não há cópia isolada.',
-  withoutProject: 'sem projeto',
   whatToDoFree: 'O que vamos fazer?',
   whichCliFree: 'Qual CLI abrir?',
   deleteScratchBody: 'Ela não tem projeto: os arquivos criados nela também são apagados.',
@@ -460,8 +456,6 @@ const pt = {
   openTerminal: 'Abrir terminal',
   newSessionIn: (name: string) => `Nova sessão em ${name}`,
   copyHint: 'Isolar numa cópia: o agente trabalha numa branch separada, a partir do último commit',
-  inFolder: 'na pasta do projeto',
-  inCopy: (branch: string) => `cópia isolada em ${branch}`,
   inProjectFolder: 'Pasta: a do projeto',
   deleteFolderBody: 'A conversa é apagada. Os arquivos da pasta ficam como estão.',
   revertFolderBody: 'O arquivo volta ao último estado aceito. A Luna guarda um backup antes.',

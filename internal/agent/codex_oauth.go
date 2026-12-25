@@ -121,14 +121,6 @@ func ExtractCodexAccountID(jwt string) string {
 	return claim.AccountID
 }
 
-// DeviceCode represents the response from starting a Codex device-code login.
-type DeviceCode struct {
-	DeviceAuthID    string `json:"device_auth_id"`
-	UserCode        string `json:"user_code"`
-	IntervalSeconds int    `json:"interval"`
-	VerificationURI string `json:"verification_uri"`
-}
-
 func oauthClient(client *http.Client) *http.Client {
 	if client != nil {
 		return client
@@ -225,36 +217,6 @@ func RefreshCodexToken(ctx context.Context, authBase, refreshToken string, clien
 		tok.RefreshToken = refreshToken
 	}
 	return tok, nil
-}
-
-// RequestCodexDeviceCode starts the device-code fallback login flow.
-func RequestCodexDeviceCode(ctx context.Context, authBase string, client *http.Client) (DeviceCode, error) {
-	if authBase == "" {
-		authBase = CodexAuthBaseURL
-	}
-	payload, _ := json.Marshal(map[string]string{"client_id": CodexClientID})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(authBase, "/")+"/api/accounts/deviceauth/usercode", strings.NewReader(string(payload)))
-	if err != nil {
-		return DeviceCode{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := oauthClient(client).Do(req)
-	if err != nil {
-		return DeviceCode{}, errors.New("agent: falha ao iniciar login por código")
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return DeviceCode{}, fmt.Errorf("agent: login por código retornou HTTP %d", res.StatusCode)
-	}
-	var dc DeviceCode
-	if err := json.NewDecoder(io.LimitReader(res.Body, 16<<10)).Decode(&dc); err != nil {
-		return DeviceCode{}, errors.New("agent: resposta de código inválida")
-	}
-	if dc.IntervalSeconds <= 0 {
-		dc.IntervalSeconds = 5
-	}
-	dc.VerificationURI = strings.TrimRight(authBase, "/") + "/codex/device"
-	return dc, nil
 }
 
 // CodexProvider wraps OpenAIResponsesProvider with automatic OAuth token refresh.

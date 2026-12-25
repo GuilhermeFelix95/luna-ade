@@ -62,7 +62,6 @@
   const paneProject = $derived(
     app.panes.length ? app.projects.find((p) => !p.missing && p.id === project?.id) : undefined,
   );
-  const agentKind = (id: string) => texts.agentKind[id as keyof typeof texts.agentKind];
 
   // Closing the window with files not saved asks first.
   const unsaved = $derived(unsavedFiles(app.edits, [...app.sessions, ...app.projects]));
