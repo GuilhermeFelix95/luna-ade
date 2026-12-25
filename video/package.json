@@ -1,0 +1,26 @@
+{
+  "name": "luna-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render src/index.ts Loop out/luna-loop.mp4 && remotion render src/index.ts Loop out/luna-loop.webm --codec=vp9 && remotion still src/index.ts Loop out/luna-loop-poster.png --frame=100 && remotion render src/index.ts Apresentacao out/luna-apresentacao.mp4",
+    "lint": "oxlint src",
+    "fmt": "oxfmt src",
+    "fmt:check": "oxfmt --check src",
+    "check": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.551",
+    "@remotion/media": "4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0"
+  }
+}
