@@ -48,6 +48,13 @@ frontend/src/lib/         components/, stores/, api/
 specs/
 ```
 
+## Repositório
+
+- Público, `GuilhermeFelix95/luna-ade`, Apache 2.0. Documentos públicos em inglês (README também em português); specs em português.
+- `main` protegida: só por pull request, com o CI verde e uma aprovação; o administrador pode passar pela aprovação nos próprios PRs.
+- CI (`.github/workflows/ci.yml`): um job em `ubuntu-24.04` que roda `make verify`. Actions fixadas por commit.
+- Linux é a plataforma suportada. Windows e macOS entram como beta, depois do porte.
+
 ## Segurança
 
 - Argumentos de processo sempre como lista; nunca montar comando em shell.
