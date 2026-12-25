@@ -63,6 +63,10 @@ Um perfil vale para todos os modelos da API. **Modelo padrão** é opcional e pr
 - `delegate_tasks` aceita até 8 tarefas por chamada (ou o limite de simultâneos, se maior); rodam 4 por vez por padrão (configurável de 1 a 16) e as demais aguardam.
 - O confinamento das ferramentas de arquivo é a pasta da sessão, não uma subpasta pedida no texto. Comandos não são confinados.
 
+## Limite do provedor
+
+Só a OpenKodo por enquanto: `GET https://api.openkodo.ai/api/plugin/usage` com a chave do perfil ([documentação](https://openkodo.ai/docs/api#subscription-usage-for-quota-plugins)). A chave só vai para esse host, sem seguir redirecionamento; a resposta fica 60 s em cache; falha não mostra o texto do provedor. Interface em [ui.md](ui.md).
+
 ## Resumo da conversa
 
 - **Teto:** a janela do modelo menos 16 mil tokens de folga (como o Pi; um quarto da janela se ela for pequena). O usuário pode definir um valor menor no provedor (`compactAt`) ou na sessão com `@auto-compact-luna 100k` (`auto` volta ao padrão); mínimo de 32 mil.

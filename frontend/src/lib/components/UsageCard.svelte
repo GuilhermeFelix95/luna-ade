@@ -5,7 +5,9 @@
 
   let { program, report }: { program: string; report: Report } = $props();
 
-  const name = $derived(texts.usageNames[program as keyof typeof texts.usageNames] ?? program);
+  const name = $derived(
+    report.name || (texts.usageNames[program as keyof typeof texts.usageNames] ?? program),
+  );
   const command = $derived(texts.usageCommands[program as keyof typeof texts.usageCommands]);
   const plan = $derived(report.plan ? report.plan[0].toUpperCase() + report.plan.slice(1) : '');
 </script>

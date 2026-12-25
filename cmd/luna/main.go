@@ -117,7 +117,7 @@ func main() {
 	wails.RegisterService(application.NewService(conversations))
 	wails.RegisterService(application.NewService(app.NewSettings(paths, providers)))
 	wails.RegisterService(application.NewService(app.NewAPIProviders(providers, sessions)))
-	wails.RegisterService(application.NewService(app.NewUsage(paths)))
+	wails.RegisterService(application.NewService(app.NewUsage(paths, providers)))
 	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
 	wails.RegisterService(application.NewService(app.NewBrowser(sessions.Browser)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))

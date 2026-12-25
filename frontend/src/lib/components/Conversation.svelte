@@ -41,6 +41,7 @@
   import { sendMessage } from '../plugins/plugins.svelte.ts';
   import Picker from './Picker.svelte';
   import Steps from './Steps.svelte';
+  import Typed from './Typed.svelte';
 
   // The parent recreates this component for each session.
   let { session, onterminal }: { session: Session; onterminal: () => void } = $props();
@@ -52,17 +53,46 @@
   let failure = $state('');
   let attachments = $state<ReturnType<typeof Attachments>>();
   let sending = $state(false);
+  let loaded = $state(false); // until then an empty thread says nothing
 
   const provider = $derived(session.agentId as keyof typeof texts.providers);
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
 
+  // The thread follows its end until the user scrolls up to read.
+  let following = true;
+  let away = $state(false);
+  let top = 0;
+  // Items that arrived while open are typed; the saved ones are just shown.
+  const fresh = new Set<number>();
+  const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
+  const follow = () => {
+    if (following && thread) thread.scrollTop = thread.scrollHeight;
+  };
+
+  function onscroll() {
+    const end = atEnd();
+    if (thread.scrollTop < top) {
+      if (!end) following = false; // at the end, the content only got shorter
+    } else if (end) following = true;
+    top = thread.scrollTop;
+    away = !end;
+  }
+
+  function goToEnd() {
+    following = true;
+    thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
+  }
+
   async function add(item: Item) {
-    // Follow the answer only if the user has not scrolled up to read.
-    const atEnd = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
+    if (!items.some((i) => i.seq === item.seq)) {
+      fresh.add(item.seq);
+      if (item.type === 'user') following = true;
+    }
     items = mergeItem(items, item);
-    if (atEnd) await toEnd();
+    await tick();
+    follow();
   }
 
   // An item only gets its real height when painted, some frames after it comes
@@ -89,6 +119,7 @@
     void attempt(async () => {
       // All at once: a saved conversation opens at its end.
       for (const item of (await Sessions.History(id)) ?? []) items = mergeItem(items, item);
+      loaded = true;
       await toEnd();
       app.queues[id] = (await Sessions.Queue(id)) ?? [];
     });
@@ -164,7 +195,9 @@
   // The answer that just ended is celebrated for a moment.
   let done = $state(false);
   let worked = false;
-  $effect(() => {
+  // Before the DOM changes: otherwise the panther leaves and comes back, and the
+  // thread jumps as an answer ends.
+  $effect.pre(() => {
     const ended = worked && session.status === 'idle';
     worked = busy;
     if (!ended) return;
@@ -184,7 +217,7 @@
   // end in sight.
   $effect.pre(() => {
     void [queue.length, mood];
-    if (thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40) void toEnd();
+    if (thread && following && atEnd()) void toEnd();
   });
 
   const asksBrowser = (text: string) => /(^|\s)@luna-browser\b/.test(text);
@@ -199,6 +232,7 @@
     sending = true;
     opening = asksBrowser(text);
     failure = '';
+    following = true;
     const files = marked(text, app.attached[session.id] ?? []);
     const kept = app.attached[session.id];
     // Emptied first: a message handed back must not be wiped afterwards.
@@ -224,118 +258,151 @@
   }
 </script>
 
-<div data-luna="conversation" class="thread" bind:this={thread}>
-  {#each blocks(items) as { seq, item, steps } (seq)}
-    <div class="item">
-      {#if steps}
-        <Steps {steps} folder={session.worktree} />
-      {:else if item.type === 'user'}
-        <UserMessage {item} sessionId={session.id} />
-        <MessageMeta at={item.at ?? 0} text={item.text ?? ''} end />
-      {:else if item.type === 'message'}
-        {#if parseQuestionBlock(item.text ?? '')}
-          {#if parseQuestionBlock(item.text ?? '')?.before}
-            <Markdown text={parseQuestionBlock(item.text ?? '')?.before ?? ''} />
-          {/if}
-          {#if activeQuestion?.item.seq !== item.seq}
-            <QuestionCard
-              item={{
-                ...item,
-                questions: parseQuestionBlock(item.text ?? '')?.questions ?? [],
-                resolved: true,
-              }}
-              onanswer={() => {}}
-            />
-          {/if}
-          {#if parseQuestionBlock(item.text ?? '')?.after}
-            <Markdown text={parseQuestionBlock(item.text ?? '')?.after ?? ''} />
-          {/if}
-        {:else if stripStreamingQuestionBlock(item.text ?? '').streaming}
-          {#if stripStreamingQuestionBlock(item.text ?? '').before}
-            <Markdown text={stripStreamingQuestionBlock(item.text ?? '').before} />
-          {/if}
-          <div class="question-loading muted" role="status">
-            <span class="dot-pulse" aria-hidden="true"></span>
-            Preparando perguntas…
-          </div>
-        {:else if parsePlanSummaryBlock(item.text ?? '')}
-          {#if parsePlanSummaryBlock(item.text ?? '')?.before}
-            <Markdown text={parsePlanSummaryBlock(item.text ?? '')?.before ?? ''} />
-          {/if}
-          <PlanCard plan={parsePlanSummaryBlock(item.text ?? '')?.plan ?? ''} />
-          {#if parsePlanSummaryBlock(item.text ?? '')?.after}
-            <Markdown text={parsePlanSummaryBlock(item.text ?? '')?.after ?? ''} />
-          {/if}
-        {:else}
-          <Markdown text={item.text ?? ''} />
-        {/if}
-      {:else if item.type === 'plan'}
-        <ul>
-          {#each item.entries ?? [] as entry, i (i)}
-            <li class={entry.status}>{entry.content}</li>
-          {/each}
-        </ul>
-      {:else if item.type === 'prep'}
-        <details>
-          <summary>{texts.prepared} · {item.title}</summary>
-          <pre class="log">{item.output}</pre>
-        </details>
-      {:else if item.type === 'approval'}
-        <Approval
-          {item}
-          isolated={!!session.branch}
-          onanswer={(option) =>
-            attempt(() => Sessions.Respond(session.id, item.requestId ?? '', option))
-          }
-        />
-      {:else if item.type === 'question'}
-        {#if activeQuestion?.item.seq !== item.seq}
-          <QuestionCard
+<!-- A message being written: typed on screen, with a cursor while it grows. -->
+{#snippet message(item: Item, text: string)}
+  {#if parseQuestionBlock(text)}
+    {#if parseQuestionBlock(text)?.before}
+      <Markdown text={parseQuestionBlock(text)?.before ?? ''} />
+    {/if}
+    {#if activeQuestion?.item.seq !== item.seq}
+      <QuestionCard
+        item={{ ...item, questions: parseQuestionBlock(text)?.questions ?? [], resolved: true }}
+        onanswer={() => {}}
+      />
+    {/if}
+    {#if parseQuestionBlock(text)?.after}
+      <Markdown text={parseQuestionBlock(text)?.after ?? ''} />
+    {/if}
+  {:else if stripStreamingQuestionBlock(text).streaming}
+    {#if stripStreamingQuestionBlock(text).before}
+      <Markdown text={stripStreamingQuestionBlock(text).before} />
+    {/if}
+    <div class="question-loading muted" role="status">
+      <span class="dot-pulse" aria-hidden="true"></span>
+      Preparando perguntas…
+    </div>
+  {:else if parsePlanSummaryBlock(text)}
+    {#if parsePlanSummaryBlock(text)?.before}
+      <Markdown text={parsePlanSummaryBlock(text)?.before ?? ''} />
+    {/if}
+    <PlanCard plan={parsePlanSummaryBlock(text)?.plan ?? ''} />
+    {#if parsePlanSummaryBlock(text)?.after}
+      <Markdown text={parsePlanSummaryBlock(text)?.after ?? ''} />
+    {/if}
+  {:else}
+    <Markdown {text} />
+  {/if}
+{/snippet}
+
+<div class="wrap">
+  <div
+    data-luna="conversation"
+    class="thread"
+    bind:this={thread}
+    {onscroll}
+    onwheel={(event) => event.deltaY < 0 && (following = false)}
+  >
+    {#each blocks(items) as { seq, item, steps } (seq)}
+      <div class="item">
+        {#if steps}
+          <Steps
+            {steps}
+            folder={session.worktree}
+            {fresh}
+            writing={busy && steps.at(-1)?.seq === items.at(-1)?.seq}
+            onstep={follow}
+          />
+        {:else if item.type === 'user'}
+          <UserMessage {item} sessionId={session.id} />
+          <MessageMeta at={item.at ?? 0} text={item.text ?? ''} end />
+        {:else if item.type === 'message'}
+          <Typed
+            text={item.text ?? ''}
+            fresh={fresh.has(item.seq)}
+            writing={busy && item.seq === items.at(-1)?.seq}
+            onstep={follow}
+          >
+            {#snippet children(text)}
+              {@render message(item, text)}
+            {/snippet}
+          </Typed>
+        {:else if item.type === 'plan'}
+          <ul>
+            {#each item.entries ?? [] as entry, i (i)}
+              <li class={entry.status}>{entry.content}</li>
+            {/each}
+          </ul>
+        {:else if item.type === 'prep'}
+          <details>
+            <summary>{texts.prepared} · {item.title}</summary>
+            <pre class="log">{item.output}</pre>
+          </details>
+        {:else if item.type === 'approval'}
+          <Approval
             {item}
-            onanswer={(answers) =>
-              attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
+            isolated={!!session.branch}
+            onanswer={(option) =>
+              attempt(() => Sessions.Respond(session.id, item.requestId ?? '', option))
             }
           />
+        {:else if item.type === 'question'}
+          {#if activeQuestion?.item.seq !== item.seq}
+            <QuestionCard
+              {item}
+              onanswer={(answers) =>
+                attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
+              }
+            />
+          {/if}
+        {:else}
+          <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
         {/if}
-      {:else}
-        <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
-      {/if}
-      {#if footers.get(steps?.at(-1)?.seq ?? item.seq)}
-        {const footer = $derived(footers.get(steps?.at(-1)?.seq ?? item.seq)!)}
-        <MessageMeta at={footer.at} text={footer.text} />
-      {/if}
-    </div>
-  {/each}
-  <PrepCard
-    {session}
-    onretry={send}
-    onskip={send}
-    onstop={() => attempt(() => Sessions.Cancel(session.id))}
-  />
-  {#if mood !== 'idle'}
-    <div class="mood muted" role="status">
-      <Panther {mood} size={44} />
-      {texts.moods[mood]}
-    </div>
-  {/if}
-  {#if opening}
-    <p class="center muted" role="status">{texts.browserOpening}</p>
-  {:else if session.status === 'starting' && app.preps[session.id]?.state !== 'run'}
-    <p class="center muted" role="status">{texts.startingAgent}</p>
-  {:else if !items.length && !blocked}
-    <p class="center muted">{texts.describeTask}</p>
-  {/if}
-  {#if blocked}
-    <div class="center">
-      <p>{blocked}</p>
-      <div class="buttons">
-        <button class="primary" onclick={() => (app.settingsOpen = true)}>
-          {texts.openSettings}
-        </button>
-        <button onclick={onterminal}>{texts.goTerminal}</button>
+        {#if footers.get(steps?.at(-1)?.seq ?? item.seq)}
+          {const footer = $derived(footers.get(steps?.at(-1)?.seq ?? item.seq)!)}
+          <MessageMeta at={footer.at} text={footer.text} />
+        {/if}
       </div>
-    </div>
-  {/if}
+    {/each}
+    <PrepCard
+      {session}
+      onretry={send}
+      onskip={send}
+      onstop={() => attempt(() => Sessions.Cancel(session.id))}
+    />
+    {#if mood !== 'idle'}
+      <div class="mood muted" role="status">
+        <Panther {mood} size={44} />
+        {texts.moods[mood]}
+      </div>
+    {/if}
+    {#if opening}
+      <p class="center muted" role="status">{texts.browserOpening}</p>
+    {:else if session.status === 'starting' && app.preps[session.id]?.state !== 'run'}
+      <p class="center muted" role="status">{texts.startingAgent}</p>
+    {:else if loaded && !items.length && !blocked}
+      <p class="center muted">{texts.describeTask}</p>
+    {/if}
+    {#if blocked}
+      <div class="center">
+        <p>{blocked}</p>
+        <div class="buttons">
+          <button class="primary" onclick={() => (app.settingsOpen = true)}>
+            {texts.openSettings}
+          </button>
+          <button onclick={onterminal}>{texts.goTerminal}</button>
+        </div>
+      </div>
+    {/if}
+  </div>
+  <button
+    class={['down', { away }]}
+    aria-label={texts.toEnd}
+    title={texts.toEnd}
+    tabindex={away ? 0 : -1}
+    onclick={goToEnd}
+  >
+    <Icon name="down" />
+  </button>
 </div>
 
 {#if failure}
@@ -469,6 +536,37 @@
 {/if}
 
 <style>
+  .wrap {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .down {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: var(--surface);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow);
+    translate: -50% 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-fast),
+      translate var(--motion-fast);
+  }
+  .down.away {
+    translate: -50% 0;
+    opacity: 1;
+    pointer-events: auto;
+  }
   .thread {
     display: flex;
     flex-direction: column;

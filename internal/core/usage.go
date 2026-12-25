@@ -2,6 +2,7 @@ package core
 
 // Usage is what a CLI says has been used of it. Error is "login" or "failed".
 type Usage struct {
+	Name    string        `json:"name,omitempty"` // when the program's id says nothing
 	Plan    string        `json:"plan"`
 	Windows []UsageWindow `json:"windows"`
 	Tokens  *TokenUsage   `json:"tokens"`
