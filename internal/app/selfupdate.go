@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -15,7 +16,8 @@ import (
 )
 
 const (
-	releases = "https://github.com/GuilhermeFelix95/luna-ade/releases"
+	releases   = "https://github.com/GuilhermeFelix95/luna-ade/releases"
+	releaseAPI = "https://api.github.com/repos/GuilhermeFelix95/luna-ade/releases/tags/v"
 	// ReleaseManifest describes the newest release. Every file it names is signed.
 	ReleaseManifest = releases + "/latest/download/update.json"
 	checkTimeout    = 20 * time.Second
@@ -46,12 +48,13 @@ type Self struct {
 
 	mu     sync.Mutex
 	latest string
+	notes  map[string]string
 	cancel context.CancelFunc
 }
 
 // NewSelf configures the updater. Without a version or a key it stays off.
 func NewSelf(u *updater.Updater, o SelfOptions) (*Self, error) {
-	s := &Self{updater: u, open: o.Open, unsaved: o.Unsaved}
+	s := &Self{updater: u, open: o.Open, unsaved: o.Unsaved, notes: map[string]string{}}
 	if o.Version == "" || len(strings.TrimSpace(string(o.PublicKey))) == 0 {
 		return s, nil
 	}
@@ -158,6 +161,53 @@ func (s *Self) Restart() error {
 		return errors.New("há arquivos não salvos: salve e tente de novo")
 	}
 	return s.updater.Restart(context.Background())
+}
+
+// Notes returns the markdown changelog for a release version, cached in memory.
+func (s *Self) Notes(version string) (string, error) {
+	version = strings.TrimPrefix(strings.TrimSpace(version), "v")
+	if version == "" {
+		return "", nil
+	}
+	for _, r := range version {
+		if (r < '0' || r > '9') && r != '.' {
+			return "", errors.New("versão inválida")
+		}
+	}
+	s.mu.Lock()
+	if cached, ok := s.notes[version]; ok {
+		s.mu.Unlock()
+		return cached, nil
+	}
+	s.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, releaseAPI+version, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	client := http.Client{Timeout: 10 * time.Second}
+	res, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return "", nil
+	}
+	var payload struct {
+		Body string `json:"body"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&payload); err != nil {
+		return "", err
+	}
+	body := strings.TrimSpace(payload.Body)
+	s.mu.Lock()
+	s.notes[version] = body
+	s.mu.Unlock()
+	return body, nil
 }
 
 // OpenPage shows the release in the browser.

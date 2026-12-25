@@ -6,8 +6,12 @@ export interface ParsedQuestionBlock {
   questions: Question[];
 }
 
-const blockPattern = /```(?:luna-plan|luna-question)\s*\n([\s\S]*?)```/;
-const streamingBlockPattern = /```(?:luna-plan|luna-question)(?:\s|$)[\s\S]*$/;
+const blockPattern = /```[ \t]*(?:luna-plan|luna-question)[ \t]*\r?\n([\s\S]*?)```/i;
+const streamingBlockPattern = /```[ \t]*(?:luna-plan|luna-question)(?:\s|$)[\s\S]*$/i;
+
+function normalizeQuestionJson(raw: string): string {
+  return raw.trim().replace(/,\s*([}\]])/g, '$1');
+}
 
 export function stripStreamingQuestionBlock(text: string): { before: string; streaming: boolean } {
   const match = streamingBlockPattern.exec(text);
@@ -39,7 +43,7 @@ export function parseQuestionBlock(text: string): ParsedQuestionBlock | null {
   const match = blockPattern.exec(text);
   if (!match) return null;
   try {
-    const parsed = JSON.parse(match[1]) as {
+    const parsed = JSON.parse(normalizeQuestionJson(match[1])) as {
       questions?: Array<{
         question?: unknown;
         options?: unknown;

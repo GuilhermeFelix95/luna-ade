@@ -143,6 +143,8 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    transform-origin: bottom left;
+    animation: popover-in var(--motion-spring);
   }
   .list {
     display: flex;

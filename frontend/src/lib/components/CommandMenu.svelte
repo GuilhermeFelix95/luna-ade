@@ -139,6 +139,8 @@
     box-shadow:
       0 0 0 1px var(--line),
       var(--shadow);
+    transform-origin: bottom center;
+    animation: popover-in var(--motion-spring);
   }
   button {
     justify-content: flex-start;

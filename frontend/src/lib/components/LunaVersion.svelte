@@ -2,6 +2,7 @@
   import { Self } from '../../../bindings/luna/internal/app';
   import { checkUpdates, downloadUpdate, luna } from '../selfupdate.svelte.ts';
   import { texts } from '../texts.ts';
+  import Markdown from './Markdown.svelte';
 
   // The card stays behind the dialog: close it so the download is in sight.
   let { onupdate }: { onupdate: () => void } = $props();
@@ -41,9 +42,13 @@
   {#if !luna.version}
     <p class="note">{texts.self.never}</p>
   {:else if offered}
-    <p class="note">
-      <button class="link" onclick={() => void Self.OpenPage()}>{texts.self.changes}</button>
-    </p>
+    {#if luna.notes}
+      <div class="release-notes">
+        <Markdown text={luna.notes} plain />
+      </div>
+    {:else}
+      <p class="note">{texts.self.changes}</p>
+    {/if}
   {:else if luna.step === 'failed'}
     <p class="note failure">{luna.error}</p>
   {:else}
@@ -64,11 +69,13 @@
   .failure {
     color: var(--error);
   }
-  .link {
-    padding: 0;
-    background: none;
-    border: 0;
-    color: var(--accent);
-    text-decoration: underline;
+  .release-notes {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--raise);
+    box-shadow: inset 0 0 0 1px var(--line);
+    max-height: 260px;
+    overflow: auto;
   }
 </style>

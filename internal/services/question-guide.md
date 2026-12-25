@@ -9,7 +9,7 @@ A mensagem acima usa `@luna-plan` / `/luna-plan` (ou o toggle **Planejamento** e
 
 ## Como apresentar cada rodada
 
-**Sempre** use o seletor interativo:
+**Obrigatório — sempre use o seletor interativo (nunca liste perguntas como texto numerado comum):**
 
 1. **Se a ferramenta MCP `ask_question` (servidor `luna-question`) estiver disponível**:
    - Envie toda a fronteira da rodada em uma única chamada.
@@ -17,7 +17,7 @@ A mensagem acima usa `@luna-plan` / `/luna-plan` (ou o toggle **Planejamento** e
    - Use `is_multi_select: true` quando várias opções puderem ser combinadas.
    - Não adicione opção "Outro" manualmente — o seletor já oferece campo livre.
 
-2. **Se `ask_question` não estiver disponível**, emita **exatamente** um bloco JSON `luna-plan` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
+2. **Se `ask_question` não estiver disponível**, emita **exatamente** um bloco JSON ```` ```luna-plan ```` para que a Luna abra o seletor interativo na tela (coloque sempre a recomendada primeiro com `(Recomendado)`):
 
 ````markdown
 ```luna-plan
@@ -33,13 +33,8 @@ A mensagem acima usa `@luna-plan` / `/luna-plan` (ou o toggle **Planejamento** e
 ```
 ````
 
-3. Somente fora da Luna (terminal puro sem seletor), use texto curto com identidade própria:
-
-```markdown
-🌙 **1. <título curto>**
-<pergunta direta>
-↳ *Sugestão:* <opção recomendada>
-```
+- Nunca repita as perguntas fora do bloco ```` ```luna-plan ```` e nunca use listas numeradas em texto no lugar do seletor.
+- JSON sempre válido (aspas duplas, sem vírgula sobrando, sem comentários).
 
 ## Formato do plano final
 

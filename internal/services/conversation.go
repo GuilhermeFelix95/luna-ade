@@ -28,6 +28,7 @@ type chat struct {
 	stale    bool               // conv is replaced before the next message
 	browser  string             // browser address conv was opened with
 	question string             // luna-question MCP URL conv was opened with
+	guideKey string             // last Planejamento guide injected into conv (keeps prompt prefix cached)
 	done     chan struct{}      // closed when the consumer returns
 	opening  context.CancelFunc // cancels an opening in progress
 	busy     bool               // a turn is running
@@ -168,8 +169,14 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		return err
 	}
 	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
-	if question != "" && !mentions(text, questionCommand) {
-		sent += "\n\n" + s.effectiveQuestionGuide()
+	if question != "" {
+		guide := s.effectiveQuestionGuide()
+		if !mentions(text, questionCommand) && c.guideKey != guide {
+			sent += "\n\n" + guide
+		}
+		c.guideKey = guide
+	} else {
+		c.guideKey = ""
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -299,7 +306,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string) 
 		s.save(v.ID, c.add(core.Item{Type: core.ItemError, Text: notResumed}))
 	}
 	c.conv, c.done = conv, make(chan struct{})
-	c.agent, c.stale, c.browser, c.question, c.resting = v.AgentID, false, browser, question, false
+	c.agent, c.stale, c.browser, c.question, c.guideKey, c.resting = v.AgentID, false, browser, question, "", false
 	go s.consume(v, c, conv, c.done)
 	s.restLater(v.ID, c)
 	return conv, nil

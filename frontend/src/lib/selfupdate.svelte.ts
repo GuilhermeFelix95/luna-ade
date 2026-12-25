@@ -10,6 +10,7 @@ export const luna = $state({
   dev: false, // known once the build answered
   manual: false,
   latest: '',
+  notes: '',
   step: 'idle' as Step,
   written: 0,
   total: 0,
@@ -35,7 +36,16 @@ export async function checkUpdates() {
   luna.error = '';
   try {
     luna.latest = await Self.Check();
-    luna.step = luna.latest ? 'found' : 'current';
+    luna.notes = '';
+    if (luna.latest) {
+      luna.step = 'found';
+      Self.Notes(luna.latest).then(
+        (text) => (luna.notes = text),
+        () => (luna.notes = ''),
+      );
+    } else {
+      luna.step = 'current';
+    }
   } catch (error) {
     luna.error = failure(error);
     luna.step = 'failed';
