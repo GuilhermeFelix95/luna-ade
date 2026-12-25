@@ -17,6 +17,9 @@ import (
 type GeminiProvider struct {
 	BaseURL, Model, Key string
 	Client              *http.Client
+	// AllowInsecureHTTP is for the evaluation binary only: it accepts a plain
+	// HTTP endpoint outside loopback. The product never sets it.
+	AllowInsecureHTTP bool
 }
 type geminiCall struct {
 	Name string          `json:"name"`
@@ -79,7 +82,7 @@ func (p *GeminiProvider) Complete(ctx context.Context, messages []Message, tools
 	if base == "" {
 		base = "https://generativelanguage.googleapis.com/v1beta"
 	}
-	if err := ValidateEndpoint(base); err != nil {
+	if err := validateEndpoint(base, p.AllowInsecureHTTP); err != nil {
 		return Message{}, err
 	}
 	if p.Model == "" || p.Key == "" {

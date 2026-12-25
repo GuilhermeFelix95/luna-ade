@@ -12,6 +12,25 @@ import (
 	"testing"
 )
 
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestPlainHTTPNeedsTheEvaluationFlag(t *testing.T) {
+	body := `{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2}}`
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+	})}
+	strict := &OpenAIProvider{BaseURL: "http://model.internal:8080/v1", Model: "m", Client: client}
+	if _, err := strict.Complete(context.Background(), []Message{{Role: "user", Text: "oi"}}, nil); err == nil {
+		t.Fatal("accepted plain HTTP outside loopback")
+	}
+	evaluation := &OpenAIProvider{BaseURL: "http://model.internal:8080/v1", Model: "m", Client: client, AllowInsecureHTTP: true}
+	if answer, err := evaluation.Complete(context.Background(), []Message{{Role: "user", Text: "oi"}}, nil); err != nil || answer.Text != "ok" {
+		t.Fatalf("answer=%+v err=%v", answer, err)
+	}
+}
+
 func TestOneKeyListsToolModelsAndResolvesAnyOfThem(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/models" || r.Header.Get("Authorization") != "Bearer secret" {

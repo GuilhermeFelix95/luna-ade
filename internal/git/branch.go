@@ -49,3 +49,57 @@ func CheckoutBranch(dir, name string, create bool) error {
 	_, err = run(dir, "checkout", name)
 	return err
 }
+
+// WorktreeInfo describes one worktree reported by `git worktree list --porcelain`.
+type WorktreeInfo struct {
+	Path     string `json:"path"`
+	Head     string `json:"head"`
+	Branch   string `json:"branch"`
+	Detached bool   `json:"detached"`
+	Bare     bool   `json:"bare"`
+}
+
+// Worktrees returns every worktree of the repository containing dir.
+func Worktrees(dir string) ([]WorktreeInfo, error) {
+	out, err := run(dir, "worktree", "list", "--porcelain")
+	if err != nil {
+		return nil, err
+	}
+	return parseWorktrees(out), nil
+}
+
+func parseWorktrees(out string) []WorktreeInfo {
+	var list []WorktreeInfo
+	var cur *WorktreeInfo
+	flush := func() {
+		if cur != nil && cur.Path != "" {
+			list = append(list, *cur)
+		}
+		cur = nil
+	}
+	for _, raw := range strings.Split(out, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			flush()
+			continue
+		}
+		switch {
+		case strings.HasPrefix(line, "worktree "):
+			flush()
+			cur = &WorktreeInfo{Path: strings.TrimPrefix(line, "worktree ")}
+		case cur == nil:
+			continue
+		case strings.HasPrefix(line, "HEAD "):
+			cur.Head = strings.TrimPrefix(line, "HEAD ")
+		case strings.HasPrefix(line, "branch "):
+			ref := strings.TrimPrefix(line, "branch ")
+			cur.Branch = strings.TrimPrefix(ref, "refs/heads/")
+		case line == "detached":
+			cur.Detached = true
+		case line == "bare":
+			cur.Bare = true
+		}
+	}
+	flush()
+	return list
+}

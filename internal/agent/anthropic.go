@@ -19,6 +19,9 @@ type AnthropicProvider struct {
 	Client              *http.Client
 	MaxTokens           int
 	Window              int // 0 when unknown
+	// AllowInsecureHTTP is for the evaluation binary only: it accepts a plain
+	// HTTP endpoint outside loopback. The product never sets it.
+	AllowInsecureHTTP bool
 }
 type anthropicBlock struct {
 	Type      string          `json:"type"`
@@ -56,10 +59,21 @@ func (m anthropicMessage) MarshalJSON() ([]byte, error) {
 	}{m.Role, content})
 }
 
+type anthropicCacheControl struct {
+	Type string `json:"type"`
+}
+
+type anthropicSystemBlock struct {
+	Type         string                 `json:"type"`
+	Text         string                 `json:"text"`
+	CacheControl *anthropicCacheControl `json:"cache_control,omitempty"`
+}
+
 type anthropicTool struct {
-	Name        string          `json:"name"`
-	Description string          `json:"description,omitempty"`
-	InputSchema json.RawMessage `json:"input_schema"`
+	Name         string                 `json:"name"`
+	Description  string                 `json:"description,omitempty"`
+	InputSchema  json.RawMessage        `json:"input_schema"`
+	CacheControl *anthropicCacheControl `json:"cache_control,omitempty"`
 }
 
 func (p *AnthropicProvider) Complete(ctx context.Context, messages []Message, tools []Tool) (Message, error) {
@@ -67,7 +81,7 @@ func (p *AnthropicProvider) Complete(ctx context.Context, messages []Message, to
 	if base == "" {
 		base = "https://api.anthropic.com/v1"
 	}
-	if err := ValidateEndpoint(base); err != nil {
+	if err := validateEndpoint(base, p.AllowInsecureHTTP); err != nil {
 		return Message{}, err
 	}
 	if strings.TrimSpace(p.Model) == "" || p.Key == "" {
@@ -129,17 +143,28 @@ func (p *AnthropicProvider) Complete(ctx context.Context, messages []Message, to
 		}
 		apiTools = append(apiTools, anthropicTool{Name: tool.Name, Description: tool.Description, InputSchema: tool.Schema})
 	}
+	if len(apiTools) > 0 {
+		apiTools[len(apiTools)-1].CacheControl = &anthropicCacheControl{Type: "ephemeral"}
+	}
+	var systemBlocks []anthropicSystemBlock
+	if joined := strings.Join(system, "\n\n"); joined != "" {
+		systemBlocks = []anthropicSystemBlock{{
+			Type:         "text",
+			Text:         joined,
+			CacheControl: &anthropicCacheControl{Type: "ephemeral"},
+		}}
+	}
 	max := p.MaxTokens
 	if max <= 0 {
 		max = 8192
 	}
 	request := struct {
-		Model     string             `json:"model"`
-		MaxTokens int                `json:"max_tokens"`
-		System    string             `json:"system,omitempty"`
-		Messages  []anthropicMessage `json:"messages"`
-		Tools     []anthropicTool    `json:"tools,omitempty"`
-	}{p.Model, max, strings.Join(system, "\n\n"), apiMessages, apiTools}
+		Model     string                 `json:"model"`
+		MaxTokens int                    `json:"max_tokens"`
+		System    []anthropicSystemBlock `json:"system,omitempty"`
+		Messages  []anthropicMessage     `json:"messages"`
+		Tools     []anthropicTool        `json:"tools,omitempty"`
+	}{p.Model, max, systemBlocks, apiMessages, apiTools}
 	payload, err := json.Marshal(request)
 	if err != nil {
 		return Message{}, err

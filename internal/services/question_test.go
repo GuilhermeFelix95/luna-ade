@@ -82,7 +82,7 @@ func TestQuestionServerRoundTrip(t *testing.T) {
 
 func TestWithBuiltinsIncludesQuestionCommand(t *testing.T) {
 	list := WithBuiltins([]core.Command{{Name: "compact"}})
-	if len(list) != 4 || list[0].Name != pluginCommand || list[1].Name != browserCommand || list[2].Name != questionCommand {
+	if len(list) != 6 || list[0].Name != pluginCommand || list[1].Name != promptSystemCommand || list[2].Name != visualsCommand || list[3].Name != browserCommand || list[4].Name != questionCommand {
 		t.Fatalf("unexpected builtins: %+v", list)
 	}
 }

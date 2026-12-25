@@ -17,9 +17,14 @@ import (
 
 const maxCommandOutput = 128 * 1024
 
-// CommandTool runs an approved command as the current OS user. Its workspace is
-// a working directory, not a sandbox: commands can access the whole account.
-func CommandTool(dir string) Tool {
+// CommandTool runs an approved command as the current OS user, with the default
+// limit of five minutes. Its workspace is a working directory, not a sandbox:
+// commands can access the whole account.
+func CommandTool(dir string) Tool { return CommandToolWithTimeout(dir, 5*time.Minute) }
+
+// CommandToolWithTimeout is CommandTool with a caller-chosen limit. The
+// evaluation binary uses it to run with the limits it reports.
+func CommandToolWithTimeout(dir string, timeout time.Duration) Tool {
 	return Tool{Name: "run_command", Description: "Run a shell command in the workspace; commands can access files outside it.", Schema: json.RawMessage(`{"type":"object","properties":{"command":{"type":"string"}},"required":["command"],"additionalProperties":false}`), RequiresApproval: true, Run: func(ctx context.Context, input json.RawMessage) (string, error) {
 		if err := ctx.Err(); err != nil {
 			return "", err
@@ -30,7 +35,7 @@ func CommandTool(dir string) Tool {
 		if err := json.Unmarshal(input, &args); err != nil || args.Command == "" || len(args.Command) > 32768 {
 			return "", errors.New("command required")
 		}
-		ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		ctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		shell := "/bin/sh"
 		argv := []string{"-c", args.Command}

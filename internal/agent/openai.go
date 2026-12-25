@@ -21,6 +21,9 @@ type OpenAIProvider struct {
 	Effort              string
 	MaxTokens           int // sent only when the API tells the model's limit
 	Window              int // 0 when unknown
+	// AllowInsecureHTTP is for the evaluation binary only: it accepts a plain
+	// HTTP endpoint outside loopback. The product never sets it.
+	AllowInsecureHTTP bool
 }
 
 // Tune sets the reasoning effort and the output limit of the next requests.
@@ -60,7 +63,7 @@ type openAIToolFunction struct {
 }
 
 func (p *OpenAIProvider) Complete(ctx context.Context, messages []Message, tools []Tool) (Message, error) {
-	if err := ValidateEndpoint(p.BaseURL); err != nil {
+	if err := validateEndpoint(p.BaseURL, p.AllowInsecureHTTP); err != nil {
 		return Message{}, err
 	}
 	if strings.TrimSpace(p.Model) == "" {

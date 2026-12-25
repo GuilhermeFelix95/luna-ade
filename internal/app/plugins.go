@@ -18,6 +18,21 @@ func NewPlugins(plugins *services.Plugins) *Plugins { return &Plugins{plugins} }
 // List returns the plugins found.
 func (s *Plugins) List() ([]services.Plugin, error) { return s.plugins.List() }
 
+// OfficialList returns Luna's 4 official plugins with their enabled state.
+func (s *Plugins) OfficialList() ([]services.OfficialPlugin, error) {
+	return s.plugins.OfficialPlugins()
+}
+
+// SetOfficialEnabled turns one of Luna's official plugins on or off.
+func (s *Plugins) SetOfficialEnabled(id string, on bool) error {
+	return s.plugins.SetOfficialEnabled(id, on)
+}
+
+// SetPromptSystemLevel sets the active intensity level (lite, full, ultra) for luna-prompt-system.
+func (s *Plugins) SetPromptSystemLevel(level string) error {
+	return s.plugins.SetPromptSystemLevel(level)
+}
+
 // Safe says Luna was started with --no-plugins.
 func (s *Plugins) Safe() bool { return s.plugins.Safe() }
 

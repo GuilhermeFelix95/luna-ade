@@ -2,19 +2,25 @@
   import { luna } from '../selfupdate.svelte.ts';
   import { onMount } from 'svelte';
   import { Plugins } from '../../../bindings/luna/internal/app';
-  import type { Plugin } from '../../../bindings/luna/internal/services';
+  import type { OfficialPlugin, Plugin } from '../../../bindings/luna/internal/services';
   import { loadPlugins, plugins } from '../plugins/plugins.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import Switch from './Switch.svelte';
 
+  let officials = $state<OfficialPlugin[]>([]);
   let asking = $state<Plugin | null>(null); // waiting for the user to trust it
   let failure = $state('');
   let address = $state('');
   let installing = $state(false);
   let update = $state<{ plugin: Plugin; commits: string[]; target: string } | null>(null);
   let upToDate = $state(''); // the plugin that had nothing new
+
+  async function refresh() {
+    const [next] = await Promise.all([Plugins.OfficialList(), loadPlugins()]);
+    officials = next;
+  }
 
   async function run(action: () => Promise<unknown>) {
     failure = '';
@@ -29,7 +35,19 @@
   const errorOf = (p: Plugin) => p.error || plugins.errors[p.id];
 
   // Read again when the page opens: the user may be writing one right now.
-  onMount(() => void run(loadPlugins));
+  onMount(() => void run(refresh));
+
+  const setOfficial = (id: string, on: boolean) =>
+    run(async () => {
+      await Plugins.SetOfficialEnabled(id, on);
+      officials = await Plugins.OfficialList();
+    });
+
+  const setLevel = (level: string) =>
+    run(async () => {
+      await Plugins.SetPromptSystemLevel(level);
+      officials = await Plugins.OfficialList();
+    });
 
   async function install(event: SubmitEvent) {
     event.preventDefault();
@@ -68,8 +86,38 @@
     });
 </script>
 
+{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
+<section class="official" aria-labelledby="official-plugins-title">
+  <h3 id="official-plugins-title">{texts.officialPlugins}</h3>
+  <p class="note">{texts.officialPluginsHint}</p>
+  {#each officials as item (item.id)}
+    <div class="plugin">
+      <b>{item.name} <span>{item.command}</span></b>
+      <small>{item.description}</small>
+      <Switch
+        checked={item.enabled}
+        label={texts.enablePlugin(item.name)}
+        onclick={() => setOfficial(item.id, !item.enabled)}
+      />
+      {#if item.id === 'luna-prompt-system' && item.enabled}
+        <div class="levels" role="group" aria-label={texts.promptSystemLevel}>
+          {#each ['lite', 'full', 'ultra'] as level (level)}
+            <button
+              class={{ active: item.level === level }}
+              aria-pressed={item.level === level}
+              onclick={() => setLevel(level)}
+            >
+              {texts.promptSystemLevels[level]}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/each}
+</section>
+<h3 class="section">{texts.communityPlugins}</h3>
 <div class="bar">
-  <button onclick={() => run(loadPlugins)}>{texts.reloadPlugins}</button>
+  <button onclick={() => run(refresh)}>{texts.reloadPlugins}</button>
   <button onclick={() => run(() => Plugins.OpenFolder())}>{texts.openFolder}</button>
 </div>
 <form class="bar" onsubmit={install}>
@@ -78,7 +126,6 @@
     {installing ? texts.installing : texts.install}
   </button>
 </form>
-{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
 {#if plugins.safe}<p class="note">{texts.pluginsSafe}</p>{/if}
 {#each plugins.list as plugin (plugin.id)}
   <div class="plugin">
@@ -139,6 +186,36 @@
 {/if}
 
 <style>
+  .official {
+    margin-bottom: 20px;
+  }
+  h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .section {
+    margin: 16px 0 8px;
+  }
+  .levels {
+    display: flex;
+    grid-column: 1;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .levels button {
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--raise);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .levels button.active {
+    color: var(--text);
+    border-color: var(--accent);
+  }
   .bar {
     display: flex;
     gap: 6px;

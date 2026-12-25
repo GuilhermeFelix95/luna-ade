@@ -159,7 +159,10 @@ export function blocks<T extends { seq: number; type: string }>(items: T[]) {
 
 // The tab of the right panel to show: the one last asked for, if it is there.
 export function panelTab(wanted: string, plugins: string[], hasShell: boolean) {
-  return wanted === 'files' || (wanted === 'term' && hasShell) || plugins.includes(wanted)
+  return wanted === 'files' ||
+    wanted === 'worktrees' ||
+    (wanted === 'term' && hasShell) ||
+    plugins.includes(wanted)
     ? wanted
     : 'diff';
 }

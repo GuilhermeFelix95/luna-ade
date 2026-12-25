@@ -74,7 +74,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 		}
 		remotes = append(remotes, remote)
 	}
-	return &conversation{history: history, meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, pending: map[string]chan bool{}}, nil
+	return &conversation{history: history, meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, systemPrompt: cfg.SystemPrompt, pending: map[string]chan bool{}}, nil
 }
 
 type conversation struct {
@@ -94,6 +94,7 @@ type conversation struct {
 	allowAll      bool
 	planning      bool
 	autoImplement bool
+	systemPrompt  string
 	pending       map[string]chan bool
 	requestSeq    uint64
 	turnSeq       uint64
@@ -288,7 +289,11 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 	effort := c.effort
 	history := append([]agent.Message(nil), c.history...)
 	if len(history) == 0 {
-		history = append(history, agent.Message{Role: "system", Text: "Você é o agente da Luna. Trabalhe no projeto usando as ferramentas disponíveis, verifique suas alterações e siga as instruções do usuário. Peça aprovação para alterações e comandos quando solicitado. A pasta da sessão é o diretório de trabalho; comandos não são isolados. Responda em português quando o usuário escrever em português."})
+		sys := "Você é o agente da Luna. Trabalhe no projeto usando as ferramentas disponíveis, verifique suas alterações e siga as instruções do usuário. Peça aprovação para alterações e comandos quando solicitado. A pasta da sessão é o diretório de trabalho; comandos não são isolados. Responda em português quando o usuário escrever em português."
+		if c.systemPrompt != "" {
+			sys += "\n\n" + c.systemPrompt
+		}
+		history = append(history, agent.Message{Role: "system", Text: sys})
 	}
 	c.wg.Add(1)
 	c.mu.Unlock()

@@ -12,6 +12,7 @@
   let picked = $state<Record<number, string[]>>({});
   // Free-form "Outro..." text per question.
   let other = $state<Record<number, string>>({});
+  let submitted = $state(false);
 
   $effect(() => {
     if (step >= questions.length && questions.length > 0) step = questions.length - 1;
@@ -67,12 +68,13 @@
   });
 
   function submit() {
-    if (!ready) return;
+    if (!ready || submitted) return;
+    submitted = true;
     onanswer(questions.map((q, i) => answerOf(i, q)));
   }
 
   function next() {
-    if (!currentAnswered) return;
+    if (!currentAnswered || submitted) return;
     if (isLast) submit();
     else step += 1;
   }
@@ -155,7 +157,7 @@
       <button
         type="button"
         class="primary"
-        disabled={isLast ? !ready : !currentAnswered}
+        disabled={submitted || (isLast ? !ready : !currentAnswered)}
         onclick={next}
       >
         {isLast ? texts.questionSend : 'Próxima'}

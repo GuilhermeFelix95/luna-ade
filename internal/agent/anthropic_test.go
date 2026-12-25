@@ -41,3 +41,31 @@ func TestAnthropicToolRoundTrip(t *testing.T) {
 		t.Fatalf("err=%v requests=%d messages=%+v", err, requests, m)
 	}
 }
+
+func TestAnthropicCachesSystemAndLastTool(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			System []anthropicSystemBlock `json:"system"`
+			Tools  []anthropicTool        `json:"tools"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Error(err)
+		}
+		if len(request.System) != 1 || request.System[0].CacheControl == nil || request.System[0].CacheControl.Type != "ephemeral" {
+			t.Errorf("expected cached system block, got %+v", request.System)
+		}
+		if len(request.Tools) != 2 || request.Tools[0].CacheControl != nil || request.Tools[1].CacheControl == nil || request.Tools[1].CacheControl.Type != "ephemeral" {
+			t.Errorf("expected cache_control only on last tool, got %+v", request.Tools)
+		}
+		_, _ = w.Write([]byte(`{"stop_reason":"end_turn","content":[{"type":"text","text":"ok"}]}`))
+	}))
+	defer server.Close()
+	p := &AnthropicProvider{BaseURL: server.URL + "/v1", Model: "test", Key: "test"}
+	_, err := p.Complete(context.Background(),
+		[]Message{{Role: "system", Text: "lean prompt"}, {Role: "user", Text: "hi"}},
+		[]Tool{{Name: "a", Schema: json.RawMessage(`{"type":"object"}`)}, {Name: "b", Schema: json.RawMessage(`{"type":"object"}`)}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+}

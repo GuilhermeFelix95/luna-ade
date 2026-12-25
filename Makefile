@@ -5,7 +5,7 @@ RELEASE :=
 # A copy built from the code is "Luna Dev" and has its own binary.
 BIN = bin/luna$(if $(RELEASE),,-dev)
 
-.PHONY: build run test verify deb measure bindings install-user
+.PHONY: build run test verify deb measure bindings install-user eval-bin eval-smoke
 USERDATA := $(or $(XDG_DATA_HOME),$(HOME)/.local/share)
 
 frontend/node_modules: frontend/package.json
@@ -48,3 +48,10 @@ install-user: build
 	touch "$(USERDATA)/icons/hicolor"
 	mkdir -p "$(USERDATA)/applications"
 	sed 's|^Exec=.*|Exec="$(CURDIR)/$(BIN)"|' packaging/dev.luna.app.dev.desktop > "$(USERDATA)/applications/dev.luna.app.dev.desktop"
+
+# Evaluation binary: static, no GTK, no database. See specs/avaliacao.md.
+eval-bin:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bench/harbor/bin/luna-agent ./cmd/luna-agent
+
+eval-smoke: eval-bin
+	bench/harbor/smoke.sh

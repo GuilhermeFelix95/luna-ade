@@ -133,6 +133,10 @@ func newFixture(t *testing.T, script string) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Existing fake-agent tests assert exact echoed text; official_test.go verifies default-on behavior.
+	if err := store.SetSetting(officialPluginPrefix+promptSystemCommand, "off"); err != nil {
+		t.Fatal(err)
+	}
 	rec := &recorder{out: map[string]*strings.Builder{}, status: map[string]string{}, code: map[string]int{},
 		shell: map[string]int{}, items: map[string]map[int]core.Item{}}
 	sh := terminal.Driver{Path: "/bin/sh", Args: []string{"-c", script}}

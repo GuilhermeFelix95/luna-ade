@@ -48,6 +48,7 @@
 
   let items = $state.raw<Item[]>([]);
   let thread: HTMLDivElement;
+  let content: HTMLDivElement;
   let field = $state<HTMLTextAreaElement>();
   let menu = $state<ReturnType<typeof CommandMenu>>();
   let failure = $state('');
@@ -64,25 +65,51 @@
   let following = true;
   let away = $state(false);
   let top = 0;
+  let lastHeight = 0;
+  let scrolling = false;
+  let scrollTimer = 0;
   // Items that arrived while open are typed; the saved ones are just shown.
   const fresh = new Set<number>();
   const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
   const follow = () => {
-    if (following && thread) thread.scrollTop = thread.scrollHeight;
+    if (!following || !thread) return;
+    const target = Math.max(0, thread.scrollHeight - thread.clientHeight);
+    if (thread.scrollTop !== target) thread.scrollTop = target;
+    top = thread.scrollTop;
+    lastHeight = thread.scrollHeight;
+    away = !atEnd();
   };
 
   function onscroll() {
     const end = atEnd();
-    if (thread.scrollTop < top) {
-      if (!end) following = false; // at the end, the content only got shorter
-    } else if (end) following = true;
+    const grewOrSame = thread.scrollHeight >= lastHeight;
+    if (end) {
+      following = true;
+    } else if (thread.scrollTop < top && grewOrSame && !scrolling) {
+      following = false; // ignore content shrinking or programmatic smooth scroll
+    }
     top = thread.scrollTop;
+    lastHeight = thread.scrollHeight;
     away = !end;
+  }
+
+  function onwheel(event: WheelEvent) {
+    if (event.deltaY < 0 && thread.scrollHeight > thread.clientHeight) {
+      following = false;
+      scrolling = false;
+    }
   }
 
   function goToEnd() {
     following = true;
+    scrolling = true;
+    away = false;
     thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
+    clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      scrolling = false;
+      if (thread) away = !atEnd();
+    }, 500);
   }
 
   async function add(item: Item) {
@@ -100,8 +127,8 @@
   async function toEnd() {
     await tick();
     const step = (left: number) => {
-      if (!thread) return;
-      thread.scrollTop = thread.scrollHeight;
+      if (!thread || !following) return;
+      follow();
       if (left) requestAnimationFrame(() => step(left - 1));
     };
     step(5);
@@ -113,6 +140,12 @@
 
   onMount(() => {
     const id = untrack(() => session.id);
+    const observer = new ResizeObserver(() => {
+      if (following) follow();
+      else if (thread) away = !atEnd();
+    });
+    observer.observe(thread);
+    observer.observe(content);
     const off = Events.On('session.item', ({ data }) => {
       if (data.sessionId === id) void add(data.item);
     });
@@ -123,7 +156,11 @@
       await toEnd();
       app.queues[id] = (await Sessions.Queue(id)) ?? [];
     });
-    return off;
+    return () => {
+      observer.disconnect();
+      clearTimeout(scrollTimer);
+      off();
+    };
   });
 
   // Takes effect on the next message; the history goes along (no notice).
@@ -213,11 +250,11 @@
     return now === 'idle' && done ? 'done' : now;
   });
 
-  // The list above the box and the panther take room from the thread: keep its
-  // end in sight.
+  // The list above the box, pinned question and panther take room from the thread:
+  // keep its end in sight only when the active question identity changes.
   $effect.pre(() => {
-    void [queue.length, mood];
-    if (thread && following && atEnd()) void toEnd();
+    void [queue.length, mood, activeQuestion?.item.seq];
+    if (thread && following) void toEnd();
   });
 
   const asksBrowser = (text: string) => /(^|\s)@luna-browser\b/.test(text);
@@ -295,104 +332,121 @@
 {/snippet}
 
 <div class="wrap">
-  <div
-    data-luna="conversation"
-    class="thread"
-    bind:this={thread}
-    {onscroll}
-    onwheel={(event) => event.deltaY < 0 && (following = false)}
-  >
-    {#each blocks(items) as { seq, item, steps } (seq)}
-      <div class="item">
-        {#if steps}
-          <Steps
-            {steps}
-            folder={session.worktree}
-            {fresh}
-            writing={busy && steps.at(-1)?.seq === items.at(-1)?.seq}
-            onstep={follow}
-          />
-        {:else if item.type === 'user'}
-          <UserMessage {item} sessionId={session.id} />
-          <MessageMeta at={item.at ?? 0} text={item.text ?? ''} end />
-        {:else if item.type === 'message'}
-          <Typed
-            text={item.text ?? ''}
-            fresh={fresh.has(item.seq)}
-            writing={busy && item.seq === items.at(-1)?.seq}
-            onstep={follow}
-          >
-            {#snippet children(text)}
-              {@render message(item, text)}
-            {/snippet}
-          </Typed>
-        {:else if item.type === 'plan'}
-          <ul>
-            {#each item.entries ?? [] as entry, i (i)}
-              <li class={entry.status}>{entry.content}</li>
-            {/each}
-          </ul>
-        {:else if item.type === 'prep'}
-          <details>
-            <summary>{texts.prepared} · {item.title}</summary>
-            <pre class="log">{item.output}</pre>
-          </details>
-        {:else if item.type === 'approval'}
-          <Approval
-            {item}
-            isolated={!!session.branch}
-            onanswer={(option) =>
-              attempt(() => Sessions.Respond(session.id, item.requestId ?? '', option))
-            }
-          />
-        {:else if item.type === 'question'}
-          {#if activeQuestion?.item.seq !== item.seq}
-            <QuestionCard
+  <div data-luna="conversation" class="thread" bind:this={thread} {onscroll} {onwheel}>
+    <div class="content" bind:this={content}>
+      {#each blocks(items) as { seq, item, steps } (seq)}
+        <div class="item">
+          {#if steps}
+            <Steps
+              {steps}
+              folder={session.worktree}
+              {fresh}
+              writing={busy && steps.at(-1)?.seq === items.at(-1)?.seq}
+              onstep={follow}
+            />
+          {:else if item.type === 'user'}
+            <div class="user-row">
+              <UserMessage {item} sessionId={session.id} />
+              <div class="user-meta">
+                {#if !busy && !session.archivedAt}
+                  <button
+                    type="button"
+                    class="rewind-btn"
+                    title={texts.rewindHere}
+                    aria-label={texts.rewindHere}
+                    onclick={() =>
+                      attempt(async () => {
+                        const text = await Sessions.Rewind(session.id, item.seq);
+                        items = items.filter((it) => it.seq < item.seq);
+                        app.drafts[session.id] = text;
+                      })
+                    }
+                  >
+                    {texts.rewindHere}
+                  </button>
+                {/if}
+                <MessageMeta at={item.at ?? 0} text={item.text ?? ''} end />
+              </div>
+            </div>
+          {:else if item.type === 'message'}
+            <Typed
+              text={item.text ?? ''}
+              fresh={fresh.has(item.seq)}
+              writing={busy && item.seq === items.at(-1)?.seq}
+              onstep={follow}
+            >
+              {#snippet children(text)}
+                {@render message(item, text)}
+              {/snippet}
+            </Typed>
+          {:else if item.type === 'plan'}
+            <ul>
+              {#each item.entries ?? [] as entry, i (i)}
+                <li class={entry.status}>{entry.content}</li>
+              {/each}
+            </ul>
+          {:else if item.type === 'prep'}
+            <details>
+              <summary>{texts.prepared} · {item.title}</summary>
+              <pre class="log">{item.output}</pre>
+            </details>
+          {:else if item.type === 'approval'}
+            <Approval
               {item}
-              onanswer={(answers) =>
-                attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
+              isolated={!!session.branch}
+              onanswer={(option) =>
+                attempt(() => Sessions.Respond(session.id, item.requestId ?? '', option))
               }
             />
+          {:else if item.type === 'question'}
+            {#if activeQuestion?.item.seq !== item.seq}
+              <QuestionCard
+                {item}
+                onanswer={(answers) =>
+                  attempt(() => Sessions.AnswerQuestion(session.id, item.requestId ?? '', answers))
+                }
+              />
+            {/if}
+          {:else}
+            <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
           {/if}
-        {:else}
-          <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
-        {/if}
-        {#if footers.get(steps?.at(-1)?.seq ?? item.seq)}
-          {const footer = $derived(footers.get(steps?.at(-1)?.seq ?? item.seq)!)}
-          <MessageMeta at={footer.at} text={footer.text} />
-        {/if}
-      </div>
-    {/each}
-    <PrepCard
-      {session}
-      onretry={send}
-      onskip={send}
-      onstop={() => attempt(() => Sessions.Cancel(session.id))}
-    />
-    {#if mood !== 'idle'}
-      <div class="mood muted" role="status">
-        <Panther {mood} size={44} />
-        {texts.moods[mood]}
-      </div>
-    {/if}
-    {#if opening}
-      <p class="center muted" role="status">{texts.browserOpening}</p>
-    {:else if session.status === 'starting' && app.preps[session.id]?.state !== 'run'}
-      <p class="center muted" role="status">{texts.startingAgent}</p>
-    {:else if loaded && !items.length && !blocked}
-      <p class="center muted">{texts.describeTask}</p>
-    {/if}
-    {#if blocked}
-      <div class="center">
-        <p>{blocked}</p>
-        <div class="buttons">
-          <button class="primary" onclick={() => (app.settingsOpen = true)}>
-            {texts.openSettings}
-          </button>
-          <button onclick={onterminal}>{texts.goTerminal}</button>
+          {#if footers.get(steps?.at(-1)?.seq ?? item.seq)}
+            {const footer = $derived(footers.get(steps?.at(-1)?.seq ?? item.seq)!)}
+            <MessageMeta at={footer.at} text={footer.text} />
+          {/if}
         </div>
-      </div>
-    {/if}
+      {/each}
+      <PrepCard
+        {session}
+        onretry={send}
+        onskip={send}
+        onstop={() => attempt(() => Sessions.Cancel(session.id))}
+      />
+      {#if mood !== 'idle'}
+        <div class="mood muted" role="status">
+          <Panther {mood} size={44} />
+          {texts.moods[mood]}
+        </div>
+      {/if}
+      {#if opening}
+        <p class="center muted" role="status">{texts.browserOpening}</p>
+      {:else if session.status === 'starting' && app.preps[session.id]?.state !== 'run'}
+        <p class="center muted" role="status">{texts.startingAgent}</p>
+      {:else if loaded && !items.length && !blocked}
+        <p class="center muted">{texts.describeTask}</p>
+      {/if}
+      {#if blocked}
+        <div class="center">
+          <p>{blocked}</p>
+          <div class="buttons">
+            <button class="primary" onclick={() => (app.settingsOpen = true)}>
+              {texts.openSettings}
+            </button>
+            <button onclick={onterminal}>{texts.goTerminal}</button>
+          </div>
+        </div>
+      {/if}
+    </div>
   </div>
   <button
     class={['down', { away }]}
@@ -420,16 +474,18 @@
 {/if}
 {#if activeQuestion && !blocked && !session.archivedAt}
   <div class="pinned-question">
-    <QuestionCard
-      item={activeQuestion.item}
-      onanswer={(answers) =>
-        attempt(() =>
-          activeQuestion.kind === 'mcp'
-            ? Sessions.AnswerQuestion(session.id, activeQuestion.item.requestId ?? '', answers)
-            : sendMessage(session.id, formatQuestionReply(answers), []),
-        )
-      }
-    />
+    {#key activeQuestion.item.seq}
+      <QuestionCard
+        item={activeQuestion.item}
+        onanswer={(answers) =>
+          attempt(() =>
+            activeQuestion.kind === 'mcp'
+              ? Sessions.AnswerQuestion(session.id, activeQuestion.item.requestId ?? '', answers)
+              : sendMessage(session.id, formatQuestionReply(answers), []),
+          )
+        }
+      />
+    {/key}
   </div>
 {/if}
 {#if !blocked && !session.archivedAt}
@@ -570,17 +626,51 @@
   .thread {
     display: flex;
     flex-direction: column;
-    gap: 10px;
     flex: 1;
     min-height: 0;
     overflow: auto;
     padding: 18px max(20px, calc(50% - 350px));
+  }
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 0 auto;
   }
   /* Skips layout and paint of what is off screen in long conversations. */
   .item {
     flex: none;
     content-visibility: auto;
     contain-intrinsic-height: auto 40px;
+  }
+  .user-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .user-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .rewind-btn {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--motion-fast, 120ms) ease;
+  }
+  .user-row:hover .rewind-btn,
+  .rewind-btn:focus-visible {
+    opacity: 1;
+  }
+  .rewind-btn:hover {
+    color: var(--text);
   }
   .pinned-question {
     flex: none;

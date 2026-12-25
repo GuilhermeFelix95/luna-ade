@@ -29,9 +29,10 @@ type chat struct {
 	agent    string // provider of conv
 	stale    bool   // conv is replaced before the next message
 	browser  string // browser address conv was opened with
-	question string // luna-question MCP URL conv was opened with
-	guideKey string // last Planejamento guide injected into conv (keeps prompt prefix cached)
-	planAuto bool
+	question        string // luna-question MCP URL conv was opened with
+	guideKey        string // last Planejamento guide injected into conv (keeps prompt prefix cached)
+	promptSystemKey string // last luna-prompt-system key injected into conv
+	planAuto        bool
 	done     chan struct{}      // closed when the consumer returns
 	opening  context.CancelFunc // cancels an opening in progress
 	busy     bool               // a turn is running
@@ -177,6 +178,16 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		return err
 	}
 	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
+	if v.AgentID != core.AgentLuna {
+		if psText, psKey := s.promptSystemForSessions(); psKey != "" {
+			if !mentions(text, promptSystemCommand) && c.promptSystemKey != psKey {
+				sent += "\n\n" + psText
+			}
+			c.promptSystemKey = psKey
+		} else {
+			c.promptSystemKey = ""
+		}
+	}
 	if question != "" {
 		guide := s.effectiveQuestionGuide()
 		if !mentions(text, questionCommand) && c.guideKey != guide {
@@ -278,8 +289,9 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 			c.mu.Unlock()
 		}
 		if conv = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
+			sysPrompt, _ := s.promptSystemForSessions()
 			conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PlanAutoImplement: planAuto,
+				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PlanAutoImplement: planAuto, SystemPrompt: sysPrompt,
 			})
 		}
 	}
