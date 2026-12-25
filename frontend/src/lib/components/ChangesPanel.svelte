@@ -106,10 +106,14 @@
       if (data.sessionId === id) later();
     });
     window.addEventListener('focus', later); // edits made outside Luna
+    const poll = setInterval(() => {
+      if (visible && document.hasFocus()) void refresh();
+    }, 3000);
     return () => {
       offItem();
       offOutput();
       window.removeEventListener('focus', later);
+      clearInterval(poll);
       clearTimeout(timer);
     };
   });

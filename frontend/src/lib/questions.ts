@@ -6,7 +6,34 @@ export interface ParsedQuestionBlock {
   questions: Question[];
 }
 
-const blockPattern = /```luna-question\s*\n([\s\S]*?)```/;
+const blockPattern = /```(?:luna-plan|luna-question)\s*\n([\s\S]*?)```/;
+const streamingBlockPattern = /```(?:luna-plan|luna-question)(?:\s|$)[\s\S]*$/;
+
+export function stripStreamingQuestionBlock(text: string): { before: string; streaming: boolean } {
+  const match = streamingBlockPattern.exec(text);
+  if (!match) return { before: text, streaming: false };
+  return { before: text.slice(0, match.index).trim(), streaming: true };
+}
+
+export interface ParsedPlanSummary {
+  before: string;
+  plan: string;
+  after: string;
+}
+
+const planSummaryPattern = /```luna-plan-summary\s*\n([\s\S]*?)```/;
+
+export function parsePlanSummaryBlock(text: string): ParsedPlanSummary | null {
+  const match = planSummaryPattern.exec(text);
+  if (!match) return null;
+  const plan = match[1].trim();
+  if (!plan) return null;
+  return {
+    before: text.slice(0, match.index).trim(),
+    plan,
+    after: text.slice(match.index + match[0].length).trim(),
+  };
+}
 
 export function parseQuestionBlock(text: string): ParsedQuestionBlock | null {
   const match = blockPattern.exec(text);

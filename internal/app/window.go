@@ -185,3 +185,18 @@ func (w *Window) SetNotifySound(on bool) error {
 	}
 	return w.store.SetSetting(notifySoundKey, value)
 }
+
+// PlanAutoImplement reports whether Planejamento proceeds directly to implementation after the plan.
+func (w *Window) PlanAutoImplement() (bool, error) {
+	value, err := w.store.Setting("plan_auto_implement")
+	return value != noticesOff, err
+}
+
+// SetPlanAutoImplement toggles whether Planejamento implements automatically after the plan.
+func (w *Window) SetPlanAutoImplement(on bool) error {
+	value := open
+	if !on {
+		value = noticesOff
+	}
+	return w.store.SetSetting("plan_auto_implement", value)
+}

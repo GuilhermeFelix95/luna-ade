@@ -117,10 +117,12 @@ export const texts = {
   usageLocal: 'Contado neste computador. O OpenCode não informa limite.',
   noCommand: 'Nenhuma skill ou comando com esse nome.',
   loadingCommands: 'Carregando skills…',
-  questionTitle: 'Perguntas do agente',
-  questionToggle: 'Perguntas',
-  questionToggleOn: 'Ativado: todo pedido passa por @luna-question. Clique para desativar.',
-  questionToggleOff: 'Desativado: só usa @luna-question quando chamado com @. Clique para ativar.',
+  questionTitle: 'Planejamento',
+  questionToggle: 'Planejamento',
+  questionToggleOn:
+    'Ativado: todo pedido passa pelo modo Planejamento (@luna-plan). Clique para desativar.',
+  questionToggleOff:
+    'Desativado: só usa Planejamento quando chamado com @luna-plan ou /luna-plan. Clique para ativar.',
   branchLabel: 'Trocar de branch',
   branchNewPlaceholder: 'Nova branch…',
   branchCreate: 'Criar',
@@ -242,6 +244,9 @@ export const texts = {
   notifySound: 'Som de notificação',
   notifySoundHint: 'Toca um toque suave quando a Luna notificar.',
   notifySoundTest: 'Testar som',
+  planAutoImplement: 'Implementar após o plano',
+  planAutoImplementHint:
+    'Quando ligado, o modo Planejamento já começa a implementar ao concluir o plano. Desligado, exibe o plano e aguarda confirmação.',
   moods: {
     think: 'Pensando',
     work: 'Trabalhando',

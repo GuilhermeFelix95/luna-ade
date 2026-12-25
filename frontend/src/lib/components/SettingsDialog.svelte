@@ -9,6 +9,7 @@
     setNotices,
     setNotifySound,
     setOpenAs,
+    setPlanAutoImplement,
   } from '../state.svelte.ts';
   import { playNoticeSound } from '../sound.ts';
   import {
@@ -336,6 +337,18 @@
           <h4>{texts.openAs}</h4>
           <Choice label={texts.openAs} value={app.openAs} options={[...ways]} onpick={setOpenAs} />
           <p class="note">{texts.forNewSessions}</p>
+        </section>
+        <section>
+          <h4>{texts.questionTitle}</h4>
+          <div class="set">
+            <b>{texts.planAutoImplement}</b>
+            <small>{texts.planAutoImplementHint}</small>
+            <Switch
+              label={texts.planAutoImplement}
+              checked={app.planAutoImplement}
+              onclick={() => setPlanAutoImplement(!app.planAutoImplement)}
+            />
+          </div>
         </section>
         <section>
           <div class="set">

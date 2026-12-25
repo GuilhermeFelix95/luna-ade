@@ -169,7 +169,7 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 	}
 	sent := s.withGuide(text, expand(text, conv)) // may wait for the agent's commands
 	if question != "" && !mentions(text, questionCommand) {
-		sent += "\n\n" + questionGuide
+		sent += "\n\n" + s.effectiveQuestionGuide()
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

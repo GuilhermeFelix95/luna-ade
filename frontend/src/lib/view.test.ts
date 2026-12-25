@@ -175,12 +175,12 @@ test("Luna's own commands always open the list", () => {
     { name: 'alpha' },
     { name: 'luna-plugin' },
     { name: 'luna-browser' },
-    { name: 'luna-question' },
+    { name: 'luna-plan' },
   ];
   assert.deepEqual(
     findCommands(list, '').map((c) => c.name),
-    ['luna-browser', 'luna-plugin', 'luna-question', 'alpha', 'compact'],
+    ['luna-browser', 'luna-plan', 'luna-plugin', 'alpha', 'compact'],
   );
   assert.equal(findCommands(list, 'com')[0].name, 'compact');
-  assert.equal(findCommands(list, 'luna-q')[0].name, 'luna-question');
+  assert.equal(findCommands(list, 'luna-p')[0].name, 'luna-plan');
 });

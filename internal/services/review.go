@@ -39,13 +39,31 @@ type Diff struct {
 	Fingerprint string `json:"fingerprint"`
 }
 
+// hasGitHead reports whether dir is a git repository with at least one commit.
+func hasGitHead(dir string) bool {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		return false
+	}
+	_, err := git.Tip(dir, git.Branch(dir))
+	return err == nil
+}
+
+// reviewTree uses the real git repo when a folder session has commits, so
+// external commits/pushes/merges update the diff panel immediately.
+func (s *Sessions) reviewTree(v core.Session) (git.Tree, bool) {
+	if v.Branch == "" && hasGitHead(v.Worktree) {
+		return git.Tree{Dir: v.Worktree}, true
+	}
+	return s.tree(v), false
+}
+
 // reviewable returns a session whose changes can be seen and undone.
 func (s *Sessions) reviewable(id string) (core.Session, error) {
 	v, p, err := s.load(id)
 	if err == nil {
 		err = s.workdir(v, p)
 	}
-	if err == nil && v.Branch == "" {
+	if err == nil && v.Branch == "" && !hasGitHead(v.Worktree) {
 		if _, statErr := os.Stat(s.tree(v).Shadow); statErr != nil {
 			err = core.ErrNoUndo
 		}
@@ -62,9 +80,12 @@ func (s *Sessions) publishable(id string) (core.Session, error) {
 	return v, err
 }
 
-// diffBase returns the last pushed commit when present, so already-pushed
-// changes stop cluttering the local diff panel while keeping BaseCommit intact.
-func (s *Sessions) diffBase(v core.Session) string {
+// diffBase returns the commit to diff against. Real git folder sessions diff
+// against HEAD so pushed/merged changes disappear right away.
+func (s *Sessions) diffBase(v core.Session, realGit bool) string {
+	if realGit {
+		return "HEAD"
+	}
 	if pushed, err := s.store.Setting(pushedSetting + v.ID); err == nil && pushed != "" {
 		return pushed
 	}
@@ -78,7 +99,8 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, err := git.Changes(s.tree(v), s.diffBase(v))
+	t, realGit := s.reviewTree(v)
+	changes, err := git.Changes(t, s.diffBase(v, realGit))
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +153,8 @@ func (s *Sessions) changed(id, file string) (core.Session, *os.Root, error) {
 	if err != nil {
 		return v, nil, err
 	}
-	changes, err := git.Changes(s.tree(v), s.diffBase(v))
+	t, realGit := s.reviewTree(v)
+	changes, err := git.Changes(t, s.diffBase(v, realGit))
 	if err != nil {
 		return v, nil, err
 	}
@@ -153,7 +176,8 @@ func (s *Sessions) FileDiff(id, file string) (Diff, error) {
 	if err != nil {
 		return Diff{}, err
 	}
-	text, truncated, err := git.Diff(s.tree(v), s.diffBase(v), file, maxDiff)
+	t, realGit := s.reviewTree(v)
+	text, truncated, err := git.Diff(t, s.diffBase(v, realGit), file, maxDiff)
 	return Diff{text, truncated, print}, err
 }
 
@@ -207,8 +231,9 @@ func (s *Sessions) Reject(id, file, print string) error {
 	if err != nil {
 		return err
 	}
-	base := s.diffBase(v)
-	inBase := git.InBase(s.tree(v), base, file)
+	t, realGit := s.reviewTree(v)
+	base := s.diffBase(v, realGit)
+	inBase := git.InBase(t, base, file)
 	if (info != nil && info.IsDir()) || (blocked && inBase) {
 		return core.ErrUnsupported
 	}
@@ -218,8 +243,8 @@ func (s *Sessions) Reject(id, file, print string) error {
 		}
 	}
 	if inBase {
-		err = git.Restore(s.tree(v), base, file)
-	} else if err = git.Forget(s.tree(v), file); err == nil && info != nil {
+		err = git.Restore(t, base, file)
+	} else if err = git.Forget(t, file); err == nil && info != nil {
 		err = root.Remove(file)
 	}
 	if err != nil || v.Branch == "" {

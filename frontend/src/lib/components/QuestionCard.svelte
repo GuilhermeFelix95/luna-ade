@@ -5,11 +5,17 @@
   let { item, onanswer }: { item: Item; onanswer: (answers: string[]) => void } = $props();
 
   const questions = $derived<Question[]>(item.questions ?? []);
+  const multiStep = $derived(questions.length > 1);
 
-  // Selected option indexes per question (for single or multi-select).
+  let step = $state(0);
+  // Selected option values per question (for single or multi-select).
   let picked = $state<Record<number, string[]>>({});
   // Free-form "Outro..." text per question.
   let other = $state<Record<number, string>>({});
+
+  $effect(() => {
+    if (step >= questions.length && questions.length > 0) step = questions.length - 1;
+  });
 
   function parseOption(raw: string): { label: string; recommended: boolean } {
     const match = raw.match(/^\((Recomendado|Recommended)\)\s*/i);
@@ -43,6 +49,9 @@
     return custom || chosen[0] || '';
   }
 
+  const currentQuestion = $derived(questions[step]);
+  const currentAnswered = $derived(!!currentQuestion && answerOf(step, currentQuestion).length > 0);
+  const isLast = $derived(!multiStep || step >= questions.length - 1);
   const ready = $derived(
     questions.length > 0 && questions.every((q, i) => answerOf(i, q).length > 0),
   );
@@ -61,10 +70,35 @@
     if (!ready) return;
     onanswer(questions.map((q, i) => answerOf(i, q)));
   }
+
+  function next() {
+    if (!currentAnswered) return;
+    if (isLast) submit();
+    else step += 1;
+  }
 </script>
 
 <section class={{ pending: !item.resolved }} aria-label={texts.questionTitle}>
-  <b>{texts.questionTitle}</b>
+  <div class="head">
+    <b>{texts.questionTitle}</b>
+    {#if !item.resolved && multiStep}
+      <span class="step-info muted">{step + 1} / {questions.length}</span>
+    {/if}
+  </div>
+
+  {#if !item.resolved && multiStep}
+    <div class="dots" aria-hidden="true">
+      {#each questions as _, idx (idx)}
+        <span
+          class={{
+            dot: true,
+            current: idx === step,
+            done: idx !== step && answerOf(idx, questions[idx]).length > 0,
+          }}
+        ></span>
+      {/each}
+    </div>
+  {/if}
 
   {#if item.resolved}
     {#if savedAnswers && savedAnswers.length > 0}
@@ -79,45 +113,52 @@
     {:else}
       <p class="muted">{texts.questionCancelled}</p>
     {/if}
-  {:else}
-    <div class="list">
-      {#each questions as q, i (i)}
-        <div class="question">
-          <p class="prompt">{i + 1}. {q.question}</p>
-          <div class="options">
-            {#each q.options ?? [] as raw, j (`${i}-${j}`)}
-              <button
-                type="button"
-                class={{ option: true, active: isPicked(i, raw) }}
-                aria-pressed={isPicked(i, raw)}
-                onclick={() => toggle(i, raw, !!q.isMultiSelect)}
-              >
-                <span class={{ mark: true, multi: !!q.isMultiSelect }} aria-hidden="true"></span>
-                <span class="label">{parseOption(raw).label}</span>
-                {#if parseOption(raw).recommended}
-                  <span class="badge">{texts.questionRecommended}</span>
-                {/if}
-              </button>
-            {/each}
-            <input
-              type="text"
-              class="other"
-              placeholder={texts.questionOther}
-              aria-label={`${texts.questionOther} (${i + 1})`}
-              value={other[i] ?? ''}
-              oninput={(e) => {
-                const value = (e.currentTarget as HTMLInputElement).value;
-                other[i] = value;
-                if (!q.isMultiSelect && value.trim()) picked[i] = [];
-              }}
-            />
-          </div>
-        </div>
-      {/each}
+  {:else if currentQuestion}
+    <div class="question">
+      <p class="prompt">{step + 1}. {currentQuestion.question}</p>
+      <div class="options">
+        {#each currentQuestion.options ?? [] as raw, j (`${step}-${j}`)}
+          <button
+            type="button"
+            class={{ option: true, active: isPicked(step, raw) }}
+            aria-pressed={isPicked(step, raw)}
+            onclick={() => toggle(step, raw, !!currentQuestion.isMultiSelect)}
+          >
+            <span
+              class={{ mark: true, multi: !!currentQuestion.isMultiSelect }}
+              aria-hidden="true"
+            ></span>
+            <span class="label">{parseOption(raw).label}</span>
+            {#if parseOption(raw).recommended}
+              <span class="badge">{texts.questionRecommended}</span>
+            {/if}
+          </button>
+        {/each}
+        <input
+          type="text"
+          class="other"
+          placeholder={texts.questionOther}
+          aria-label={`${texts.questionOther} (${step + 1})`}
+          value={other[step] ?? ''}
+          oninput={(e) => {
+            const value = (e.currentTarget as HTMLInputElement).value;
+            other[step] = value;
+            if (!currentQuestion.isMultiSelect && value.trim()) picked[step] = [];
+          }}
+        />
+      </div>
     </div>
     <div class="actions">
-      <button type="button" class="primary" disabled={!ready} onclick={submit}>
-        {texts.questionSend}
+      {#if multiStep && step > 0}
+        <button type="button" class="quiet" onclick={() => (step -= 1)}>Voltar</button>
+      {/if}
+      <button
+        type="button"
+        class="primary"
+        disabled={isLast ? !ready : !currentAnswered}
+        onclick={next}
+      >
+        {isLast ? texts.questionSend : 'Próxima'}
       </button>
     </div>
   {/if}
@@ -133,16 +174,37 @@
     background: color-mix(in srgb, var(--moon) 9%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moon) 45%, transparent);
   }
-  .list {
+  .head {
     display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 10px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-info {
+    font-size: 12px;
+  }
+  .dots {
+    display: flex;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .dot {
+    height: 4px;
+    flex: 1;
+    border-radius: 999px;
+    background: var(--line);
+  }
+  .dot.done {
+    background: color-mix(in srgb, var(--moon) 55%, transparent);
+  }
+  .dot.current {
+    background: var(--moon);
   }
   .question {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
+    margin-top: 10px;
   }
   .prompt {
     margin: 0;
@@ -209,6 +271,7 @@
   .actions {
     display: flex;
     justify-content: flex-end;
+    gap: 8px;
     margin-top: 12px;
   }
   .summary {
