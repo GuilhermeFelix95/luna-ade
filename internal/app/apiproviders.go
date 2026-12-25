@@ -2,6 +2,11 @@ package app
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"sync"
 	"time"
 
 	"luna/internal/agent"
@@ -11,6 +16,8 @@ import (
 
 // APIProviders is the UI boundary. No method returns a key or vault identifier.
 type APIProviders struct {
+	mu        sync.Mutex
+	codexSrv  *http.Server
 	providers *agent.Providers
 	sessions  *services.Sessions
 	catalog   *agent.PricingCatalog
@@ -63,4 +70,88 @@ func (a *APIProviders) Price(kind, model string) (agent.CatalogQuote, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	return a.catalog.Lookup(ctx, kind, model)
+}
+
+// StartCodexLogin starts a local PKCE callback server on 127.0.0.1:1455,
+// saves the resulting OAuth token strictly in the OS vault as an openai-codex
+// profile, and returns the browser authorization URL.
+func (a *APIProviders) StartCodexLogin() (string, error) {
+	pkce, err := agent.GeneratePKCE()
+	if err != nil {
+		return "", err
+	}
+	state, err := agent.RandomOAuthState()
+	if err != nil {
+		return "", err
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:1455")
+	if err != nil {
+		return "", errors.New("não foi possível abrir o callback local em localhost:1455")
+	}
+
+	a.mu.Lock()
+	if a.codexSrv != nil {
+		_ = a.codexSrv.Close()
+	}
+	mux := http.NewServeMux()
+	srv := &http.Server{Handler: mux}
+	a.codexSrv = srv
+	a.mu.Unlock()
+
+	mux.HandleFunc("/auth/callback", func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			go func() {
+				time.Sleep(500 * time.Millisecond)
+				_ = srv.Close()
+			}()
+		}()
+		if r.URL.Query().Get("state") != state {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte("Estado inválido. Feche esta aba e tente novamente na Luna."))
+			return
+		}
+		code := r.URL.Query().Get("code")
+		if code == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte("Código OAuth ausente. Feche esta aba e tente novamente na Luna."))
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		tok, err := agent.ExchangeCodexCode(ctx, "", code, pkce.Verifier, agent.CodexRedirectURI, nil)
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = w.Write([]byte("Falha ao concluir o login do Codex na Luna."))
+			return
+		}
+		raw, err := json.Marshal(tok)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		id := ""
+		if list, err := a.providers.List(); err == nil {
+			for _, p := range list {
+				if p.Kind == "openai-codex" {
+					id = p.ID
+					break
+				}
+			}
+		}
+		if _, err := a.providers.Save(agent.ProviderConfig{
+			ID:           id,
+			Name:         "OpenAI Codex",
+			Kind:         "openai-codex",
+			MaxSubagents: 4,
+		}, string(raw)); err == nil {
+			a.sessions.InvalidateCatalog(core.AgentLuna)
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte("<h3>Login concluído!</h3><p>Você já pode fechar esta aba e voltar para a Luna.</p>"))
+	})
+
+	go func() {
+		_ = srv.Serve(ln)
+	}()
+	return agent.CodexAuthorizeURL("", state, pkce.Challenge, agent.CodexRedirectURI), nil
 }

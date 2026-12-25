@@ -2,7 +2,9 @@
   import LunaVersion from './LunaVersion.svelte';
   import APIProvidersPage from './APIProvidersPage.svelte';
   import { onMount } from 'svelte';
-  import { Settings } from '../../../bindings/luna/internal/app';
+  import { Browser } from '@wailsio/runtime';
+  import { APIProviders, Settings } from '../../../bindings/luna/internal/app';
+  import { ProviderConfig } from '../../../bindings/luna/internal/agent';
   import {
     app,
     loadConnections,
@@ -55,10 +57,123 @@
   let found = $state<boolean>(); // the browser, once its page asked
   let connecting = $state(''); // id of the CLI whose login terminal is on screen
   let ended = $state(false); // the login command finished
+  let activateAfterLogin = $state(''); // CLI id to enable in Luna engine after login exits
+  let lunaProfiles = $state.raw<ProviderConfig[]>([]);
+  let opencodeOpen = $state(false);
+  let opencodeKind = $state<'opencode-zen' | 'opencode-go'>('opencode-go');
+  let opencodeKey = $state('');
+  let lunaBusy = $state('');
+  let codexWaiting = $state(false);
+
+  const loadLunaProfiles = () =>
+    APIProviders.List()
+      .then((list) => (lunaProfiles = list ?? []))
+      .catch(() => {});
+
+  const lunaProfileFor = (cliId: string) => {
+    const kinds =
+      cliId === 'opencode'
+        ? ['opencode-zen', 'opencode-go']
+        : [
+            {
+              claude: 'claude-cli',
+              codex: 'openai-codex',
+              agy: 'antigravity-cli',
+            }[cliId] ?? '',
+          ];
+    return lunaProfiles.find((p) => kinds.includes(p.kind));
+  };
+
+  async function enableLunaBridge(cliId: string) {
+    const map: Record<string, { kind: string; name: string }> = {
+      claude: { kind: 'claude-cli', name: 'Claude Code (-p)' },
+      agy: { kind: 'antigravity-cli', name: 'Antigravity (-p)' },
+    };
+    const spec = map[cliId];
+    if (!spec) return;
+    lunaBusy = cliId;
+    failure = '';
+    try {
+      await APIProviders.Save(
+        new ProviderConfig({ kind: spec.kind, name: spec.name, maxSubagents: 4 }),
+        '',
+      );
+      await loadLunaProfiles();
+    } catch (error) {
+      failure = errorText(error);
+    } finally {
+      lunaBusy = '';
+    }
+  }
+
+  async function disableLunaProfile(cliId: string) {
+    const prof = lunaProfileFor(cliId);
+    if (!prof) return;
+    lunaBusy = cliId;
+    failure = '';
+    try {
+      await APIProviders.Delete(prof.id);
+      await loadLunaProfiles();
+    } catch (error) {
+      failure = errorText(error);
+    } finally {
+      lunaBusy = '';
+    }
+  }
+
+  async function startCodexOAuth() {
+    lunaBusy = 'codex';
+    failure = '';
+    try {
+      const url = await APIProviders.StartCodexLogin();
+      codexWaiting = true;
+      await Browser.OpenURL(url);
+    } catch (error) {
+      failure = errorText(error);
+    } finally {
+      lunaBusy = '';
+    }
+  }
+
+  async function saveOpenCode() {
+    if (!opencodeKey.trim()) return;
+    lunaBusy = 'opencode';
+    failure = '';
+    try {
+      const name = opencodeKind === 'opencode-go' ? 'OpenCode Go' : 'OpenCode Zen';
+      await APIProviders.Save(
+        new ProviderConfig({ kind: opencodeKind, name, maxSubagents: 4 }),
+        opencodeKey.trim(),
+      );
+      opencodeKey = '';
+      opencodeOpen = false;
+      await loadLunaProfiles();
+    } catch (error) {
+      failure = errorText(error);
+    } finally {
+      lunaBusy = '';
+    }
+  }
+
+  function connectForLuna(cliId: string, state: string | undefined) {
+    if (cliId === 'codex') return void startCodexOAuth();
+    if (cliId === 'opencode') return void (opencodeOpen = !opencodeOpen);
+    if (cliId === 'agy' && state !== 'connected') {
+      activateAfterLogin = 'agy';
+      return connect('agy');
+    }
+    return void enableLunaBridge(cliId);
+  }
+
+  $effect(() => {
+    if (section === 'clis') void loadLunaProfiles();
+  });
+
   function show(id: string) {
     section = id;
     connecting = ''; // leaving a page ends its login
     failure = '';
+    codexWaiting = false;
   }
   const lunaKinds: Record<string, string> = {
     claude: 'Claude Code (-p, Experimental)',
@@ -74,6 +189,11 @@
   function loginEnded() {
     ended = true;
     void check();
+    if (activateAfterLogin) {
+      const id = activateAfterLogin;
+      activateAfterLogin = '';
+      void enableLunaBridge(id);
+    }
   }
 
   const preferences = $derived(app.preferences);
@@ -366,18 +486,90 @@
               </div>
             </div>
             {#if lunaKinds[item.id]}
-              <div class="mode-block luna-mode">
-                <span class="mode-tag luna">{texts.cliLunaMode}</span>
-                <div class="set">
-                  <small>{texts.cliLunaHint(lunaKinds[item.id])}</small>
-                  <button type="button" onclick={() => show('apiProviders')}>
-                    {texts.configureProvider}
-                  </button>
-                </div>
-              </div>
+              {@render lunaBlock(item.id, item.state, lunaProfileFor(item.id))}
             {/if}
           </section>
         {/each}
+        {#snippet lunaBlock(
+          cliId: string,
+          state: string | undefined,
+          prof: ProviderConfig | undefined,
+        )}
+          <div class="mode-block luna-mode">
+            <div class="mode-head">
+              <span class="mode-tag luna">{texts.cliLunaMode}</span>
+              {#if prof}
+                <span class="dot connected" aria-hidden="true"></span>
+                <span class="state connected">Ativo</span>
+              {/if}
+            </div>
+            <div class="set">
+              <small>
+                {#if prof}
+                  Ativo como "{prof.name}" no motor da Luna.
+                {:else if cliId === 'codex'}
+                  Faça login OAuth com sua conta ChatGPT Plus/Pro direto aqui (salvo no cofre).
+                {:else if cliId === 'opencode'}
+                  Cole sua OPENCODE_API_KEY para usar Zen ou Go direto no motor da Luna.
+                {:else}
+                  Usa sua assinatura já conectada na CLI, direto no motor da Luna.
+                {/if}
+              </small>
+              {#if prof}
+                <button
+                  type="button"
+                  disabled={lunaBusy === cliId}
+                  onclick={() => disableLunaProfile(cliId)}
+                >
+                  Desativar
+                </button>
+              {:else}
+                <button
+                  type="button"
+                  disabled={lunaBusy === cliId || (cliId === 'claude' && state === 'missing')}
+                  onclick={() => connectForLuna(cliId, state)}
+                >
+                  {cliId === 'codex'
+                    ? 'Conectar com ChatGPT'
+                    : cliId === 'opencode'
+                      ? opencodeOpen
+                        ? 'Fechar'
+                        : 'Conectar com chave'
+                      : state === 'connected'
+                        ? 'Ativar no motor da Luna'
+                        : 'Conectar e ativar'}
+                </button>
+              {/if}
+            </div>
+            {#if cliId === 'codex' && codexWaiting && !prof}
+              <div class="inline-login">
+                <small>Conclua o login no navegador e clique em atualizar.</small>
+                <button type="button" onclick={() => loadLunaProfiles()}>Atualizar status</button>
+              </div>
+            {/if}
+            {#if cliId === 'opencode' && opencodeOpen && !prof}
+              <div class="inline-login">
+                <select bind:value={opencodeKind}>
+                  <option value="opencode-go">OpenCode Go</option>
+                  <option value="opencode-zen">OpenCode Zen</option>
+                </select>
+                <input
+                  type="password"
+                  placeholder="OPENCODE_API_KEY"
+                  bind:value={opencodeKey}
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  disabled={!opencodeKey.trim() || lunaBusy === 'opencode'}
+                  onclick={() => saveOpenCode()}
+                >
+                  Salvar
+                </button>
+              </div>
+            {/if}
+          </div>
+        {/snippet}
       {:else}
         <section>
           <h4>{texts.openAs}</h4>
@@ -598,6 +790,25 @@
   }
   .mode-tag.luna {
     color: var(--accent);
+  }
+  .mode-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mode-head .dot {
+    margin-left: 0;
+  }
+  .inline-login {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .inline-login input {
+    flex: 1;
+    min-width: 180px;
   }
   .cli-programs {
     margin-top: 12px;
