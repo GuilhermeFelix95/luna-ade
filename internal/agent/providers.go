@@ -168,7 +168,7 @@ func validateProvider(c ProviderConfig) error {
 		return errors.New("agent: invalid subagent limit")
 	}
 	switch c.Kind {
-	case "openai", "anthropic", "google", "compatible", "opencode-zen", "opencode-go":
+	case "openai", "openai-codex", "anthropic", "google", "compatible", "opencode-zen", "opencode-go":
 	default:
 		return errors.New("agent: unsupported provider")
 	}
@@ -407,6 +407,35 @@ func (p *Providers) ResolveProfile(ref string) (Provider, ProviderConfig, error)
 			base = "https://api.openai.com/v1"
 		}
 		return &OpenAIProvider{BaseURL: base, Model: v.Model, Key: key, StreamUsage: true}, v.ProviderConfig, nil
+	case "openai-codex":
+		var tok OAuthToken
+		if err := json.Unmarshal([]byte(key), &tok); err != nil {
+			tok = OAuthToken{AccessToken: key}
+		}
+		base := v.BaseURL
+		if base == "" {
+			base = CodexBaseURL
+		}
+		secretID := v.SecretID
+		cred := v.Credential
+		return &CodexProvider{
+			BaseURL: base,
+			Model:   v.Model,
+			Token:   tok,
+			Save: func(renewed OAuthToken) error {
+				raw, err := json.Marshal(renewed)
+				if err != nil {
+					return err
+				}
+				p.mu.Lock()
+				defer p.mu.Unlock()
+				if cred == "stored" && p.vault != nil && secretID != "" {
+					return p.vault.Set(secretID, string(raw))
+				}
+				p.temporary[secretID] = string(raw)
+				return nil
+			},
+		}, v.ProviderConfig, nil
 	case "compatible":
 		return &OpenAIProvider{BaseURL: v.BaseURL, Model: v.Model, Key: key, StreamUsage: !v.DisableStreamUsage}, v.ProviderConfig, nil
 	case "anthropic":

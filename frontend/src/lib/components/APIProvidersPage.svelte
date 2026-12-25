@@ -189,6 +189,7 @@
           Tipo
           <select bind:value={current.kind} onchange={invalidatePrice}>
             <option value="openai">OpenAI</option>
+            <option value="openai-codex">OpenAI Codex (ChatGPT Plus/Pro)</option>
             <option value="anthropic">Anthropic</option>
             <option value="google">Google</option>
             <option value="opencode-zen">OpenCode Zen</option>

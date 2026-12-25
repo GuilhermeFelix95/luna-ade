@@ -77,6 +77,8 @@ func listModels(ctx context.Context, kind, base, key string, client *http.Client
 		switch kind {
 		case "openai":
 			base = "https://api.openai.com/v1"
+		case "openai-codex":
+			base = CodexBaseURL
 		case "anthropic":
 			base = "https://api.anthropic.com/v1"
 		case "google":

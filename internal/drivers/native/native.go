@@ -179,7 +179,7 @@ func (c *conversation) Options() core.ModelOptions {
 			}
 			options.Models = append(options.Models, choice)
 			// Only the OpenAI-compatible adapters can send an effort.
-			if p.Kind == "compatible" || p.Kind == "openai" || p.Kind == "opencode-zen" || p.Kind == "opencode-go" {
+			if p.Kind == "compatible" || p.Kind == "openai" || p.Kind == "openai-codex" || p.Kind == "opencode-zen" || p.Kind == "opencode-go" {
 				efforts[id] = model.Efforts
 			}
 			if first == "" && model.ID == p.Model {

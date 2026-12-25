@@ -86,6 +86,17 @@ func (p *OpenCodeProvider) delegate() Provider {
 			Client:  p.Client,
 			Headers: headers,
 		}
+	case strings.Contains(model, "codex") || strings.Contains(model, "gpt-5") || strings.HasPrefix(model, "o3") || strings.HasPrefix(model, "o4"):
+		return &OpenAIResponsesProvider{
+			BaseURL:   base,
+			Model:     p.Model,
+			Key:       p.Key,
+			Client:    p.Client,
+			Effort:    p.Effort,
+			MaxTokens: p.MaxTokens,
+			Window:    p.Window,
+			Headers:   headers,
+		}
 	default:
 		return &OpenAIProvider{
 			BaseURL:     base,
