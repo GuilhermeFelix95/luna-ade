@@ -135,6 +135,7 @@ func (d Driver) spawn(dir string) (*conversation, error) {
 func (c *conversation) handshake(ctx context.Context, cfg drivers.ConversationConfig, init sdk.InitializeResponse, mode sdk.SessionModeId) error {
 	c.canResume = init.AgentCapabilities.SessionCapabilities.Resume != nil
 	c.seesImages = init.AgentCapabilities.PromptCapabilities.Image
+	c.questionMCP = cfg.Question != "" && init.AgentCapabilities.McpCapabilities.Http
 	servers := []sdk.McpServer{}
 	if cfg.Browser != "" {
 		if !init.AgentCapabilities.McpCapabilities.Http {

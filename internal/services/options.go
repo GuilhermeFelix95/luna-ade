@@ -62,32 +62,64 @@ func (s *Sessions) Choose(agentID, sessionID, kind, value string) (core.ModelOpt
 		c = s.chat(sessionID)
 		c.open.Lock() // not while the agent is opening
 		defer c.open.Unlock()
+		defer func() {
+			c.mu.Lock()
+			if !c.busy && c.conv != nil {
+				s.restLater(sessionID, c)
+			}
+			c.mu.Unlock()
+		}()
 	}
 	conv := s.openConv(agentID, sessionID)
+	busy := false
+	if c != nil {
+		c.mu.Lock()
+		busy = c.busy
+		c.mu.Unlock()
+	}
 	current := s.remembered(agentID, core.KindModel)
 	if conv != nil {
 		current = conv.Options().Model
-		ctx, cancel := context.WithTimeout(context.Background(), setTimeout)
-		defer cancel()
-		if err := conv.SetOption(ctx, kind, value); err != nil {
-			return core.ModelOptions{}, err
-		}
-		// The new model may have reset the effort the user wants.
-		if effort := s.remembered(agentID, core.KindEffort); kind == core.KindModel && effort != "" {
-			_ = conv.SetOption(ctx, core.KindEffort, effort)
+		// Never mutate an active ACP conversation mid-turn: defer until the
+		// next turn so SetSessionConfigOption/SetSessionMode cannot kill it.
+		if !busy {
+			ctx, cancel := context.WithTimeout(context.Background(), setTimeout)
+			defer cancel()
+			if err := conv.SetOption(ctx, kind, value); err != nil {
+				return core.ModelOptions{}, err
+			}
+			// The new model may have reset the effort the user wants.
+			if effort := s.remembered(agentID, core.KindEffort); kind == core.KindModel && effort != "" {
+				_ = conv.SetOption(ctx, core.KindEffort, effort)
+			}
 		}
 	}
 	if err := s.store.SetSetting(agentID+"_"+kind, value); err != nil {
 		return core.ModelOptions{}, err
 	}
 	// Another model gets a new conversation, not the whole history again.
-	if c != nil && kind == core.KindModel && value != current {
-		if err := s.forget(sessionID, c); err != nil {
-			return core.ModelOptions{}, err
+	// If busy, also mark stale for effort changes so the next turn applies it.
+	if c != nil && ((kind == core.KindModel && value != current) || (busy && conv != nil)) {
+		if kind == core.KindModel && value != current {
+			if err := s.forget(sessionID, c); err != nil {
+				return core.ModelOptions{}, err
+			}
+		} else {
+			c.mu.Lock()
+			c.stale = true
+			c.mu.Unlock()
 		}
 	}
 	if conv != nil {
-		return conv.Options(), nil
+		opts := conv.Options()
+		if busy {
+			if kind == core.KindModel {
+				opts.Model = value
+			} else {
+				opts.Effort = value
+			}
+		}
+		return opts, nil
 	}
 	p, err := s.probe(agentID)
 	return p.Options, err

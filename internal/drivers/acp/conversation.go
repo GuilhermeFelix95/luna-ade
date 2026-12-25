@@ -17,21 +17,24 @@ import (
 	"luna/internal/proctree"
 )
 
+const cancelTimeout = 5 * time.Second
+
 type pending struct {
 	options []core.Option
 	answer  chan string // option id; "" cancels
 }
 
 type conversation struct {
-	seesImages bool // the agent takes pictures in a prompt
-	cmd        *exec.Cmd
-	group      *proctree.Group
-	input      *os.File
-	conn       *sdk.ClientSideConnection
-	stderr     *tail
-	id         sdk.SessionId
-	resumed    bool
-	canResume  bool
+	seesImages  bool // the agent takes pictures in a prompt
+	questionMCP bool // luna-question MCP HTTP server was attached
+	cmd         *exec.Cmd
+	group       *proctree.Group
+	input       *os.File
+	conn        *sdk.ClientSideConnection
+	stderr      *tail
+	id          sdk.SessionId
+	resumed     bool
+	canResume   bool
 
 	events   chan drivers.Event
 	sending  sync.RWMutex // held while sending, so events closes safely
@@ -56,6 +59,15 @@ func (c *conversation) Events() <-chan drivers.Event { return c.events }
 func (c *conversation) Ref() string                  { return string(c.id) }
 func (c *conversation) Resumed() bool                { return c.resumed }
 func (c *conversation) CanResume() bool              { return c.canResume }
+func (c *conversation) QuestionMCP() bool            { return c.questionMCP }
+func (c *conversation) Alive() bool {
+	select {
+	case <-c.exited:
+		return false
+	default:
+		return true
+	}
+}
 
 func (c *conversation) emit(ev drivers.Event) {
 	c.sending.RLock()
@@ -149,7 +161,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 
 // Cancel implements drivers.Conversation.
 func (c *conversation) Cancel() error {
-	err := c.conn.Cancel(context.Background(), sdk.CancelNotification{SessionId: c.id})
+	ctx, cancel := context.WithTimeout(context.Background(), cancelTimeout)
+	defer cancel()
+	err := c.conn.Cancel(ctx, sdk.CancelNotification{SessionId: c.id})
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for id, p := range c.pending {
@@ -205,6 +219,9 @@ func (c *conversation) RequestPermission(ctx context.Context, req sdk.RequestPer
 	case <-ctx.Done():
 	case <-c.stopped:
 	}
+	c.mu.Lock()
+	delete(c.pending, id)
+	c.mu.Unlock()
 	return cancelled, nil
 }
 

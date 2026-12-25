@@ -21,13 +21,21 @@ const (
 
 // toolInput is what the tool was asked, or "" when the input only names the call.
 func toolInput(raw any) string {
+	if raw == nil {
+		return ""
+	}
+	if fields, ok := raw.(map[string]any); ok && len(fields) == 1 && fields["id"] != nil {
+		return ""
+	}
 	data, err := json.Marshal(raw)
 	if err != nil || string(data) == "null" { // absent in an update
 		return ""
 	}
-	var fields map[string]any
-	if json.Unmarshal(data, &fields) == nil && len(fields) == 1 && fields["id"] != nil {
-		return ""
+	if _, ok := raw.(map[string]any); !ok {
+		var fields map[string]any
+		if json.Unmarshal(data, &fields) == nil && len(fields) == 1 && fields["id"] != nil {
+			return ""
+		}
 	}
 	return clip(describe(data))
 }
@@ -59,15 +67,34 @@ func toolResult(content []sdk.ToolCallContent, raw any) (string, []drivers.Image
 // rawText reads a command's output where some adapters leave it. The rest of a
 // raw output is not shown: it may be a whole file or an encoded picture.
 func rawText(raw any) string {
-	data, _ := json.Marshal(raw) // a map, or the JSON of one
-	var fields map[string]any
-	_ = json.Unmarshal(data, &fields)
-	if s := ""; json.Unmarshal(data, &s) == nil && s != "" {
+	if raw == nil {
+		return ""
+	}
+	switch v := raw.(type) {
+	case string:
+		return v
+	case map[string]any:
+		for _, key := range []string{"formatted_output", "aggregatedOutput", "output", "stdout"} {
+			if s, ok := v[key].(string); ok {
+				return s
+			}
+		}
+		return ""
+	}
+	data, err := json.Marshal(raw)
+	if err != nil || string(data) == "null" {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(data, &s) == nil && s != "" {
 		return s
 	}
-	for _, key := range []string{"formatted_output", "aggregatedOutput", "output", "stdout"} {
-		if s, ok := fields[key].(string); ok {
-			return s
+	var fields map[string]any
+	if json.Unmarshal(data, &fields) == nil {
+		for _, key := range []string{"formatted_output", "aggregatedOutput", "output", "stdout"} {
+			if s, ok := fields[key].(string); ok {
+				return s
+			}
 		}
 	}
 	return ""

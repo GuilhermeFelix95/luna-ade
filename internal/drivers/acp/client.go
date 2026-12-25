@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	sdk "github.com/coder/acp-go-sdk"
 )
@@ -67,7 +68,11 @@ func detail(call sdk.ToolCallUpdate) string {
 		text = strings.Join(parts, "\n")
 	}
 	if len(text) > maxDetail {
-		text = text[:maxDetail] + "\n… (cortado: negue se não puder conferir o restante)"
+		cut := maxDetail
+		for cut > 0 && !utf8.RuneStart(text[cut]) {
+			cut--
+		}
+		text = text[:cut] + "\n… (cortado: negue se não puder conferir o restante)"
 	}
 	return text
 }

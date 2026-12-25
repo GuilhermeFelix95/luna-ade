@@ -32,13 +32,16 @@ type spareFor struct {
 }
 
 type spare struct {
-	want    spareFor
-	cancel  context.CancelFunc
-	later   chan string
-	claimed chan struct{} // closed by whoever takes it over
-	done    chan struct{} // closed when conv and err are set
-	conv    drivers.Conversation
-	err     error
+	want           spareFor
+	cancel         context.CancelFunc
+	later          chan string
+	claimed        chan struct{} // closed by whoever takes it over
+	done           chan struct{} // closed when conv and err are set
+	conv           drivers.Conversation
+	err            error
+	restored       bool
+	restoredModel  string
+	restoredEffort string
 }
 
 // Wake opens the session's agent behind a conversation the user is looking at.
@@ -56,8 +59,12 @@ func (s *Sessions) Wake(id string) error {
 	if err != nil {
 		return err
 	}
+	question, err := s.QuestionOn(id)
+	if err != nil {
+		return err
+	}
 	due, err := s.store.Setting(prepDue + id)
-	if err != nil || running || browser || due != "" || !isDir(v.Worktree) {
+	if err != nil || running || browser || question || due != "" || !isDir(v.Worktree) {
 		return err
 	}
 	ref, err := s.store.AgentRef(id)
@@ -150,10 +157,30 @@ func (s *Sessions) keep(slot string, want spareFor) {
 
 // hold opens the spare and ends it if nobody takes it over.
 func (s *Sessions) hold(ctx context.Context, slot string, sp *spare, driver drivers.Converser, cfg drivers.ConversationConfig, after time.Duration) {
-	sp.conv, sp.err = driver.Open(ctx, cfg)
-	close(sp.done)
 	rest := time.NewTimer(after)
 	defer rest.Stop()
+	// Bound the opening wait too (e.g. WakeNew with isolate=true waiting on cfg.Later).
+	opened := make(chan struct{})
+	go func() {
+		select {
+		case <-sp.claimed:
+		case <-opened:
+		case <-ctx.Done():
+		case <-rest.C:
+			sp.cancel()
+		}
+	}()
+	sp.conv, sp.err = driver.Open(ctx, cfg)
+	if sp.err == nil && cfg.Later == nil && ctx.Err() == nil {
+		rctx, rcancel := context.WithTimeout(ctx, setTimeout)
+		model := s.remembered(sp.want.agent, core.KindModel)
+		effort := s.remembered(sp.want.agent, core.KindEffort)
+		s.restore(rctx, sp.want.agent, sp.conv)
+		rcancel()
+		sp.restored, sp.restoredModel, sp.restoredEffort = true, model, effort
+	}
+	close(opened)
+	close(sp.done)
 	select {
 	case <-sp.claimed:
 		return
@@ -203,10 +230,10 @@ func (s *Sessions) drop(slot string) {
 
 // spareConversation is the agent already opened for what this session needs, or
 // nil: then it is opened as usual, which also reports what went wrong.
-func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, browser, question string) drivers.Conversation {
+func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, browser, question string) (drivers.Conversation, bool) {
 	if browser != "" || question != "" {
 		s.drop(v.ID)
-		return nil
+		return nil, false
 	}
 	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll}
 	sp := s.claim(v.ID, want)
@@ -215,7 +242,7 @@ func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, b
 	}
 	if sp == nil {
 		s.drop(v.ID)
-		return nil
+		return nil, false
 	}
 	sp.later <- v.Worktree
 	select {
@@ -225,11 +252,19 @@ func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, b
 		<-sp.done
 	}
 	if sp.err != nil {
-		return nil
+		return nil, false
 	}
 	if ctx.Err() != nil {
 		_ = sp.conv.Stop()
-		return nil
+		return nil, false
 	}
-	return sp.conv
+	// Reject a spare whose process died while idle.
+	if live, ok := sp.conv.(interface{ Alive() bool }); ok && !live.Alive() {
+		_ = sp.conv.Stop()
+		return nil, false
+	}
+	preRestored := sp.restored &&
+		sp.restoredModel == s.remembered(v.AgentID, core.KindModel) &&
+		sp.restoredEffort == s.remembered(v.AgentID, core.KindEffort)
+	return sp.conv, preRestored
 }

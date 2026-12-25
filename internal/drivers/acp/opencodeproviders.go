@@ -21,7 +21,14 @@ func openCodeProviders(env []string) []string {
 	}
 	dir := vars["XDG_CONFIG_HOME"]
 	if !filepath.IsAbs(dir) {
-		dir = filepath.Join(vars["HOME"], ".config")
+		home := vars["HOME"]
+		if home == "" {
+			home = vars["USERPROFILE"]
+		}
+		if home == "" {
+			home, _ = os.UserHomeDir()
+		}
+		dir = filepath.Join(home, ".config")
 	}
 	declared := map[string]bool{}
 	for _, file := range []string{"config.json", "opencode.json", "opencode.jsonc"} {

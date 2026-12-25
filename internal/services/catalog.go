@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync"
 
 	"luna/internal/core"
 	"luna/internal/drivers"
@@ -103,11 +104,23 @@ func (s *Sessions) revalidate(agentID string) {
 	})
 }
 
+func (s *Sessions) probeLock(agentID string) *sync.Mutex {
+	s.probeMu.Lock()
+	defer s.probeMu.Unlock()
+	m := s.probing[agentID]
+	if m == nil {
+		m = &sync.Mutex{}
+		s.probing[agentID] = m
+	}
+	return m
+}
+
 // ask opens the agent in an empty folder, only to read its lists, and saves
 // them. No prompt is sent.
 func (s *Sessions) ask(agentID string) (probed, error) {
-	s.probing.Lock() // one agent at a time: each one is a whole process
-	defer s.probing.Unlock()
+	mu := s.probeLock(agentID)
+	mu.Lock() // one probe at a time per agent
+	defer mu.Unlock()
 	key := s.catalogKey(agentID)
 	s.catalog.Lock()
 	p, fresh := s.probed[key], s.fresh[key]
@@ -169,10 +182,36 @@ func (s *Sessions) forgetCatalog(agentID string) {
 	s.revalidate(agentID)
 }
 
+// learnCatalog updates the catalog cache from an already open conversation,
+// avoiding an extra probe process when the options are not yet fresh.
+func (s *Sessions) learnCatalog(agentID string, conv drivers.Conversation) {
+	opts := conv.Options()
+	if len(opts.Models) == 0 {
+		return
+	}
+	key := s.catalogKey(agentID)
+	s.catalog.Lock()
+	if s.fresh[key] {
+		s.catalog.Unlock()
+		return
+	}
+	before, had := s.probed[key]
+	p := probed{Options: opts, Commands: before.Commands}
+	s.probed[key], s.fresh[key], s.asked[key] = p, true, true
+	s.catalog.Unlock()
+	if saved, err := json.Marshal(p); err == nil {
+		_ = s.store.SetSetting("catalog "+key, string(saved))
+	}
+	if had && !reflect.DeepEqual(before.Options, p.Options) && s.OnCatalog != nil {
+		s.OnCatalog(agentID)
+	}
+}
+
 // InvalidateCatalog discards cached options after local provider settings change.
 func (s *Sessions) InvalidateCatalog(agentID string) {
-	s.probing.Lock()
-	defer s.probing.Unlock()
+	mu := s.probeLock(agentID)
+	mu.Lock()
+	defer mu.Unlock()
 	s.catalog.Lock()
 	keys := make([]string, 0)
 	for key := range s.probed {
