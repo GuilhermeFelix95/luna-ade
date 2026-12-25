@@ -265,6 +265,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser string) (drivers.C
 	}
 	if err != nil {
 		s.setStatus(v.ID, core.StatusError, -1)
+		s.notice(v.ID, NoticeError)
 		s.giveBack(v.ID, c)
 		return nil, err
 	}
@@ -381,6 +382,7 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		c.pending[e.RequestID] = item
 		s.save(id, item)
 		s.setStatus(id, core.StatusWaiting, 0)
+		s.notice(id, NoticeAsk)
 	case drivers.TurnEnd:
 		s.endTurn(id, c)
 		if e.Err != nil {
@@ -388,6 +390,7 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 			s.giveBack(id, c)
 		}
 		s.setStatus(id, core.StatusIdle, 0)
+		s.answered(id, e.Err != nil, len(c.queue))
 		if len(c.queue) > 0 {
 			go s.next(id, c) // it needs locks the consumer must not wait for
 		}
@@ -420,6 +423,9 @@ func (s *Sessions) ended(id string, c *chat, code int) {
 		s.giveBack(id, c)
 	}
 	s.setStatus(id, core.StatusExited, code)
+	if interrupted {
+		s.notice(id, NoticeError)
+	}
 }
 
 // endTurn must be called with c.mu held.

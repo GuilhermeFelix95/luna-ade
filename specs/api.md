@@ -88,7 +88,7 @@ Nenhum método recebe um caminho da UI: `Add` abre o seletor de pasta nativo no 
 
 Não existe método que devolva um segredo para a UI.
 
-Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`. Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
+Eventos (núcleo → UI): `session.status`, `session.item` (item novo ou alterado; vale a maior `rev`), `terminal.output`, `shell.exit`, `session.open` (clique num aviso do sistema; leva só o id da sessão). Não há `diff.changed`: o painel reconsulta após ferramenta do agente, saída do terminal (no máximo a cada 1,5 s), mudança de status, foco da janela e "Atualizar".
 
 Erros: a mensagem da exceção contém o `code`, estável (`not_a_folder`, `not_isolated`, `no_undo`, `agent_not_found`, `dirty_worktree`, `path_outside_worktree`, `git_failed`, `not_running`, `no_commits`, `not_found`, `adapter_not_found`, `busy`, `agent_failed`, `agent_timeout`, `file_changed`, `unsupported_file`, `editor_not_found`, `no_remote`, `empty_message`, `nothing_to_commit`, `wrong_branch`, `no_identity`, `repo_changed`, `login_required`, `codex_not_found`, `codex_adapter_not_found`, `opencode_not_found`, `gh_unavailable`, `not_pushed`, `project_has_sessions`, `internal`).
 
@@ -109,6 +109,7 @@ Se o agente não oferece o modo pedido, a conversa não abre. O OpenCode procura
 |---|---|
 | Settings | `Connections()` → `{claude, codex, openCode, antigravity}`, cada um `connected`, `disconnected` ou `missing`; `StartLogin(program, cols, rows)` (só `codex`, `opencode` e `agy`), `WriteLogin(data)`, `StopLogin()` |
 | Window | `OpenAs()` → `chat` ou `term`; `SetOpenAs(value)` |
+| Window | `Notices()` → ligado ou não; `SetNotices(on)`. Os avisos saem do Go (D-Bus); a UI não escolhe título nem texto |
 | Usage | `Programs()`, `Get(program)` (`claude`, `codex` ou `opencode`; nunca recebe caminho) |
 | Updates | `Check()`, `Run(program)` (`claude` ou `codex`; nunca recebe caminho) |
 | Window | `Ready()`, `Layout()`, `SetLayout({left, right, width})` |

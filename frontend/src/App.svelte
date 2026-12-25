@@ -12,7 +12,7 @@
   import Grid from './lib/components/Grid.svelte';
   import Icon from './lib/components/Icon.svelte';
   import { projectOf } from './lib/grid.ts';
-  import { addPane, prune, restorePanes, started, startNew } from './lib/grid.svelte.ts';
+  import { addPane, prune, restorePanes, show, started, startNew } from './lib/grid.svelte.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
@@ -70,6 +70,8 @@
     void Window.SetUnsaved(any);
   });
   onMount(() => Events.On('window.unsaved', () => (quitting = true)));
+  // A notice was clicked.
+  onMount(() => Events.On('session.open', ({ data }) => show(data.sessionId)));
 
   onMount(() => {
     const off = listen();

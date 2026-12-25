@@ -29,6 +29,7 @@ export const app = $state({
   usageOpen: false,
   openAs: 'chat', // how new sessions open: 'chat' or 'term'
   kinds: {} as Record<string, string | undefined>, // of new sessions that keep theirs
+  notices: true, // the system's notifications
   updates: 0, // counts changes of what the agents offer
   panelTab: 'diff', // 'diff', 'term', 'files' or a plugin's panel
   choices: { agent: '', allowAll: false }, // of the last new session
@@ -66,6 +67,7 @@ export async function loadConnections() {
 
 export async function loadLayout() {
   app.openAs = await Window.OpenAs();
+  app.notices = await Window.Notices();
   const { tab, ...choices } = await Window.Choices();
   app.choices = choices;
   app.panelTab = tab || app.panelTab;
@@ -114,6 +116,11 @@ export function moveFiles(from: string, to: string) {
 export function setOpenAs(value: string) {
   app.openAs = value;
   void attempt(() => Window.SetOpenAs(value));
+}
+
+export function setNotices(on: boolean) {
+  app.notices = on;
+  void attempt(() => Window.SetNotices(on));
 }
 
 export function saveLayout() {

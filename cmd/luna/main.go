@@ -107,6 +107,9 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog
+	notifier := app.NewNotifier(store)
+	sessions.OnNotice = notifier.Notify
+	wails.RegisterService(application.NewService(notifier))
 	shown := app.NewWindow(store)
 	shown.OnReady = sessions.Warm
 	shown.OnQuit = wails.Quit
@@ -122,6 +125,7 @@ func main() {
 		URL:              "/",
 		EnableFileDrop:   true,
 	})
+	notifier.Window = window
 	window.OnWindowEvent(events.Common.WindowFilesDropped, app.DropHandler(conversations))
 	// With files not saved, the UI asks before the window goes.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {

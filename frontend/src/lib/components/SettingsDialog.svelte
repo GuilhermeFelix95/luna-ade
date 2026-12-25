@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Settings } from '../../../bindings/luna/internal/app';
-  import { app, loadConnections, loadPreferences, setOpenAs } from '../state.svelte.ts';
+  import { app, loadConnections, loadPreferences, setNotices, setOpenAs } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import BrowserPage from './BrowserPage.svelte';
@@ -9,6 +9,7 @@
   import Icon from './Icon.svelte';
   import LoginTerminal from './LoginTerminal.svelte';
   import PluginsPage from './PluginsPage.svelte';
+  import Switch from './Switch.svelte';
   import { plugins, setTheme, themeList } from '../plugins/plugins.svelte.ts';
 
   let dialog: HTMLDialogElement;
@@ -183,6 +184,18 @@
             onpick={(value) => run(() => setTheme(value))}
           />
           <p class="note">{texts.themeHint}</p>
+        </section>
+        <section>
+          <h4>{texts.notices}</h4>
+          <div class="set">
+            <b>{texts.systemNotices}</b>
+            <small>{texts.systemNoticesHint}</small>
+            <Switch
+              label={texts.systemNotices}
+              checked={app.notices}
+              onclick={() => setNotices(!app.notices)}
+            />
+          </div>
         </section>
         <section>
           <div class="set">
@@ -367,6 +380,10 @@
     grid-column: 2;
     grid-row: 1 / span 2;
     min-width: 96px;
+  }
+  .set :global([role='switch']) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
   .failure {
     margin-bottom: 8px;

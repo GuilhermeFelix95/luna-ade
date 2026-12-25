@@ -49,6 +49,9 @@ type Sessions struct {
 	background sync.WaitGroup
 	// OnCatalog, if set, is called when an agent's lists changed.
 	OnCatalog func(agentID string)
+	// OnNotice, if set, is told when a session needs the user. It may be called
+	// with locks held, so it must not block.
+	OnNotice func(Notice)
 	// PluginDir is where @luna-plugin tells the agent to write.
 	PluginDir string
 	// ImageDir keeps the pictures the agents send; empty: they are dropped.
