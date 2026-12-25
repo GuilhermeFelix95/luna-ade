@@ -92,8 +92,10 @@ func (s *Sessions) Rewind(sessionID string, seq int) (string, error) {
 }
 
 // rewindNativeHistory trims the stored native agent history so only user turns
-// before userIndex remain, preserving the leading system message.
+// before userIndex remain, preserving the leading system message. It also
+// clears agy_conv and handles compacted histories safely.
 func (s *Sessions) rewindNativeHistory(sessionID string, userIndex int) error {
+	_ = s.store.SetNativeState(sessionID, "agy_conv", "")
 	raw, err := s.store.NativeState(sessionID, "history")
 	if err != nil || raw == "" {
 		return err
@@ -103,7 +105,7 @@ func (s *Sessions) rewindNativeHistory(sessionID string, userIndex int) error {
 		return nil
 	}
 	seen := 0
-	cut := len(history)
+	cut := -1
 	for i, m := range history {
 		if m.Role == "user" {
 			if seen == userIndex {
@@ -112,6 +114,11 @@ func (s *Sessions) rewindNativeHistory(sessionID string, userIndex int) error {
 			}
 			seen++
 		}
+	}
+	// If compaction removed earlier user turns, history no longer aligns with
+	// visible events: drop stored history so the next turn starts cleanly.
+	if cut < 0 {
+		return s.store.SetNativeState(sessionID, "history", "")
 	}
 	trimmed := history[:cut]
 	if len(trimmed) == 0 {

@@ -10,8 +10,9 @@ import (
 // its own, made from the last commit. It does not come back. What was already
 // changed stays in the folder (specs/ui.md, "Cópia isolada dentro da conversa").
 func (s *Sessions) Isolate(id string) error {
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
 	c := s.chat(id)
 	c.open.Lock() // not while the agent is opening or taking a message
 	defer c.open.Unlock()

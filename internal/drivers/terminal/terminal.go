@@ -61,14 +61,18 @@ func (r *run) pump() {
 	// A child of the agent may still hold the PTY open: end the group, then
 	// stop reading if it survives.
 	r.pty.Hangup()
+	closed := false
 	select {
 	case <-read:
 	case <-time.After(drainGrace):
 		r.pty.Kill()
 		_ = r.pty.Close()
+		closed = true
 		<-read
 	}
-	_ = r.pty.Close()
+	if !closed {
+		_ = r.pty.Close()
+	}
 	r.events <- drivers.Exit{Code: code}
 	close(r.events)
 }

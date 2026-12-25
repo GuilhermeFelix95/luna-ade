@@ -125,6 +125,7 @@ func start(path string, args []string, dir string, env []string, cols, rows uint
 	s.Group = proctree.Join(s.process)
 	if _, err := windows.ResumeThread(info.Thread); err != nil {
 		s.Kill()
+		s.Group.Close()
 		return fail(err)
 	}
 	return s, nil

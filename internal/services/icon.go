@@ -5,6 +5,19 @@ import (
 	"io"
 	"os"
 	"path"
+	"sync"
+	"time"
+)
+
+type cachedIcon struct {
+	dataURI string
+	dirMod  time.Time
+	at      time.Time
+}
+
+var (
+	iconCacheMu sync.Mutex
+	iconCache   = map[string]cachedIcon{}
 )
 
 // maxIcon is the largest file taken as a project's icon.
@@ -20,21 +33,37 @@ var (
 // projectIcon returns the folder's icon as a data URI, or "". The UI only shows
 // it as an image, which runs no script.
 func projectIcon(dir string) string {
-	// The root refuses anything that leads out of the folder, links included.
-	root, err := os.OpenRoot(dir)
-	if err != nil {
+	dirInfo, statErr := os.Stat(dir)
+	if statErr != nil || !dirInfo.IsDir() {
 		return ""
 	}
-	defer func() { _ = root.Close() }()
-	for _, name := range iconNames {
-		for _, sub := range iconDirs {
-			file := path.Join(sub, name)
-			if data := readIcon(root, file); data != nil {
-				return "data:" + iconTypes[path.Ext(file)] + ";base64," + base64.StdEncoding.EncodeToString(data)
+	dirMod := dirInfo.ModTime()
+	iconCacheMu.Lock()
+	if c, ok := iconCache[dir]; ok && c.dirMod.Equal(dirMod) && time.Since(c.at) < time.Minute {
+		iconCacheMu.Unlock()
+		return c.dataURI
+	}
+	iconCacheMu.Unlock()
+
+	uri := ""
+	// The root refuses anything that leads out of the folder, links included.
+	if root, err := os.OpenRoot(dir); err == nil {
+		defer func() { _ = root.Close() }()
+	search:
+		for _, name := range iconNames {
+			for _, sub := range iconDirs {
+				file := path.Join(sub, name)
+				if data := readIcon(root, file); data != nil {
+					uri = "data:" + iconTypes[path.Ext(file)] + ";base64," + base64.StdEncoding.EncodeToString(data)
+					break search
+				}
 			}
 		}
 	}
-	return ""
+	iconCacheMu.Lock()
+	iconCache[dir] = cachedIcon{dataURI: uri, dirMod: dirMod, at: time.Now()}
+	iconCacheMu.Unlock()
+	return uri
 }
 
 func readIcon(root *os.Root, file string) []byte {

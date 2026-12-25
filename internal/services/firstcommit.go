@@ -58,8 +58,9 @@ func (s *Sessions) FirstCommitPreview(projectID string) (FirstCommit, error) {
 
 // CreateFirstCommit makes it. A project that already has a commit is left alone.
 func (s *Sessions) CreateFirstCommit(projectID string) error {
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock("project:" + projectID)
+	op.Lock()
+	defer op.Unlock()
 	p, err := s.store.Project(projectID)
 	if err != nil || !needsCommit(p.Path) {
 		return err

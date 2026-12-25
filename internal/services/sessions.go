@@ -31,9 +31,10 @@ type Sessions struct {
 	scratches string     // folders of sessions with no project
 	sending   sync.Mutex // one push or pull request at a time
 
-	// ops serializes start, stop and delete. Output forwarders never take it,
-	// so it can be held while waiting for one to finish.
-	ops   sync.Mutex
+	// ops serializes start, stop, delete, accept, reject and commit per session.
+	// Output forwarders never take it, so it can be held while waiting for one to finish.
+	opsMu sync.Mutex
+	ops   map[string]*sync.Mutex
 	mu    sync.Mutex // guards liv and chats
 	liv   map[string]*live
 	chats map[string]*chat
@@ -93,6 +94,7 @@ func NewSessions(store *sqlite.Store, agents Agents, sink Sink, worktrees string
 		backups:   filepath.Join(filepath.Dir(worktrees), "backups"),
 		snapshots: filepath.Join(filepath.Dir(worktrees), "snapshots"),
 		scratches: filepath.Join(filepath.Dir(worktrees), "scratch"),
+		ops:       map[string]*sync.Mutex{},
 		liv:       map[string]*live{}, chats: map[string]*chat{},
 		preps: map[string]*preparing{}, prepRuns: map[string]PrepRun{},
 		spares: map[string]*spare{}, spareRest: restAfter, longRest: restLong,
@@ -150,6 +152,9 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 		err = s.snapshot(v)
 	}
 	if err != nil {
+		if p.ID == "" {
+			_ = os.RemoveAll(p.Path)
+		}
 		return core.Session{}, err
 	}
 	err = s.store.AddSession(v)
@@ -283,10 +288,22 @@ func (s *Sessions) Inspect(projectID string) (Folder, error) {
 	return Folder{CanIsolate: headErr == nil, CanUndo: fits == nil, NeedsCommit: needsCommit(p.Path)}, nil
 }
 
+func (s *Sessions) sessionOpLock(id string) *sync.Mutex {
+	s.opsMu.Lock()
+	defer s.opsMu.Unlock()
+	m := s.ops[id]
+	if m == nil {
+		m = &sync.Mutex{}
+		s.ops[id] = m
+	}
+	return m
+}
+
 // Archive stops the process and hides the session, keeping its files.
 func (s *Sessions) Archive(id string) error {
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
 	defer s.closeChat(id)()
 	s.StopPrep(id)
 	s.stop(id)
@@ -322,8 +339,9 @@ func (s *Sessions) DeletePreview(id string) (loss Loss, err error) {
 
 // Delete removes the process, the record and whatever Luna made for the session.
 func (s *Sessions) Delete(id string) error {
-	s.ops.Lock()
-	defer s.ops.Unlock()
+	op := s.sessionOpLock(id)
+	op.Lock()
+	defer op.Unlock()
 	v, p, err := s.load(id)
 	if err != nil {
 		return err
@@ -332,7 +350,8 @@ func (s *Sessions) Delete(id string) error {
 		return core.ErrOutsidePath
 	}
 	// Held until the files are gone, so no prompt reopens the agent meanwhile.
-	defer s.closeChat(id)()
+	release := s.closeChat(id)
+	defer release()
 	if err := s.SkipPrep(id); err != nil {
 		return err
 	}
@@ -342,6 +361,14 @@ func (s *Sessions) Delete(id string) error {
 	}
 	s.mu.Lock()
 	delete(s.liv, id)
+	if c := s.chats[id]; c != nil {
+		c.mu.Lock()
+		if c.rest != nil {
+			c.rest.Stop()
+		}
+		c.mu.Unlock()
+		delete(s.chats, id)
+	}
 	s.mu.Unlock()
 	if s.ImageDir != "" {
 		if err := os.RemoveAll(filepath.Join(s.ImageDir, v.ID)); err != nil {

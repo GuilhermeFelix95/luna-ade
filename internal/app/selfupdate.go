@@ -46,10 +46,11 @@ type Self struct {
 	open    func(string) error
 	unsaved func() bool
 
-	mu     sync.Mutex
-	latest string
-	notes  map[string]string
-	cancel context.CancelFunc
+	mu          sync.Mutex
+	latest      string
+	notes       map[string]string
+	cancel      context.CancelFunc
+	downloading bool
 }
 
 // NewSelf configures the updater. Without a version or a key it stays off.
@@ -131,8 +132,19 @@ func (s *Self) Download() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	s.mu.Lock()
+	if s.downloading {
+		s.mu.Unlock()
+		return errors.New("já existe um download em andamento")
+	}
+	s.downloading = true
 	s.cancel = cancel
 	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.downloading = false
+		s.cancel = nil
+		s.mu.Unlock()
+	}()
 	err := s.updater.DownloadAndInstall(ctx)
 	switch {
 	case err == nil:
@@ -213,9 +225,10 @@ func (s *Self) Notes(version string) (string, error) {
 // OpenPage shows the release in the browser.
 func (s *Self) OpenPage() error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.latest == "" {
+	latest := s.latest
+	s.mu.Unlock()
+	if latest == "" {
 		return s.open(releases + "/latest")
 	}
-	return s.open(releases + "/tag/v" + s.latest)
+	return s.open(releases + "/tag/v" + latest)
 }

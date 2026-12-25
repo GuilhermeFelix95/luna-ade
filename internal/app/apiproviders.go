@@ -86,24 +86,43 @@ func (a *APIProviders) StartCodexLogin() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	a.mu.Lock()
+	if a.codexSrv != nil {
+		_ = a.codexSrv.Close()
+		a.codexSrv = nil
+	}
+	a.mu.Unlock()
+
 	ln, err := net.Listen("tcp", "127.0.0.1:1455")
 	if err != nil {
 		return "", errors.New("não foi possível abrir o callback local em localhost:1455")
 	}
 
-	a.mu.Lock()
-	if a.codexSrv != nil {
-		_ = a.codexSrv.Close()
-	}
 	mux := http.NewServeMux()
 	srv := &http.Server{Handler: mux}
+	a.mu.Lock()
 	a.codexSrv = srv
 	a.mu.Unlock()
 
+	timeout := time.AfterFunc(10*time.Minute, func() {
+		a.mu.Lock()
+		if a.codexSrv == srv {
+			a.codexSrv = nil
+		}
+		a.mu.Unlock()
+		_ = srv.Close()
+	})
+
 	mux.HandleFunc("/auth/callback", func(w http.ResponseWriter, r *http.Request) {
+		timeout.Stop()
 		defer func() {
 			go func() {
 				time.Sleep(500 * time.Millisecond)
+				a.mu.Lock()
+				if a.codexSrv == srv {
+					a.codexSrv = nil
+				}
+				a.mu.Unlock()
 				_ = srv.Close()
 			}()
 		}()
@@ -161,4 +180,16 @@ func (a *APIProviders) StartCodexLogin() (string, error) {
 		_ = srv.Serve(ln)
 	}()
 	return agent.CodexAuthorizeURL("", state, pkce.Challenge, agent.CodexRedirectURI), nil
+}
+
+// ServiceShutdown closes any pending Codex OAuth callback listener on exit.
+func (a *APIProviders) ServiceShutdown() error {
+	a.mu.Lock()
+	srv := a.codexSrv
+	a.codexSrv = nil
+	a.mu.Unlock()
+	if srv != nil {
+		return srv.Close()
+	}
+	return nil
 }

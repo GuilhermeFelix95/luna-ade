@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"sync"
 
 	"luna/internal/agent"
 	"luna/internal/drivers"
@@ -93,17 +94,30 @@ func (s *Settings) Get() Preferences {
 			}
 		}
 	}
-	return Preferences{
-		LunaReady: ready,
-		Claude:    s.program(services.ProgramClaude),
-		Adapter:   s.program(services.ProgramAdapter),
-		Editor:    s.program(services.ProgramEditor),
-
-		Codex:        s.program(services.ProgramCodex),
-		CodexAdapter: s.program(services.ProgramCodexAdapter),
-		OpenCode:     s.program(services.ProgramOpenCode),
-		Antigravity:  s.program(services.ProgramAntigravity),
+	var prefs Preferences
+	prefs.LunaReady = ready
+	prefs.Editor = s.program(services.ProgramEditor)
+	var wg sync.WaitGroup
+	tasks := []struct {
+		name string
+		dst  *Program
+	}{
+		{services.ProgramClaude, &prefs.Claude},
+		{services.ProgramAdapter, &prefs.Adapter},
+		{services.ProgramCodex, &prefs.Codex},
+		{services.ProgramCodexAdapter, &prefs.CodexAdapter},
+		{services.ProgramOpenCode, &prefs.OpenCode},
+		{services.ProgramAntigravity, &prefs.Antigravity},
 	}
+	for _, t := range tasks {
+		wg.Add(1)
+		go func(name string, dst *Program) {
+			defer wg.Done()
+			*dst = s.program(name)
+		}(t.name, t.dst)
+	}
+	wg.Wait()
+	return prefs
 }
 
 // PickPath lets the user choose a program in the native dialog, so that the

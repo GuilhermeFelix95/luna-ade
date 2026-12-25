@@ -260,10 +260,13 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 		}
 	}
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	p.round++
-	code := PluginCode{Base: fmt.Sprintf("/plugins/%s/%d/", id, p.round), Files: []PluginFile{}}
+	round := p.round
+	p.mu.Unlock()
+
+	code := PluginCode{Base: fmt.Sprintf("/plugins/%s/%d/", id, round), Files: []PluginFile{}}
 	entry, count, total := loaded{base: code.Base}, 0, int64(0)
+	staged := map[string][]byte{}
 	err = fs.WalkDir(root.FS(), ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -296,21 +299,29 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 			code.Files = append(code.Files, PluginFile{name, string(data)})
 			entry.sources = append(entry.sources, name)
 		} else {
-			p.served[code.Base+name] = data
+			staged[code.Base+name] = data
 		}
 		return nil
 	})
 	if err != nil {
 		return PluginCode{}, err
 	}
+	var running *program
 	if bin != "" {
-		running, err := startProgram(bin, filepath.Join(p.dir, id))
+		running, err = startProgram(bin, filepath.Join(p.dir, id))
 		if err != nil {
 			return PluginCode{}, err
 		}
+	}
+	p.mu.Lock()
+	for k, v := range staged {
+		p.served[k] = v
+	}
+	if running != nil {
 		p.programs[id] = running
 	}
 	p.loaded[id] = entry
+	p.mu.Unlock()
 	return code, nil
 }
 
