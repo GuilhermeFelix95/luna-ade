@@ -303,3 +303,18 @@ export const usageLevel = (percent: number) =>
 /** A query that failed keeps the numbers already known; a lost login does not. */
 export const keepUsage = <T extends { error: string }>(known: T | undefined, next: T) =>
   next.error === 'failed' && known && !known.error ? known : next;
+
+export function reviewFiles<T extends { path: string; accepted?: boolean; committed?: boolean }>(
+  files: readonly T[],
+) {
+  const groups = new Map<string, T[]>();
+  let pending = 0;
+  for (const file of files) {
+    const folder = splitPath(file.path).dir.slice(0, -1);
+    const group = groups.get(folder);
+    if (group) group.push(file);
+    else groups.set(folder, [file]);
+    if (!file.accepted && !file.committed) pending++;
+  }
+  return { groups, pending };
+}

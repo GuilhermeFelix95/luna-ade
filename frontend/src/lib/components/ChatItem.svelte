@@ -24,7 +24,6 @@
     lastUserSeq,
     activeQuestionSeq,
     footer,
-    onstep,
     onrewind,
     onrespond,
     onanswerquestion,
@@ -40,7 +39,6 @@
     lastUserSeq: number;
     activeQuestionSeq: number | null;
     footer?: { at: number; text: string };
-    onstep: () => void;
     onrewind: (seq: number) => void;
     onrespond: (requestId: string, option: string) => void;
     onanswerquestion: (requestId: string, answers: string[]) => void;
@@ -105,7 +103,7 @@
     </div>
   {:else if item.type === 'message'}
     <div class={['assistant-body', { 'reply-in': isFresh }]}>
-      <Typed text={item.text ?? ''} fresh={isFresh} writing={itemWriting} {onstep}>
+      <Typed text={item.text ?? ''} fresh={isFresh} writing={itemWriting}>
         {#snippet children(text)}
           {@render messageBody(text, itemWriting)}
         {/snippet}
@@ -145,7 +143,7 @@
     <div class="foot">
       {#if footer}<MessageMeta at={footer.at} text={footer.text} />{/if}
       {#if activity?.length}
-        <Steps steps={activity} folder={session.worktree} {fresh} writing={false} {onstep} />
+        <Steps steps={activity} folder={session.worktree} {fresh} writing={false} />
       {/if}
     </div>
   {/if}

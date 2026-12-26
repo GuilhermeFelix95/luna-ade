@@ -175,6 +175,14 @@
     creating = false;
   }
 
+  const MAX_COMPOSER_HEIGHT = 160;
+  $effect(() => {
+    void app.drafts[draft];
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, MAX_COMPOSER_HEIGHT)}px`;
+  });
+
   function onkeydown(event: KeyboardEvent) {
     if (menu?.key(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -308,7 +316,7 @@
             </fieldset>
             {@render folderChips()}
             <label
-              class={['chip', 'tree', { on: questionOn }]}
+              class={['chip', 'tree', 'icon-only', { on: questionOn }]}
               title={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
             >
               <input
@@ -317,7 +325,6 @@
                 aria-label={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
               />
               <Icon name="question" />
-              <span>{texts.questionToggle}</span>
             </label>
           </div>
           <button
@@ -400,6 +407,8 @@
   textarea {
     width: 100%;
     min-height: 52px;
+    max-height: 160px;
+    overflow-y: auto;
     padding: 0 4px 8px;
     resize: none;
     font: inherit;
@@ -457,6 +466,13 @@
   .seg label:has(:focus-visible),
   .tree:has(:focus-visible) {
     outline: 2px solid var(--accent);
+  }
+  .tree.icon-only {
+    justify-content: center;
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    flex: none;
   }
   .tree.on {
     color: var(--accent);

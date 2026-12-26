@@ -4,7 +4,7 @@
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
   import { luna } from '../selfupdate.svelte.ts';
-  import { show, startNew } from '../grid.svelte.ts';
+  import { show } from '../grid.svelte.ts';
   import { projectless } from '../projects.ts';
   import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
@@ -39,12 +39,41 @@
   let field = $state<HTMLInputElement>();
   let collapsedProjects = $state<Record<string, boolean>>({});
   let wholeProjects = $state<Record<string, boolean>>({}); // past "show more"
+  let mergedSessions = $state<Record<string, boolean | undefined>>({});
   let nowSec = $state(Math.floor(Date.now() / 1000));
 
   onMount(() => {
     const timer = setInterval(() => (nowSec = Math.floor(Date.now() / 1000)), 60_000);
     return () => clearInterval(timer);
   });
+
+  const isolatedKey = $derived(
+    app.sessions
+      .filter((s) => s.branch && !s.archivedAt)
+      .map((s) => `${s.id}:${s.branch}:${s.status}`)
+      .join('|'),
+  );
+
+  $effect(() => {
+    if (!isolatedKey) {
+      mergedSessions = {};
+      return;
+    }
+    let stale = false;
+    Sessions.MergedSessions()
+      .then((map) => {
+        if (!stale) mergedSessions = map ?? {};
+      })
+      .catch(() => {
+        if (!stale) mergedSessions = {};
+      });
+    return () => {
+      stale = true;
+    };
+  });
+
+  const runningIn = (list: Session[]) =>
+    list.filter((s) => s.status === 'running' || s.status === 'starting').length;
 
   function age(updatedAt: number): string {
     if (!updatedAt) return '';
@@ -197,24 +226,24 @@
             <span class="project-name">{project.name}</span>
           </button>
           <span class="project-right">
-            <span class="count">{list.length}</span>
+            {const running = $derived(runningIn(list))}
+            <span class={['count', { running: running > 0 }]}>
+              {#if running > 0}
+                <span class="run-arc" aria-hidden="true"></span>
+                <span>{texts.runningCount(running)}</span>
+              {:else}
+                {list.length}
+              {/if}
+            </span>
             {#if project.id}
               <span class="tools">
-                <button
-                  class="quiet icon"
-                  aria-label={texts.newSessionIn(project.name)}
-                  title={texts.newSessionIn(project.name)}
-                  onclick={() => startNew(project.id)}
-                >
-                  <Icon name="plus" />
-                </button>
                 <button
                   class="quiet icon"
                   aria-label={texts.removeProject(project.name)}
                   title={texts.removeProject(project.name)}
                   onclick={() => onremove(project)}
                 >
-                  <Icon name="close" />
+                  <Icon name="trash" />
                 </button>
               </span>
             {/if}
@@ -276,6 +305,21 @@
                     <span class="top-row">
                       <Moon status={session.status} live />
                       <span class="title">{session.title}</span>
+                      {#if session.branch}
+                        <span
+                          class={['merge-mark', { merged: !!mergedSessions[session.id] }]}
+                          title={
+                            mergedSessions[session.id]
+                              ? `${session.branch} · ${texts.branchMerged}`
+                              : `${session.branch} · ${texts.branchUnmerged}`
+                          }
+                          aria-label={
+                            mergedSessions[session.id] ? texts.branchMerged : texts.branchUnmerged
+                          }
+                        >
+                          <Icon name={mergedSessions[session.id] ? 'check' : 'branch'} />
+                        </span>
+                      {/if}
                       {#if session.pinnedAt > 0}
                         <span class="pin-mark" aria-label={texts.pin}><Icon name="pin" /></span>
                       {/if}
@@ -533,8 +577,52 @@
     padding-right: 8px;
   }
   .count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     transition: opacity var(--motion-fast);
+  }
+  .count.running {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .run-arc {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    animation: spin-arc 0.9s linear infinite;
+  }
+  @keyframes spin-arc {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .run-arc {
+      animation: none;
+    }
+  }
+  .merge-mark {
+    display: inline-flex;
+    flex: none;
+    color: var(--muted);
+    opacity: 0.72;
+  }
+  .merge-mark.merged {
+    color: #4ade80;
+    opacity: 0.95;
+  }
+  .merge-mark :global(svg) {
+    width: 11.5px;
+    height: 11.5px;
   }
   .tools {
     position: absolute;

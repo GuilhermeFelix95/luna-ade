@@ -17,7 +17,6 @@ export function createThreadScroll() {
   let lastHeight = 0;
   let programmatic = false;
   let programmaticTimer = 0;
-  let followFrame = 0;
   let alive = true;
 
   const isAtEnd = () => {
@@ -36,39 +35,17 @@ export function createThreadScroll() {
     away = !isAtEnd();
   }
 
-  function scheduleFollow() {
-    if (!alive || !following || followFrame || programmatic) return;
-    followFrame = requestAnimationFrame(() => {
-      followFrame = 0;
-      snapToEnd();
-    });
-  }
-
-  function scrollToEnd(smooth = true) {
+  function scrollToEnd() {
     if (!alive || !thread) return;
-    cancelAnimationFrame(followFrame);
-    followFrame = 0;
     following = true;
     away = false;
     const target = Math.max(0, thread.scrollHeight - thread.clientHeight);
-    if (!smooth) {
-      programmatic = false;
-      clearTimeout(programmaticTimer);
-      thread.scrollTop = target;
-      lastTop = thread.scrollTop;
-      lastHeight = thread.scrollHeight;
-      return;
-    }
     programmatic = true;
     thread.scrollTo({ top: target, behavior: 'smooth' });
     clearTimeout(programmaticTimer);
     programmaticTimer = window.setTimeout(() => {
       programmatic = false;
-      if (alive && thread) {
-        lastTop = thread.scrollTop;
-        lastHeight = thread.scrollHeight;
-        away = !isAtEnd();
-      }
+      snapToEnd();
     }, 360);
   }
 
@@ -115,7 +92,8 @@ export function createThreadScroll() {
       positioned = true;
     }
     const observer = new ResizeObserver(() => {
-      if (following) scheduleFollow();
+      // ResizeObserver runs before paint. Deferring to rAF exposes one unscrolled frame.
+      if (following) snapToEnd();
       else if (thread) away = !isAtEnd();
     });
     observer.observe(threadEl);
@@ -124,8 +102,6 @@ export function createThreadScroll() {
       alive = false;
       observer.disconnect();
       clearTimeout(programmaticTimer);
-      cancelAnimationFrame(followFrame);
-      followFrame = 0;
     };
   }
 
@@ -148,15 +124,10 @@ export function createThreadScroll() {
     get positioned() {
       return positioned;
     },
-    get following() {
-      return following;
-    },
     setFollowing(value: boolean) {
       following = value;
     },
     attach,
-    snapToEnd,
-    scheduleFollow,
     scrollToEnd,
     revealInitial,
     onScroll,

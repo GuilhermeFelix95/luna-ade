@@ -17,6 +17,8 @@ const pt = {
   },
   terminal: 'Terminal',
   filesTab: 'Arquivos',
+  reviewRoot: 'Raiz',
+  pendingFiles: (n: number) => `${n} pendente${n === 1 ? '' : 's'}`,
   worktreesTab: 'Worktrees',
   worktreeActive: 'Ativa',
   worktreeCurrent: 'Atual',
@@ -484,6 +486,13 @@ const pt = {
   restart: 'Reiniciar',
   removeTitle: (name: string) => `Remover ${name} da Luna?`,
   removeBody: 'A pasta não é apagada.',
+  removeWithSessionsBody: (total: number, active: number) =>
+    `Isso vai remover ${total} ${total === 1 ? 'sessão' : 'sessões'}` +
+    (active > 0 ? ` (${active} ${active === 1 ? 'ativa' : 'ativas'})` : '') +
+    ' e suas worktrees isoladas. A pasta original do projeto não é apagada.',
+  runningCount: (n: number) => `${n} rodando`,
+  branchMerged: 'Branch já integrada (merged)',
+  branchUnmerged: 'Branch ainda não integrada',
   remove: 'Remover',
   deleteTitle: (title: string) => `Excluir a sessão ${title}?`,
   deleteBody: (branch: string, files: number, commits: number) =>
@@ -553,6 +562,13 @@ const en: Partial<typeof pt> = {
   showArchived: 'Show archived',
   missingFolder: 'Folder not found',
   removeProject: (name: string) => `Remove project ${name}`,
+  runningCount: (n: number) => `${n} running`,
+  branchMerged: 'Branch merged',
+  branchUnmerged: 'Branch not merged',
+  removeWithSessionsBody: (total: number, active: number) =>
+    `This will remove ${total} ${total === 1 ? 'session' : 'sessions'}` +
+    (active > 0 ? ` (${active} active)` : '') +
+    ' and any isolated worktrees. The original project folder is left untouched.',
   status: {
     starting: 'Starting',
     running: 'Running',
@@ -563,6 +579,8 @@ const en: Partial<typeof pt> = {
   },
   terminal: 'Terminal',
   filesTab: 'Files',
+  reviewRoot: 'Root',
+  pendingFiles: (n: number) => n + ' pending',
   worktreesTab: 'Worktrees',
   worktreeActive: 'Active',
   worktreeCurrent: 'Current',

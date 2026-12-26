@@ -24,13 +24,6 @@
   );
   const focused = $derived(currentKey() === key);
   const title = $derived(session?.title ?? texts.newSession);
-  const kind = $derived(
-    session
-      ? texts.agentKind[session.agentId as keyof typeof texts.agentKind] ||
-          pluginDriverName(session.agentId) ||
-          session.agentId
-      : '',
-  );
   const full = $derived(app.panes.length >= maxPanes);
 
   function take(event: Event) {
@@ -52,11 +45,7 @@
 >
   <header>
     {#if session}<Moon status={session.status} />{/if}
-    <h2>{title}</h2>
-    <small>
-      {#if session?.allowAll}<strong>{texts.allowAll}</strong> ·{/if}
-      {kind ? `${kind} · ` : ''}{project?.name}
-    </small>
+    <h2>{project?.name ?? texts.noProject}</h2>
     <button
       class="quiet icon"
       disabled={full}
@@ -114,27 +103,14 @@
   header :global(.moon) {
     margin: 0;
   }
-  h2,
-  small {
+  h2 {
+    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  h2 {
     font-size: 13px;
     font-weight: 600;
-  }
-  h2 {
-    flex: 0 1 auto;
-  }
-  small {
-    flex: 1 1 110px;
-    color: var(--muted);
-    font-size: 11.5px;
-  }
-  strong {
-    color: var(--error);
   }
   /* The session's views, made to fit a quarter of the window. */
   .pane :global([data-luna='conversation']) {

@@ -15,7 +15,6 @@
     folder,
     fresh,
     writing,
-    onstep,
     lead,
     named = true,
   }: {
@@ -23,7 +22,6 @@
     folder: string;
     fresh: Set<number>;
     writing: boolean;
-    onstep: () => void;
     lead?: string;
     named?: boolean; // the live line may give the running command's name
   } = $props();
@@ -70,7 +68,6 @@
                   text={step.text ?? ''}
                   fresh={fresh.has(step.seq)}
                   writing={writing && step.seq === steps.at(-1)?.seq}
-                  {onstep}
                 >
                   {#snippet children(text)}<Markdown {text} />{/snippet}
                 </Typed>

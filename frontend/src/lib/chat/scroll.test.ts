@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createThreadScroll } from './scroll.svelte.ts';
+
+test('streaming keeps the mascot anchored before paint until the user scrolls up', (t) => {
+  let resize!: () => void;
+  Object.assign(globalThis, {
+    $state: Boolean,
+    ResizeObserver: class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+  });
+  t.after(() => {
+    for (const key of ['$state', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'])
+      Reflect.deleteProperty(globalThis, key);
+  });
+  const thread = { scrollHeight: 500, clientHeight: 300, scrollTop: 200 };
+  const scroll = createThreadScroll();
+  const el = thread as HTMLDivElement;
+  t.after(scroll.attach(el, el, false));
+  thread.scrollHeight += 64;
+  resize();
+  assert.equal(thread.scrollTop, 264, '64px of new lines must be offset in the same paint');
+  scroll.onWheel({ deltaY: -1 } as WheelEvent);
+  thread.scrollHeight += 64;
+  resize();
+  assert.equal(thread.scrollTop, 264);
+});

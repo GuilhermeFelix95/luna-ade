@@ -6,6 +6,8 @@
   import { isStep, turnActivity } from '../activity.ts';
   import { marked } from '../attachments.ts';
   import {
+    pendingFirst,
+    pendingMessage,
     getCachedExisting,
     getCachedHasMore,
     getCachedHistory,
@@ -53,7 +55,16 @@
   let sending = $state(false);
   let opening = $state(false);
   let questionOn = $state(false);
-  let pendingUser = $state<Item | null>(null);
+  let pendingReply = $state<Item | null>(null);
+  const first = $derived(app.firstMessages[session.id]);
+  const initial = $derived(pendingFirst(first, items));
+  const pendingUser = $derived(initial ?? pendingReply);
+
+  $effect(() => {
+    if (first && (!initial || queue.length || session.status === 'error')) {
+      delete app.firstMessages[session.id];
+    }
+  });
 
   let thread: HTMLDivElement;
   let content: HTMLDivElement;
@@ -101,7 +112,6 @@
     queuedItems.clear();
     items = next;
     setCachedHistory(session.id, next);
-    scroll.scheduleFollow();
   }
 
   function add(item: Item) {
@@ -115,16 +125,15 @@
         fresh.add(item.seq);
         if (item.type === 'user') {
           scroll.setFollowing(true);
-          if (pendingUser && item.text === pendingUser.text) {
+          if (initial || (pendingReply && item.text === pendingReply.text)) {
             optimisticSeqs.add(item.seq);
-            pendingUser = null;
+            pendingReply = null;
           }
         }
       }
       const next = mergeItem(items, item);
       items = next;
       setCachedHistory(session.id, next);
-      scroll.scheduleFollow();
       return;
     }
     // Coalesce high-frequency streaming deltas into one reactive update per frame.
@@ -139,7 +148,7 @@
   onMount(() => {
     alive = true;
     const id = untrack(() => session.id);
-    const detachScroll = scroll.attach(thread, content, cachedItems !== undefined);
+    const detachScroll = scroll.attach(thread, content, cachedItems !== undefined || !!initial);
     const off = Events.On('session.item', ({ data }) => {
       if (data.sessionId === id) add(data.item);
     });
@@ -326,19 +335,14 @@
     return now === 'idle' && done ? 'done' : now;
   });
 
-  $effect.pre(() => {
-    void [queue.length, mood, activeQuestion?.item.seq];
-    if (scroll.following) scroll.scheduleFollow();
-  });
-
   const asksBrowser = (text: string) => /(^|\s)@luna-browser\b/.test(text);
   $effect(() => {
-    if (!pendingUser) return;
+    if (!pendingReply) return;
     if (
       queue.length > 0 ||
       (!sending && (session.status === 'idle' || session.status === 'exited'))
     ) {
-      pendingUser = null;
+      pendingReply = null;
     }
   });
   const retry = $derived(!!failure && asksBrowser(app.drafts[session.id] ?? ''));
@@ -353,24 +357,17 @@
     scroll.setFollowing(true);
     const files = marked(text, app.attached[session.id] ?? []);
     const kept = app.attached[session.id];
-    const optimistic = !busy && queue.length === 0;
+    const optimistic = !initial && !busy && queue.length === 0;
     if (optimistic) {
-      pendingUser = {
-        seq: -1,
-        type: 'user',
-        text,
-        files,
-        resolved: false,
-        at: Math.floor(Date.now() / 1000),
-      } as Item;
-      void tick().then(() => scroll.scrollToEnd(true));
+      pendingReply = pendingMessage(text, files);
+      void tick().then(() => scroll.scrollToEnd());
     }
     app.drafts[session.id] = '';
     app.attached[session.id] = [];
     try {
       await sendMessage(session.id, text, files);
     } catch (error) {
-      if (optimistic) pendingUser = null;
+      if (optimistic) pendingReply = null;
       app.drafts[session.id] = draft;
       app.attached[session.id] = kept;
       failure = opening ? errorText(error, (message) => message) : errorText(error);
@@ -420,7 +417,6 @@
           {lastUserSeq}
           activeQuestionSeq={activeQuestion?.item.seq ?? null}
           footer={footers.get(turn?.end ?? item.seq)}
-          onstep={scroll.scheduleFollow}
           onrewind={rewind}
           onrespond={(requestId, option) =>
             attempt(() => Sessions.Respond(session.id, requestId, option))
@@ -450,7 +446,6 @@
               folder={session.worktree}
               {fresh}
               writing={activity.live.at(-1)?.seq === lastSeq}
-              onstep={scroll.scheduleFollow}
               lead={texts.moods[mood]}
               named={mood !== 'wait'}
             />
@@ -482,7 +477,7 @@
     aria-label={texts.toEnd}
     title={texts.toEnd}
     tabindex={scroll.away ? 0 : -1}
-    onclick={() => scroll.scrollToEnd(true)}
+    onclick={() => scroll.scrollToEnd()}
   >
     <Icon name="down" />
   </button>
@@ -603,6 +598,8 @@
     align-items: center;
     column-gap: 10px;
     font-size: 13px;
+    transform: translateZ(0);
+    contain: layout style paint;
     animation: mood-in var(--motion-spring) 40ms backwards;
   }
   .failure {

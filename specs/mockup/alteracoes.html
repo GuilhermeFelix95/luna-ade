@@ -1,0 +1,155 @@
+<meta charset="utf-8" />
+<style>
+  body {
+    background: #20212e;
+    color: #ecebf4;
+    font: 13px system-ui;
+    margin: 14px;
+  }
+  header,
+  div,
+  p,
+  h3,
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header {
+    font: 13px monospace;
+    color: #aba6ff;
+    border-bottom: 1px solid #323447;
+    padding-bottom: 15px;
+  }
+  i {
+    flex: 1;
+  }
+  small,
+  summary,
+  header span {
+    color: #aaaac1;
+    font-size: 12px;
+  }
+  h3 {
+    margin: 16px 5px;
+  }
+  em {
+    font: 12px system-ui;
+    color: #f3c56b;
+  }
+  summary {
+    cursor: pointer;
+    padding: 8px 5px;
+  }
+  p {
+    margin: 0 0 1px 20px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-weight: 500;
+  }
+  b {
+    font: 600 11px monospace;
+    color: #7ed8a8;
+    background: #7ed8a81a;
+    padding: 3px 6px;
+    border-radius: 5px;
+  }
+  details + details b {
+    background: #f3c56b18;
+    color: #f3c56b;
+  }
+  .sel {
+    background: #aba6ff20;
+    box-shadow: inset 2px 0 #aba6ff;
+  }
+  section {
+    background: #14151e;
+    border: 1px solid #393a50;
+    border-radius: 12px;
+    margin-top: 14px;
+    overflow: hidden;
+    height: 345px;
+  }
+  div {
+    padding: 14px;
+    background: #242533;
+  }
+  button {
+    background: #343648;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-weight: 550;
+  }
+  button:first-of-type {
+    background: #aba6ff;
+    color: #17162b;
+  }
+  code {
+    display: block;
+    color: #aba6ff;
+    padding: 8px 13px;
+    background: #292b3b;
+  }
+  pre {
+    margin: 0;
+    background: #7ed8a81a;
+    line-height: 24px;
+    border-left: 2px solid #7ed8a8;
+  }
+  strong {
+    color: #7ed8a8;
+    font: 12px monospace;
+  }
+  svg {
+    width: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+</style>
+<header>◩ Alterações　<span> 〉_　 ▢　 ⑂</span><i></i>↻　×</header>
+<h3>Arquivos <small>7</small><i></i><em>●　6 pendentes</em></h3>
+<script>
+  for (let [d, ...files] of [
+    ["examples/plugins/showcase/backend", "go.mod", "main.go"],
+    ["frontend/src", "App.svelte", "texts.ts"],
+    ["internal/drivers", "acp.go", "driver.go", "mock.go"],
+  ]) {
+    document.write(
+      '<details open><summary>⌄ <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' +
+        d +
+        "<i></i>" +
+        files.length +
+        "</summary>" +
+        files
+          .map(
+            (f) =>
+              '<p class="' +
+              (f == "go.mod" ? "sel" : "") +
+              '"><b>' +
+              (d.startsWith("ex") ? "A" : "M") +
+              "</b>" +
+              f +
+              "<i></i>" +
+              (f == "main.go" ? "<strong>✓ Aceito</strong>" : "") +
+              "</p>",
+          )
+          .join("") +
+        "</details>",
+    );
+  }
+</script>
+<section>
+  <div>
+    <article>
+      <big>go.mod</big>　<strong>+3</strong><br /><small>examples/plugins/showcase/backend</small>
+    </article>
+    <i></i><button>✓ Aceitar</button><button>Rejeitar</button>✎
+  </div>
+  <code>@@ -0,0 +1,3 @@</code>
+  <pre><strong>       1   + </strong> module showcase
+<strong>       2   + </strong>
+<strong>       3   + </strong> go 1.22</pre>
+</section>

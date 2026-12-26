@@ -35,7 +35,7 @@
 
 <button
   type="button"
-  class={['chip', 'question-toggle', { on }]}
+  class={['quiet', 'icon', 'question-toggle', { on }]}
   aria-pressed={on}
   aria-label={hint}
   title={hint}
@@ -43,10 +43,12 @@
   onclick={toggle}
 >
   <Icon name="question" />
-  <span>{texts.questionToggle}</span>
 </button>
 
 <style>
+  .question-toggle {
+    flex: none;
+  }
   .question-toggle.on {
     color: var(--accent);
     background: var(--raise);
