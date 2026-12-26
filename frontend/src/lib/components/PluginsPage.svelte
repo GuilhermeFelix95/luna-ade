@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mergeUI, toggleReturn } from '../merged.svelte.ts';
   import { slide } from 'svelte/transition';
   import { luna } from '../selfupdate.svelte.ts';
   import { onMount } from 'svelte';
@@ -140,6 +141,26 @@
           />
         </div>
         {#if plugin.id === 'worktree-por-conversa' && plugin.enabled}
+          <div
+            class="sub-option"
+            transition:slide={{
+              duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+            }}
+          >
+            <div>
+              <b>Voltar à main após o merge</b>
+              <small>
+                {mergeUI.returnToMain
+                  ? 'Após arquivar, abre a conversa mais recente da main.'
+                  : 'Após arquivar, abre o início do projeto.'}
+              </small>
+            </div>
+            <Switch
+              checked={mergeUI.returnToMain}
+              label="Voltar à main após o merge"
+              onclick={toggleReturn}
+            />
+          </div>
           <div
             class="sub-option"
             transition:slide={{

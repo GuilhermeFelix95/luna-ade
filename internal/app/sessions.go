@@ -317,3 +317,5 @@ func (s *Sessions) SkipPrep(id string) error { return s.service.SkipPrep(id) }
 
 // AgentUsage returns measured usage of the native agent.
 func (s *Sessions) AgentUsage(id string) (core.AgentUsage, error) { return s.service.AgentUsage(id) }
+
+func (s *Sessions) FinishMerged(id string) (string, error) { return s.service.FinishMerged(id) }

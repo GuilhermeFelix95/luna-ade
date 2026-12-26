@@ -230,6 +230,73 @@ func TestBuiltinWorktreePluginRenameTool(t *testing.T) {
 	}
 }
 
+func TestMergedWorktreeSafety(t *testing.T) {
+	f := newFixture(t, "true")
+	gitIn(t, f.repo, "branch", "-M", "main")
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := f.sessions
+	s.Plugins = NewPlugins(s.store, filepath.Join(f.data, "plugins"), false)
+	if err = s.Plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	v, err := s.Create(p.ID, core.AgentClaudeACP, "teste", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, v.Worktree, "commit", "--allow-empty", "-m", "feature")
+	gitIn(t, f.repo, "merge", "--ff-only", v.Branch)
+	file := filepath.Join(v.Worktree, "pendente")
+	if err = os.WriteFile(file, []byte("local"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m, err := s.MergedSessions()
+	if err != nil || !m[v.ID] {
+		t.Fatalf("merge %v %v", m, err)
+	}
+	if _, err = os.Stat(file); err != nil {
+		t.Fatalf("consulta removeu trabalho local: %v", err)
+	}
+	if state, err := s.FinishMerged(v.ID); err != nil || state != "blocked" {
+		t.Fatalf("dirty: %s %v", state, err)
+	}
+	if err = os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(v.Worktree, ".gitignore"), []byte("pendente\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, v.Worktree, "add", ".gitignore")
+	gitIn(t, v.Worktree, "commit", "-m", "ignore")
+	if state, _ := s.FinishMerged(v.ID); state != "blocked" {
+		t.Fatalf("new commit: %s", state)
+	}
+	gitIn(t, f.repo, "merge", "--ff-only", v.Branch)
+	if err = os.WriteFile(file, []byte("secret"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if state, _ := s.FinishMerged(v.ID); state != "blocked" {
+		t.Fatalf("ignored: %s", state)
+	}
+	if err = os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	s.setStatus(v.ID, core.StatusRunning, 0)
+	if state, _ := s.FinishMerged(v.ID); state != "busy" {
+		t.Fatal(state)
+	}
+	s.setStatus(v.ID, core.StatusIdle, 0)
+	if state, err := s.FinishMerged(v.ID); err != nil || state != "main" {
+		t.Fatalf("clean: %s %v", state, err)
+	}
+	after, err := s.store.Session(v.ID)
+	if err != nil || after.ArchivedAt == 0 || after.Branch != "" {
+		t.Fatalf("archive: %+v %v", after, err)
+	}
+}
+
 func TestWorktreeBranchPerRequest(t *testing.T) {
 	f := newFixture(t, "true")
 	plugins := NewPlugins(f.sessions.store, filepath.Join(f.data, "plugins"), false)

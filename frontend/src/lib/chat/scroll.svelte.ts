@@ -27,7 +27,7 @@ export function createThreadScroll() {
   function snapToEnd() {
     if (!alive || !following || !thread) return;
     const target = Math.max(0, thread.scrollHeight - thread.clientHeight);
-    if (Math.abs(thread.scrollTop - target) > 1) {
+    if (Math.abs(thread.scrollTop - target) >= 1) {
       programmatic = true;
       thread.scrollTop = target;
       clearTimeout(programmaticTimer);
@@ -120,6 +120,7 @@ export function createThreadScroll() {
     await load();
     await tick();
     if (alive && thread) {
+      if (following) return snapToEnd();
       thread.scrollTop = prevTop + (thread.scrollHeight - prevHeight);
       lastTop = thread.scrollTop;
       lastHeight = thread.scrollHeight;

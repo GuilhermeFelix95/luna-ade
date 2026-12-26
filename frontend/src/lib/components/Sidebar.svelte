@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { mergeUI, finishMerged } from '../merged.svelte.ts';
+  import { families, parentKey } from '../families.ts';
+  let folded = $state<Record<string, boolean>>({});
   import { onMount, tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
@@ -44,7 +47,6 @@
 
   onMount(() => {
     const timer = setInterval(() => (nowSec = Math.floor(Date.now() / 1000)), 60_000);
-    return () => clearInterval(timer);
   });
 
   const isolatedKey = $derived(
@@ -59,16 +61,30 @@
       mergedSessions = {};
       return;
     }
+    const enabled =
+      plugins.list.some((p) => p.id === 'worktree-por-conversa' && p.enabled) && !plugins.safe;
     let stale = false;
-    Sessions.MergedSessions()
-      .then((map) => {
-        if (!stale) mergedSessions = map ?? {};
-      })
-      .catch(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    async function scan() {
+      try {
+        const map = await Sessions.MergedSessions();
+        if (stale) return;
+        mergedSessions = map ?? {};
+        if (enabled)
+          for (const id of Object.keys(mergedSessions)) {
+            if (stale) return;
+            if (mergedSessions[id]) await attempt(() => finishMerged(id));
+          }
+      } catch {
         if (!stale) mergedSessions = {};
-      });
+      } finally {
+        if (!stale) timer = setTimeout(scan, 15000);
+      }
+    }
+    void scan();
     return () => {
       stale = true;
+      clearTimeout(timer);
     };
   });
 
@@ -150,8 +166,19 @@
   }
   const sessionsOf = (id: string) => sessionsByProject.get(id) ?? [];
   // Sessions with no project are a group of their own, at the end.
+  import { pinOrder } from '../projectPins.ts';
+  let pins = $state<string[]>([]);
+  onMount(() => {
+    const saved = localStorage.getItem('luna:pinnedProjects');
+    if (saved) pins = saved.split(',').filter(Boolean);
+  });
+  function pinProject(id: string) {
+    pins = pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins];
+    localStorage.setItem('luna:pinnedProjects', pins.join(','));
+  }
+  const ordered = $derived(pinOrder(app.projects, pins));
   const groups = $derived(
-    sessionsOf('').length ? [...app.projects, projectless('', texts.noProject)] : app.projects,
+    sessionsOf('').length ? [...ordered, projectless('', texts.noProject)] : ordered,
   );
   const open = (id: string) => show(id);
   const label = (status: string) => texts.status[status as keyof typeof texts.status] ?? status;
@@ -224,6 +251,9 @@
           >
             <Icon name={isCollapsed ? 'right' : 'down'} />
             <span class="project-name">{project.name}</span>
+            {#if pins.includes(project.id)}
+              <span class="pin-mark"><Icon name="pin" /></span>
+            {/if}
           </button>
           <span class="project-right">
             {const running = $derived(runningIn(list))}
@@ -237,6 +267,15 @@
             </span>
             {#if project.id}
               <span class="tools">
+                <button
+                  class="quiet icon"
+                  aria-pressed={pins.includes(project.id)}
+                  aria-label={pins.includes(project.id) ? texts.unpin : texts.pin}
+                  title={pins.includes(project.id) ? texts.unpin : texts.pin}
+                  onclick={() => pinProject(project.id)}
+                >
+                  <Icon name="pin" />
+                </button>
                 {#if !project.missing}
                   <button
                     class="quiet icon"
@@ -265,9 +304,24 @@
         <span class="ava" title={project.name}><ProjectIcon {project} /></span>
       {/if}
       {#if !isCollapsed && list.length}
-        {const shown = $derived(
-          visibleThreads(list, app.selected, app.projectsCollapsed || !!wholeProjects[project.id]),
+        {const tree = $derived(
+          families(
+            list,
+            (id) => localStorage.getItem(parentKey(id)),
+            app.projectsCollapsed ? {} : folded,
+          ),
         )}
+        {const shown = $derived.by(() => {
+          const visible = visibleThreads(
+            tree.rows,
+            app.selected,
+            app.projectsCollapsed || !!wholeProjects[project.id],
+          );
+          const ids = new Set(visible.map((s) => s.id));
+          return tree.rows.filter(
+            (s) => ids.has(s.id) || tree.children.get(s.id)?.some((child) => ids.has(child.id)),
+          );
+        })}
         <div class={{ threads: !app.projectsCollapsed }}>
           {#each shown as session (session.id)}
             {#if renaming === session.id && !app.projectsCollapsed}
@@ -286,7 +340,18 @@
                 />
               </div>
             {:else}
-              <div class="item">
+              <div class="item" class:closing={mergeUI.closing === session.id} class:child={!app.projectsCollapsed && tree.nested.has(session.id)}>
+                {#if !app.projectsCollapsed && tree.children.has(session.id)}
+                  <button
+                    class="quiet icon fold"
+                    title="Worktrees"
+                    aria-label={'Worktrees de ' + session.title}
+                    aria-expanded={!folded[session.id]}
+                    onclick={() => (folded[session.id] = !folded[session.id])}
+                  >
+                    <Icon name={folded[session.id] ? 'right' : 'down'} />
+                  </button>
+                {/if}
                 <button
                   class={[
                     'session',
@@ -307,7 +372,10 @@
                           .filter(Boolean)
                           .join(', ')})`
                   }
-                  onclick={() => open(session.id)}
+                  onclick={() => {
+                    open(session.id);
+                    if (mergeUI.blocked[session.id]) app.openChanges = session.id;
+                  }}
                 >
                   {#if app.projectsCollapsed}
                     <Moon status={session.status} live />
@@ -316,18 +384,25 @@
                       <Moon status={session.status} live />
                       <span class="title">{session.title}</span>
                       {#if session.branch}
+                        {const state = $derived(mergedSessions[session.id])}
+                        {const hint = $derived(
+                          session.branch +
+                            ' · ' +
+                            (state === undefined
+                              ? 'Merge não verificado'
+                              : state
+                                ? texts.branchMerged
+                                : texts.branchUnmerged),
+                        )}
                         <span
-                          class={['merge-mark', { merged: !!mergedSessions[session.id] }]}
-                          title={
-                            mergedSessions[session.id]
-                              ? `${session.branch} · ${texts.branchMerged}`
-                              : `${session.branch} · ${texts.branchUnmerged}`
-                          }
-                          aria-label={
-                            mergedSessions[session.id] ? texts.branchMerged : texts.branchUnmerged
-                          }
+                          class="merge-mark"
+                          class:merged={state === true}
+                          class:pending={state === false}
+                          title={hint}
+                          aria-label={hint}
+                          role="img"
                         >
-                          <Icon name={mergedSessions[session.id] ? 'check' : 'branch'} />
+                          <Icon name={state ? 'check' : 'branch'} />
                         </span>
                       {/if}
                       {#if session.pinnedAt > 0}
@@ -337,7 +412,9 @@
                         <span class="age">{age(session.updatedAt)}</span>
                       {/if}
                     </span>
-                    {#if detailed(session)}
+                    {#if mergeUI.blocked[session.id] && mergedSessions[session.id]}
+                      <span class="meta-row">Limpeza pausada · Revisar</span>
+                    {:else if detailed(session)}
                       <span class="meta-row">
                         <span class={['state-label', session.status]}>
                           {[
@@ -394,14 +471,16 @@
               </div>
             {/if}
           {/each}
-          {#if !app.projectsCollapsed && (shown.length < list.length || wholeProjects[project.id])}
+          {#if
+            !app.projectsCollapsed && (shown.length < tree.rows.length || wholeProjects[project.id])
+          }
             <button
               class="quiet more"
               onclick={() => (wholeProjects[project.id] = !wholeProjects[project.id])}
             >
               {wholeProjects[project.id]
                 ? texts.showLess
-                : texts.showMore(list.length - shown.length)}
+                : texts.showMore(tree.rows.length - shown.length)}
             </button>
           {/if}
         </div>
@@ -448,6 +527,34 @@
 </nav>
 
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    .item.closing {
+      overflow: hidden;
+      animation: closeRow var(--motion-fast) forwards;
+    }
+    @keyframes closeRow {
+      from {
+        max-height: 56px;
+      }
+      to {
+        max-height: 0;
+        opacity: 0;
+      }
+    }
+  }
+  .item.child {
+    margin-left: 18px;
+    border-left: 1px solid var(--line);
+    padding-left: 5px;
+  }
+  .item:has(.fold) {
+    display: flex;
+    align-items: center;
+  }
+  .fold {
+    flex: none;
+    width: 22px;
+  }
   nav {
     display: flex;
     flex-direction: column;
@@ -626,8 +733,12 @@
     color: var(--muted);
     opacity: 0.72;
   }
+  .merge-mark.pending {
+    color: var(--add);
+    opacity: 1;
+  }
   .merge-mark.merged {
-    color: #4ade80;
+    color: var(--accent);
     opacity: 0.95;
   }
   .merge-mark :global(svg) {
