@@ -69,7 +69,7 @@ func (p *Plugins) RunPromptHooks(ctx context.Context, stage, sessionID, agentID,
 		if err != nil {
 			continue
 		}
-		raw, err := running.call("prompt.hook", params, timeout)
+		raw, err := running.callContext(ctx, "prompt.hook", params, timeout)
 		if err != nil {
 			continue
 		}
@@ -133,8 +133,8 @@ func (p *Plugins) AgentTools(sessionID string) []agent.Tool {
 			Description:      spec.Tool.Description,
 			Schema:           schema,
 			RequiresApproval: true,
-			Run: func(_ context.Context, input json.RawMessage) (string, error) {
-				raw, err := p.CallTool(pluginID, toolName, input, sessionID)
+			Run: func(ctx context.Context, input json.RawMessage) (string, error) {
+				raw, err := p.CallToolContext(ctx, pluginID, toolName, input, sessionID)
 				if err != nil {
 					return "", err
 				}
@@ -152,6 +152,11 @@ func (p *Plugins) AgentTools(sessionID string) []agent.Tool {
 
 // CallTool runs a plugin-declared tool through its Go program.
 func (p *Plugins) CallTool(pluginID, name string, args json.RawMessage, sessionID string) (json.RawMessage, error) {
+	return p.CallToolContext(context.Background(), pluginID, name, args, sessionID)
+}
+
+// CallToolContext runs a plugin-declared tool and returns promptly if ctx is cancelled.
+func (p *Plugins) CallToolContext(ctx context.Context, pluginID, name string, args json.RawMessage, sessionID string) (json.RawMessage, error) {
 	if p == nil || p.safe {
 		return nil, errors.New("plugins desabilitados")
 	}
@@ -186,7 +191,7 @@ func (p *Plugins) CallTool(pluginID, name string, args json.RawMessage, sessionI
 	if err != nil {
 		return nil, err
 	}
-	return running.call("tool.call", params, callTimeout)
+	return running.callContext(ctx, "tool.call", params, callTimeout)
 }
 
 // driverSub is an unbounded FIFO queue with a single pump goroutine that owns

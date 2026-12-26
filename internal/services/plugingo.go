@@ -208,6 +208,13 @@ func (r *program) stopped() error {
 }
 
 func (r *program) call(method string, params json.RawMessage, timeout time.Duration) (json.RawMessage, error) {
+	return r.callContext(context.Background(), method, params, timeout)
+}
+
+func (r *program) callContext(ctx context.Context, method string, params json.RawMessage, timeout time.Duration) (json.RawMessage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	r.mu.Lock()
 	if r.done {
 		defer r.mu.Unlock()
@@ -243,6 +250,8 @@ func (r *program) call(method string, params json.RawMessage, timeout time.Durat
 		r.mu.Unlock()
 		return nil, err
 	}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
 	select {
 	case a, ok := <-waiter:
 		if !ok {
@@ -254,7 +263,12 @@ func (r *program) call(method string, params json.RawMessage, timeout time.Durat
 			return nil, errors.New(a.Error)
 		}
 		return a.Result, nil
-	case <-time.After(timeout):
+	case <-ctx.Done():
+		r.mu.Lock()
+		delete(r.waiting, id)
+		r.mu.Unlock()
+		return nil, ctx.Err()
+	case <-timer.C:
 		r.mu.Lock()
 		delete(r.waiting, id)
 		r.mu.Unlock()

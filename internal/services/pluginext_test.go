@@ -222,3 +222,32 @@ func TestDriverSubFloodAndConcurrentCloseNeverPanics(t *testing.T) {
 		t.Fatal("timed out waiting for driverSub.events to close")
 	}
 }
+
+func TestCallToolContextCancelsImmediately(t *testing.T) {
+	plugins, write := testPlugins(t)
+	write("lento/plugin.json", `{"go":"backend","tools":[{"name":"hang","description":"Trava"}]}`)
+	write("lento/backend/go.mod", "module lento\n\ngo 1.22\n")
+	write("lento/backend/main.go", `package main
+import (
+	"os"
+	"time"
+)
+func main() { _, _ = os.Stdin.Read(make([]byte, 1024)); time.Sleep(time.Minute) }
+`)
+	if err := plugins.SetEnabled("lento", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plugins.Load("lento"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err := plugins.CallToolContext(ctx, "lento", "hang", json.RawMessage(`{}`), "s1")
+	if err != context.DeadlineExceeded {
+		t.Fatalf("expected DeadlineExceeded, got %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("cancellation was too slow: %v", elapsed)
+	}
+}
