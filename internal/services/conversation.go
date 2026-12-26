@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -350,19 +349,12 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 			c.mu.Unlock()
 		}
 		if conv, preRestored = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
-			sysPrompt, _ := s.promptSystemForSessions()
-			var pluginTools string
-			if s.Plugins != nil {
-				sysPrompt = s.Plugins.RunPromptHooks(ctx, "system", v.ID, v.AgentID, sysPrompt)
-				pluginTools = s.Plugins.MCPURL(v.ID)
-			}
 			driver := s.chatDriver(v.AgentID)
 			if driver == nil {
 				return nil, core.ErrAgentNotFound
 			}
-			conv, err = driver.Open(ctx, drivers.ConversationConfig{
-				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PluginTools: pluginTools, PlanAutoImplement: planAuto, SystemPrompt: sysPrompt,
-			})
+			cfg, _ := s.buildConversationConfig(ctx, v.ID, v.AgentID, v.Worktree, ref, v.AllowAll, browser, question, planAuto)
+			conv, err = driver.Open(ctx, cfg)
 		}
 	}
 	if errors.Is(err, core.ErrAuthRequired) {
