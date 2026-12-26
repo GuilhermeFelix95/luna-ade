@@ -952,9 +952,9 @@
   }
   .pinned-question {
     flex: none;
-    max-height: 46vh;
+    max-height: 34vh;
     overflow-y: auto;
-    padding: 0 max(20px, calc(50% - 350px)) 10px;
+    padding: 0 max(20px, calc(50% - 350px)) 8px;
   }
   .question-loading {
     display: inline-flex;
