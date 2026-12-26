@@ -1,45 +1,34 @@
 package services
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
-	"time"
 )
 
 // pluginMCPServer exposes loaded plugin tools over localhost HTTP JSON-RPC so
 // external ACP CLIs (Claude Code, Codex, OpenCode, Antigravity) can invoke them.
 type pluginMCPServer struct {
 	plugins *Plugins
-	ln      net.Listener
-	srv     *http.Server
-	baseURL string
-	once    sync.Once
+	http    *mcpHTTPServer
 
 	mu     sync.Mutex
 	tokens map[string]string // spare token -> bound sessionID ("" until bound)
 }
 
 func newPluginMCPServer(p *Plugins) (*pluginMCPServer, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	m := &pluginMCPServer{
+		plugins: p,
+		tokens:  map[string]string{},
+	}
+	srv, err := newMCPHTTPServer(m.dispatch)
 	if err != nil {
 		return nil, err
 	}
-	m := &pluginMCPServer{
-		plugins: p,
-		ln:      ln,
-		baseURL: "http://" + ln.Addr().String() + "/mcp/",
-		tokens:  map[string]string{},
-	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("/mcp/", m.handle)
-	m.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
-	go func() { _ = m.srv.Serve(ln) }()
+	m.http = srv
 	return m, nil
 }
 
@@ -47,16 +36,11 @@ func (m *pluginMCPServer) close() {
 	if m == nil {
 		return
 	}
-	m.once.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		_ = m.srv.Shutdown(ctx)
-		_ = m.ln.Close()
-	})
+	m.http.close()
 }
 
 func (m *pluginMCPServer) url(sessionID string) string {
-	return m.baseURL + sessionID
+	return m.http.url(sessionID)
 }
 
 func (p *Plugins) ensureMCPServer() *pluginMCPServer {
@@ -154,25 +138,7 @@ func (m *pluginMCPServer) resolveSession(key string) (string, bool) {
 	return sid, true
 }
 
-func (m *pluginMCPServer) handle(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	key := strings.TrimPrefix(r.URL.Path, "/mcp/")
-	if key == "" || strings.Contains(key, "/") {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-	var req rpcRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeRPC(w, rpcResponse{JSONRPC: "2.0", Error: &rpcError{Code: -32700, Message: "invalid json"}})
-		return
-	}
-	if len(req.ID) == 0 || string(req.ID) == "null" {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
+func (m *pluginMCPServer) dispatch(w http.ResponseWriter, r *http.Request, key string, req rpcRequest) {
 	switch req.Method {
 	case "initialize":
 		writeRPC(w, rpcResponse{

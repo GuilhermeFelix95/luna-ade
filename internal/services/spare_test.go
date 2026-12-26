@@ -101,7 +101,7 @@ func TestSpareReceivesPluginsAndSystemPrompt(t *testing.T) {
 		cfg2, _ = rec.last()
 		return true
 	})
-	if !strings.Contains(cfg2.PluginTools, "/mcp/spare-") {
+	if !strings.Contains(cfg2.PluginTools, "/spare-") {
 		t.Fatalf("WakeNew PluginTools = %q, want spare token URL", cfg2.PluginTools)
 	}
 	v2, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "s2", false, false)

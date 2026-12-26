@@ -25,7 +25,7 @@ English: [README.md](README.md).
 - **Plugins**: plugins locais para temas, comandos, botões e painéis laterais. Eles chegam desligados e precisam ser ligados explicitamente.
 - **Controle de navegador**: o chat pode usar um navegador por meio de um servidor MCP (BrowserOS neo, `@luna-browser`).
 - **Atualização dos agentes**: verifica novas versões do Claude Code e do Codex e só atualiza quando você clica.
-- **Privacidade**: sem telemetria e sem porta de rede aberta. A Luna não guarda credenciais; cada CLI mantém o próprio login.
+- **Privacidade**: sem telemetria e sem porta de rede exposta fora de `127.0.0.1` (servidores MCP locais usam token aleatório por execução e rejeitam requisições com `Origin` ou `Host` inválido). A Luna não guarda credenciais; cada CLI mantém o próprio login.
 
 A Luna não é uma sandbox. Worktrees isolam arquivos, mas o agente continua com o acesso do seu usuário.
 
