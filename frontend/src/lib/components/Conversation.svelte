@@ -5,7 +5,6 @@
   import { onMount, tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
-  import { isStep, turnActivity } from '../activity.ts';
   import { marked } from '../attachments.ts';
   import {
     pendingFirst,
@@ -32,16 +31,14 @@
   } from '../questions.ts';
   import { app, attempt, openFile, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { answerFooters } from '../turns.ts';
+  import { answerFooters, formatDuration } from '../turns.ts';
   import { blockedReason, errorText, mergeItem, mergeItems } from '../view.ts';
   import { waker } from '../wake.ts';
   import ChatComposer from './ChatComposer.svelte';
   import ChatItem from './ChatItem.svelte';
   import Icon from './Icon.svelte';
-  import Panther from './Panther.svelte';
   import PlanCard from './PlanCard.svelte';
   import PrepCard from './PrepCard.svelte';
-  import Steps from './Steps.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import UserMessage from './UserMessage.svelte';
 
@@ -81,8 +78,31 @@
   );
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
-  const shown = $derived(items.filter((i) => !isStep(i)));
-  const activity = $derived(turnActivity(items, busy));
+  const shown = $derived(items);
+  const runningTool = $derived(
+    busy
+      ? items.findLast(
+          (i) => i.type === 'tool' && (i.status === 'pending' || i.status === 'in_progress'),
+        )
+      : undefined,
+  );
+  let nowSec = $state(Math.floor(Date.now() / 1000));
+  $effect(() => {
+    if (!busy) return;
+    nowSec = Math.floor(Date.now() / 1000);
+    const id = window.setInterval(() => {
+      nowSec = Math.floor(Date.now() / 1000);
+    }, 1000);
+    return () => clearInterval(id);
+  });
+  const liveStartedAt = $derived.by(() => {
+    if (!busy) return 0;
+    const lastUser = items.findLast((i) => i.type === 'user');
+    return lastUser?.at ?? 0;
+  });
+  const liveElapsed = $derived(
+    busy && liveStartedAt > 0 && nowSec > liveStartedAt ? formatDuration(nowSec - liveStartedAt) : '',
+  );
   const queue = $derived(app.queues[session.id] ?? []);
   // For the floating card.
   $effect(() => {
@@ -523,11 +543,9 @@
         </div>
       {/if}
       {#each shown as item (item.seq)}
-        {const turn = $derived(activity.done.get(item.seq))}
         <ChatItem
           {session}
           {item}
-          activity={turn?.steps}
           {fresh}
           {optimisticSeqs}
           {busy}
@@ -535,7 +553,7 @@
           {planningTurn}
           {lastUserSeq}
           activeQuestionSeq={activeQuestion?.item.seq ?? null}
-          footer={footers.get(turn?.end ?? item.seq)}
+          footer={footers.get(item.seq)}
           onrewind={rewind}
           onrespond={(requestId, option) =>
             attempt(() => Sessions.Respond(session.id, requestId, option))
@@ -558,18 +576,12 @@
       />
       {#if mood !== 'idle'}
         <div class="mood muted" role="status">
-          <Panther {mood} size={42} />
-          {#if activity.live.length}
-            <Steps
-              steps={activity.live}
-              folder={session.worktree}
-              {fresh}
-              writing={activity.live.at(-1)?.seq === lastSeq}
-              lead={texts.moods[mood]}
-              named={mood !== 'wait'}
-            />
-          {:else}
-            <span>{texts.moods[mood]}</span>
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="live-label">
+            {mood !== 'wait' && runningTool?.title ? runningTool.title : texts.moods[mood]}
+          </span>
+          {#if liveElapsed}
+            <span class="live-elapsed">{liveElapsed}</span>
           {/if}
         </div>
       {/if}
@@ -734,14 +746,42 @@
   }
   .mood {
     display: flex;
-    flex: none;
-    flex-wrap: wrap;
     align-items: center;
-    column-gap: 10px;
-    font-size: 13px;
-    transform: translateZ(0);
-    contain: layout style paint;
-    animation: mood-in var(--motion-spring) 40ms backwards;
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    min-width: 0;
+  }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex: none;
+    background: var(--accent);
+    animation: live-pulse 1.2s ease-in-out infinite;
+  }
+  .live-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-elapsed {
+    flex: none;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  @keyframes live-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
   }
   .failure {
     color: var(--error);

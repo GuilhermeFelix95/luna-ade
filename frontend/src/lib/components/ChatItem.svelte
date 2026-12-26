@@ -5,20 +5,21 @@
   import VisualFrame from './VisualFrame.svelte';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
   import { parseMessageSegments } from '../chat/segments.ts';
+  import { withoutFolder } from '../files.ts';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Approval from './Approval.svelte';
+  import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
+  import Mentions from './Mentions.svelte';
   import MessageMeta from './MessageMeta.svelte';
   import QuestionCard from './QuestionCard.svelte';
-  import Steps from './Steps.svelte';
   import Typed from './Typed.svelte';
   import UserMessage from './UserMessage.svelte';
 
   let {
     session,
     item,
-    activity,
     fresh,
     optimisticSeqs,
     busy,
@@ -33,7 +34,6 @@
   }: {
     session: Session;
     item: Item;
-    activity?: Item[];
     fresh: Set<number>;
     optimisticSeqs: Set<number>;
     busy: boolean;
@@ -41,7 +41,7 @@
     planningTurn: boolean;
     lastUserSeq: number;
     activeQuestionSeq: number | null;
-    footer?: { at: number; text: string };
+    footer?: { at: number; text: string; durationSec?: number };
     onrewind: (seq: number) => void;
     onrespond: (requestId: string, option: string) => void;
     onanswerquestion: (requestId: string, answers: string[]) => void;
@@ -53,6 +53,19 @@
   const allowQuestion = $derived(planningTurn || item.seq < lastUserSeq);
   const live = $derived(itemWriting || isFresh);
   const version = $derived(item.type === 'message' ? parseVisual(item.text ?? '', item.seq) : null);
+
+  let stepOpen = $state(false);
+  const toolTitle = $derived(
+    item.type === 'tool' ? withoutFolder(item.title ?? '', session.worktree) : '',
+  );
+  const toolDetails = $derived(
+    item.type === 'tool'
+      ? [item.input === item.title ? '' : item.input, item.output].filter(Boolean).join('\n\n')
+      : '',
+  );
+  const toolRunning = $derived(
+    item.type === 'tool' && (item.status === 'pending' || item.status === 'in_progress'),
+  );
 </script>
 
 {#snippet messageBody(text: string, streaming: boolean)}
@@ -134,6 +147,56 @@
         <p>{itemWriting ? 'Gerando prévia…' : 'Prévia inválida. Peça uma nova versão.'}</p>
       {/if}
     </div>
+  {:else if item.type === 'tool'}
+    <div class={['timeline-tool', item.status ?? 'completed', { open: stepOpen }]}>
+      {#if toolDetails}
+        <button
+          type="button"
+          class="tool-row"
+          aria-expanded={stepOpen}
+          onclick={() => (stepOpen = !stepOpen)}
+        >
+          <span class={['status-dot', item.status ?? 'completed', { pulse: toolRunning }]} aria-hidden="true"></span>
+          <span class="tool-title"><Mentions text={toolTitle} /></span>
+          <span class="tool-chevron" aria-hidden="true"><Icon name="down" /></span>
+        </button>
+        {#if stepOpen}
+          <pre class="tool-output">{toolDetails}</pre>
+        {/if}
+      {:else}
+        <div class="tool-row static">
+          <span class={['status-dot', item.status ?? 'completed', { pulse: toolRunning }]} aria-hidden="true"></span>
+          <span class="tool-title"><Mentions text={toolTitle} /></span>
+        </div>
+      {/if}
+      {#if item.images?.length}
+        <div class="tool-shots">
+          {#each item.images as name (name)}<Shot {name} />{/each}
+        </div>
+      {/if}
+    </div>
+  {:else if item.type === 'thought'}
+    <div class={['timeline-thought', { open: stepOpen || itemWriting }]}>
+      <button
+        type="button"
+        class="thought-toggle"
+        aria-expanded={stepOpen || itemWriting}
+        onclick={() => (stepOpen = !stepOpen)}
+      >
+        <span class={['thought-dot', { pulse: itemWriting }]} aria-hidden="true"></span>
+        <span>{itemWriting ? `${texts.thought}…` : texts.thought}</span>
+        <span class="tool-chevron" aria-hidden="true"><Icon name="down" /></span>
+      </button>
+      {#if stepOpen || itemWriting}
+        <div class="thought-body muted">
+          <Typed text={item.text ?? ''} fresh={isFresh} writing={itemWriting}>
+            {#snippet children(text)}
+              <Markdown {text} streaming={itemWriting} />
+            {/snippet}
+          </Typed>
+        </div>
+      {/if}
+    </div>
   {:else if item.type === 'plan'}
     <!-- A single session shows it in the floating card. -->
     {#if app.panes.length}
@@ -164,12 +227,9 @@
   {:else}
     <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
   {/if}
-  {#if footer || activity?.length}
+  {#if footer}
     <div class="foot">
-      {#if footer}<MessageMeta at={footer.at} text={footer.text} />{/if}
-      {#if activity?.length}
-        <Steps steps={activity} folder={session.worktree} {fresh} writing={false} />
-      {/if}
+      <MessageMeta at={footer.at} text={footer.text} durationSec={footer.durationSec} />
     </div>
   {/if}
 </div>
@@ -277,6 +337,135 @@
   }
   .failure {
     color: var(--error);
+  }
+  .timeline-tool {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .tool-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 26px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 450;
+    text-align: left;
+  }
+  button.tool-row:hover,
+  .timeline-tool.open button.tool-row {
+    background: var(--raise);
+    color: var(--text);
+  }
+  .tool-row.static {
+    cursor: default;
+  }
+  .tool-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .timeline-tool.failed .tool-title {
+    color: var(--error);
+  }
+  .status-dot,
+  .thought-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex: none;
+    background: var(--add);
+  }
+  .status-dot.pending,
+  .status-dot.in_progress,
+  .thought-dot {
+    background: var(--accent);
+  }
+  .status-dot.failed {
+    background: var(--error);
+  }
+  .status-dot.pulse,
+  .thought-dot.pulse {
+    animation: step-pulse 1.2s ease-in-out infinite;
+  }
+  .tool-chevron {
+    display: inline-flex;
+    color: var(--muted);
+    transition: transform var(--motion-fast);
+  }
+  .tool-chevron :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+  .timeline-tool.open .tool-chevron,
+  .timeline-thought.open .tool-chevron {
+    transform: rotate(180deg);
+  }
+  .tool-output {
+    max-height: 260px;
+    margin-left: 11px;
+    padding: 10px 12px;
+    border-left: 2px solid var(--line);
+    border-radius: 0 8px 8px 0;
+    background: var(--term);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .tool-shots {
+    display: grid;
+    gap: 8px;
+    margin-left: 11px;
+  }
+  .timeline-thought {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .thought-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 450;
+  }
+  .thought-toggle:hover,
+  .timeline-thought.open .thought-toggle {
+    background: var(--raise);
+    color: var(--text);
+  }
+  .thought-body {
+    margin-left: 11px;
+    padding: 4px 0 4px 12px;
+    border-left: 2px solid var(--line);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  @keyframes step-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(0.8);
+    }
   }
   @keyframes item-in {
     from {
