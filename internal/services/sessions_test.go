@@ -282,6 +282,21 @@ func TestDeleteReportsLossAndRemovesEverything(t *testing.T) {
 	}
 }
 
+func TestDeletePreviewIgnoresMissingBranch(t *testing.T) {
+	f := newFixture(t, "true")
+	v := f.session(t, "x")
+	gitIn(t, f.repo, "worktree", "remove", "--force", v.Worktree)
+	gitIn(t, f.repo, "branch", "-D", v.Branch)
+
+	loss, err := f.sessions.DeletePreview(v.ID)
+	if err != nil || loss != (Loss{}) {
+		t.Fatalf("loss %+v %v, want zero loss and nil err", loss, err)
+	}
+	if err := f.sessions.Delete(v.ID); err != nil {
+		t.Fatalf("delete failed: %v", err)
+	}
+}
+
 func TestOwnsRejectsPathsOutsideWorktrees(t *testing.T) {
 	f := newFixture(t, "true")
 	root := filepath.Join(f.data, "worktrees")

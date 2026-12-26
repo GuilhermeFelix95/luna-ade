@@ -98,7 +98,11 @@ func Uncommitted(dir string) (int, error) {
 }
 
 // Unpushed counts commits of branch made after base and not on any remote.
+// A missing branch has nothing unpushed.
 func Unpushed(repo, base, branch string) (int, error) {
+	if _, err := run(repo, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch); err != nil {
+		return 0, nil
+	}
 	out, err := run(repo, "rev-list", "--count", base+"..refs/heads/"+branch, "--not", "--remotes")
 	if err != nil {
 		return 0, err

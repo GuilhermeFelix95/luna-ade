@@ -340,6 +340,8 @@ type Loss struct {
 }
 
 // DeletePreview counts what Delete would destroy.
+// Git inspection errors are ignored so a broken/missing worktree or branch
+// never blocks the user from deleting a session.
 func (s *Sessions) DeletePreview(id string) (loss Loss, err error) {
 	v, p, err := s.load(id)
 	if err != nil {
@@ -349,12 +351,14 @@ func (s *Sessions) DeletePreview(id string) (loss Loss, err error) {
 		return loss, nil // the files stay where they are
 	}
 	if _, statErr := os.Stat(v.Worktree); statErr == nil {
-		if loss.Uncommitted, err = git.Uncommitted(v.Worktree); err != nil {
-			return loss, err
+		if n, err := git.Uncommitted(v.Worktree); err == nil {
+			loss.Uncommitted = n
 		}
 	}
-	loss.Unpushed, err = git.Unpushed(p.Path, v.BaseCommit, v.Branch)
-	return loss, err
+	if n, err := git.Unpushed(p.Path, v.BaseCommit, v.Branch); err == nil {
+		loss.Unpushed = n
+	}
+	return loss, nil
 }
 
 // Delete removes the process, the record and whatever Luna made for the session.
