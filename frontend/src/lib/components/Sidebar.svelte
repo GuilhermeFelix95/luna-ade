@@ -4,7 +4,7 @@
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import panther from '../pantera.svg';
   import { luna } from '../selfupdate.svelte.ts';
-  import { show } from '../grid.svelte.ts';
+  import { show, startNew } from '../grid.svelte.ts';
   import { projectless } from '../projects.ts';
   import { app, attempt, reload, saveLayout } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
@@ -237,6 +237,16 @@
             </span>
             {#if project.id}
               <span class="tools">
+                {#if !project.missing}
+                  <button
+                    class="quiet icon"
+                    aria-label={texts.newSessionIn(project.name)}
+                    title={texts.newSessionIn(project.name)}
+                    onclick={() => startNew(project.id)}
+                  >
+                    <Icon name="plus" />
+                  </button>
+                {/if}
                 <button
                   class="quiet icon"
                   aria-label={texts.removeProject(project.name)}
