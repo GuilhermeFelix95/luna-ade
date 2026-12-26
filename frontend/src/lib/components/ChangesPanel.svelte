@@ -6,9 +6,10 @@
   import type { Diff, File, Publication } from '../../../bindings/luna/internal/services';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { diffLines, errorText } from '../view.ts';
+  import { diffLines, errorText, splitPath } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import GitActions from './GitActions.svelte';
+  import Icon from './Icon.svelte';
 
   // The parent recreates this component for each session. While not visible only
   // the list of files is kept up to date, for its count.
@@ -152,17 +153,30 @@
       failure = errorText(error);
     }
   }
+  const badgeClass = (status: string) =>
+    status === 'A' || status === '?' ? 'st-a' : status === 'D' ? 'st-d' : 'st-m';
 </script>
 
-<ul>
+<ul class="files-card">
   {#each files as file (file.path)}
+    {const parts = $derived(splitPath(file.path))}
     <li>
-      <button class="quiet" aria-current={file.path === selected} onclick={() => show(file.path)}>
-        <code>{file.status}</code>
-        <span class="path">{file.path}</span>
-        <span class="state">
-          {file.committed ? texts.committed : file.accepted ? texts.accepted : texts.pending}
+      <button
+        class="file-row"
+        aria-current={file.path === selected}
+        onclick={() => show(file.path)}
+      >
+        <span class={['st-badge', badgeClass(file.status)]}>{file.status}</span>
+        <span class="path" title={file.path}>
+          {#if parts.dir}<span class="dir">{parts.dir}</span>{/if}<span class="base">
+            {parts.base}
+          </span>
         </span>
+        {#if file.committed || file.accepted}
+          <span class="pill-done">{file.committed ? texts.committed : texts.accepted}</span>
+        {:else}
+          <span class="pill-pend" title={texts.pending} aria-label={texts.pending}></span>
+        {/if}
       </button>
     </li>
   {:else}
@@ -172,29 +186,66 @@
   {/each}
 </ul>
 {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-{#if current}
-  <div class="actions">
-    <button disabled={!diff || acting || current.accepted} onclick={() => act(Sessions.Accept)}>
-      {texts.accept}
-    </button>
-    <button disabled={!diff || acting} onclick={() => (reverting = true)}>
-      {texts.reject}
-    </button>
-    <button class="quiet" onclick={edit}>{texts.openEditor}</button>
-  </div>
-{/if}
 <!-- File content is untrusted: shown as text, never as markup. -->
-<div class="diff">
-  {#if current && !diff}
-    <p class="muted note">{texts.computing}</p>
-  {:else if diff}
-    {#each shown.lines as line, i (i)}
-      <div class={line.kind}>{line.text}</div>
-    {:else}
-      <p class="muted note">{texts.noTextDiff}</p>
-    {/each}
-    {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
+<div class="diff-card">
+  {#if current}
+    {const parts = $derived(splitPath(current.path))}
+    <div class="diff-head">
+      <span class="title" title={current.path}>
+        {#if parts.dir}<span class="dir">{parts.dir}</span>{/if}{parts.base}
+      </span>
+      {#if diff && (shown.added || shown.removed)}
+        <span class="stat">
+          {#if shown.added}<span class="p">+{shown.added}</span>{/if}
+          {#if shown.removed}<span class="m">-{shown.removed}</span>{/if}
+        </span>
+      {/if}
+      <div class="diff-actions">
+        <button
+          class="primary"
+          disabled={!diff || acting || current.accepted}
+          onclick={() => act(Sessions.Accept)}
+        >
+          {texts.accept}
+        </button>
+        <button disabled={!diff || acting} onclick={() => (reverting = true)}>
+          {texts.reject}
+        </button>
+        <button
+          class="quiet icon"
+          title={texts.openEditor}
+          aria-label={texts.openEditor}
+          onclick={edit}
+        >
+          <Icon name="pencil" />
+        </button>
+      </div>
+    </div>
   {/if}
+  <div class="diff">
+    {#if current && !diff}
+      <p class="muted note">{texts.computing}</p>
+    {:else if diff}
+      {#each shown.lines as line, i (i)}
+        {#if line.kind === 'hunk'}
+          <div class="d-hunk">
+            <span class="range">{line.range ?? line.text}</span>
+            {#if line.context}<span class="ctx-fn">{line.context}</span>{/if}
+          </div>
+        {:else}
+          <div class={['d-line', line.kind || 'ctx']}>
+            <span class="ln">{line.oldNo ?? ''}</span>
+            <span class="ln">{line.newNo ?? ''}</span>
+            <span class="sig">{line.sign}</span>
+            <span class="code">{line.code}</span>
+          </div>
+        {/if}
+      {:else}
+        <p class="muted note">{texts.noTextDiff}</p>
+      {/each}
+      {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
+    {/if}
+  </div>
 </div>
 {#if session.branch}
   <footer>
@@ -220,80 +271,245 @@
 {/if}
 
 <style>
-  ul {
+  .files-card {
     list-style: none;
     max-height: 34%;
     overflow: auto;
+    display: grid;
+    gap: 2px;
+    padding: 5px;
+    margin-bottom: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
   }
-  li button {
+  .file-row {
     justify-content: flex-start;
+    gap: 8px;
     width: 100%;
-    padding: 0 8px;
+    min-height: 32px;
+    padding: 5px 8px;
     text-align: left;
     background: none;
+    color: var(--muted);
     font-weight: 400;
+    font-size: 12.5px;
+    border-radius: 8px;
   }
-  li button[aria-current='true'] {
-    background: var(--surface);
-    box-shadow: var(--shadow);
+  .file-row:hover {
+    background: color-mix(in srgb, var(--raise) 65%, transparent);
+    color: var(--text);
+    filter: none;
   }
-  li code {
-    width: 14px;
-    color: var(--accent);
+  .file-row[aria-current='true'] {
+    background: var(--raise);
+    color: var(--text);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .st-badge {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-grid;
+    place-items: center;
+    font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    flex: none;
+  }
+  .st-m {
+    background: color-mix(in srgb, var(--moon) 18%, transparent);
+    color: var(--moon);
+  }
+  .st-a {
+    background: var(--add-bg);
+    color: var(--add);
+  }
+  .st-d {
+    background: var(--del-bg);
+    color: var(--error);
   }
   .path {
     flex: 1;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .state {
+  .dir {
     color: var(--muted);
-    font-size: 11.5px;
+    font-weight: 400;
+  }
+  .base {
+    color: var(--text);
+    font-weight: 550;
+  }
+  .pill-done {
+    flex: none;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--add-bg);
+    color: var(--add);
+  }
+  .pill-pend {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--moon);
+    flex: none;
   }
   .empty {
-    padding: 4px 8px;
+    padding: 6px 8px;
+    font-size: 12.5px;
   }
   .failure {
     padding: 4px 8px;
     color: var(--error);
   }
-  .actions {
+  .diff-card {
+    flex: 1;
+    min-height: 0;
     display: flex;
+    flex-direction: column;
+    background: var(--term);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .diff-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px 0;
+    padding: 7px 10px 7px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .diff-head .title {
+    flex: 1;
+    min-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .stat {
+    display: inline-flex;
+    gap: 5px;
+    font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  .stat .p {
+    color: var(--add);
+  }
+  .stat .m {
+    color: var(--error);
+  }
+  .diff-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+  }
+  .diff-actions button {
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+  .diff-actions button.icon {
+    width: 26px;
+    padding: 0;
   }
   .diff {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 8px 0;
-    background: var(--surface);
-    border-radius: 12px;
     font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
     font-size: 12px;
-    line-height: 1.7;
+    line-height: 1.65;
     user-select: text;
   }
-  .diff div {
-    width: fit-content;
+  .d-hunk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-width: 100%;
-    padding: 0 12px;
+    width: max-content;
+    padding: 4px 12px;
+    background: color-mix(in srgb, var(--raise) 75%, var(--surface));
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: 11.5px;
+  }
+  .d-hunk:first-child {
+    border-top: 0;
+  }
+  .d-hunk .range {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .d-hunk .ctx-fn {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  .d-line {
+    display: grid;
+    grid-template-columns: 38px 38px 20px minmax(max-content, 1fr);
+    min-width: 100%;
+  }
+  .d-line .ln {
+    padding: 0 8px 0 4px;
+    text-align: right;
+    color: color-mix(in srgb, var(--muted) 70%, transparent);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    border-right: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .d-line .sig {
+    text-align: center;
+    user-select: none;
+    font-weight: 600;
+  }
+  .d-line .code {
+    padding: 0 14px 0 4px;
     white-space: pre;
   }
-  .add {
+  .d-line.ctx .sig {
+    color: transparent;
+  }
+  .d-line.add {
     background: var(--add-bg);
+    box-shadow: inset 3px 0 0 var(--add);
+  }
+  .d-line.add .ln {
+    color: color-mix(in srgb, var(--add) 80%, transparent);
+    border-right-color: color-mix(in srgb, var(--add) 22%, transparent);
+  }
+  .d-line.add .sig {
     color: var(--add);
   }
-  .del {
+  .d-line.del {
     background: var(--del-bg);
+    box-shadow: inset 3px 0 0 var(--error);
+  }
+  .d-line.del .ln {
+    color: color-mix(in srgb, var(--error) 80%, transparent);
+    border-right-color: color-mix(in srgb, var(--error) 22%, transparent);
+  }
+  .d-line.del .sig {
     color: var(--error);
   }
-  .hunk {
-    color: var(--muted);
-  }
   .note {
-    padding: 4px 12px;
+    padding: 10px 12px;
   }
   footer {
     display: flex;

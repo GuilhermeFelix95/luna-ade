@@ -3,7 +3,7 @@
 
 export type Inline =
   | { type: 'text'; text: string }
-  | { type: 'code'; text: string }
+  | { type: 'code'; text: string; lang?: string }
   | { type: 'strong' | 'em' | 'del'; children: Inline[] }
   | { type: 'link'; url: string; children: Inline[] }
   | { type: 'file'; path: string; children: Inline[] }; // a link with no scheme
@@ -11,7 +11,7 @@ export type Inline =
 export type Block =
   | { type: 'p'; children: Inline[] }
   | { type: 'heading'; level: number; children: Inline[] }
-  | { type: 'code'; text: string }
+  | { type: 'code'; text: string; lang?: string }
   | { type: 'rule' }
   | { type: 'quote'; blocks: Block[] }
   | { type: 'list'; ordered: boolean; start: number; items: Block[][] }
@@ -130,10 +130,11 @@ type Parsed = [Block, number]; // the block and the line after it
 
 function code(lines: string[], i: number): Parsed {
   const open = fence.exec(lines[i])![1];
+  const lang = lines[i].trim().slice(open.length).trim().split(/\s+/)[0] || undefined;
   let end = i + 1;
   // A block still being written has no closing fence.
   while (end < lines.length && !lines[end].trim().startsWith(open)) end++;
-  return [{ type: 'code', text: lines.slice(i + 1, end).join('\n') }, end + 1];
+  return [{ type: 'code', text: lines.slice(i + 1, end).join('\n'), lang }, end + 1];
 }
 
 function table(lines: string[], i: number): Parsed {

@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mockup: resposta, diff e sidebar recolhida</title>
+    <style>
+      :root {
+        --canvas: #181924;
+        --surface: #20212e;
+        --raise: #292b3b;
+        --line: #323447;
+        --text: #ecebf4;
+        --muted: #9899b0;
+        --accent: #aba6ff;
+        --on-accent: #17162b;
+        --moon: #f3c56b;
+        --error: #ff9d9f;
+        --add: #7ed8a8;
+        --add-bg: #7ed8a81a;
+        --add-strong: #7ed8a833;
+        --del-bg: #ff9d9f1a;
+        --del-strong: #ff9d9f33;
+        --term: #14151e;
+        --shadow: 0 12px 32px -16px #0009;
+        --font-mono: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
+        color-scheme: dark;
+      }
+      :root[data-theme='light'] {
+        --canvas: #eceef4;
+        --surface: #fff;
+        --raise: #f1f2f7;
+        --line: #e1e3ec;
+        --text: #1c1d2b;
+        --muted: #5d5f76;
+        --accent: #4a43c9;
+        --on-accent: #fff;
+        --moon: #8f5d00;
+        --error: #b02a30;
+        --add: #146c43;
+        --add-bg: #146c4314;
+        --add-strong: #146c4328;
+        --del-bg: #b02a3012;
+        --del-strong: #b02a3026;
+        --term: #f5f6fa;
+        --shadow: 0 12px 32px -18px #1c1d2b40;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        padding: 24px 28px 64px;
+        background: var(--canvas);
+        color: var(--text);
+        font: 14px/1.55 'Inter', 'Ubuntu Sans', Cantarell, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: var(--raise);
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 0 12px;
+        font-weight: 500;
+      }
+      button:hover {
+        filter: brightness(1.08);
+      }
+      button.quiet {
+        background: none;
+        color: var(--muted);
+      }
+      button.quiet:hover {
+        background: var(--raise);
+        color: var(--text);
+        filter: none;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+      button.icon {
+        width: 28px;
+        min-height: 28px;
+        padding: 0;
+      }
+
+      /* Topbar do mockup */
+      .topbar {
+        max-width: 1320px;
+        margin: 0 auto 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar h1 {
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        margin-right: auto;
+      }
+      .topbar p {
+        width: 100%;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .tabs {
+        display: inline-flex;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .tabs button {
+        background: none;
+        color: var(--muted);
+        min-height: 26px;
+        padding: 0 10px;
+        font-size: 12.5px;
+        border-radius: 7px;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--raise);
+        color: var(--text);
+      }
+
+      .section {
+        max-width: 1320px;
+        margin: 0 auto 40px;
+        display: grid;
+        gap: 14px;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .section-head h2 {
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .section-head .hint {
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      .badge-num {
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--accent) 18%, transparent);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        align-items: start;
+      }
+      .compare.sidebar-grid {
+        grid-template-columns: 360px 1fr;
+      }
+      @media (max-width: 960px) {
+        .compare,
+        .compare.sidebar-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--canvas);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .card-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 14px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .card-label.after {
+        color: var(--accent);
+      }
+      .card-body {
+        padding: 18px 20px;
+      }
+
+      /* ========== 1. RESPOSTA: ANTES ========== */
+      .md-old {
+        display: grid;
+        gap: 8px;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      .md-old h3 {
+        margin-top: 4px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .md-old h4 {
+        margin-top: 4px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .md-old ul {
+        padding-left: 22px;
+      }
+      .md-old code {
+        padding: 1px 5px;
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        background: var(--raise);
+        border-radius: 5px;
+      }
+      .md-old pre {
+        padding: 10px 12px;
+        overflow: auto;
+        background: var(--raise);
+        border-radius: 10px;
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+      }
+      .md-old blockquote {
+        padding-left: 12px;
+        color: var(--muted);
+        border-left: 3px solid var(--line);
+      }
+      .md-old table {
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .md-old th,
+      .md-old td {
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        text-align: left;
+      }
+
+      /* ========== 1. RESPOSTA: DEPOIS ========== */
+      .md-new {
+        display: grid;
+        gap: 13px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--text);
+      }
+      .md-new p {
+        max-width: 68ch;
+      }
+      .md-new h3 {
+        margin-top: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15.5px;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        color: var(--text);
+      }
+      .md-new h3:first-child {
+        margin-top: 0;
+      }
+      .md-new h4 {
+        margin-top: 4px;
+        font-size: 13.5px;
+        font-weight: 650;
+        color: var(--accent);
+        letter-spacing: -0.005em;
+      }
+      .md-new ul,
+      .md-new ol {
+        display: grid;
+        gap: 6px;
+        padding-left: 20px;
+        max-width: 68ch;
+      }
+      .md-new li::marker {
+        color: var(--accent);
+      }
+      .md-new li > strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .md-new .inline-code {
+        padding: 1.5px 6px;
+        font-family: var(--font-mono);
+        font-size: 0.86em;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--text);
+      }
+      .md-new .file-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 7px;
+        font-family: var(--font-mono);
+        font-size: 0.84em;
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 11%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+        border-radius: 6px;
+        vertical-align: baseline;
+      }
+      .code-card {
+        background: var(--term);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px 6px 12px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        font-size: 11.5px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+      }
+      .code-head button {
+        min-height: 24px;
+        padding: 0 8px;
+        font-family: inherit;
+        font-size: 11.5px;
+        border-radius: 6px;
+        background: var(--raise);
+        color: var(--muted);
+      }
+      .code-head button:hover {
+        color: var(--text);
+      }
+      .code-head button.copied {
+        color: var(--add);
+      }
+      .code-card pre {
+        padding: 12px 14px;
+        overflow: auto;
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: var(--text);
+      }
+      .callout {
+        display: grid;
+        gap: 4px;
+        padding: 10px 14px;
+        background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+        border-left: 3px solid var(--accent);
+        border-radius: 0 10px 10px 0;
+        color: var(--text);
+        font-size: 13.5px;
+      }
+      .callout strong {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+      }
+      .table-wrap {
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        overflow: auto;
+        background: var(--surface);
+      }
+      .md-new table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .md-new th {
+        padding: 8px 12px;
+        text-align: left;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--raise);
+        border-bottom: 1px solid var(--line);
+      }
+      .md-new td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      .md-new tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .md-new tbody tr:nth-child(even) {
+        background: color-mix(in srgb, var(--raise) 32%, transparent);
+      }
+      .md-new tbody tr:hover {
+        background: color-mix(in srgb, var(--accent) 7%, transparent);
+      }
+      .md-new .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+      .answer-foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 6px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      /* ========== 2. DIFF: ANTES ========== */
+      .panel-old {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .panel-old ul {
+        list-style: none;
+        display: grid;
+        gap: 2px;
+      }
+      .panel-old li button {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 0 8px;
+        min-height: 28px;
+        font-weight: 400;
+        font-size: 13px;
+        background: none;
+        color: var(--muted);
+      }
+      .panel-old li button[aria-current='true'] {
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow);
+      }
+      .panel-old li code {
+        width: 14px;
+        color: var(--accent);
+        font-family: var(--font-mono);
+      }
+      .panel-old .path {
+        flex: 1;
+        text-align: left;
+      }
+      .panel-old .state {
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .panel-old .diff {
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 8px 0;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.7;
+        overflow: auto;
+      }
+      .panel-old .diff div {
+        padding: 0 12px;
+        white-space: pre;
+      }
+      .panel-old .add {
+        background: var(--add-bg);
+        color: var(--add);
+      }
+      .panel-old .del {
+        background: var(--del-bg);
+        color: var(--error);
+      }
+      .panel-old .hunk {
+        color: var(--muted);
+      }
+
+      /* ========== 2. DIFF: DEPOIS ========== */
+      .panel-new {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .files-card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 5px;
+        display: grid;
+        gap: 2px;
+      }
+      .file-row {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 8px;
+        padding: 6px 9px;
+        min-height: 32px;
+        border-radius: 8px;
+        background: none;
+        font-weight: 400;
+        font-size: 12.5px;
+        text-align: left;
+      }
+      .file-row[aria-current='true'] {
+        background: var(--raise);
+        color: var(--text);
+        box-shadow: inset 2px 0 0 var(--accent);
+      }
+      .st-badge {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        display: inline-grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        flex: none;
+      }
+      .st-m {
+        background: color-mix(in srgb, var(--moon) 18%, transparent);
+        color: var(--moon);
+      }
+      .st-a {
+        background: var(--add-bg);
+        color: var(--add);
+      }
+      .st-d {
+        background: var(--del-bg);
+        color: var(--error);
+      }
+      .file-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .file-name .dir {
+        color: var(--muted);
+      }
+      .file-name .base {
+        color: var(--text);
+        font-weight: 550;
+      }
+      .stat {
+        display: inline-flex;
+        gap: 5px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        flex: none;
+      }
+      .stat .p {
+        color: var(--add);
+      }
+      .stat .m {
+        color: var(--error);
+      }
+      .pill-done {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--add-bg);
+        color: var(--add);
+      }
+      .pill-pend {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--moon);
+        flex: none;
+      }
+
+      .diff-card {
+        background: var(--term);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .diff-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 8px 10px 8px 12px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .diff-head .title {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        margin-right: auto;
+      }
+      .diff-head .title .dir {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .diff-head button {
+        min-height: 26px;
+        padding: 0 9px;
+        font-size: 12px;
+        border-radius: 7px;
+      }
+      .diff-scroll {
+        overflow: auto;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.65;
+        user-select: text;
+      }
+      .d-line {
+        display: grid;
+        grid-template-columns: 38px 38px 20px minmax(max-content, 1fr);
+        min-width: 100%;
+      }
+      .d-line .ln {
+        padding: 0 8px 0 4px;
+        text-align: right;
+        color: color-mix(in srgb, var(--muted) 70%, transparent);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+        border-right: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+      }
+      .d-line .sig {
+        text-align: center;
+        user-select: none;
+        font-weight: 600;
+      }
+      .d-line .code {
+        padding: 0 14px 0 4px;
+        white-space: pre;
+      }
+      .d-line.ctx .sig {
+        color: transparent;
+      }
+      .d-line.add {
+        background: var(--add-bg);
+        box-shadow: inset 3px 0 0 var(--add);
+      }
+      .d-line.add .ln {
+        color: color-mix(in srgb, var(--add) 80%, transparent);
+        border-right-color: color-mix(in srgb, var(--add) 22%, transparent);
+      }
+      .d-line.add .sig {
+        color: var(--add);
+      }
+      .d-line.add .hl {
+        background: var(--add-strong);
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+      .d-line.del {
+        background: var(--del-bg);
+        box-shadow: inset 3px 0 0 var(--error);
+      }
+      .d-line.del .ln {
+        color: color-mix(in srgb, var(--error) 80%, transparent);
+        border-right-color: color-mix(in srgb, var(--error) 22%, transparent);
+      }
+      .d-line.del .sig {
+        color: var(--error);
+      }
+      .d-line.del .hl {
+        background: var(--del-strong);
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+      .d-hunk {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px;
+        background: color-mix(in srgb, var(--raise) 75%, var(--surface));
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        font-size: 11.5px;
+      }
+      .d-hunk:first-child {
+        border-top: 0;
+      }
+      .d-hunk .range {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .d-hunk .ctx-fn {
+        color: var(--muted);
+        opacity: 0.85;
+      }
+
+      /* ========== 3. SIDEBAR RECOLHIDA ========== */
+      .sb-stage {
+        display: flex;
+        gap: 28px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .sb-box {
+        display: grid;
+        gap: 8px;
+        justify-items: center;
+      }
+      .sb-box > small {
+        font-size: 11.5px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* Sidebar ANTES (52px — fiel ao bug real) */
+      .sb-old {
+        width: 52px;
+        height: 410px;
+        padding: 8px 8px 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: var(--canvas);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .sb-old .brand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .sb-old .dev {
+        background: #f3c56b;
+        color: #151820;
+        font-size: 10px;
+        font-weight: 700;
+        border-radius: 4px;
+        padding: 1px 6px;
+      }
+      .sb-old .new {
+        min-height: 34px;
+        padding: 0;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        border-radius: 8px;
+      }
+      .sb-old .tree {
+        flex: 1;
+        overflow-y: scroll; /* simula scrollbar real do WebKit */
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sb-old .session {
+        width: 100%;
+        padding: 9px 0;
+        background: none;
+        border-radius: 10px;
+        display: flex;
+        justify-content: center;
+      }
+      .sb-old .session[aria-current='true'] {
+        background: var(--surface);
+      }
+      .sb-old .mark {
+        position: relative;
+        display: flex;
+      }
+      .sb-old .picon {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        background: var(--line);
+        display: grid;
+        place-items: center;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .sb-old .badge {
+        position: absolute;
+        right: -6px;
+        bottom: -5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--canvas);
+        display: grid;
+        place-items: center;
+      }
+      .sb-old .foot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      /* Destaque sutil do corte na versão "antes" */
+      .sb-old-wrap {
+        position: relative;
+      }
+      .clip-note {
+        position: absolute;
+        left: 60px;
+        top: 122px;
+        width: 190px;
+        font-size: 11.5px;
+        color: var(--error);
+        background: var(--del-bg);
+        border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+        border-radius: 8px;
+        padding: 6px 8px;
+        line-height: 1.4;
+      }
+
+      /* Sidebar DEPOIS (60px — sem corte, alvos 38x38, indicador lateral) */
+      .sb-new-wrap {
+        display: flex;
+        align-items: flex-start;
+        gap: 0;
+        position: relative;
+      }
+      .sb-new {
+        width: 60px;
+        height: 410px;
+        padding: 10px 6px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .sb-new .brand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        width: 100%;
+      }
+      .sb-new .logo-box {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .sb-new .dev {
+        background: #f3c56b;
+        color: #151820;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        border-radius: 4px;
+        padding: 1px 5px;
+        line-height: 1.25;
+      }
+      .sb-new .sep-line {
+        width: 24px;
+        height: 1px;
+        background: var(--line);
+        flex: none;
+      }
+      .sb-new .new-btn {
+        width: 38px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--accent) 16%, var(--raise));
+        color: var(--accent);
+        border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .sb-new .tree {
+        flex: 1;
+        width: 100%;
+        overflow-y: auto;
+        scrollbar-width: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 0;
+      }
+      .sb-new .tree::-webkit-scrollbar {
+        display: none;
+      }
+      .sb-new .session {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0;
+        border-radius: 10px;
+        background: none;
+        flex: none;
+      }
+      .sb-new .session:hover {
+        background: var(--raise);
+      }
+      .sb-new .session[aria-current='true'] {
+        background: var(--raise);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .sb-new .session[aria-current='true']::before {
+        content: '';
+        position: absolute;
+        left: -10px;
+        top: 9px;
+        bottom: 9px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--accent);
+      }
+      .sb-new .mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+      }
+      .sb-new .picon {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text);
+        background: var(--line);
+      }
+      .sb-new .picon.a {
+        background: #383363;
+        color: #d6d2ff;
+      }
+      .sb-new .picon.b {
+        background: #1e4239;
+        color: #9be4c5;
+      }
+      .sb-new .picon.c {
+        background: #47322a;
+        color: #f6c4a8;
+      }
+      .sb-new .badge {
+        position: absolute;
+        right: -3px;
+        bottom: -3px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--surface);
+        display: grid;
+        place-items: center;
+      }
+      .sb-new .foot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        width: 100%;
+        padding-top: 6px;
+        border-top: 1px solid var(--line);
+      }
+      .sb-new .foot button {
+        width: 34px;
+        height: 30px;
+        min-height: 30px;
+        border-radius: 8px;
+      }
+      .sb-new .toggle-btn {
+        width: 34px;
+        height: 26px;
+        min-height: 26px;
+        border-radius: 7px;
+      }
+
+      /* Tooltip simulado ao lado da sidebar nova */
+      .sb-tooltip {
+        margin-left: 14px;
+        margin-top: 152px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 12px;
+        box-shadow: var(--shadow);
+        display: grid;
+        gap: 4px;
+        min-width: 220px;
+      }
+      .sb-tooltip strong {
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .sb-tooltip .meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+      }
+      .sb-notes {
+        margin-top: 18px;
+        margin-left: 14px;
+        display: grid;
+        gap: 7px;
+        font-size: 12.5px;
+        color: var(--muted);
+        max-width: 420px;
+      }
+      .sb-notes li {
+        margin-left: 16px;
+      }
+      .sb-notes strong {
+        color: var(--text);
+      }
+
+      .moon-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: block;
+      }
+      .moon-run {
+        background: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .moon-wait {
+        background: var(--moon);
+      }
+      .moon-idle {
+        background: var(--muted);
+        opacity: 0.65;
+      }
+      .moon-done {
+        background: var(--add);
+      }
+
+      .sb-panel-detail {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .sb-old-panel {
+        padding: 20px 20px 24px;
+        display: flex;
+        align-items: flex-start;
+        min-height: 454px;
+      }
+      .sb-new-panel {
+        padding: 20px;
+        display: flex;
+        align-items: flex-start;
+        min-height: 454px;
+      }
+      .check-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Mockup — Resposta, Diff e Sidebar recolhida</h1>
+      <div class="tabs" role="group" aria-label="Tema">
+        <button id="theme-dark" aria-pressed="true" onclick="setTheme('dark')">Escuro</button>
+        <button id="theme-light" aria-pressed="false" onclick="setTheme('light')">Claro</button>
+      </div>
+      <p>
+        Prévia visual estática usando os tokens reais de <code>frontend/src/app.css</code>. Nada foi alterado no código do app ainda.
+      </p>
+    </header>
+
+    <!-- 1. FORMATAÇÃO DA RESPOSTA -->
+    <section class="section">
+      <div class="section-head">
+        <span class="badge-num">1</span>
+        <h2>Formatação da resposta do agente</h2>
+        <span class="hint">Hierarquia tipográfica, blocos de código com barra/copiar, tabelas em card, callout e chips de arquivo.</span>
+      </div>
+      <div class="compare">
+        <div class="card">
+          <div class="card-label">Antes (atual)</div>
+          <div class="card-body">
+            <div class="md-old">
+              <h3>Resumo da otimização</h3>
+              <p>Reduzi o uso de RAM em <code>WebKitWebProcess</code> fazendo lazy-load do terminal e limitando os caches.</p>
+              <h4>O que mudou</h4>
+              <ul>
+                <li><strong>Terminal sob demanda</strong> em <code>App.svelte</code> e <code>Pane.svelte</code>.</li>
+                <li><strong>Cache de conversas</strong> reduzido de 30 para 8 em <code>Conversation.svelte</code>.</li>
+                <li><strong>Go runtime</strong> com <code>debug.SetMemoryLimit(96 &lt;&lt; 20)</code>.</li>
+              </ul>
+              <pre><code>export function diffLines(diff: string, limit: number) {
+  const all = diff.split('\n');
+  return all.slice(0, limit);
+}</code></pre>
+              <blockquote>Sem impacto perceptível na abertura inicial do chat.</blockquote>
+              <table>
+                <thead>
+                  <tr><th>Métrica</th><th>Antes</th><th>Depois</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Bundle inicial</td><td>675 KB</td><td>341 KB</td></tr>
+                  <tr><td>PSS WebKit</td><td>128,9 MB</td><td>99,7 MB</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label after">Depois (proposto)</div>
+          <div class="card-body">
+            <div class="md-new">
+              <h3>Resumo da otimização</h3>
+              <p>
+                Reduzi o uso de RAM no <span class="inline-code">WebKitWebProcess</span> carregando o terminal sob demanda e limitando os caches em memória.
+              </p>
+
+              <h4>O que mudou</h4>
+              <ul>
+                <li>
+                  <strong>Terminal sob demanda</strong> em
+                  <span class="file-chip">App.svelte</span> e <span class="file-chip">Pane.svelte</span>.
+                </li>
+                <li>
+                  <strong>Cache de conversas</strong> reduzido de <span class="inline-code">30</span> para <span class="inline-code">8</span> em
+                  <span class="file-chip">Conversation.svelte</span>.
+                </li>
+                <li>
+                  <strong>Go runtime</strong> configurado com <span class="inline-code">debug.SetMemoryLimit(96 &lt;&lt; 20)</span>.
+                </li>
+              </ul>
+
+              <div class="code-card">
+                <div class="code-head">
+                  <span>typescript · view.ts</span>
+                  <button onclick="copyCode(this)">Copiar</button>
+                </div>
+                <pre><code>export function diffLines(diff: string, limit: number) {
+  const all = diff.split('\n');
+  return all.slice(0, limit);
+}</code></pre>
+              </div>
+
+              <div class="callout">
+                <strong>Observação</strong>
+                <span>Sem impacto perceptível na abertura inicial do chat — o chunk do terminal só baixa ao abrir a aba.</span>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Métrica</th>
+                      <th class="num">Antes</th>
+                      <th class="num">Depois</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Bundle inicial</td>
+                      <td class="num">675 KB</td>
+                      <td class="num" style="color: var(--add); font-weight: 600">341 KB (-49%)</td>
+                    </tr>
+                    <tr>
+                      <td>PSS WebKit</td>
+                      <td class="num">128,9 MB</td>
+                      <td class="num" style="color: var(--add); font-weight: 600">99,7 MB (-23%)</td>
+                    </tr>
+                    <tr>
+                      <td>RssAnon total</td>
+                      <td class="num">136,1 MB</td>
+                      <td class="num" style="color: var(--add); font-weight: 600">113,7 MB (-16%)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="answer-foot">
+                <span>19:42</span>
+                <span>·</span>
+                <span>482 caracteres</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DIFF VISUAL -->
+    <section class="section">
+      <div class="section-head">
+        <span class="badge-num">2</span>
+        <h2>Visualização do Diff</h2>
+        <span class="hint">Lista de arquivos em card com badge colorido e +/−, números de linha duplos, barra lateral e hunk header limpo.</span>
+      </div>
+      <div class="compare">
+        <div class="card">
+          <div class="card-label">Antes (atual)</div>
+          <div class="card-body">
+            <div class="panel-old">
+              <ul>
+                <li>
+                  <button aria-current="true">
+                    <code>M</code>
+                    <span class="path">frontend/src/lib/view.ts</span>
+                    <span class="state">Pendente</span>
+                  </button>
+                </li>
+                <li>
+                  <button>
+                    <code>M</code>
+                    <span class="path">frontend/src/lib/components/Sidebar.svelte</span>
+                    <span class="state">Aceito</span>
+                  </button>
+                </li>
+                <li>
+                  <button>
+                    <code>A</code>
+                    <span class="path">frontend/src/lib/markdown.test.ts</span>
+                    <span class="state">Pendente</span>
+                  </button>
+                </li>
+              </ul>
+              <div class="diff">
+                <div class="hunk">@@ -208,9 +208,14 @@ export function diffLines(diff: string, limit: number) {</div>
+                <div>  const all = diff.split('\n');</div>
+                <div>  const start = all.findIndex((l) =&gt; l.startsWith('@@'));</div>
+                <div class="del">- return {</div>
+                <div class="del">-   lines: body.slice(0, limit).map((text) =&gt; ({ text, kind: kind(text) })),</div>
+                <div class="del">-   cut: body.length &gt; limit,</div>
+                <div class="del">- };</div>
+                <div class="add">+ let oldNo = 0;</div>
+                <div class="add">+ let newNo = 0;</div>
+                <div class="add">+ return {</div>
+                <div class="add">+   lines: parseHunks(body, limit),</div>
+                <div class="add">+   cut: body.length &gt; limit,</div>
+                <div class="add">+ };</div>
+                <div> }</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label after">Depois (proposto)</div>
+          <div class="card-body">
+            <div class="panel-new">
+              <div class="files-card">
+                <button class="file-row" aria-current="true">
+                  <span class="st-badge st-m">M</span>
+                  <span class="file-name"><span class="dir">frontend/src/lib/</span><span class="base">view.ts</span></span>
+                  <span class="stat"><span class="p">+6</span><span class="m">-4</span></span>
+                  <span class="pill-pend" title="Pendente"></span>
+                </button>
+                <button class="file-row">
+                  <span class="st-badge st-m">M</span>
+                  <span class="file-name"><span class="dir">frontend/src/lib/components/</span><span class="base">Sidebar.svelte</span></span>
+                  <span class="stat"><span class="p">+14</span><span class="m">-9</span></span>
+                  <span class="pill-done">Aceito</span>
+                </button>
+                <button class="file-row">
+                  <span class="st-badge st-a">A</span>
+                  <span class="file-name"><span class="dir">frontend/src/lib/</span><span class="base">markdown.test.ts</span></span>
+                  <span class="stat"><span class="p">+42</span></span>
+                  <span class="pill-pend" title="Pendente"></span>
+                </button>
+              </div>
+
+              <div class="diff-card">
+                <div class="diff-head">
+                  <span class="title"><span class="dir">frontend/src/lib/</span>view.ts</span>
+                  <span class="stat"><span class="p">+6</span><span class="m">-4</span></span>
+                  <button class="primary">Aceitar</button>
+                  <button>Reverter</button>
+                  <button class="quiet icon" title="Abrir no editor" aria-label="Abrir no editor">
+                    <svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                  </button>
+                </div>
+                <div class="diff-scroll">
+                  <div class="d-hunk">
+                    <span class="range">@@ -208,9 +208,11 @@</span>
+                    <span class="ctx-fn">function diffLines(diff: string, limit: number)</span>
+                  </div>
+                  <div class="d-line ctx"><span class="ln">208</span><span class="ln">208</span><span class="sig"> </span><span class="code">  const all = diff.split('\n');</span></div>
+                  <div class="d-line ctx"><span class="ln">209</span><span class="ln">209</span><span class="sig"> </span><span class="code">  const start = all.findIndex((l) =&gt; l.startsWith('@@'));</span></div>
+                  <div class="d-line del"><span class="ln">210</span><span class="ln"></span><span class="sig">-</span><span class="code">  return {</span></div>
+                  <div class="d-line del"><span class="ln">211</span><span class="ln"></span><span class="sig">-</span><span class="code">    lines: <span class="hl">body.slice(0, limit).map((t) =&gt; ({ t }))</span>,</span></div>
+                  <div class="d-line del"><span class="ln">212</span><span class="ln"></span><span class="sig">-</span><span class="code">    cut: body.length &gt; limit,</span></div>
+                  <div class="d-line del"><span class="ln">213</span><span class="ln"></span><span class="sig">-</span><span class="code">  };</span></div>
+                  <div class="d-line add"><span class="ln"></span><span class="ln">210</span><span class="sig">+</span><span class="code">  let oldNo = 0;</span></div>
+                  <div class="d-line add"><span class="ln"></span><span class="ln">211</span><span class="sig">+</span><span class="code">  let newNo = 0;</span></div>
+                  <div class="d-line add"><span class="ln"></span><span class="ln">212</span><span class="sig">+</span><span class="code">  return {</span></div>
+                  <div class="d-line add"><span class="ln"></span><span class="ln">213</span><span class="sig">+</span><span class="code">    lines: <span class="hl">parseHunks(body, limit)</span>,</span></div>
+                  <div class="d-line add"><span class="ln"></span><span class="ln">214</span><span class="sig">+</span><span class="code">    cut: body.length &gt; limit,</span></div>
+                  <div class="d-line add"><span class="ln"></span><span class="ln">215</span><span class="sig">+</span><span class="code">  };</span></div>
+                  <div class="d-line ctx"><span class="ln">214</span><span class="ln">216</span><span class="sig"> </span><span class="code">}</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SIDEBAR ESQUERDA RECOLHIDA -->
+    <section class="section">
+      <div class="section-head">
+        <span class="badge-num">3</span>
+        <h2>Sidebar esquerda recolhida</h2>
+        <span class="hint">Largura 60px (antes 52px), ícones 24×24 sem recorte, scrollbar oculta, indicador lateral ativo e alvos 38×38.</span>
+      </div>
+      <div class="compare sidebar-grid">
+        <div class="card">
+          <div class="card-label">Antes (52px — ícone/badge cortando)</div>
+          <div class="card-body sb-old-panel">
+            <div class="sb-old-wrap">
+              <div class="sb-old">
+                <div class="brand">
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="var(--accent)" /><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke="var(--accent)" /></svg>
+                  <span class="dev">DEV</span>
+                  <button class="quiet icon" aria-label="Expandir"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
+                </div>
+                <button class="new" aria-label="Nova sessão"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+                <div class="tree">
+                  <button class="session" aria-current="true">
+                    <span class="mark"><span class="picon">L</span><span class="badge"><span class="moon-dot moon-run"></span></span></span>
+                  </button>
+                  <button class="session">
+                    <span class="mark"><span class="picon">M</span><span class="badge"><span class="moon-dot moon-wait"></span></span></span>
+                  </button>
+                  <button class="session">
+                    <span class="mark"><span class="picon">S</span><span class="badge"><span class="moon-dot moon-idle"></span></span></span>
+                  </button>
+                </div>
+                <div class="foot">
+                  <button class="quiet icon" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
+                  <button class="quiet icon" aria-label="Uso"><svg viewBox="0 0 24 24"><path d="M12 14l4-4" /><circle cx="12" cy="12" r="9" /></svg></button>
+                  <button class="quiet icon" aria-label="Arquivadas"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" /></svg></button>
+                  <button class="quiet icon" aria-label="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg></button>
+                </div>
+              </div>
+              <div class="clip-note">
+                Só sobram ~28px úteis quando a scrollbar aparece: o ícone 16px e o badge (<code>right: -6px</code>) ficam apertados e cortados.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label after">Depois (60px — proposta otimizada)</div>
+          <div class="card-body sb-new-panel">
+            <div class="sb-panel-detail">
+              <div class="sb-new-wrap">
+                <div class="sb-new">
+                  <div class="brand">
+                    <div class="logo-box" title="Luna">
+                      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="var(--accent)" /><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke="var(--accent)" /></svg>
+                    </div>
+                    <span class="dev">DEV</span>
+                    <button class="quiet toggle-btn" aria-label="Expandir" title="Expandir barra">
+                      <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+                    </button>
+                  </div>
+                  <div class="sep-line"></div>
+                  <button class="new-btn" aria-label="Nova sessão" title="Nova sessão">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+                  </button>
+                  <div class="tree">
+                    <button class="session" aria-current="true" title="Otimizar RAM da Luna · rod. agora">
+                      <span class="mark"><span class="picon a">L</span><span class="badge"><span class="moon-dot moon-run"></span></span></span>
+                    </button>
+                    <button class="session" title="Publicar capítulo 12 · aguardando">
+                      <span class="mark"><span class="picon b">M</span><span class="badge"><span class="moon-dot moon-wait"></span></span></span>
+                    </button>
+                    <button class="session" title="Ajuste checkout · concluída">
+                      <span class="mark"><span class="picon c">S</span><span class="badge"><span class="moon-dot moon-done"></span></span></span>
+                    </button>
+                    <button class="session" title="Sem projeto · ociosa">
+                      <span class="mark"><span class="picon">L</span><span class="badge"><span class="moon-dot moon-idle"></span></span></span>
+                    </button>
+                  </div>
+                  <div class="foot">
+                    <button class="quiet icon" aria-label="Buscar" title="Buscar (Ctrl+K)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
+                    <button class="quiet icon" aria-label="Uso" title="Uso"><svg viewBox="0 0 24 24"><path d="M12 14l4-4" /><circle cx="12" cy="12" r="9" /></svg></button>
+                    <button class="quiet icon" aria-label="Arquivadas" title="Arquivadas"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" /></svg></button>
+                    <button class="quiet icon" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="check-list">
+                <div class="sb-tooltip">
+                  <strong>Otimizar RAM da Luna</strong>
+                  <div class="meta">
+                    <span class="moon-dot moon-run"></span>
+                    <span>main · Agy · 2m</span>
+                  </div>
+                </div>
+                <ul class="sb-notes">
+                  <li><strong>60px de largura</strong> (+8px) com <code>padding: 10px 6px 8px</code> — sobram 48px internos limpos.</li>
+                  <li><strong>Alvo 38×38px</strong> e <strong>ícone do projeto 24×24px</strong> centralizado (antes 16px espremido).</li>
+                  <li><strong>Badge da lua</strong> dentro da área do botão (<code>right: -3px; bottom: -3px</code>) — sem recorte.</li>
+                  <li><strong>Scrollbar oculta</strong> (<code>scrollbar-width: none</code>) na lista recolhida para nunca empurrar os ícones.</li>
+                  <li><strong>Barra lateral esquerda roxa</strong> marca a sessão ativa mesmo sem texto.</li>
+                  <li><strong>Selo DEV</strong> e botão de expandir alinhados com o logo; separador sutil antes do rodapé.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.getElementById('theme-dark').setAttribute('aria-pressed', String(theme === 'dark'));
+        document.getElementById('theme-light').setAttribute('aria-pressed', String(theme === 'light'));
+      }
+      function copyCode(btn) {
+        const text = btn.closest('.code-card').querySelector('code').textContent;
+        navigator.clipboard?.writeText(text).catch(() => {});
+        btn.textContent = 'Copiado!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Copiar';
+          btn.classList.remove('copied');
+        }, 1600);
+      }
+    </script>
+  </body>
+</html>

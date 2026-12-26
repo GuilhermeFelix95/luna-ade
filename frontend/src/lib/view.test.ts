@@ -81,11 +81,18 @@ test('conversation items keep their order and newest version', () => {
 
 test('a diff is shown without headers, with each line classified', () => {
   const diff = 'diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n---old\n+++new\n same\n';
-  const { lines, cut } = diffLines(diff, 10);
+  const { lines, added, removed, cut } = diffLines(diff, 10);
   assert.deepEqual(
     lines.map((l) => l.kind),
     ['hunk', 'del', 'add', ''],
   );
+  assert.equal(lines[0].range, '@@ -1 +1 @@');
+  assert.equal(lines[1].oldNo, 1);
+  assert.equal(lines[2].newNo, 1);
+  assert.equal(lines[3].oldNo, 2);
+  assert.equal(lines[3].newNo, 2);
+  assert.equal(added, 1);
+  assert.equal(removed, 1);
   assert.equal(cut, false);
   assert.equal(diffLines(diff, 2).cut, true);
   assert.deepEqual(diffLines('Binary files differ\n', 10).lines, []);

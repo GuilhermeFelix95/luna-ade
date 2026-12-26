@@ -118,7 +118,9 @@
 
 <nav data-luna="sidebar" class={{ collapsed: app.projectsCollapsed }}>
   <div class="brand">
-    <img data-luna="logo" src={panther} alt="" width="22" height="22" />
+    <span class="logo-box">
+      <img data-luna="logo" src={panther} alt="" width="22" height="22" />
+    </span>
     {#if !app.projectsCollapsed}
       <h1>Luna</h1>
     {/if}
@@ -135,6 +137,7 @@
       <Icon name={app.projectsCollapsed ? 'right' : 'left'} />
     </button>
   </div>
+  {#if app.projectsCollapsed}<div class="sep-line" aria-hidden="true"></div>{/if}
   <button class="new" title={texts.newSession} aria-label={texts.newSession} onclick={onaddsession}>
     <Icon name="plus" />
     {#if !app.projectsCollapsed}{texts.newSession}{/if}
@@ -680,29 +683,135 @@
     align-items: center;
     gap: 2px;
   }
+  .logo-box {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .sep-line {
+    width: 24px;
+    height: 1px;
+    margin: 0 auto;
+    background: var(--line);
+    flex: none;
+  }
   .collapsed {
-    width: 52px;
-    padding: 8px 8px 0;
+    width: 60px;
+    padding: 10px 6px 8px;
+    align-items: center;
+    gap: 8px;
   }
   .collapsed .brand {
     flex-direction: column;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
+    width: 100%;
     height: auto;
     padding: 0;
   }
+  .collapsed .logo-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--raise);
+    border: 1px solid var(--line);
+  }
+  .collapsed .dev {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    line-height: 1.25;
+  }
   .collapsed .toggle {
     margin: 0;
+    width: 34px;
+    min-height: 26px;
+    border-radius: 7px;
   }
   .collapsed .new {
+    width: 38px;
+    min-height: 38px;
     justify-content: center;
     padding: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 16%, var(--raise));
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    box-shadow: none;
+  }
+  .collapsed .tree {
+    width: 100%;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 0;
+  }
+  .collapsed .tree::-webkit-scrollbar {
+    display: none;
+  }
+  .collapsed .item {
+    display: flex;
+    justify-content: center;
+    width: 100%;
   }
   .collapsed .session {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
     justify-content: center;
-    padding: 9px 0;
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 10px;
+  }
+  .collapsed .session[aria-current='true'] {
+    background: var(--raise);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .collapsed .session[aria-current='true']::before {
+    content: '';
+    position: absolute;
+    left: -11px;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+  .collapsed .mark {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    display: grid;
+    place-items: center;
+  }
+  .collapsed .mark > :global(img),
+  .collapsed .mark > :global(span:not(.badge)) {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 24px;
+  }
+  .collapsed .badge {
+    right: -3px;
+    bottom: -3px;
+    background: var(--canvas);
+    padding: 1.5px;
   }
   .collapsed .foot {
     flex-direction: column;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .collapsed .foot button {
+    width: 34px;
+    min-height: 30px;
   }
 </style>
