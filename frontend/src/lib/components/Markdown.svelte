@@ -1,4 +1,13 @@
 <script lang="ts">
+  import { visualAddress } from '../visualAddress.ts';
+  import LocalLinkMenu from './LocalLinkMenu.svelte';
+  let menu = $state<{ url: string; x: number; y: number }>();
+  function context(event: MouseEvent, url: string) {
+    if (!files?.openLocal || !visualAddress(url)?.url) return;
+    event.preventDefault();
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { url, x: event.clientX || rect.left, y: event.clientY || rect.bottom };
+  }
   import { Browser } from '@wailsio/runtime';
   import { getFileLinks } from '../filelinks.ts';
   import { linkify, markdown, splitStableMarkdown, type Block, type Inline } from '../markdown.ts';
@@ -47,6 +56,22 @@
   }
 </script>
 
+{#if menu}
+  <LocalLinkMenu
+    host={new URL(menu.url).host}
+    x={menu.x}
+    y={menu.y}
+    onclose={() => (menu = undefined)}
+    onpick={(visual) => {
+      if (!menu) return;
+      const url = menu.url;
+      menu = undefined;
+      if (visual) files?.openLocal?.(url);
+      else void Browser.OpenURL(url);
+    }}
+  />
+{/if}
+
 <!-- Every piece of the agent's text goes in as text, never as HTML. -->
 {#snippet spans(nodes: Inline[])}
   {#each nodes as node, i (i)}
@@ -70,7 +95,12 @@
         </span>
       {/if}
     {:else if node.type === 'link'}
-      <button class="link" title={node.url} onclick={() => void Browser.OpenURL(node.url)}>
+      <button
+        class="link"
+        title={node.url}
+        oncontextmenu={(event) => context(event, node.url)}
+        onclick={() => void Browser.OpenURL(node.url)}
+      >
         {@render spans(node.children)}
       </button>
     {:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import VisualPanel from './VisualPanel.svelte';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
   import { app, saveLayout, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
@@ -122,6 +123,15 @@
         >
           <Icon name="branch" /><span class="label">{texts.worktreesTab}</span>
         </button>
+        <button
+          role="tab"
+          aria-label="Visuals"
+          title="Visuals"
+          aria-selected={tab === 'visuals'}
+          onclick={() => showPanel('visuals')}
+        >
+          <Icon name="visuals" /><span class="label">Visuals</span>
+        </button>
         {#each plugins.panels as panel (panel.key)}
           <button
             role="tab"
@@ -158,6 +168,7 @@
       </button>
     </header>
   {/if}
+  {#if open && tab === 'visuals'}<VisualPanel id={folder.id} />{/if}
   <!-- Stays mounted when hidden: it counts the changed files. -->
   {#if session}
     <div class="pane" hidden={!open || tab !== 'diff'}>

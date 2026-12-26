@@ -40,3 +40,26 @@ Sistema: <tokens/componentes alterados> — afeta: <telas>
 Autocrítica: <o que foi corrigido antes de mostrar>
 Em aberto: <decisões pendentes do usuário>
 ```
+
+## Entrega no painel Visuals
+Este guia automático só se aplica a tarefas visuais. Ao criar ou redesenhar interfaces,
+pedir mockup ou editar uma proposta, entregue uma versão completa em exatamente
+um bloco como abaixo, na resposta final, antes de implementar. Aguarde aprovação
+explícita mesmo em modo planejamento. Ao receber aprovação para implementar,
+implemente a versão indicada sem gerar outra proposta. Para ajustes pontuais
+no código sem pedido de mockup, siga o atalho. Não use o bloco em outras tarefas.
+
+```luna-visual
+{"title":"Reserva","screens":[{"name":"Mobile","width":390,"height":800,"html":"<main style='padding:24px;background:white'><button style='background:green;color:white'>Reservar</button></main>"}]}
+```
+
+JSON válido até 80 mil caracteres, 1 a 6 telas incluindo desktop e mobile se necessário,
+largura 240–1920 e altura 200–2400. Apenas HTML com style inline, tags div, main,
+header, footer, section, nav, article, aside, span, h1 a h6, p, strong, small,
+button, ul, li, br. Sem scripts, links, imagens externas ou formulários.
+Use dados realistas e composição específica do produto. Cada edição inclui todas as telas.
+
+Para pedidos de geração de imagem avulsa, use a ferramenta de imagens disponível.
+Quando ela salvar um arquivo local, inclua na resposta final uma referência Markdown
+![Descrição](caminho) para cada imagem no projeto ou em CODEX_HOME/generated_images.
+Use o caminho real, sem inventar arquivos. Não use o bloco de mockup para imagens avulsas.

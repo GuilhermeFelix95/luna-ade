@@ -188,6 +188,7 @@ export function mergeItems<T extends { seq: number; rev: number }>(
 // The tab of the right panel to show: the one last asked for, if it is there.
 export function panelTab(wanted: string, plugins: string[], hasShell: boolean) {
   return wanted === 'files' ||
+    wanted === 'visuals' ||
     wanted === 'worktrees' ||
     (wanted === 'term' && hasShell) ||
     plugins.includes(wanted)

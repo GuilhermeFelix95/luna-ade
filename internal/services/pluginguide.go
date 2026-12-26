@@ -53,7 +53,7 @@ func (s *Sessions) withGuide(typed, sent string) string {
 	if s.officialEnabled(promptSystemCommand) && mentions(typed, promptSystemCommand) {
 		sent += "\n\n" + promptSystemGuide
 	}
-	if s.officialEnabled(visualsCommand) && mentions(typed, visualsCommand) {
+	if s.officialEnabled(visualsCommand) {
 		sent += "\n\n" + visualsGuide
 	}
 	if s.Browser != nil && s.officialEnabled(browserCommand) && mentions(typed, browserCommand) {

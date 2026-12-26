@@ -89,6 +89,9 @@ func (s *Sessions) save(id string, item *core.Item) {
 func (s *Sessions) flush(id string, c *chat) {
 	if c.stream != nil {
 		c.stream.Text = c.streamBuf.String()
+		if c.stream.Type == core.ItemMessage {
+			s.capturePictures(id, c.stream)
+		}
 		s.save(id, c.stream)
 		c.streamBuf.Reset()
 		c.stream, c.dirty = nil, false
