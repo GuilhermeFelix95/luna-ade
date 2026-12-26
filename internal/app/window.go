@@ -202,6 +202,16 @@ func (w *Window) SetNotifySound(on bool) error {
 	return w.store.SetSetting(notifySoundKey, value)
 }
 
+// SetAutoSteps mirrors the floating steps card setting, so the agent is asked
+// to publish its steps while it is on.
+func (w *Window) SetAutoSteps(on bool) error {
+	value := open
+	if !on {
+		value = noticesOff
+	}
+	return w.store.SetSetting("auto_steps", value)
+}
+
 // PlanAutoImplement reports whether Planejamento proceeds directly to implementation after the plan.
 func (w *Window) PlanAutoImplement() (bool, error) {
 	value, err := w.store.Setting("plan_auto_implement")

@@ -529,7 +529,7 @@
           </div>
           <div class="set">
             <b>Card flutuante de etapas</b>
-            <small>Exibir automaticamente o card de etapas ao iniciar a Luna.</small>
+            <small>Exibir o card de etapas e pedir ao agente que as publique.</small>
             <Switch
               label="Card flutuante de etapas"
               checked={app.autoShowSteps}
