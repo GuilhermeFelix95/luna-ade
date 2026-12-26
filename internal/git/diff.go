@@ -24,7 +24,9 @@ func (t Tree) args(args ...string) []string {
 	return append([]string{"--git-dir=" + t.Shadow, "--work-tree=" + t.Dir}, args...)
 }
 
-func (t Tree) run(args ...string) (string, error) { return run(t.Dir, t.args(args...)...) }
+func (t Tree) run(args ...string) (string, error)        { return run(t.Dir, t.args(args...)...) }
+func (t Tree) runRead(args ...string) (string, error)    { return runRead(t.Dir, t.args(args...)...) }
+func (t Tree) runRawRead(args ...string) (string, error) { return runRawRead(t.Dir, t.args(args...)...) }
 
 // Change is a file that differs from the base commit.
 type Change struct {
@@ -47,11 +49,11 @@ func against(base string, path ...string) []string {
 // Changes lists what differs between base and the files of the tree, untracked
 // ones included, ordered by path.
 func Changes(t Tree, base string) ([]Change, error) {
-	tracked, err := t.run(append([]string{"diff", "--name-status", "-z", "--no-renames", "--no-ext-diff"}, against(base)...)...)
+	tracked, err := t.runRawRead(append([]string{"diff", "--name-status", "-z", "--no-renames", "--no-ext-diff"}, against(base)...)...)
 	if err != nil {
 		return nil, err
 	}
-	untracked, err := t.run("ls-files", "-z", "--others", "--exclude-standard")
+	untracked, err := t.runRawRead("ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +91,7 @@ func InBase(t Tree, base, path string) bool {
 	if base != "" {
 		args = []string{literal, "ls-tree", "--name-only", base, "--", path}
 	}
-	out, err := t.run(args...)
+	out, err := t.runRead(args...)
 	return err == nil && out != ""
 }
 
@@ -116,11 +118,11 @@ func Diff(t Tree, base, path string, limit int) (text string, truncated bool, er
 	options := []string{literal, "-c", "core.quotepath=false", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames"}
 	args := append(slices.Clone(options), against(base, path)...)
 	// git does not diff untracked files against a commit.
-	if tracked, _ := t.run(literal, "ls-files", "-z", "--", path); tracked == "" && !InBase(t, base, path) {
+	if tracked, _ := t.runRawRead(literal, "ls-files", "-z", "--", path); tracked == "" && !InBase(t, base, path) {
 		args = append(options, "--no-index", "--", "/dev/null", path)
 	}
 	cmd := exec.CommandContext(ctx, "git", t.args(args...)...)
-	cmd.Dir, cmd.Env = t.Dir, environ()
+	cmd.Dir, cmd.Env = t.Dir, readEnviron()
 	out, errOut := &capped{max: limit}, &capped{max: 2048}
 	cmd.Stdout, cmd.Stderr = out, errOut
 	var exit *exec.ExitError

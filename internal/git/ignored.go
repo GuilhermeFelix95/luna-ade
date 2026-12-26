@@ -21,7 +21,7 @@ func Ignored(dir string, paths []string) (map[string]bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", "check-ignore", "-z", "--stdin")
-	cmd.Dir, cmd.Env = dir, environ()
+	cmd.Dir, cmd.Env = dir, readEnviron()
 	cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
 	var out bytes.Buffer
 	cmd.Stdout = &out
@@ -44,7 +44,7 @@ func IgnoredFiles(dir string) ([]string, error) {
 	if _, err := Root(dir); err != nil {
 		return nil, nil
 	}
-	out, err := run(dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+	out, err := runRawRead(dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
 	if err != nil {
 		return nil, err
 	}

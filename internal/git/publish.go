@@ -41,7 +41,7 @@ func paths(out string) []string {
 
 // Dirty lists the files whose content or index differs from HEAD.
 func Dirty(dir string) (map[string]bool, error) {
-	out, err := run(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
+	out, err := runRawRead(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
 	if err != nil {
 		return nil, err
 	}
@@ -56,30 +56,30 @@ func Dirty(dir string) (map[string]bool, error) {
 
 // HasHead reports whether dir is a git repository with at least one commit.
 func HasHead(dir string) bool {
-	_, err := run(dir, "rev-parse", "--verify", "--quiet", "HEAD")
+	_, err := runRead(dir, "rev-parse", "--verify", "--quiet", "HEAD")
 	return err == nil
 }
 
 // Committed lists the files that differ between two commits.
 func Committed(dir, base, head string) ([]string, error) {
-	out, err := run(dir, "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", base, head, "--")
+	out, err := runRawRead(dir, "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", base, head, "--")
 	return paths(out), err
 }
 
 // Branch returns the checked out branch, empty when detached.
 func Branch(dir string) string {
-	name, _ := run(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
+	name, _ := runRead(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
 	return name
 }
 
 // Tip returns the commit of a local branch.
 func Tip(dir, branch string) (string, error) {
-	return run(dir, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)
+	return runRead(dir, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)
 }
 
 // Outgoing lists, newest first, the commits of head after base on no remote.
 func Outgoing(dir, base, head string) ([]string, error) {
-	out, err := run(dir, "log", "--no-decorate", "--no-show-signature", "--format=%h %s", base+".."+head, "--not", "--remotes", "--")
+	out, err := runRead(dir, "log", "--no-decorate", "--no-show-signature", "--format=%h %s", base+".."+head, "--not", "--remotes", "--")
 	if out == "" {
 		return nil, err
 	}

@@ -16,7 +16,7 @@ const maxCounted = 1 << 20
 
 // Lines counts the lines of each change against base. Binary files count zero.
 func Lines(t Tree, base string, changes []Change) (map[string]Count, error) {
-	out, err := t.run(append([]string{"diff", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv"}, against(base)...)...)
+	out, err := t.runRawRead(append([]string{"diff", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv"}, against(base)...)...)
 	if err != nil {
 		return nil, err
 	}
