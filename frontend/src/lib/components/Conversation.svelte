@@ -709,6 +709,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden scroll; /* the bar's room is always kept: see .dockwrap */
+    overflow-anchor: none;
     padding: 20px calc(var(--side) + var(--cards, 0px)) 14px var(--side);
   }
   .content {
