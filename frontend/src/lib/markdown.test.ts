@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linkify, markdown, spans, type Block, type Inline } from './markdown.ts';
+import {
+  linkify,
+  markdown,
+  spans,
+  splitStableMarkdown,
+  type Block,
+  type Inline,
+} from './markdown.ts';
 
 // A compact form of the tree, to compare.
 const flat = (nodes: Inline[]): string =>
@@ -55,9 +62,20 @@ test('only makes web links, and loads no image', () => {
     flat(spans('[doc](https://a.test/x) veja https://b.test.')),
     'link:https://a.test/x(doc) veja link:https://b.test(https://b.test).',
   );
-  for (const text of ['[x](javascript:alert(1))', '[x](file:///etc/passwd)']) {
-    assert.equal(flat(spans(text)), text);
-  }
+  assert.equal(flat(spans('[x](javascript:alert(1))')), '[x](javascript:alert(1))');
+  const fileNodes = spans(
+    '[question.go](file:///home/user/Luna%20ADE/internal/services/question.go#L384-L429)',
+  );
+  assert.equal(fileNodes.length, 1);
+  assert.deepEqual(fileNodes[0], {
+    type: 'file',
+    path: '/home/user/Luna ADE/internal/services/question.go',
+    line: 384,
+    endLine: 429,
+    children: [{ type: 'text', text: 'question.go' }],
+  });
+  const etcNode = spans('[x](file:///etc/passwd)')[0];
+  assert.equal(etcNode.type, 'file');
   assert.equal(flat(spans('![logo](https://a.test/i.png)')), 'logo');
 });
 
@@ -90,4 +108,20 @@ test('makes every web address in the chat clickable', () => {
     flat(linkify('veja **isso** em http://a.test/p?q=1.')),
     'veja **isso** em link:http://a.test/p?q=1(http://a.test/p?q=1).',
   );
+});
+
+test('splits stable markdown prefix safely outside fences and lists', () => {
+  const [stable, tail] = splitStableMarkdown('# Título\n\nParágrafo 1\n\nParágrafo em andamento');
+  assert.equal(stable, '# Título\n\nParágrafo 1\n\n');
+  assert.equal(tail, 'Parágrafo em andamento');
+
+  const fenced = 'Intro\n\n```ts\nconst a = 1;\n\nconst b = 2;';
+  const [fStable, fTail] = splitStableMarkdown(fenced);
+  assert.equal(fStable, 'Intro\n\n');
+  assert.equal(fTail, '```ts\nconst a = 1;\n\nconst b = 2;');
+
+  const list = '- um\n\n- dois\n\nFinal';
+  const [lStable, lTail] = splitStableMarkdown(list);
+  assert.equal(lStable, '- um\n\n- dois\n\n');
+  assert.equal(lTail, 'Final');
 });

@@ -382,19 +382,17 @@ func (s *Sessions) askQuestion(ctx context.Context, sessionID, requestID string,
 		}
 		return reply.answers, false, nil
 	case <-ctx.Done():
+		// Keep the question item visible so the user can still answer after a
+		// client-side MCP timeout; AnswerQuestion will forward the reply as a
+		// follow-up message if the waiter is already gone.
 		qs.cancel(requestID)
-		c.mu.Lock()
-		if pending := c.pending[requestID]; pending != nil {
-			pending.Resolved = true
-			s.save(sessionID, pending)
-			delete(c.pending, requestID)
-		}
-		c.mu.Unlock()
 		return nil, true, nil
 	}
 }
 
 // AnswerQuestion resolves a pending ask_question item and unblocks the agent.
+// If the MCP caller already timed out, the formatted answers are sent as a
+// follow-up user message so the conversation can continue seamlessly.
 func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error {
 	c := s.chat(id)
 	c.mu.Lock()
@@ -408,6 +406,7 @@ func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error 
 		c.mu.Unlock()
 		return err
 	}
+	questions := item.Questions
 	item.Resolved = true
 	item.Answer = string(encoded)
 	s.save(id, item)
@@ -420,8 +419,12 @@ func (s *Sessions) AnswerQuestion(id, requestID string, answers []string) error 
 	qs := s.questions
 	s.mu.Unlock()
 
-	if qs != nil {
-		qs.resolve(requestID, questionReply{answers: answers})
+	if qs != nil && qs.resolve(requestID, questionReply{answers: answers}) {
+		return nil
+	}
+	reply := formatQuestionAnswers(questions, answers, false)
+	if reply != "" {
+		go func() { _ = s.Prompt(id, reply) }()
 	}
 	return nil
 }

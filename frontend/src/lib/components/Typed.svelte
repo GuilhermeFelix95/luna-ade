@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { tick, untrack, type Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { revealStep } from '../reveal.ts';
 
-  // Text that grows is typed on screen. fresh: it has just arrived, so it starts
-  // empty; otherwise what is already there is shown at once.
+  // Smooth ~60 FPS reveal for newly arriving text without flicker or extra ticks.
   let {
     text,
     fresh = false,
@@ -25,11 +24,13 @@
   let before = 0;
 
   function step(now: number) {
-    // About 30 times a second: each step parses the text again.
-    if (now - before >= 30) {
-      shown = revealStep(text, shown, Math.min(now - before, 50), deadline - now);
+    if (now - before >= 16) {
+      const next = revealStep(text, shown, Math.min(now - before, 50), deadline - now);
+      if (next !== shown) {
+        shown = next;
+        onstep?.();
+      }
       before = now;
-      if (onstep) void tick().then(onstep);
     }
     frame = shown < text.length ? requestAnimationFrame(step) : 0;
   }
@@ -41,7 +42,7 @@
         shown = length;
         return;
       }
-      deadline = performance.now() + 500;
+      deadline = performance.now() + 420;
       if (!frame) {
         before = performance.now();
         frame = requestAnimationFrame(step);
@@ -63,18 +64,22 @@
   .writing :global(.md > :is(ul, ol):last-child > li:last-child > p:last-child::after),
   .writing :global(.md > :not(p, ul, ol):last-child::after) {
     display: inline-block;
-    width: 7px;
-    height: 1.05em;
-    margin-left: 2px;
+    width: 6px;
+    height: 1.02em;
+    margin-left: 3px;
     vertical-align: text-bottom;
     content: '';
     background: var(--accent);
-    border-radius: 1px;
-    animation: blink 1s steps(2, start) infinite;
+    border-radius: 2px;
+    will-change: opacity;
+    animation: cursor-fade 880ms ease-in-out infinite alternate;
   }
-  @keyframes blink {
+  @keyframes cursor-fade {
+    from {
+      opacity: 0.95;
+    }
     to {
-      visibility: hidden;
+      opacity: 0.18;
     }
   }
 </style>

@@ -6,7 +6,7 @@ export type Inline =
   | { type: 'code'; text: string; lang?: string }
   | { type: 'strong' | 'em' | 'del'; children: Inline[] }
   | { type: 'link'; url: string; children: Inline[] }
-  | { type: 'file'; path: string; children: Inline[] }; // a link with no scheme
+  | { type: 'file'; path: string; line?: number; endLine?: number; children: Inline[] }; // a file link (relative or file://)
 
 export type Block =
   | { type: 'p'; children: Inline[] }
@@ -31,6 +31,29 @@ function codeSpan(text: string): Inline {
   return bare.exec(text)?.[0] === text ? link(text, code) : code;
 }
 
+function parseFileURL(raw: string): { path: string; line?: number; endLine?: number } | null {
+  if (!raw.startsWith('file:///')) return null;
+  let body = raw.slice('file://'.length);
+  let line: number | undefined;
+  let endLine: number | undefined;
+  const hash = body.indexOf('#');
+  if (hash !== -1) {
+    const frag = body.slice(hash + 1);
+    body = body.slice(0, hash);
+    const m = /^L(\d+)(?:-L?(\d+))?$/i.exec(frag);
+    if (m) {
+      line = parseInt(m[1], 10);
+      if (m[2]) endLine = parseInt(m[2], 10);
+    }
+  }
+  try {
+    body = decodeURIComponent(body);
+  } catch {
+    // Keep raw path if percent-encoding is malformed.
+  }
+  return body ? { path: body, line, endLine } : null;
+}
+
 const inline: { re: RegExp; node: (m: RegExpExecArray, depth: number) => Inline }[] = [
   { re: /\\([\\`*_~[\]()#+\-.!|>])/y, node: (m) => ({ type: 'text', text: m[1] }) },
   { re: /(`+)([\s\S]*?[^`])\1(?!`)/y, node: (m) => codeSpan(m[2]) },
@@ -38,6 +61,14 @@ const inline: { re: RegExp; node: (m: RegExpExecArray, depth: number) => Inline 
   {
     re: /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/y,
     node: (m, d) => ({ type: 'link', url: m[2], children: spans(m[1], d + 1) }),
+  },
+  {
+    re: /\[([^\]\n]+)\]\((file:\/\/\/[^)\s]+)\)/y,
+    node: (m, d) => {
+      const parsed = parseFileURL(m[2]);
+      if (!parsed) return { type: 'text', text: m[0] };
+      return { type: 'file', ...parsed, children: spans(m[1], d + 1) };
+    },
   },
   {
     re: /\[([^\]\n]+)\]\(([^)\s:]+)\)/y,
@@ -234,4 +265,31 @@ export function markdown(text: string, cache = true): Block[] {
     }
   }
   return parsed;
+}
+
+// Splits a streaming Markdown message into a stable prefix of completed top-level
+// blocks (safe to cache) and the active tail currently being written.
+export function splitStableMarkdown(text: string): [string, string] {
+  const norm = text.replace(/\r/g, '');
+  let activeFence = '';
+  let lastSplit = 0;
+  let pos = 0;
+  const lines = norm.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const open = fence.exec(line)?.[1];
+    if (open) {
+      if (!activeFence) activeFence = open;
+      else if (line.trim().startsWith(activeFence)) activeFence = '';
+    } else if (!activeFence && line.trim() === '' && i + 1 < lines.length) {
+      const next = lines[i + 1];
+      // Avoid splitting inside indented list continuations or blockquotes.
+      if (next.trim() !== '' && !/^[ \t>]/.test(next) && !item.test(next)) {
+        lastSplit = pos + line.length + 1;
+      }
+    }
+    pos += line.length + 1;
+  }
+  if (!lastSplit) return ['', norm];
+  return [norm.slice(0, lastSplit), norm.slice(lastSplit)];
 }
