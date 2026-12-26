@@ -29,7 +29,7 @@ func TestSideBarsStartCollapsedAndAreRemembered(t *testing.T) {
 	expect(Layout{Right: true, Width: 420})
 }
 
-func TestChoicesAreRememberedAndPermissionStartsAsking(t *testing.T) {
+func TestChoicesAreRememberedAndPermissionDefaultsToAll(t *testing.T) {
 	store, err := sqlite.Open(filepath.Join(t.TempDir(), "luna.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -37,10 +37,10 @@ func TestChoicesAreRememberedAndPermissionStartsAsking(t *testing.T) {
 	defer func() { _ = store.Close() }()
 	w := NewWindow(store)
 
-	if got, err := w.Choices(); err != nil || got != (Choices{}) {
+	if got, err := w.Choices(); err != nil || got != (Choices{AllowAll: true}) {
 		t.Fatalf("first run: %+v, %v", got, err)
 	}
-	want := Choices{Agent: "codex-acp", AllowAll: true, Tab: "term"}
+	want := Choices{Agent: "codex-acp", AllowAll: false, Tab: "term"}
 	if err := w.SetChoices(want); err != nil {
 		t.Fatal(err)
 	}

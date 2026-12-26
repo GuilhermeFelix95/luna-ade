@@ -52,7 +52,7 @@ export const app = $state({
   planAutoImplement: true, // execute after finishing a Planejamento plan
   updates: 0, // counts changes of what the agents offer
   panelTab: 'diff', // 'diff', 'term', 'files' or a plugin's panel
-  choices: { agent: '', allowAll: false }, // of the last new session
+  choices: { agent: '', allowAll: true }, // of the last new session
   openFiles: {} as Record<string, string>, // the file shown in each session
   edits: {} as Record<string, Draft>, // files edited and not saved
   commitMessages: {} as Record<string, string>,
