@@ -41,18 +41,32 @@ func Ignored(dir string, paths []string) (map[string]bool, error) {
 // IgnoredFiles lists the files git leaves out of dir. A folder ignored as a
 // whole, such as node_modules, is not opened.
 func IgnoredFiles(dir string) ([]string, error) {
-	if _, err := Root(dir); err != nil {
-		return nil, nil
-	}
-	out, err := runRawRead(dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+	_, files, err := IgnoredEntries(dir)
 	if err != nil {
 		return nil, err
 	}
-	var files []string
+	return files, nil
+}
+
+// IgnoredEntries returns ignored directories (without trailing slash) and
+// ignored files in dir, as reported by git. Outside a git repository both are nil.
+func IgnoredEntries(dir string) (dirs, files []string, err error) {
+	if _, err := Root(dir); err != nil {
+		return nil, nil, nil
+	}
+	out, err := runRawRead(dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, p := range strings.Split(out, "\x00") {
-		if p != "" && !strings.HasSuffix(p, "/") {
+		if p == "" {
+			continue
+		}
+		if strings.HasSuffix(p, "/") {
+			dirs = append(dirs, strings.TrimSuffix(p, "/"))
+		} else {
 			files = append(files, p)
 		}
 	}
-	return files, nil
+	return dirs, files, nil
 }

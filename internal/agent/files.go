@@ -10,14 +10,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+
+	"luna/internal/git"
 )
 
 const maxFileBytes = 2 << 20
 
 // Workspace confines file tools to a directory. Close after all turns finish.
 type Workspace struct {
+	dir  string
 	root *os.Root
 	mu   sync.Mutex
 }
@@ -27,7 +31,7 @@ func OpenWorkspace(dir string) (*Workspace, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Workspace{root: root}, nil
+	return &Workspace{dir: dir, root: root}, nil
 }
 func (w *Workspace) Close() error { return w.root.Close() }
 func (w *Workspace) Tools() []Tool {
@@ -176,17 +180,20 @@ func (w *Workspace) list(ctx context.Context, input json.RawMessage) (string, er
 	}
 	defer dir.Close()
 	entries, err := dir.ReadDir(1001)
-	if err != nil {
+	if err != nil && !errors.Is(err, io.EOF) {
 		return "", err
 	}
+	truncated := len(entries) > 1000
+	if truncated {
+		entries = entries[:1000]
+	}
+	slices.SortFunc(entries, func(a, b fs.DirEntry) int {
+		return strings.Compare(a.Name(), b.Name())
+	})
 	var out strings.Builder
-	for i, e := range entries {
+	for _, e := range entries {
 		if err := ctx.Err(); err != nil {
 			return "", err
-		}
-		if i == 1000 {
-			out.WriteString("… resultados truncados\n")
-			break
 		}
 		out.WriteString(e.Name())
 		if e.IsDir() {
@@ -194,8 +201,43 @@ func (w *Workspace) list(ctx context.Context, input json.RawMessage) (string, er
 		}
 		out.WriteByte('\n')
 	}
+	if truncated {
+		out.WriteString("… resultados truncados\n")
+	}
 	return out.String(), nil
 }
+
+func (w *Workspace) ignoredSets() (map[string]bool, map[string]bool) {
+	igDirs := map[string]bool{}
+	igFiles := map[string]bool{}
+	if dirs, files, err := git.IgnoredEntries(w.dir); err == nil && (len(dirs) > 0 || len(files) > 0) {
+		for _, d := range dirs {
+			igDirs[d] = true
+		}
+		for _, f := range files {
+			igFiles[f] = true
+		}
+		return igDirs, igFiles
+	}
+	// Fallback outside git repos: respect simple entries in root .gitignore.
+	if data, err := w.root.ReadFile(".gitignore"); err == nil {
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "!") {
+				continue
+			}
+			line = strings.TrimPrefix(line, "/")
+			if strings.HasSuffix(line, "/") {
+				igDirs[strings.TrimSuffix(line, "/")] = true
+			} else {
+				igDirs[line] = true
+				igFiles[line] = true
+			}
+		}
+	}
+	return igDirs, igFiles
+}
+
 func (w *Workspace) search(ctx context.Context, input json.RawMessage) (string, error) {
 	var args struct {
 		Query string `json:"query"`
@@ -203,9 +245,11 @@ func (w *Workspace) search(ctx context.Context, input json.RawMessage) (string, 
 	if err := json.Unmarshal(input, &args); err != nil || args.Query == "" || len(args.Query) > 4096 {
 		return "", errors.New("query required")
 	}
+	igDirs, igFiles := w.ignoredSets()
 	var out strings.Builder
 	matches := 0
 	visited := 0
+	var truncReason string
 	err := fs.WalkDir(w.root.FS(), ".", func(path string, d fs.DirEntry, walkErr error) error {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -214,13 +258,17 @@ func (w *Workspace) search(ctx context.Context, input json.RawMessage) (string, 
 			return nil
 		}
 		if d.IsDir() {
-			if path != "." && (d.Name() == ".git" || d.Name() == "node_modules") {
+			if path != "." && (d.Name() == ".git" || d.Name() == "node_modules" || igDirs[path] || igDirs[d.Name()]) {
 				return fs.SkipDir
 			}
 			return nil
 		}
+		if igFiles[path] || igFiles[d.Name()] {
+			return nil
+		}
 		visited++
 		if visited > 10000 {
+			truncReason = "\n[busca truncada: limite de 10000 arquivos atingido]\n"
 			return fs.SkipAll
 		}
 		if d.Type()&fs.ModeType != 0 {
@@ -250,6 +298,7 @@ func (w *Workspace) search(ctx context.Context, input json.RawMessage) (string, 
 				fmt.Fprintf(&out, "%s:%d: %s\n", path, n+1, line)
 				matches++
 				if matches >= 200 || out.Len() >= 128*1024 {
+					truncReason = "\n[resultados truncados: limite de 200 ocorrências ou 128 KiB atingido]\n"
 					return fs.SkipAll
 				}
 			}
@@ -258,6 +307,9 @@ func (w *Workspace) search(ctx context.Context, input json.RawMessage) (string, 
 	})
 	if err != nil {
 		return "", err
+	}
+	if truncReason != "" {
+		out.WriteString(truncReason)
 	}
 	return out.String(), nil
 }
