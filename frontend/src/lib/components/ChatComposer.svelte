@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
+  import { createAutosize } from '../autosize.ts';
   import { app, attempt } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
@@ -56,11 +57,21 @@
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
 
   const MAX_COMPOSER_HEIGHT = 160;
+  const resizeField = createAutosize(MAX_COMPOSER_HEIGHT);
+  let resizeFrame = 0;
   $effect(() => {
-    void app.drafts[session.id];
-    if (!field) return;
-    field.style.height = 'auto';
-    field.style.height = `${Math.min(field.scrollHeight, MAX_COMPOSER_HEIGHT)}px`;
+    const text = app.drafts[session.id] ?? '';
+    const box = field;
+    if (!box) return;
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      resizeField(box, text);
+    });
+    return () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = 0;
+    };
   });
 
   async function startEditQueue(index: number, text: string) {
