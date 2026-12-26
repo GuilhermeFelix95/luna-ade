@@ -64,6 +64,8 @@ type Sessions struct {
 	spareRest, longRest time.Duration
 	// PluginDir is where @luna-plugin tells the agent to write.
 	PluginDir string
+	// Plugins provides prompt hooks, plugin-declared tools and external drivers.
+	Plugins *Plugins
 	// ImageDir keeps the pictures the agents send; empty: they are dropped.
 	ImageDir string
 	// Home is where the CLIs keep their data; "": terminals do not resume.

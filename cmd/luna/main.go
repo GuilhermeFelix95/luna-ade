@@ -3,6 +3,7 @@ package main
 
 import (
 	_ "embed"
+	"encoding/json"
 	"log"
 	"log/slog"
 	"net/http"
@@ -82,6 +83,15 @@ func main() {
 	providers := agent.NewProviders(store)
 	images = filepath.Join(data, "images")
 	plugins = services.NewPlugins(store, filepath.Join(data, "plugins"), slices.Contains(os.Args[1:], "--no-plugins"))
+	plugins.OnEvent = func(pluginID, event string, data json.RawMessage) {
+		var payload any = nil
+		_ = json.Unmarshal(data, &payload)
+		wails.Event.Emit("plugin.event", map[string]any{
+			"pluginId": pluginID,
+			"event":    event,
+			"data":     payload,
+		})
+	}
 	defer plugins.Close()
 	sessions, err := services.NewSessions(store, services.Agents{
 		CLIs: map[string]drivers.Driver{
@@ -104,6 +114,7 @@ func main() {
 		log.Fatal(err)
 	}
 	sessions.PluginDir = filepath.Join(data, "plugins")
+	sessions.Plugins = plugins
 	sessions.ImageDir = images
 	if err := sessions.ClearAttachments(); err != nil {
 		log.Fatal(err)

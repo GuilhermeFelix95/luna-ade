@@ -26,9 +26,18 @@ const (
 	maxWallpaper   = 5 << 20
 )
 
-const themeSetting = "theme"
+const (
+	themeSetting      = "theme"
+	pluginDataPrefix  = "plugin-data:"
+	maxPluginDataKey  = 128
+	maxPluginDataSize = 256 << 10
+)
 
-var pluginID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+var (
+	pluginID      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+	pluginDataKey = regexp.MustCompile(`^[a-zA-Z0-9._:/-]{1,128}$`)
+	pluginToolID  = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
+)
 
 // Theme is a stylesheet a plugin offers.
 type Theme struct {
@@ -39,18 +48,35 @@ type Theme struct {
 	Wallpaper string `json:"wallpaper"`
 }
 
+// PluginTool describes a tool a plugin exposes to agents via its Go program.
+type PluginTool struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	InputSchema json.RawMessage `json:"inputSchema,omitempty"`
+}
+
+// PluginDriver describes an external conversation driver provided by a plugin.
+type PluginDriver struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Mode string `json:"mode"` // currently "acp"
+}
+
 // Plugin is a folder of the plugins directory, as its plugin.json says.
 type Plugin struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Version     string  `json:"version"`
-	Description string  `json:"description"`
-	Main        string  `json:"main"`
-	Go          string  `json:"go"`     // folder of its Go program, or ""
-	Source      string  `json:"source"` // address it was downloaded from, or ""
-	Themes      []Theme `json:"themes"`
-	Enabled     bool    `json:"enabled"`
-	Error       string  `json:"error"`
+	ID          string         `json:"id"`
+	Name        string         `json:"name"`
+	Version     string         `json:"version"`
+	Description string         `json:"description"`
+	Main        string         `json:"main"`
+	Go          string         `json:"go"`     // folder of its Go program, or ""
+	Source      string         `json:"source"` // address it was downloaded from, or ""
+	Themes      []Theme        `json:"themes"`
+	Hooks       []string       `json:"hooks,omitempty"`   // e.g. ["prompt"]
+	Tools       []PluginTool   `json:"tools,omitempty"`   // exposed via tool.call
+	Drivers     []PluginDriver `json:"drivers,omitempty"` // exposed via driver.*
+	Enabled     bool           `json:"enabled"`
+	Error       string         `json:"error"`
 }
 
 // PluginFile is a TypeScript file waiting to be compiled.
@@ -78,17 +104,32 @@ type Plugins struct {
 	dir   string
 	safe  bool // started with --no-plugins: nothing is loaded
 
-	mu     sync.Mutex
-	round  int
-	loaded map[string]loaded
-	served map[string][]byte // by address
-
-	programs map[string]*program // Go programs running, by plugin
+	mu        sync.Mutex
+	round     int
+	closed    bool
+	gen       map[string]int // incremented on every Load/forget/Close to drop stale loads
+	loaded    map[string]loaded
+	served    map[string][]byte // by address
+	programs  map[string]*program
+	manifests map[string]Plugin
+	driverSub map[string]*driverSub
+	// OnEvent, if set, receives unsolicited push events from a plugin's Go program.
+	OnEvent func(pluginID, event string, data json.RawMessage)
 }
 
 // NewPlugins reads plugins from dir.
 func NewPlugins(store *sqlite.Store, dir string, safe bool) *Plugins {
-	return &Plugins{store: store, dir: dir, safe: safe, loaded: map[string]loaded{}, served: map[string][]byte{}, programs: map[string]*program{}}
+	return &Plugins{
+		store:     store,
+		dir:       dir,
+		safe:      safe,
+		gen:       map[string]int{},
+		loaded:    map[string]loaded{},
+		served:    map[string][]byte{},
+		programs:  map[string]*program{},
+		manifests: map[string]Plugin{},
+		driverSub: map[string]*driverSub{},
+	}
 }
 
 // Safe says Luna was started without plugins.
@@ -132,6 +173,9 @@ func (p *Plugins) List() ([]Plugin, error) {
 }
 
 func (p *Plugins) read(id string) (Plugin, error) {
+	if info, err := os.Lstat(filepath.Join(p.dir, id)); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return Plugin{}, errors.New("pasta do plugin inválida")
+	}
 	root, err := os.OpenRoot(filepath.Join(p.dir, id))
 	if err != nil {
 		return Plugin{}, err
@@ -178,6 +222,39 @@ func (p *Plugins) read(id string) (Plugin, error) {
 			return Plugin{}, fmt.Errorf("a pasta %s precisa de um go.mod", v.Go)
 		}
 	}
+	if len(v.Hooks) > 0 || len(v.Tools) > 0 || len(v.Drivers) > 0 {
+		if v.Go == "" {
+			return Plugin{}, errors.New("hooks, tools e drivers precisam de um programa em go")
+		}
+		for _, h := range v.Hooks {
+			if h != "prompt" {
+				return Plugin{}, fmt.Errorf("hook desconhecido: %s", h)
+			}
+		}
+		seenTools := map[string]bool{}
+		for _, tool := range v.Tools {
+			if !pluginToolID.MatchString(tool.Name) {
+				return Plugin{}, fmt.Errorf("nome de ferramenta inválido: %s", tool.Name)
+			}
+			if seenTools[tool.Name] {
+				return Plugin{}, fmt.Errorf("ferramenta duplicada: %s", tool.Name)
+			}
+			seenTools[tool.Name] = true
+		}
+		seenDrivers := map[string]bool{}
+		for _, d := range v.Drivers {
+			if !pluginID.MatchString(d.ID) {
+				return Plugin{}, fmt.Errorf("id de driver inválido: %s", d.ID)
+			}
+			if d.Mode != "" && d.Mode != "acp" {
+				return Plugin{}, fmt.Errorf("modo de driver não suportado: %s", d.Mode)
+			}
+			if seenDrivers[d.ID] {
+				return Plugin{}, fmt.Errorf("id de driver duplicado: %s", d.ID)
+			}
+			seenDrivers[d.ID] = true
+		}
+	}
 	return v, nil
 }
 
@@ -211,16 +288,30 @@ func (p *Plugins) SetEnabled(id string, on bool) error {
 
 func (p *Plugins) forget(id string) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
+	p.gen[id]++
 	for address := range p.served {
 		if strings.HasPrefix(address, "/plugins/"+id+"/") {
 			delete(p.served, address)
 		}
 	}
 	delete(p.loaded, id)
-	if running := p.programs[id]; running != nil {
+	delete(p.manifests, id)
+	var subs []*driverSub
+	for k, sub := range p.driverSub {
+		if sub.pluginID == id {
+			subs = append(subs, sub)
+			delete(p.driverSub, k)
+		}
+	}
+	running := p.programs[id]
+	delete(p.programs, id)
+	p.mu.Unlock()
+	for _, sub := range subs {
+		sub.close()
+	}
+	if running != nil {
+		running.closeWriter()
 		running.stop()
-		delete(p.programs, id)
 	}
 }
 
@@ -233,6 +324,9 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	}
 	if p.safe || on != "on" || !pluginID.MatchString(id) {
 		return PluginCode{}, core.ErrNotFound
+	}
+	if info, err := os.Lstat(filepath.Join(p.dir, id)); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return PluginCode{}, errors.New("pasta do plugin inválida")
 	}
 	root, err := os.OpenRoot(filepath.Join(p.dir, id))
 	if err != nil {
@@ -253,6 +347,9 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	}
 
 	p.forget(id)
+	p.mu.Lock()
+	myGen := p.gen[id]
+	p.mu.Unlock()
 	bin := ""
 	if manifest.Go != "" {
 		if bin, err = p.buildProgram(id, manifest.Go); err != nil {
@@ -308,18 +405,62 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	}
 	var running *program
 	if bin != "" {
-		running, err = startProgram(bin, filepath.Join(p.dir, id))
+		onEvent := p.OnEvent
+		running, err = startProgram(bin, filepath.Join(p.dir, id), func(event string, data json.RawMessage) {
+			if event == "driver.event" {
+				p.dispatchDriverEvent(id, data)
+				return
+			}
+			if onEvent != nil {
+				onEvent(id, event, data)
+			}
+		})
 		if err != nil {
 			return PluginCode{}, err
 		}
 	}
 	p.mu.Lock()
+	if p.closed || p.gen[id] != myGen {
+		p.mu.Unlock()
+		if running != nil {
+			running.stop()
+		}
+		return PluginCode{}, core.ErrNotFound
+	}
+	for otherID, other := range p.manifests {
+		if otherID == id {
+			continue
+		}
+		for _, d := range manifest.Drivers {
+			for _, od := range other.Drivers {
+				if d.ID == od.ID {
+					p.mu.Unlock()
+					if running != nil {
+						running.stop()
+					}
+					return PluginCode{}, fmt.Errorf("id de driver duplicado: %s", d.ID)
+				}
+			}
+		}
+		for _, t := range manifest.Tools {
+			for _, ot := range other.Tools {
+				if t.Name == ot.Name {
+					p.mu.Unlock()
+					if running != nil {
+						running.stop()
+					}
+					return PluginCode{}, fmt.Errorf("ferramenta duplicada: %s", t.Name)
+				}
+			}
+		}
+	}
 	for k, v := range staged {
 		p.served[k] = v
 	}
 	if running != nil {
 		p.programs[id] = running
 	}
+	p.manifests[id] = manifest
 	p.loaded[id] = entry
 	p.mu.Unlock()
 	return code, nil
@@ -357,4 +498,32 @@ func (p *Plugins) SetTheme(theme string) error {
 		return core.ErrNotFound
 	}
 	return p.store.SetSetting(themeSetting, theme)
+}
+
+func validateDataKey(id, key string) (string, error) {
+	if !pluginID.MatchString(id) || len(key) > maxPluginDataKey || !pluginDataKey.MatchString(key) {
+		return "", core.ErrNotFound
+	}
+	return pluginDataPrefix + id + ":" + key, nil
+}
+
+// GetData returns a plugin-scoped value saved with SetData, or "".
+func (p *Plugins) GetData(id, key string) (string, error) {
+	storageKey, err := validateDataKey(id, key)
+	if err != nil {
+		return "", err
+	}
+	return p.store.Setting(storageKey)
+}
+
+// SetData saves a plugin-scoped string (typically JSON) in Luna's SQLite store.
+func (p *Plugins) SetData(id, key, value string) error {
+	storageKey, err := validateDataKey(id, key)
+	if err != nil {
+		return err
+	}
+	if len(value) > maxPluginDataSize {
+		return errors.New("dado grande demais para salvar no plugin")
+	}
+	return p.store.SetSetting(storageKey, value)
 }

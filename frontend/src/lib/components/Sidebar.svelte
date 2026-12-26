@@ -11,6 +11,7 @@
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
   import { visibleThreads } from '../threads.ts';
+  import { openPluginView, plugins, protectBrand } from '../plugins/plugins.svelte.ts';
   import ProjectIcon from './ProjectIcon.svelte';
 
   let {
@@ -128,7 +129,7 @@
       <img data-luna="logo" src={panther} alt="" width="30" height="30" />
     </span>
     {#if !app.projectsCollapsed}
-      <h1>Luna</h1>
+      <h1 data-luna="brand-name">Luna</h1>
     {/if}
     {#if luna.dev}<span class="dev">DEV</span>{/if}
     <button
@@ -138,6 +139,7 @@
       onclick={() => {
         app.projectsCollapsed = !app.projectsCollapsed;
         saveLayout();
+        if (!app.projectsCollapsed) void tick().then(protectBrand);
       }}
     >
       <Icon name={app.projectsCollapsed ? 'right' : 'left'} />
@@ -153,6 +155,26 @@
       <span>{texts.search}</span>
       <kbd>Ctrl K</kbd>
     </button>
+  {/if}
+  {#if plugins.sidebar.length}
+    <nav class="plugin-nav" aria-label="Plugins">
+      {#each plugins.sidebar as item (item.key)}
+        {const viewKey = $derived(item.view ? `${item.pluginId}:${item.view}` : '')}
+        <button
+          class={['quiet', 'plugin-item', { active: !!viewKey && plugins.activeView === viewKey }]}
+          title={item.title}
+          aria-label={item.title}
+          aria-current={viewKey && plugins.activeView === viewKey ? 'page' : undefined}
+          onclick={() => {
+            if (viewKey) openPluginView(viewKey);
+            else item.run?.();
+          }}
+        >
+          <span class="letter" aria-hidden="true">{item.title.slice(0, 1).toUpperCase()}</span>
+          {#if !app.projectsCollapsed}<span class="label">{item.title}</span>{/if}
+        </button>
+      {/each}
+    </nav>
   {/if}
   <div class="tree">
     {#each groups as project (project.id)}
@@ -713,5 +735,46 @@
   }
   .collapsed .foot {
     flex-direction: column;
+  }
+  .plugin-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 6px;
+  }
+  .plugin-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: left;
+  }
+  .plugin-item.active {
+    background: var(--raise);
+    color: var(--text);
+  }
+  .plugin-item .letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--raise);
+    font-size: 11px;
+    font-weight: 600;
+    flex: none;
+  }
+  .plugin-item .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .collapsed .plugin-item {
+    justify-content: center;
+    padding: 6px;
   }
 </style>

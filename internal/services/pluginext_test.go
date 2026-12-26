@@ -1,0 +1,192 @@
+package services
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"luna/internal/drivers"
+)
+
+const extPluginProgram = `package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+func main() {
+	lines := bufio.NewScanner(os.Stdin)
+	for lines.Scan() {
+		var r struct {
+			ID     int
+			Method string
+			Params json.RawMessage
+		}
+		if json.Unmarshal(lines.Bytes(), &r) != nil {
+			continue
+		}
+		switch r.Method {
+		case "prompt.hook":
+			var p struct {
+				Stage string
+				Text  string
+			}
+			_ = json.Unmarshal(r.Params, &p)
+			out, _ := json.Marshal(map[string]string{"text": p.Text + " [" + p.Stage + "]"})
+			fmt.Printf("{\"id\":%d,\"result\":%s}\n", r.ID, out)
+		case "tool.call":
+			var p struct {
+				Name      string
+				Arguments struct {
+					Value string
+				}
+			}
+			_ = json.Unmarshal(r.Params, &p)
+			out, _ := json.Marshal(map[string]string{"tool": p.Name, "echo": p.Arguments.Value})
+			fmt.Printf("{\"id\":%d,\"result\":%s}\n", r.ID, out)
+		case "driver.open":
+			fmt.Printf("{\"id\":%d,\"result\":{\"ref\":\"ext-ref\",\"canResume\":true}}\n", r.ID)
+		case "driver.prompt":
+			var p struct {
+				ConversationID string
+				Text           string
+			}
+			_ = json.Unmarshal(r.Params, &p)
+			ev1, _ := json.Marshal(map[string]any{"event": "driver.event", "data": map[string]any{"conversationId": p.ConversationID, "kind": "text", "text": "eco:" + p.Text}})
+			ev2, _ := json.Marshal(map[string]any{"event": "driver.event", "data": map[string]any{"conversationId": p.ConversationID, "kind": "turn_end"}})
+			fmt.Println(string(ev1))
+			fmt.Println(string(ev2))
+			if r.ID != 0 {
+				fmt.Printf("{\"id\":%d,\"result\":null}\n", r.ID)
+			}
+		case "driver.stop", "driver.cancel", "driver.respond":
+			fmt.Printf("{\"id\":%d,\"result\":null}\n", r.ID)
+		default:
+			fmt.Printf("{\"id\":%d,\"error\":\"desconhecido\"}\n", r.ID)
+		}
+	}
+}
+`
+
+func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
+	plugins, write := testPlugins(t)
+	write("sem-go/plugin.json", `{"hooks":["prompt"]}`)
+	list, err := plugins.List()
+	if err != nil || len(list) != 1 || !strings.Contains(list[0].Error, "programa em go") {
+		t.Fatalf("expected missing go error, got %+v %v", list, err)
+	}
+
+	write("ext/plugin.json", `{"go":"backend","hooks":["prompt"],"tools":[{"name":"echo_tool","description":"Eco"}],"drivers":[{"id":"ext-agent","name":"Ext","mode":"acp"}]}`)
+	write("ext/backend/go.mod", "module ext\n\ngo 1.22\n")
+	write("ext/backend/main.go", extPluginProgram)
+	if err := plugins.SetEnabled("ext", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plugins.Load("ext"); err != nil {
+		t.Fatal(err)
+	}
+
+	got := plugins.RunPromptHooks(context.Background(), "system", "s1", "claude-acp", "base")
+	if got != "base [system]" {
+		t.Fatalf("prompt hook: got %q", got)
+	}
+
+	tools := plugins.Tools()
+	if len(tools) != 1 || tools[0].Tool.Name != "echo_tool" {
+		t.Fatalf("tools: %+v", tools)
+	}
+	res, err := plugins.CallTool("ext", "echo_tool", json.RawMessage(`{"value":"oi"}`), "s1")
+	if err != nil || !strings.Contains(string(res), `"echo":"oi"`) {
+		t.Fatalf("tool call: %s %v", res, err)
+	}
+
+	drv := plugins.ChatDriver("ext-agent")
+	if drv == nil {
+		t.Fatal("expected external driver")
+	}
+	conv, err := drv.Open(context.Background(), drivers.ConversationConfig{SessionID: "s1", Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conv.Stop() }()
+	if conv.Ref() != "ext-ref" || !conv.CanResume() {
+		t.Fatalf("unexpected ref/resume: %q %v", conv.Ref(), conv.CanResume())
+	}
+	conv.Prompt("ola", nil)
+	var sawText, sawEnd bool
+	deadline := time.After(3 * time.Second)
+	for !(sawText && sawEnd) {
+		select {
+		case ev := <-conv.Events():
+			switch e := ev.(type) {
+			case drivers.Text:
+				if e.Text == "eco:ola" {
+					sawText = true
+				}
+			case drivers.TurnEnd:
+				if e.Err != nil {
+					t.Fatal(e.Err)
+				}
+				sawEnd = true
+			}
+		case <-deadline:
+			t.Fatalf("timeout waiting for driver events (text=%v end=%v)", sawText, sawEnd)
+		}
+	}
+
+	// Duplicate driver IDs across plugins must be rejected at Load.
+	write("ext2/plugin.json", `{"go":"backend","drivers":[{"id":"ext-agent","name":"Dup","mode":"acp"}]}`)
+	write("ext2/backend/go.mod", "module ext2\n\ngo 1.22\n")
+	write("ext2/backend/main.go", extPluginProgram)
+	if err := plugins.SetEnabled("ext2", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plugins.Load("ext2"); err == nil || !strings.Contains(err.Error(), "duplicado") {
+		t.Fatalf("expected duplicate driver error, got %v", err)
+	}
+
+	// Internal duplicate tool names in the same plugin must be rejected.
+	write("dup-tool/plugin.json", `{"go":"backend","tools":[{"name":"a","description":"1"},{"name":"a","description":"2"}]}`)
+	write("dup-tool/backend/go.mod", "module duptool\n\ngo 1.22\n")
+	if list, err := plugins.List(); err != nil {
+		t.Fatal(err)
+	} else {
+		var foundErr string
+		for _, item := range list {
+			if item.ID == "dup-tool" {
+				foundErr = item.Error
+			}
+		}
+		if !strings.Contains(foundErr, "duplicada") {
+			t.Fatalf("expected internal duplicate tool error, got %q", foundErr)
+		}
+	}
+}
+
+func TestDriverSubFloodAndConcurrentCloseNeverPanics(t *testing.T) {
+	sub := newDriverSub("p1")
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := range 500 {
+			sub.push(drivers.Text{Text: string(rune('a' + (i % 26)))})
+		}
+	}()
+	// Close concurrently without draining sub.events to verify no panic or deadlock.
+	time.Sleep(time.Millisecond)
+	sub.close()
+	<-done
+	select {
+	case _, ok := <-sub.events:
+		for ok {
+			_, ok = <-sub.events
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for driverSub.events to close")
+	}
+}

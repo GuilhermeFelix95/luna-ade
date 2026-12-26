@@ -1,10 +1,12 @@
 package services
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"luna/internal/git"
 	"luna/internal/store/sqlite"
@@ -101,6 +103,40 @@ func TestAPluginGoProgramIsBuiltAsideAnswersAndStops(t *testing.T) {
 	}
 	if _, err := plugins.Load("eco"); err == nil || !strings.Contains(err.Error(), "não compilou") {
 		t.Fatal(err)
+	}
+}
+
+func TestAPluginGoProgramEmitsPushEvents(t *testing.T) {
+	plugins, write := testPlugins(t)
+	got := make(chan string, 1)
+	plugins.OnEvent = func(pluginID, event string, data json.RawMessage) {
+		got <- pluginID + ":" + event + ":" + string(data)
+	}
+	write("pulso/plugin.json", `{"go":"backend"}`)
+	write("pulso/backend/go.mod", "module pulso\n\ngo 1.22\n")
+	write("pulso/backend/main.go", `package main
+import (
+	"fmt"
+	"os"
+)
+func main() {
+	fmt.Println("{\"event\":\"tick\",\"data\":{\"n\":1}}")
+	_, _ = os.Stdin.Read(make([]byte, 1))
+}
+`)
+	if err := plugins.SetEnabled("pulso", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plugins.Load("pulso"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case msg := <-got:
+		if msg != `pulso:tick:{"n":1}` {
+			t.Fatalf("unexpected event: %s", msg)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for plugin push event")
 	}
 }
 

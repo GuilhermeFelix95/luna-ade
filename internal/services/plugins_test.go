@@ -72,3 +72,28 @@ func TestPluginsAreOffUntilTurnedOnAndServeOnlyTheirFolder(t *testing.T) {
 		t.Error("loaded with --no-plugins")
 	}
 }
+
+func TestPluginStorageIsScopedAndValidated(t *testing.T) {
+	plugins, _ := testPlugins(t)
+	if err := plugins.SetData("notas", "state", `{"count":1}`); err != nil {
+		t.Fatal(err)
+	}
+	if err := plugins.SetData("outro", "state", `{"count":9}`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := plugins.GetData("notas", "state"); err != nil || got != `{"count":1}` {
+		t.Fatalf("got %q err %v", got, err)
+	}
+	if got, err := plugins.GetData("outro", "state"); err != nil || got != `{"count":9}` {
+		t.Fatalf("got %q err %v", got, err)
+	}
+	if err := plugins.SetData("notas", "bad key!", "x"); err == nil {
+		t.Fatal("accepted invalid storage key")
+	}
+	if err := plugins.SetData("../fora", "state", "x"); err == nil {
+		t.Fatal("accepted invalid plugin id")
+	}
+	if err := plugins.SetData("notas", "big", string(make([]byte, maxPluginDataSize+1))); err == nil {
+		t.Fatal("accepted oversized value")
+	}
+}
