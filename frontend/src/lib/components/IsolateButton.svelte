@@ -74,7 +74,7 @@
 
 <button
   type="button"
-  class={['chip', 'tree', { on }]}
+  class={['quiet', 'icon', 'tree', { on }]}
   aria-pressed={on}
   aria-disabled={off}
   aria-label={hint}
@@ -82,7 +82,6 @@
   onclick={() => !off && (asking = true)}
 >
   <Icon name="branch" />
-  <span>{texts.worktree}</span>
 </button>
 {#if asking && needsCommit}
   <FirstCommitDialog projectId={session.projectId} moving onanswer={answer} />

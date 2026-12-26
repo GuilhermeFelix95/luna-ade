@@ -10,14 +10,24 @@
     ready = true,
     plan = '',
     stage = 0,
+    floating = false,
+    onminimize,
+    onexpandchange,
   }: {
     kind?: 'plan' | 'question';
     ready?: boolean;
     plan?: string;
     stage?: number;
+    floating?: boolean;
+    onminimize?: () => void;
+    onexpandchange?: (expanded: boolean) => void;
   } = $props();
 
   let expanded = $state(false);
+  function toggleExpanded() {
+    expanded = !expanded;
+    onexpandchange?.(expanded);
+  }
   const steps = $derived(kind === 'plan' ? PLAN_STEPS : QUESTION_STEPS);
   const clampedStage = $derived(Math.max(0, Math.min(stage, steps.length - 1)));
   const progress = $derived(ready ? 1 : (clampedStage + 0.55) / steps.length);
@@ -27,7 +37,7 @@
 </script>
 
 <section
-  class={['plan-card', { ready, loading: !ready, expanded: ready && expanded }]}
+  class={['plan-card', { ready, loading: !ready, expanded: ready && expanded, floating }]}
   aria-label={heading}
   aria-busy={!ready}
 >
@@ -36,29 +46,55 @@
   </div>
 
   {#if ready}
-    <button
-      type="button"
-      class="plan-head interactive"
-      aria-expanded={expanded}
-      onclick={() => (expanded = !expanded)}
-    >
-      <span class="plan-title">
-        <span class="badge-dot ready" aria-hidden="true"></span>
-        <b>{heading}</b>
-        <span class="pill">Pronto</span>
-      </span>
-      <span class="plan-action">
-        {expanded ? 'Recolher' : 'Expandir'}
-        <span class="chevron" aria-hidden="true"><Icon name="down" /></span>
-      </span>
-    </button>
+    <div class="plan-head-row">
+      <button
+        type="button"
+        class="plan-head interactive"
+        aria-expanded={expanded}
+        onclick={toggleExpanded}
+      >
+        <span class="plan-title">
+          <span class="badge-dot ready" aria-hidden="true"></span>
+          <b>{heading}</b>
+          <span class="pill">Pronto</span>
+        </span>
+        <span class="plan-action">
+          {expanded ? 'Recolher' : 'Expandir'}
+          <span class="chevron" aria-hidden="true"><Icon name="down" /></span>
+        </span>
+      </button>
+      {#if floating && onminimize}
+        <button
+          type="button"
+          class="min-btn"
+          aria-label="Minimizar plano para o header"
+          title="Minimizar para o header"
+          onclick={onminimize}
+        >
+          —
+        </button>
+      {/if}
+    </div>
   {:else}
-    <div class="plan-head" role="status" aria-live="polite">
-      <span class="plan-title">
-        <span class="badge-dot pulsing" aria-hidden="true"></span>
-        <b>{heading}</b>
-      </span>
-      <span class="stage-count">{clampedStage + 1} / {steps.length}</span>
+    <div class="plan-head-row">
+      <div class="plan-head" role="status" aria-live="polite">
+        <span class="plan-title">
+          <span class="badge-dot pulsing" aria-hidden="true"></span>
+          <b>{heading}</b>
+        </span>
+        <span class="stage-count">{clampedStage + 1} / {steps.length}</span>
+      </div>
+      {#if floating && onminimize}
+        <button
+          type="button"
+          class="min-btn"
+          aria-label="Minimizar plano para o header"
+          title="Minimizar para o header"
+          onclick={onminimize}
+        >
+          —
+        </button>
+      {/if}
     </div>
   {/if}
 
@@ -113,6 +149,47 @@
     box-shadow:
       inset 0 0 0 1px color-mix(in srgb, var(--moon) 44%, var(--line)),
       0 8px 24px -14px rgba(0, 0, 0, 0.52);
+  }
+  .plan-card.floating {
+    width: min(390px, calc(100vw - 48px));
+    max-width: 100%;
+    margin-inline: 0;
+    background: color-mix(in srgb, var(--surface) 94%, var(--raise));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--moon) 34%, var(--line)),
+      0 18px 42px -12px rgba(0, 0, 0, 0.62);
+  }
+  .plan-card.floating .plan-body {
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .plan-head-row {
+    display: flex;
+    align-items: center;
+  }
+  .plan-head-row .plan-head {
+    flex: 1;
+    min-width: 0;
+  }
+  .min-btn {
+    flex: none;
+    margin-right: 8px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font: 600 12px/1 system-ui;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-fast),
+      color var(--motion-fast),
+      border-color var(--motion-fast);
+  }
+  .min-btn:hover {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    border-color: var(--line);
+    color: var(--text);
   }
   .progress-track {
     position: absolute;

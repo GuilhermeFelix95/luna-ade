@@ -27,8 +27,14 @@ test('streaming keeps the mascot anchored before paint until the user scrolls up
   thread.scrollHeight += 64;
   resize();
   assert.equal(thread.scrollTop, 264, '64px of new lines must be offset in the same paint');
+  // Layout growth + scroll clamping must not turn off auto-follow.
+  thread.scrollHeight += 80;
+  thread.scrollTop = 250;
+  scroll.onScroll();
+  resize();
+  assert.equal(thread.scrollTop, 344);
   scroll.onWheel({ deltaY: -1 } as WheelEvent);
   thread.scrollHeight += 64;
   resize();
-  assert.equal(thread.scrollTop, 264);
+  assert.equal(thread.scrollTop, 344);
 });

@@ -269,6 +269,11 @@ func (s *Sessions) MergedSessions() (map[string]bool, error) {
 			}
 		}
 		out[sess.ID] = true
+		if s.Plugins != nil && s.Plugins.Enabled(BuiltinWorktreePluginID) && !isActiveStatus(sess.Status) && s.owns(sess.Worktree) {
+			if err := git.RemoveWorktree(p.Path, sess.Worktree); err == nil {
+				_ = s.store.SetCopy(sess.ID, "", "", p.Path)
+			}
+		}
 	}
 	return out, nil
 }

@@ -17,6 +17,7 @@
   } from '../chat/history.ts';
   import { createThreadScroll } from '../chat/scroll.svelte.ts';
   import { setFileLinks } from '../filelinks.ts';
+  import { parseMessageSegments } from '../chat/segments.ts';
   import { namesIn, withoutFolder } from '../files.ts';
   import { moodOf, type Mood } from '../mood.ts';
   import { latestPlan } from '../plan.ts';
@@ -36,6 +37,7 @@
   import ChatItem from './ChatItem.svelte';
   import Icon from './Icon.svelte';
   import Panther from './Panther.svelte';
+  import PlanCard from './PlanCard.svelte';
   import PrepCard from './PrepCard.svelte';
   import Steps from './Steps.svelte';
   import QuestionCard from './QuestionCard.svelte';
@@ -84,6 +86,46 @@
   $effect(() => {
     const steps = latestPlan(items);
     if (steps) app.plans[session.id] = steps;
+  });
+  const floatingPlan = $derived(app.floatingPlans[session.id]);
+  let planExpanded = $state(false);
+  $effect(() => {
+    if (!planningTurn) {
+      delete app.floatingPlans[session.id];
+      return;
+    }
+    let found: { kind: 'plan' | 'question'; ready: boolean; plan: string; stage: number } | null =
+      null;
+    for (let i = shown.length - 1; i >= 0; i--) {
+      const it = shown[i];
+      if (it.seq <= lastUserSeq) break;
+      if (!it.text || (it.type !== 'message' && it.type !== 'assistant')) continue;
+      const streaming = busy && it.seq === lastSeq;
+      const allowQuestion = planningTurn || it.seq < lastUserSeq;
+      const seg = parseMessageSegments(it.text, { allowQuestion, streaming });
+      if (seg.card?.kind === 'plan') {
+        found = {
+          kind: 'plan',
+          ready: seg.card.ready,
+          plan: seg.card.plan,
+          stage: seg.card.stage,
+        };
+        break;
+      }
+      if (seg.card?.kind === 'question' && !seg.card.ready) {
+        found = { kind: 'question', ready: false, plan: '', stage: seg.card.stage };
+        break;
+      }
+    }
+    if (!found) {
+      delete app.floatingPlans[session.id];
+      return;
+    }
+    const prev = app.floatingPlans[session.id];
+    app.floatingPlans[session.id] = {
+      ...found,
+      minimized: prev ? prev.minimized : false,
+    };
   });
   const lastSeq = $derived(items.at(-1)?.seq ?? -1);
   const planningTurn = $derived(isPlanningTurn(items, questionOn));
@@ -360,8 +402,8 @@
     const optimistic = !initial && !busy && queue.length === 0;
     if (optimistic) {
       pendingReply = pendingMessage(text, files);
-      void tick().then(() => scroll.scrollToEnd());
     }
+    void tick().then(() => requestAnimationFrame(() => scroll.snapToEnd()));
     app.drafts[session.id] = '';
     app.attached[session.id] = [];
     try {
@@ -388,9 +430,32 @@
 </script>
 
 <div class="wrap">
+  {#if app.panes.length > 0 && floatingPlan && !floatingPlan.minimized}
+    <div class="plan-float-wrap">
+      <PlanCard
+        floating
+        kind={floatingPlan.kind}
+        ready={floatingPlan.ready}
+        plan={floatingPlan.plan}
+        stage={floatingPlan.stage}
+        onexpandchange={(v) => (planExpanded = v)}
+        onminimize={() => {
+          planExpanded = false;
+          if (app.floatingPlans[session.id]) app.floatingPlans[session.id].minimized = true;
+        }}
+      />
+    </div>
+  {/if}
   <div
     data-luna="conversation"
-    class={['thread', { positioning: !scroll.positioned }]}
+    class={[
+      'thread',
+      {
+        positioning: !scroll.positioned,
+        'plan-pad': Boolean(floatingPlan && !floatingPlan.minimized),
+        'plan-expanded': Boolean(floatingPlan && !floatingPlan.minimized && planExpanded),
+      },
+    ]}
     bind:this={thread}
     onscroll={scroll.onScroll}
     onwheel={scroll.onWheel}
@@ -533,11 +598,32 @@
 
 <style>
   .wrap {
+    container-type: inline-size;
     position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
+  }
+  @container (max-width: 1180px) {
+    .thread.plan-pad .content {
+      padding-top: 76px;
+      transition: padding-top 200ms ease;
+    }
+  }
+  @container (min-width: 680px) {
+    .thread.plan-expanded {
+      padding-right: min(414px, 46cqi);
+      transition: padding-right 220ms cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+  }
+  .plan-float-wrap {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    z-index: 20;
+    max-width: calc(100% - 32px);
+    transform-origin: top right;
   }
   .down {
     position: absolute;

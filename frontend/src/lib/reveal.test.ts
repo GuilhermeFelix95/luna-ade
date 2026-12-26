@@ -15,17 +15,17 @@ const drain = (text: string, frame = 16) => {
   return elapsed;
 };
 
-test('short text glides calmly like OpenCode (~32-40 chars/s)', () => {
+test('short text glides fast and smoothly (~120 chars/s)', () => {
   const elapsed = drain('a'.repeat(100));
-  assert.ok(elapsed >= 2000, `expected calm reveal >= 2000ms, got ${elapsed}ms`);
-  assert.ok(elapsed <= 3200, `expected bounded reveal <= 3200ms, got ${elapsed}ms`);
+  assert.ok(elapsed >= 600, `expected smooth reveal >= 600ms, got ${elapsed}ms`);
+  assert.ok(elapsed <= 1100, `expected fast reveal <= 1100ms, got ${elapsed}ms`);
 });
 
 test('fractional carry advances smoothly on small frames', () => {
-  const first = revealAdvance('hello world', 0, 0, 8);
+  const first = revealAdvance('hello world', 0, 0, 4);
   assert.equal(first.shown, 0);
   assert.ok(first.carry > 0);
-  const second = revealAdvance('hello world', first.shown, first.carry, 24);
+  const second = revealAdvance('hello world', first.shown, first.carry, 12);
   assert.ok(second.shown >= 1);
 });
 
@@ -36,6 +36,6 @@ test('large bursts accelerate gently and finish without stalling', () => {
 
 test('never splits a surrogate pair', () => {
   const text = `${'a'.repeat(6)}😀b`;
-  const res = revealAdvance(text, 6, 0, 35);
+  const res = revealAdvance(text, 6, 0, 10);
   assert.equal(res.shown, 8);
 });

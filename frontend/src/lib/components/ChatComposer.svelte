@@ -156,62 +156,17 @@
       </ul>
     {/if}
     <Attachments bind:this={attachments} draft={session.id} {field} />
-    <textarea
-      bind:this={field}
-      onpaste={(event) => attachments?.paste(event)}
-      oninput={onwake}
-      rows="2"
-      aria-label={texts.message}
-      placeholder={texts.message}
-      bind:value={app.drafts[session.id]}
-      {onkeydown}
-    ></textarea>
-    <div class="controls">
-      <button
-        class="quiet icon"
-        aria-label={texts.attach}
-        title={texts.attach}
-        onclick={() => attachments?.pick()}
-      >
-        <Icon name="clip" />
-      </button>
-      <AgentPicker
-        agentId={session.agentId}
-        sessionId={session.id}
-        status={session.status}
-        onprovider={onswitch}
-        {onfail}
-      />
-      <FolderButton
-        name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
-      />
-      {#if !session.branch}
-        <IsolateButton {session} {busy} onfail={(error) => onfail(errorText(error))} />
-      {/if}
-      {#if session.projectId}
-        <span class={['branch', { isolated: session.branch }]}>
-          <BranchPicker
-            projectId={session.projectId}
-            sessionId={session.id}
-            onfail={(error) => onfail(errorText(error))}
-          />
-        </span>
-      {/if}
-      <QuestionButton {session} bind:on={questionOn} onfail={(error) => onfail(errorText(error))} />
-      {#if session.allowAll}
-        <span class="allow-all" title={texts.allowAll} aria-label={texts.allowAll} role="img">
-          <Icon name="zap" />
-        </span>
-      {/if}
-      <BrowserButton
-        {session}
-        {opening}
-        sent={sentCount}
-        onfail={(error) => onfail(errorText(error))}
-      />
-      <span class="grow"></span>
-      {#if session.agentId === 'luna-native'}<AgentUsage sessionId={session.id} />{/if}
-      <ContextMeter sessionId={session.id} />
+    <div class="input-row">
+      <textarea
+        bind:this={field}
+        onpaste={(event) => attachments?.paste(event)}
+        oninput={onwake}
+        rows="2"
+        aria-label={texts.message}
+        placeholder={texts.message}
+        bind:value={app.drafts[session.id]}
+        {onkeydown}
+      ></textarea>
       <button
         class="primary send"
         aria-label={stops ? texts.stop : texts.send}
@@ -222,6 +177,53 @@
         <Icon name={stops ? 'stop' : 'up'} />
       </button>
     </div>
+  </div>
+  <div class="controls">
+    <button
+      class="quiet icon"
+      aria-label={texts.attach}
+      title={texts.attach}
+      onclick={() => attachments?.pick()}
+    >
+      <Icon name="clip" />
+    </button>
+    <AgentPicker
+      agentId={session.agentId}
+      sessionId={session.id}
+      status={session.status}
+      onprovider={onswitch}
+      {onfail}
+    />
+    <FolderButton
+      name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
+    />
+    {#if !session.branch}
+      <IsolateButton {session} {busy} onfail={(error) => onfail(errorText(error))} />
+    {/if}
+    {#if session.projectId}
+      <span class={['branch', { isolated: session.branch }]}>
+        <BranchPicker
+          projectId={session.projectId}
+          sessionId={session.id}
+          onfail={(error) => onfail(errorText(error))}
+        />
+      </span>
+    {/if}
+    <QuestionButton {session} bind:on={questionOn} onfail={(error) => onfail(errorText(error))} />
+    {#if session.allowAll}
+      <span class="allow-all" title={texts.allowAll} aria-label={texts.allowAll} role="img">
+        <Icon name="zap" />
+      </span>
+    {/if}
+    <BrowserButton
+      {session}
+      {opening}
+      sent={sentCount}
+      onfail={(error) => onfail(errorText(error))}
+    />
+    <span class="grow"></span>
+    {#if session.agentId === 'luna-native'}<AgentUsage sessionId={session.id} />{/if}
+    <ContextMeter sessionId={session.id} />
   </div>
 </div>
 
@@ -263,8 +265,14 @@
   .grow {
     flex: 1;
   }
+  .input-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
   textarea {
     display: block;
+    flex: 1;
     width: 100%;
     min-height: 44px;
     max-height: 160px;
@@ -279,8 +287,15 @@
   }
   .controls {
     display: flex;
-    gap: 4px;
+    gap: 6px;
     align-items: center;
+    padding: 8px 6px 0;
+    container-type: inline-size;
+  }
+  .controls > :global(button.icon) {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
   }
   .queue {
     display: grid;

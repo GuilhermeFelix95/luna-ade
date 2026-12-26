@@ -34,7 +34,11 @@ func TestAThemeServesItsWallpaperAndNoOtherImage(t *testing.T) {
 
 	plugins := NewPlugins(store, dir, false)
 	list, err := plugins.List()
-	if err != nil || len(list) != 2 || list[0].Error != "" || list[1].Error == "" {
+	byID := map[string]Plugin{}
+	for _, item := range list {
+		byID[item.ID] = item
+	}
+	if err != nil || len(list) != len(builtinPlugins)+2 || byID["floresta"].Error != "" || byID["ruim"].Error == "" {
 		t.Fatalf("list %+v %v", list, err)
 	}
 	if err := plugins.SetEnabled("floresta", true); err != nil {

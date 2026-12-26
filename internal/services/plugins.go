@@ -135,6 +135,39 @@ func NewPlugins(store *sqlite.Store, dir string, safe bool) *Plugins {
 	}
 }
 
+// BuiltinWorktreePluginID is the official hook plugin that creates an isolated
+// git worktree automatically whenever a new conversation is opened in a Git project.
+const BuiltinWorktreePluginID = "worktree-por-conversa"
+
+var builtinPlugins = []Plugin{
+	{
+		ID:          BuiltinWorktreePluginID,
+		Name:        "Worktree por conversa",
+		Version:     "1.0.0",
+		Description: "Plugin oficial (hook): ao ativar, toda nova conversa em um projeto Git já abre em uma worktree isolada própria.",
+		Source:      "oficial",
+		Hooks:       []string{"session:create"},
+	},
+}
+
+func isBuiltinPlugin(id string) bool {
+	for _, b := range builtinPlugins {
+		if b.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// Enabled reports whether plugin id is turned on (always false in safe mode).
+func (p *Plugins) Enabled(id string) bool {
+	if p.safe || !pluginID.MatchString(id) {
+		return false
+	}
+	on, err := p.store.Setting("plugin:" + id)
+	return err == nil && on == "on"
+}
+
 // Safe says Luna was started without plugins.
 func (p *Plugins) Safe() bool { return p.safe }
 
@@ -152,8 +185,18 @@ func (p *Plugins) List() ([]Plugin, error) {
 		return nil, err
 	}
 	list := []Plugin{}
+	seen := map[string]bool{}
+	for _, b := range builtinPlugins {
+		on, err := p.store.Setting("plugin:" + b.ID)
+		if err != nil {
+			return nil, err
+		}
+		b.Enabled = on == "on"
+		list = append(list, b)
+		seen[b.ID] = true
+	}
 	for _, e := range entries {
-		if !e.IsDir() || !pluginID.MatchString(e.Name()) {
+		if !e.IsDir() || !pluginID.MatchString(e.Name()) || seen[e.Name()] {
 			continue
 		}
 		plugin, err := p.read(e.Name())
@@ -287,8 +330,10 @@ func (p *Plugins) SetEnabled(id string, on bool) error {
 	if !pluginID.MatchString(id) {
 		return core.ErrNotFound
 	}
-	if info, err := os.Lstat(filepath.Join(p.dir, id)); err != nil || !info.IsDir() {
-		return core.ErrNotFound
+	if !isBuiltinPlugin(id) {
+		if info, err := os.Lstat(filepath.Join(p.dir, id)); err != nil || !info.IsDir() {
+			return core.ErrNotFound
+		}
 	}
 	value := ""
 	if on {
@@ -336,6 +381,9 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	}
 	if p.safe || on != "on" || !pluginID.MatchString(id) {
 		return PluginCode{}, core.ErrNotFound
+	}
+	if isBuiltinPlugin(id) {
+		return PluginCode{}, nil
 	}
 	if info, err := os.Lstat(filepath.Join(p.dir, id)); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return PluginCode{}, errors.New("pasta do plugin inválida")

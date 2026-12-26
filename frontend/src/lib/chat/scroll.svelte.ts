@@ -25,10 +25,17 @@ export function createThreadScroll() {
   };
 
   function snapToEnd() {
-    if (!alive || !following || !thread || programmatic) return;
+    if (!alive || !following || !thread) return;
     const target = Math.max(0, thread.scrollHeight - thread.clientHeight);
     if (Math.abs(thread.scrollTop - target) > 1) {
+      programmatic = true;
       thread.scrollTop = target;
+      clearTimeout(programmaticTimer);
+      programmaticTimer = Number(
+        globalThis.setTimeout(() => {
+          programmatic = false;
+        }, 60),
+      );
     }
     lastTop = thread.scrollTop;
     lastHeight = thread.scrollHeight;
@@ -43,10 +50,12 @@ export function createThreadScroll() {
     programmatic = true;
     thread.scrollTo({ top: target, behavior: 'smooth' });
     clearTimeout(programmaticTimer);
-    programmaticTimer = window.setTimeout(() => {
-      programmatic = false;
-      snapToEnd();
-    }, 360);
+    programmaticTimer = Number(
+      globalThis.setTimeout(() => {
+        programmatic = false;
+        snapToEnd();
+      }, 240),
+    );
   }
 
   async function revealInitial() {
@@ -62,10 +71,10 @@ export function createThreadScroll() {
   function onScroll() {
     if (!thread) return;
     const end = isAtEnd();
-    const grewOrSame = thread.scrollHeight >= lastHeight;
+    const sameHeight = thread.scrollHeight === lastHeight;
     if (end) {
       following = true;
-    } else if (thread.scrollTop < lastTop && grewOrSame && !programmatic) {
+    } else if (thread.scrollTop < lastTop - 4 && sameHeight && !programmatic) {
       following = false;
     }
     lastTop = thread.scrollTop;
@@ -128,6 +137,7 @@ export function createThreadScroll() {
       following = value;
     },
     attach,
+    snapToEnd,
     scrollToEnd,
     revealInitial,
     onScroll,

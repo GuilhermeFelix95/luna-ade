@@ -46,6 +46,24 @@
   <header>
     {#if session}<Moon status={session.status} />{/if}
     <h2>{project?.name ?? texts.noProject}</h2>
+    {#if session && app.floatingPlans[session.id]?.minimized}
+      <button
+        type="button"
+        class="quiet plan-header-chip"
+        title="Abrir painel flutuante do Plano"
+        onclick={() => (app.floatingPlans[session.id].minimized = false)}
+      >
+        <span
+          class={['plan-chip-dot', { loading: !app.floatingPlans[session.id].ready }]}
+          aria-hidden="true"
+        ></span>
+        {app.floatingPlans[session.id].ready
+          ? 'Plano · Pronto'
+          : app.floatingPlans[session.id].kind === 'plan'
+            ? 'Montando plano'
+            : 'Preparando perguntas'}
+      </button>
+    {/if}
     <button
       class="quiet icon"
       disabled={full}
@@ -154,5 +172,24 @@
   }
   .pane :global(:has(> [data-luna='new-session'])) {
     padding: 8px;
+  }
+  .plan-header-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 550;
+    flex: none;
+  }
+  .plan-chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--done);
+  }
+  .plan-chip-dot.loading {
+    background: var(--moon);
   }
 </style>

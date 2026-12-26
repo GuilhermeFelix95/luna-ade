@@ -213,7 +213,13 @@ func TestAPluginIsDownloadedOffAndUpdatedOnlyOnRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, err := plugins.List()
-	if err != nil || len(list) != 1 || list[0].Enabled || list[0].Source != "https://example.test/relogio" {
+	var relogio Plugin
+	for _, item := range list {
+		if item.ID == "relogio" {
+			relogio = item
+		}
+	}
+	if err != nil || relogio.ID != "relogio" || relogio.Enabled || relogio.Source != "https://example.test/relogio" {
 		t.Fatalf("%+v %v", list, err)
 	}
 	if err := plugins.Install("https://example.test/relogio"); err == nil {
@@ -237,7 +243,14 @@ func TestAPluginIsDownloadedOffAndUpdatedOnlyOnRequest(t *testing.T) {
 	if err := plugins.Update("relogio", u.Target); err != nil {
 		t.Fatal(err)
 	}
-	if list, _ := plugins.List(); list[0].Version != "2" {
+	list, _ = plugins.List()
+	relogio = Plugin{}
+	for _, item := range list {
+		if item.ID == "relogio" {
+			relogio = item
+		}
+	}
+	if relogio.Version != "2" {
 		t.Fatalf("%+v", list)
 	}
 }
