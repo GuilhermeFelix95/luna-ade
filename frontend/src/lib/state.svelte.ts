@@ -213,6 +213,8 @@ export function listen() {
     app.shellCodes[data.sessionId] = data.exitCode;
   });
   const offStatus = Events.On('session.status', ({ data }) => {
+    // A thread Luna opened by itself is not listed yet.
+    if (!app.sessions.some((s) => s.id === data.sessionId)) void attempt(reload);
     app.sessions = withStatus(app.sessions, data.sessionId, data.status);
     if (data.status === 'exited') app.exitCodes[data.sessionId] = data.exitCode;
   });

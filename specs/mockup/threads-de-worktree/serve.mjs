@@ -10,6 +10,15 @@ const server = await createServer({
   configFile: front + '/vite.config.ts',
   plugins: [
     {
+      // Só do mockup: a origem das threads passa a poder ter branch.
+      name: 'nest-under-branch',
+      enforce: 'pre',
+      transform: (code, id) =>
+        id.endsWith('/lib/families.ts')
+          ? code.replace('!s.branch && !s.archivedAt', '!s.archivedAt')
+          : null,
+    },
+    {
       name: 'fake-backend',
       enforce: 'pre',
       resolveId: (id) =>

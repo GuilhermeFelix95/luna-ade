@@ -357,6 +357,15 @@ func (s *Sessions) FinishMerged(id string) (string, error) {
 	if isActiveStatus(v.Status) {
 		return "busy", nil
 	}
+	all, err := s.store.Sessions()
+	if err != nil {
+		return "", err
+	}
+	for _, t := range all {
+		if t.ParentID == id && t.ArchivedAt == 0 {
+			return "blocked", nil // its threads hang under it in the sidebar
+		}
+	}
 	if v.Worktree != filepath.Join(s.worktrees, p.ID, id) || !s.owns(v.Worktree) {
 		return "blocked", nil
 	}
@@ -388,6 +397,9 @@ func (s *Sessions) FinishMerged(id string) (string, error) {
 	s.drop(id)
 	if err = s.store.ArchiveCopy(id, p.Path, now()); err != nil {
 		return "", err
+	}
+	if v.ParentID != "" {
+		s.moveThread(v.ParentID, id, "", taskMerged)
 	}
 	if git.Branch(p.Path) == "main" {
 		return "main", nil

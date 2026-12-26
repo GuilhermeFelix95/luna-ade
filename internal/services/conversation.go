@@ -613,6 +613,12 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		}
 		s.setStatus(id, core.StatusIdle, 0)
 		s.answered(id, e.Err != nil, len(c.queue))
+		if len(c.queue) == 0 {
+			// Read again: the link may be newer than the agent.
+			if v, err := s.store.Session(id); err == nil && v.ParentID != "" {
+				go s.threadEnded(v.ParentID, id, e.Err != nil)
+			}
+		}
 		if len(c.queue) > 0 {
 			go s.next(id, c) // it needs locks the consumer must not wait for
 		}
@@ -855,18 +861,22 @@ func (s *Sessions) worktreePromptHook(v core.Session) string {
 	if s.Plugins == nil || !s.Plugins.Enabled(BuiltinWorktreePluginID) {
 		return ""
 	}
+	if v.ParentID != "" {
+		return "" // a thread does its one task on its own branch
+	}
+	var threads string
+	if s.splits(v) {
+		threads = s.threadsHook(v)
+	}
 	if v.Branch == "" || !s.owns(v.Worktree) {
-		if v.ProjectID != "" {
-			return "\n\n[Hook Worktree: não foi possível criar uma worktree isolada para esta conversa (verifique se a pasta é a raiz de um repositório Git com pelo menos um commit). Avise o usuário caso precise de isolamento.]"
-		}
-		return ""
+		return threads // the user chose the project's folder
 	}
 	if current := git.Branch(v.Worktree); current != "" && current != v.Branch {
 		if err := s.store.UpdateBranch(v.ID, current, now()); err == nil {
 			v.Branch = current
 		}
 	}
-	var out string
+	out := threads
 	if strings.HasPrefix(v.Branch, "luna/") {
 		out += "\n\n[Hook Worktree: esta conversa abriu em uma worktree com nome genérico (`" + v.Branch + "`). Antes de começar a implementar, renomeie a branch para um nome profissional de acordo com a tarefa (`<tipo>/<slug-curto-kebab-case>`, ex.: `feat/worktree-threads`, `fix/branch-sync`). Chame a ferramenta `plugin__worktree-por-conversa__rename_worktree` (servidor MCP `luna-plugins`) uma única vez com `type`, `slug` e `title`; se essa ferramenta MCP não estiver disponível, execute `git branch -m <tipo>/<slug>` diretamente no terminal antes de editar código.]"
 	}

@@ -4,7 +4,9 @@ export function families<T extends Row>(
   parent: (id: string) => string | null,
   collapsed: Record<string, boolean>,
 ) {
-  const roots = new Set(list.filter((s) => !s.branch && !s.archivedAt).map((s) => s.id));
+  const roots = new Set(
+    list.filter((s) => !s.archivedAt && (!s.branch || !parent(s.id))).map((s) => s.id),
+  );
   const children = new Map<string, T[]>(),
     nested = new Set<string>();
   for (const s of list) {
