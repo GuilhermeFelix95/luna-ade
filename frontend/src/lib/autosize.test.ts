@@ -66,3 +66,37 @@ test('deleting on the minimum line avoids layout writes', () => {
   resize(field, 'ab');
   assert.equal(writes, 0, 'redundant height changes');
 });
+
+test('holding Backspace on multi-line text amortizes shrink reflows instead of thrashing every key', () => {
+  let autoResets = 0;
+  let currentScrollHeight = 80;
+  const field = {
+    style: {
+      set height(value: string) {
+        if (value === 'auto') autoResets++;
+      },
+      get height() {
+        return `${currentScrollHeight}px`;
+      },
+    },
+    get scrollHeight() {
+      return currentScrollHeight;
+    },
+  };
+
+  const resize = createAutosize(160, 44);
+  const initial = 'linha um\n' + 'x'.repeat(24);
+  resize(field, initial);
+  autoResets = 0;
+
+  // Simulate 15 rapid Backspace presses on the second line without removing the newline.
+  for (let i = 1; i <= 15; i++) {
+    resize(field, initial.slice(0, initial.length - i));
+  }
+  assert.equal(autoResets, 0, 'should not force height=auto reflow on every Backspace');
+
+  // On the 16th deleted char, allow one amortized shrink check.
+  currentScrollHeight = 62;
+  resize(field, initial.slice(0, initial.length - 16));
+  assert.equal(autoResets, 1);
+});

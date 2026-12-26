@@ -793,6 +793,7 @@
     min-height: 0;
     overflow: hidden scroll; /* the bar's room is always kept: see .dockwrap */
     overflow-anchor: none;
+    contain: layout style;
     padding: 20px calc(var(--side) + var(--cards, 0px)) 14px var(--side);
   }
   .content {
@@ -800,6 +801,10 @@
     flex-direction: column;
     gap: 14px;
     flex: 1 0 auto;
+  }
+  .content > :global(*) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100px;
   }
   .thread.positioning {
     visibility: hidden;
