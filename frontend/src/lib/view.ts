@@ -185,19 +185,6 @@ export function mergeItems<T extends { seq: number; rev: number }>(
   return changed ? out : current;
 }
 
-// The thread as it is drawn: reasoning and commands in a row are one block,
-// closed until clicked; anything else stands alone.
-export function blocks<T extends { seq: number; type: string }>(items: T[]) {
-  const out: { seq: number; item: T; steps: T[] | null }[] = [];
-  for (const item of items) {
-    const step = item.type === 'thought' || item.type === 'tool';
-    const open = out.at(-1)?.steps;
-    if (step && open) open.push(item);
-    else out.push({ seq: item.seq, item, steps: step ? [item] : null });
-  }
-  return out;
-}
-
 // The tab of the right panel to show: the one last asked for, if it is there.
 export function panelTab(wanted: string, plugins: string[], hasShell: boolean) {
   return wanted === 'files' ||

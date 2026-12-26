@@ -8,19 +8,24 @@
   import Shot from './Shot.svelte';
   import Typed from './Typed.svelte';
 
-  // What the agent thought and did between two messages.
+  // What the agent thought and did in a turn: a link under its answer, or the
+  // live line by the panther (lead says what is going on).
   let {
     steps,
     folder,
     fresh,
     writing,
     onstep,
+    lead,
+    named = true,
   }: {
     steps: Item[];
     folder: string;
     fresh: Set<number>;
     writing: boolean;
     onstep: () => void;
+    lead?: string;
+    named?: boolean; // the live line may give the running command's name
   } = $props();
   const title = (step: Item) => withoutFolder(step.title ?? '', folder);
 
@@ -33,27 +38,18 @@
   const running = $derived(
     tools.findLast((s) => s.status === 'pending' || s.status === 'in_progress'),
   );
-  const label = $derived(
-    [
-      steps.length > tools.length ? texts.thought : '',
-      tools.length ? texts.actions(tools.length) : '',
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  );
+  const label = $derived(tools.length ? texts.actions(tools.length) : texts.thought);
 </script>
 
-<div class={['steps-card', { open, active: !!running }]}>
+<div class={['activity', { open }]}>
+  {#if lead !== undefined}
+    <span class="lead" title={running?.title}>{named && running ? title(running) : lead}</span>
+  {/if}
   <button type="button" class="head" aria-expanded={open} onclick={() => (open = !open)}>
-    <span class="chevron" aria-hidden="true"><Icon name="right" /></span>
-    {#if running}
-      <span class="live-dot" aria-hidden="true"></span>
-    {/if}
-    <span class="summary-text">
-      <span class="label">{label}</span>
-      {#if failed}<span class="failed">· {texts.failedActions(failed)}</span>{/if}
-      {#if running}<span class="running" title={running.title}>{title(running)}</span>{/if}
-    </span>
+    {#if lead !== undefined}<span aria-hidden="true">·</span>{/if}
+    <span>{label}</span>
+    {#if failed}<span class="failed">· {texts.failedActions(failed)}</span>{/if}
+    <span class="chevron" aria-hidden="true"><Icon name="down" /></span>
   </button>
   <div class={['collapse', { open }]}>
     <div class="collapse-inner">
@@ -86,87 +82,67 @@
     </div>
   </div>
 </div>
-{#each images as name (name)}
-  <Shot {name} />
-{/each}
+{#if images.length}
+  <div class="shots">
+    {#each images as name (name)}
+      <Shot {name} />
+    {/each}
+  </div>
+{/if}
 
 <style>
-  .steps-card {
-    max-width: 72ch;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--surface) 72%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
-    transition:
-      background-color var(--motion-fast),
-      box-shadow var(--motion-fast);
+  /* The parts sit in the line of whoever holds them; the list takes a row of
+     its own below. */
+  .activity {
+    display: contents;
   }
-  .steps-card.active {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, var(--line));
-  }
-  .steps-card:hover {
-    background: color-mix(in srgb, var(--raise) 72%, transparent);
+  .lead {
+    min-width: 0;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .head {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    width: 100%;
-    min-height: 32px;
-    padding: 5px 11px;
-    background: none;
-    border: 0;
-    border-radius: 10px;
+    flex: none;
+    gap: 5px;
+    min-height: 22px;
+    padding: 0 7px;
     color: var(--muted);
-    font-size: 12.5px;
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 400;
+    background: none;
+    border-radius: 6px;
   }
-  .head:hover {
+  .head:hover,
+  .open .head {
     filter: none;
     color: var(--text);
+    background: var(--raise);
   }
   .chevron {
     display: inline-flex;
-    flex: none;
     transition: transform var(--motion-fast);
   }
   .chevron :global(svg) {
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
   }
   .open .chevron {
-    transform: rotate(90deg);
-  }
-  .live-dot {
-    width: 6px;
-    height: 6px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: step-pulse 1.3s ease-in-out infinite;
-  }
-  .summary-text {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .label {
-    flex: none;
+    transform: rotate(180deg);
   }
   .failed,
   .tool.failed {
     color: var(--error);
   }
-  .running {
+  .collapse,
+  .shots {
+    flex-basis: 100%;
     min-width: 0;
+  }
+  .collapse:not(.open) {
+    height: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--muted);
-    opacity: 0.85;
   }
   .collapse {
     display: grid;
@@ -188,8 +164,9 @@
     display: grid;
     gap: 8px;
     min-width: 0;
-    padding: 8px 12px 11px;
-    border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    padding: 4px 0 6px 12px;
+    text-align: left;
+    border-left: 1px solid var(--line);
   }
   .tool {
     min-width: 0;
@@ -220,19 +197,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  @keyframes step-pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.35;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .live-dot {
-      animation: none;
-    }
     .collapse {
       transition: none;
     }

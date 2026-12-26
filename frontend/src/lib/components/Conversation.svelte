@@ -3,6 +3,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
+  import { isStep, turnActivity } from '../activity.ts';
   import { marked } from '../attachments.ts';
   import {
     getCachedExisting,
@@ -27,13 +28,14 @@
   import { app, attempt, openFile, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { answerFooters } from '../turns.ts';
-  import { blockedReason, blocks, errorText, mergeItem, mergeItems } from '../view.ts';
+  import { blockedReason, errorText, mergeItem, mergeItems } from '../view.ts';
   import { waker } from '../wake.ts';
   import ChatComposer from './ChatComposer.svelte';
   import ChatItem from './ChatItem.svelte';
   import Icon from './Icon.svelte';
   import Panther from './Panther.svelte';
   import PrepCard from './PrepCard.svelte';
+  import Steps from './Steps.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import UserMessage from './UserMessage.svelte';
 
@@ -60,7 +62,8 @@
   const blocked = $derived(blockedReason(session.agentId, app.preferences));
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
-  const grouped = $derived(blocks(items));
+  const shown = $derived(items.filter((i) => !isStep(i)));
+  const activity = $derived(turnActivity(items, busy));
   const queue = $derived(app.queues[session.id] ?? []);
   // For the floating card.
   $effect(() => {
@@ -399,19 +402,20 @@
           </button>
         </div>
       {/if}
-      {#each grouped as { seq, item, steps } (seq)}
+      {#each shown as item (item.seq)}
+        {const turn = $derived(activity.done.get(item.seq))}
         <ChatItem
           {session}
           {item}
-          {steps}
+          activity={turn?.steps}
           {fresh}
           {optimisticSeqs}
           {busy}
-          isLast={(steps?.at(-1)?.seq ?? item.seq) === lastSeq}
+          isLast={item.seq === lastSeq}
           {planningTurn}
           {lastUserSeq}
           activeQuestionSeq={activeQuestion?.item.seq ?? null}
-          footer={footers.get(steps?.at(-1)?.seq ?? item.seq)}
+          footer={footers.get(turn?.end ?? item.seq)}
           onstep={scroll.scheduleFollow}
           onrewind={rewind}
           onrespond={(requestId, option) =>
@@ -436,7 +440,19 @@
       {#if mood !== 'idle'}
         <div class="mood muted" role="status">
           <Panther {mood} size={42} />
-          <span>{texts.moods[mood]}</span>
+          {#if activity.live.length}
+            <Steps
+              steps={activity.live}
+              folder={session.worktree}
+              {fresh}
+              writing={activity.live.at(-1)?.seq === lastSeq}
+              onstep={scroll.scheduleFollow}
+              lead={texts.moods[mood]}
+              named={mood !== 'wait'}
+            />
+          {:else}
+            <span>{texts.moods[mood]}</span>
+          {/if}
         </div>
       {/if}
       {#if opening}
@@ -579,8 +595,9 @@
   .mood {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    column-gap: 10px;
     font-size: 13px;
     animation: mood-in var(--motion-spring) 40ms backwards;
   }

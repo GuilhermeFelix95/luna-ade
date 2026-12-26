@@ -96,7 +96,9 @@
   .plan-card {
     position: relative;
     overflow: hidden;
+    width: 100%;
     max-width: 72ch;
+    margin-inline: auto;
     border-radius: 13px;
     background: color-mix(in srgb, var(--surface) 88%, var(--raise));
     box-shadow:

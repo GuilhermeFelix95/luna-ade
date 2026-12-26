@@ -13,11 +13,12 @@ import (
 	"sync/atomic"
 
 	"luna/internal/core"
+	"luna/internal/drivers"
 )
 
 // planStepsReminder asks for the live list of steps the UI shows while a plan is
 // implemented.
-const planStepsReminder = "Ao começar a implementar um plano aprovado, publique as etapas com sua ferramenta de tarefas (TaskCreate/TaskUpdate, TodoWrite, todowrite ou update_plan): uma etapa por passo, marque em andamento ao iniciar e concluída ao terminar, na hora."
+const planStepsReminder = "Ao começar a implementar um plano aprovado, publique as etapas com sua ferramenta de tarefas (TaskCreate/TaskUpdate, TodoWrite, todowrite ou update_plan; se não tiver nenhuma, use a ferramenta MCP `update_plan` de `luna-question`): uma etapa por passo, marque em andamento ao iniciar e concluída ao terminar, na hora."
 
 const (
 	questionCommand       = "luna-plan"
@@ -66,9 +67,13 @@ type questionServer struct {
 	mu      sync.Mutex
 	waiters map[string]chan questionReply
 	ask     func(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error)
+	plan    func(sessionID string, steps []core.PlanEntry) error
 }
 
-func newQuestionServer(ask func(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error)) (*questionServer, error) {
+func newQuestionServer(
+	ask func(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error),
+	plan func(sessionID string, steps []core.PlanEntry) error,
+) (*questionServer, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
@@ -78,6 +83,7 @@ func newQuestionServer(ask func(ctx context.Context, sessionID, requestID string
 		url:     "http://" + ln.Addr().String() + "/mcp/",
 		waiters: map[string]chan questionReply{},
 		ask:     ask,
+		plan:    plan,
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mcp/", qs.handle)
@@ -182,7 +188,7 @@ func (q *questionServer) handle(w http.ResponseWriter, r *http.Request) {
 			JSONRPC: "2.0",
 			ID:      req.ID,
 			Result: map[string]any{
-				"tools": []map[string]any{askQuestionToolSchema()},
+				"tools": []map[string]any{askQuestionToolSchema(), updatePlanToolSchema()},
 			},
 		})
 	case "tools/call":
@@ -221,6 +227,43 @@ func askQuestionToolSchema() map[string]any {
 	}
 }
 
+func updatePlanToolSchema() map[string]any {
+	return map[string]any{
+		"name":        "update_plan",
+		"description": "Mostra ao usuário, ao vivo, as etapas do plano que você está implementando. Envie sempre a lista inteira: marque a etapa como in_progress ao começar e completed ao terminar.",
+		"inputSchema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"steps": map[string]any{
+					"type": "array",
+					"items": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"content": map[string]any{"type": "string"},
+							"status":  map[string]any{"type": "string", "enum": []string{"pending", "in_progress", "completed"}},
+						},
+						"required": []string{"content", "status"},
+					},
+				},
+			},
+			"required": []string{"steps"},
+		},
+	}
+}
+
+// publishPlan puts the steps sent over MCP in the conversation, as the agent's
+// own task tool would.
+func (s *Sessions) publishPlan(sessionID string, steps []core.PlanEntry) error {
+	c := s.chat(sessionID)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.question == "" {
+		return errQuestionDisabled
+	}
+	s.apply(sessionID, c, drivers.Plan{Entries: steps})
+	return nil
+}
+
 func (q *questionServer) handleCall(w http.ResponseWriter, r *http.Request, sessionID string, req rpcRequest) {
 	var params struct {
 		Name      string `json:"name"`
@@ -230,9 +273,30 @@ func (q *questionServer) handleCall(w http.ResponseWriter, r *http.Request, sess
 				Options       []string `json:"options"`
 				IsMultiSelect bool     `json:"is_multi_select"`
 			} `json:"questions"`
+			Steps []core.PlanEntry `json:"steps"`
 		} `json:"arguments"`
 	}
-	if err := json.Unmarshal(req.Params, &params); err != nil || params.Name != "ask_question" {
+	err := json.Unmarshal(req.Params, &params)
+	if err == nil && params.Name == "update_plan" {
+		text := "ok"
+		failed := core.CheckSteps(params.Arguments.Steps)
+		if failed == nil {
+			failed = q.plan(sessionID, params.Arguments.Steps)
+		}
+		if failed != nil {
+			text = failed.Error()
+		}
+		writeRPC(w, rpcResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Result: map[string]any{
+				"content": []map[string]any{{"type": "text", "text": text}},
+				"isError": failed != nil,
+			},
+		})
+		return
+	}
+	if err != nil || params.Name != "ask_question" {
 		writeRPC(w, rpcResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
@@ -313,7 +377,7 @@ func (s *Sessions) ensureQuestionServer() (*questionServer, error) {
 	if s.questions != nil {
 		return s.questions, nil
 	}
-	qs, err := newQuestionServer(s.askQuestion)
+	qs, err := newQuestionServer(s.askQuestion, s.publishPlan)
 	if err != nil {
 		return nil, err
 	}

@@ -769,9 +769,13 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 |---|---|
 | Base | direção "Palco" escolhida pelo usuário, com barra lateral à esquerda (sem abas no topo) |
 | Barra lateral | 260 px: Nova sessão, Buscar (Ctrl K), sessões por projeto, ícones de uso, arquivadas e configurações; recolhe para 60 px e lembra |
+| Lista de sessões | árvore compacta ([mockup](mockup/sidebar-lista/index.html), opção A): cabeçalho do projeto com seta, nome e contagem, recolhível; sessões ligadas por uma linha vertical, uma linha cada (estado, título, idade). A selecionada e a que pede permissão têm duas linhas (situação · agente · idade); nas demais o agente fica na dica ao passar o mouse. Cada projeto mostra 5 e "Mostrar mais N" (com 6, mostra todas); a selecionada e as que pedem permissão nunca ficam escondidas |
 | Coluna central | conversa e caixa usam a mesma coluna (até 720 px), centralizada no espaço livre entre a barra lateral e os cards; sem cards, no painel inteiro |
+| Raciocínio e ações ([mockup](mockup/acoes/index.html), opção A) | não são blocos da conversa. Enquanto o agente trabalha: ao lado da pantera, o comando em execução (ou o humor) e "N ações ⌄". Ao terminar: link "N ações · M falhou ⌄" no rodapé da resposta, ao lado da hora e do copiar; só com raciocínio, "Raciocínio ⌄". Clicar abre a lista no lugar. Imagens enviadas pelo agente continuam visíveis |
+| Cards na conversa | o card do Plano fica centralizado na coluna |
 | Caixa | flutuante, com anexo, um seletor único "provedor · modelo · effort", pasta, branch/Worktree, Planejar, contexto e enviar; com pouca largura os rótulos viram ícones |
-| Cards flutuantes | "Alterações" e "Plano", no canto direito; cada um minimiza para uma pílula no topo da sessão; o estado minimizado é lembrado entre aberturas |
+| Animação dos cards | o card desliza 32 px da borda e esmaece (440 ms, entrada e saída); a conversa e a caixa deslizam para a nova posição só com `transform`. Com "reduzir movimento", sem animação |
+| Cards flutuantes | "Alterações" e "Plano", no canto direito, cada um com uma pílula no topo da sessão. "Alterações" nunca abre sozinho: só ao clicar na pílula, e não é lembrado entre aberturas. "Plano" aparece quando o agente publica os passos; minimizado, é lembrado |
 | Painel direito | 452 px, para Terminal, Arquivos (e editor), Worktrees, revisão de Alterações e plugins; abre pelos ícones do topo e esconde os cards; × recolhe |
 | Grade | até 4 painéis, cada um com a própria caixa: anexo, seletor "provedor · effort", Planejar (ícone) e enviar. Pasta, branch, Worktree e contexto ficam na sessão sozinha |
 
@@ -779,7 +783,7 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 
 | Item | Regra |
 |---|---|
-| Origem | a lista de passos publicada pelo agente (`TaskCreate`/`TaskUpdate`, `TodoWrite`, `todowrite` ou `update_plan` do agente nativo). O pedido no modo Planejar instrui o agente a publicar e atualizar os passos durante a implementação |
+| Origem | a lista de passos publicada pelo agente (`TaskCreate`/`TaskUpdate`, `TodoWrite`, `todowrite`, `update_plan` do agente nativo ou, para quem não tem ferramenta própria, `update_plan` no MCP `luna-question`). O pedido no modo Planejar instrui o agente a publicar e atualizar os passos durante a implementação |
 | Onde | card "Plano" na sessão sozinha (a lista não se repete na conversa); na grade, lista dentro da conversa |
 | Estados do passo | concluído (✓, texto apagado), em andamento (anel girando enquanto o agente trabalha, em negrito), pendente (círculo tracejado) |
 | Contagem | "N de M" no card; "Plano N/M" na pílula do topo quando minimizado |

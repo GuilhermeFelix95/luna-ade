@@ -28,7 +28,7 @@ export const app = $state({
   panelCollapsed: true,
   projectsCollapsed: true,
   panelWidth: 452,
-  hideChanges: false, // the floating cards the user minimized
+  openChanges: '', // the session whose changes card the user opened
   hidePlan: false,
   changes: {} as Record<string, File[]>, // changed files of each session
   plans: {} as Record<string, PlanEntry[]>, // the agent's steps of each session
@@ -87,7 +87,6 @@ export async function loadLayout() {
   app.projectsCollapsed = layout.left;
   app.panelCollapsed = layout.right;
   app.panelWidth = panelWidth(layout.width || app.panelWidth, window.innerWidth);
-  app.hideChanges = layout.hideChanges;
   app.hidePlan = layout.hidePlan;
 }
 
@@ -153,7 +152,6 @@ export function saveLayout() {
       left: app.projectsCollapsed,
       right: app.panelCollapsed,
       width: app.panelWidth,
-      hideChanges: app.hideChanges,
       hidePlan: app.hidePlan,
     }),
   );

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Onde mostrar raciocínio e ações</title>
+<style>
+:root{--canvas:#181924;--surface:#20212e;--raise:#292b3b;--line:#323447;--text:#ecebf4;--muted:#9899b0;--accent:#aba6ff;--moon:#f3c56b;--error:#ff9d9f;--add:#7ed8a8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1018;color:var(--text);font:13px/1.45 Inter,'Ubuntu Sans',system-ui,sans-serif;padding:20px}
+h1{font-size:16px}p.lead{color:var(--muted);margin:4px 0 16px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1120px}
+figcaption{font-weight:600;min-height:40px}figcaption small{display:block;color:var(--muted);font-weight:400}
+.screen{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;height:430px;overflow:hidden;display:flex}
+.chat{flex:1;display:flex;flex-direction:column;gap:10px;padding:16px 22px;min-width:0}
+.user{align-self:flex-end;background:var(--raise);border-radius:14px 14px 4px 14px;padding:8px 12px}
+.muted{color:var(--muted)}.sm{font-size:11.5px}
+.block{align-self:center;width:80%;border:1px solid var(--line);border-radius:9px;padding:5px;text-align:center;color:var(--muted);font-size:12px}
+.cat{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.cat i{width:26px;height:26px;border-radius:50%;background:var(--canvas);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:11px}
+.dock{margin-top:auto;background:var(--raise);border-radius:18px;padding:12px 14px;color:var(--muted);display:flex;justify-content:space-between}
+.send{width:24px;height:24px;border-radius:50%;background:var(--accent)}
+.foot{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:11.5px}
+.link{border-radius:6px;padding:1px 6px;background:var(--raise)}
+.pop{margin-top:-4px;border-left:1px solid var(--line);padding-left:10px;font-size:12px;color:var(--muted)}
+.pop b{color:var(--text);font-weight:500}
+.side{width:178px;margin:10px 10px 10px 0;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--raise);border-radius:12px;padding:10px 11px;font-size:12px}
+.card h3{font-size:12px;display:flex;justify-content:space-between;margin-bottom:6px}
+.card div{display:flex;gap:6px;margin-top:4px;white-space:nowrap;overflow:hidden}
+.ok{color:var(--add)}.er{color:var(--error)}.run{color:var(--accent)}
+.panel{width:196px;border-left:1px solid var(--line);padding:12px;font-size:12px}
+.tl{border-left:1px solid var(--line);margin:10px 0 0 4px;padding-left:12px}.tl div{margin-bottom:10px;position:relative}
+.tl div:before{content:"";position:absolute;left:-16px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.tl small{display:block;color:var(--muted)}
+.tab{display:inline-block;background:var(--raise);color:var(--accent);border-radius:99px;padding:3px 10px}
+</style>
+<h1>Onde mostrar o raciocínio e as ações</h1>
+<p class="lead">Mesma conversa nas quatro telas. Recomendo a <b>A</b>.</p>
+<div class="board">
+<figure><figcaption>Atual<small>Blocos grandes no meio interrompem a leitura.</small></figcaption>
+<div class="screen"><div class="chat"><div class="user">Aplique o cupom no total, com teste.</div><div>Li o carrinho. Vou aplicar o desconto e arredondar.</div><div class="block">› Raciocínio · 3 ações · <span class="er">1 falhou</span></div><div class="block">› Raciocínio · 2 ações</div><div>Pronto: o total agora aceita cupom.</div><div class="block">› 4 ações</div><div class="cat"><i>🐈</i>Trabalhando</div><div class="dock">Mensagem<span class="send"></span></div></div></div></figure>
+<figure><figcaption>A · Junto da pantera (recomendada)<small>Uma linha ao vivo embaixo; ao terminar, vira um link no rodapé da resposta. Custo: o detalhe fica a um clique.</small></figcaption>
+<div class="screen"><div class="chat"><div class="user">Aplique o cupom no total, com teste.</div><div>Li o carrinho. Vou aplicar o desconto e arredondar.</div><div>Pronto: o total agora aceita cupom.</div><div class="foot">08:56 · ⧉ <span class="link">9 ações · <span class="er">1 falhou</span> ⌄</span></div><div class="pop">✓ <b>Ler</b> carrinho.js<br>✓ <b>Editar</b> carrinho.js<br><span class="er">✕</span> <b>Rodar</b> npm test</div><div class="cat"><i>🐈</i>Rodando os testes… <span class="sm">· 4 ações ⌄</span></div><div class="dock">Mensagem<span class="send"></span></div></div></div></figure>
+<figure><figcaption>B · Card flutuante "Atividade"<small>A conversa fica só com texto. Custo: divide o canto com Plano e Alterações.</small></figcaption>
+<div class="screen"><div class="chat"><div class="user">Aplique o cupom, com teste.</div><div>Li o carrinho. Vou aplicar o desconto e arredondar.</div><div>Pronto: o total agora aceita cupom.</div><div class="cat"><i>🐈</i>Trabalhando</div><div class="dock">Mensagem<span class="send"></span></div></div><div class="side"><div class="card"><h3>Atividade<span class="muted">9 —</span></h3><div><span class="ok">✓</span>Ler carrinho.js</div><div><span class="ok">✓</span>Editar carrinho.js</div><div><span class="er">✕</span>npm test</div><div><span class="run">◌</span>Rodando testes</div></div><div class="card"><h3>Plano<span class="muted">2 de 4</span></h3><div class="muted">✓ Ler o carrinho</div><div>◌ Rodar os testes</div></div></div></div></figure>
+<figure><figcaption>C · Aba "Atividade" à direita (ousada)<small>Linha do tempo com raciocínio completo. Custo: ocupa o lugar do terminal e exige abrir o painel.</small></figcaption>
+<div class="screen"><div class="chat"><div class="user">Aplique o cupom, com teste.</div><div>Li o carrinho. Vou aplicar o desconto e arredondar.</div><div>Pronto: o total agora aceita cupom.</div><div class="cat"><i>🐈</i>Trabalhando</div><div class="dock">Mensagem<span class="send"></span></div></div><div class="panel"><span class="tab">Atividade</span><div class="tl"><div>Raciocínio<small>Conferir o arredondamento…</small></div><div>Ler carrinho.js<small class="ok">concluído</small></div><div>Editar carrinho.js<small class="ok">+5 −2</small></div><div>npm test<small class="er">falhou</small></div><div>Rodando testes<small class="run">em andamento</small></div></div></div></div></figure>
+</div>
+</html>

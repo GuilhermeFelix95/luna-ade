@@ -14,7 +14,6 @@ import {
   findCommands,
   insertCommand,
   dropMention,
-  blocks,
   panelTab,
   tokenCount,
   resetTime,
@@ -152,22 +151,6 @@ test('notes a spent week only under its own group', () => {
 
 test('a command that only runs leaves no mention behind', () => {
   assert.deepEqual(dropMention('feito @nota', 6, 11), { text: 'feito ', caret: 6 });
-});
-
-test('reasoning and commands in a row become one block', () => {
-  const items = ['user', 'thought', 'tool', 'tool', 'approval', 'thought', 'message'].map(
-    (type, seq) => ({ seq, type }),
-  );
-  assert.deepEqual(
-    blocks(items).map((b) => [b.seq, b.steps?.map((s) => s.seq) ?? null]),
-    [
-      [0, null],
-      [1, [1, 2, 3]],
-      [4, null],
-      [5, [5]],
-      [6, null],
-    ],
-  );
 });
 
 test('the panel shows a tab that exists, or the changes', () => {

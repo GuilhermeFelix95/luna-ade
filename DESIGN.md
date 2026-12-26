@@ -55,3 +55,4 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 ## Open questions
 
 - O que exatamente copiar e evitar do Codex e do Claude desktop (a tabela acima é suposição).
+- 2026-12-26: o card "Alterações" só abre ao clicar na pílula (aparecer sozinho atrapalhava); o "Plano" continua aparecendo quando há passos, inclusive de agentes sem ferramenta de tarefas, via MCP da Luna.
