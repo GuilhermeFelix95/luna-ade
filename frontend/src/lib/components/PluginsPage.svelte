@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { mergeUI, toggleReturn } from '../merged.svelte.ts';
+  import { slide } from 'svelte/transition';
   import { luna } from '../selfupdate.svelte.ts';
   import { onMount } from 'svelte';
   import { Plugins } from '../../../bindings/luna/internal/app';
@@ -125,6 +127,27 @@
             onclick={() => set(plugin.id, !plugin.enabled)}
           />
         </div>
+        {#if plugin.id === 'worktree-por-conversa' && plugin.enabled}
+          <div
+            class="return"
+            transition:slide={{
+              duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+            }}
+          >
+            <div>
+              <b>Voltar à main após o merge</b><small>
+                {mergeUI.returnToMain
+                  ? 'Após arquivar, abre a conversa mais recente da main.'
+                  : 'Após arquivar, abre o início do projeto.'}
+              </small>
+            </div>
+            <Switch
+              checked={mergeUI.returnToMain}
+              label="Voltar à main após o merge"
+              onclick={toggleReturn}
+            />
+          </div>
+        {/if}
       </article>
     {/each}
   </div>
@@ -238,6 +261,20 @@
 {/if}
 
 <style>
+  .return {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin-top: 6px;
+  }
+  .return small {
+    display: block;
+    margin-top: 5px;
+  }
   .group {
     margin-bottom: 24px;
   }

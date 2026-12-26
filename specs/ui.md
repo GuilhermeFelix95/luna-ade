@@ -833,3 +833,6 @@ O menu mostra host e porta acima das ações com ícones. A seleção por teclad
 fica dentro da linha. Antes de abrir localhost, 127.0.0.1 ou [::1], verificar
 a conexão TCP local. Se falhar, mostrar o destino e “Tentar novamente”.
 A verificação não faz requisições HTTP nem acessa hosts externos.
+
+### Encerramento após merge
+Em Plugins, Worktree por conversa ativo revela o Switch “Voltar à main após o merge” (global, persistente, ligado inicialmente). Desligado abre o início do projeto, assim como na ausência de conversa na main ativa. Sem checkout. Após merge local confirmado e sessão ociosa, remover somente a cópia limpa, arquivar e recolher a linha em 180 ms. Preservar foco em segundo plano. Aviso por 4 s com Ver histórico. Com movimento reduzido, transição imediata. Alterações, processos, falha de acesso ou estado incerto impedem a remoção. Exibir Limpeza pausada e permitir revisão.

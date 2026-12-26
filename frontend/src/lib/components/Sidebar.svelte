@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mergeUI, finishMerged } from '../merged.svelte.ts';
   import { onMount, tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
@@ -59,16 +60,30 @@
       mergedSessions = {};
       return;
     }
+    const enabled =
+      plugins.list.some((p) => p.id === 'worktree-por-conversa' && p.enabled) && !plugins.safe;
     let stale = false;
-    Sessions.MergedSessions()
-      .then((map) => {
-        if (!stale) mergedSessions = map ?? {};
-      })
-      .catch(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    async function scan() {
+      try {
+        const map = await Sessions.MergedSessions();
+        if (stale) return;
+        mergedSessions = map ?? {};
+        if (enabled)
+          for (const id of Object.keys(mergedSessions)) {
+            if (stale) return;
+            await attempt(() => finishMerged(id));
+          }
+      } catch {
         if (!stale) mergedSessions = {};
-      });
+      } finally {
+        if (!stale && enabled) timer = setTimeout(scan, 15000);
+      }
+    }
+    void scan();
     return () => {
       stale = true;
+      clearTimeout(timer);
     };
   });
 
@@ -286,7 +301,7 @@
                 />
               </div>
             {:else}
-              <div class="item">
+              <div class="item" class:closing={mergeUI.closing === session.id}>
                 <button
                   class={[
                     'session',
@@ -307,7 +322,10 @@
                           .filter(Boolean)
                           .join(', ')})`
                   }
-                  onclick={() => open(session.id)}
+                  onclick={() => {
+                    open(session.id);
+                    if (mergeUI.blocked[session.id]) app.openChanges = session.id;
+                  }}
                 >
                   {#if app.projectsCollapsed}
                     <Moon status={session.status} live />
@@ -337,7 +355,9 @@
                         <span class="age">{age(session.updatedAt)}</span>
                       {/if}
                     </span>
-                    {#if detailed(session)}
+                    {#if mergeUI.blocked[session.id] && mergedSessions[session.id]}
+                      <span class="meta-row">Limpeza pausada · Revisar</span>
+                    {:else if detailed(session)}
                       <span class="meta-row">
                         <span class={['state-label', session.status]}>
                           {[
@@ -448,6 +468,21 @@
 </nav>
 
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    .item.closing {
+      overflow: hidden;
+      animation: closeRow var(--motion-fast) forwards;
+    }
+    @keyframes closeRow {
+      from {
+        max-height: 56px;
+      }
+      to {
+        max-height: 0;
+        opacity: 0;
+      }
+    }
+  }
   nav {
     display: flex;
     flex-direction: column;
