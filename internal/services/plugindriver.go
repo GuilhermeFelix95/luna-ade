@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"sync/atomic"
 
@@ -250,4 +251,56 @@ func (s *Sessions) chatDriver(agentID string) drivers.Converser {
 		return s.Plugins.ChatDriver(agentID)
 	}
 	return nil
+}
+
+func (s *Sessions) isChatAgent(agentID string) bool {
+	return core.IsConversation(agentID) || (s.Plugins != nil && s.Plugins.ChatDriver(agentID) != nil)
+}
+
+// PluginDriverInfo describes a loaded plugin's conversation driver for the UI.
+type PluginDriverInfo struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	PluginID   string `json:"pluginId"`
+	PluginName string `json:"pluginName"`
+	Mode       string `json:"mode"`
+}
+
+// DriverInfos returns all conversation drivers declared by loaded plugins.
+func (p *Plugins) DriverInfos() []PluginDriverInfo {
+	if p == nil || p.safe {
+		return []PluginDriverInfo{}
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := []PluginDriverInfo{}
+	for id, m := range p.manifests {
+		if p.programs[id] == nil {
+			continue
+		}
+		for _, d := range m.Drivers {
+			name := d.Name
+			if name == "" {
+				name = d.ID
+			}
+			mode := d.Mode
+			if mode == "" {
+				mode = "acp"
+			}
+			out = append(out, PluginDriverInfo{
+				ID:         d.ID,
+				Name:       name,
+				PluginID:   id,
+				PluginName: m.Name,
+				Mode:       mode,
+			})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].PluginID != out[j].PluginID {
+			return out[i].PluginID < out[j].PluginID
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out
 }

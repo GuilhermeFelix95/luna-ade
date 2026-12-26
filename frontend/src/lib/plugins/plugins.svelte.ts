@@ -3,7 +3,7 @@
 import type { Attached } from '../../../bindings/luna/internal/core';
 import { Events } from '@wailsio/runtime';
 import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
-import type { Plugin as Found } from '../../../bindings/luna/internal/services';
+import type { Plugin as Found, PluginDriverInfo } from '../../../bindings/luna/internal/services';
 import { app } from '../state.svelte.ts';
 import { errorText, isTerminal } from '../view.ts';
 import type { Button, Command, Luna, ModalOptions, Panel, Plugin, SidebarItem, View } from './api.ts';
@@ -30,6 +30,7 @@ export const plugins = $state({
   panels: [] as (Panel & { key: string; plugin: string })[],
   views: [] as RegisteredView[],
   sidebar: [] as RegisteredSidebarItem[],
+  drivers: [] as PluginDriverInfo[],
   activeView: '', // key of the active plugin view in main, or ''
   modal: null as ActiveModal | null,
   theme: '', // "plugin/theme", or Luna's own
@@ -136,6 +137,9 @@ export function protectBrand() {
     }
   }
 }
+
+export const pluginDriverName = (id: string) =>
+  plugins.drivers.find((d) => d.id === id)?.name ?? '';
 
 export function openPluginView(key: string) {
   if (plugins.views.some((v) => v.key === key)) {
@@ -404,6 +408,7 @@ async function reloadAll() {
   if (!plugins.views.some((v) => v.key === plugins.activeView)) {
     plugins.activeView = '';
   }
+  plugins.drivers = plugins.safe ? [] : ((await Plugins.DriverList()) ?? []);
   applyTheme();
   requestAnimationFrame(protectBrand);
 }

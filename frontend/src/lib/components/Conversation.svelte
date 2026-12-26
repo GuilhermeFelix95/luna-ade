@@ -18,7 +18,7 @@
   import { namesIn, withoutFolder } from '../files.ts';
   import { moodOf, type Mood } from '../mood.ts';
   import { latestPlan } from '../plan.ts';
-  import { sendMessage } from '../plugins/plugins.svelte.ts';
+  import { plugins, sendMessage } from '../plugins/plugins.svelte.ts';
   import {
     formatQuestionReply,
     hasQuestionFence,
@@ -59,7 +59,11 @@
   let content: HTMLDivElement;
 
   const scroll = createThreadScroll();
-  const blocked = $derived(blockedReason(session.agentId, app.preferences));
+  const blocked = $derived(
+    plugins.drivers.some((d) => d.id === session.agentId)
+      ? ''
+      : blockedReason(session.agentId, app.preferences),
+  );
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
   const shown = $derived(items.filter((i) => !isStep(i)));

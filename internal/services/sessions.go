@@ -124,7 +124,7 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	// A conversation waits for its first prompt; a CLI starts when shown.
 	status := core.StatusStarting
 	switch {
-	case core.IsConversation(agentID):
+	case s.isChatAgent(agentID):
 		status = core.StatusIdle
 	case !core.IsTerminal(agentID):
 		return core.Session{}, core.ErrAgentNotFound
@@ -143,7 +143,7 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 		title = "Sessão " + id[:4]
 	}
 	// A CLI in a terminal follows its own permission settings.
-	allowAll = allowAll && core.IsConversation(agentID)
+	allowAll = allowAll && s.isChatAgent(agentID)
 	v := core.Session{
 		ID: id, ProjectID: p.ID, AgentID: agentID, Title: title, Worktree: p.Path,
 		Status: status, AllowAll: allowAll, CreatedAt: now(), UpdatedAt: now(),

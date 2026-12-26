@@ -538,6 +538,18 @@ func (s *Store) SetSetting(key, value string) error {
 	return err
 }
 
+// EnsureAgent registers a plugin-provided conversation driver in the agents
+// table so sessions referencing it satisfy the foreign key. Built-in agents are
+// never overwritten.
+func (s *Store) EnsureAgent(id, name string) error {
+	_, err := s.db.Exec(
+		`INSERT INTO agents (id, name, mode, command, builtin) VALUES (?, ?, 'acp', '', 0)
+		 ON CONFLICT(id) DO UPDATE SET name = excluded.name WHERE builtin = 0`,
+		id, name,
+	)
+	return err
+}
+
 // Accepted maps each file the user accepted to the content seen then.
 func (s *Store) Accepted(sessionID string) (map[string]string, error) {
 	rows, err := s.db.Query("SELECT path, fingerprint FROM accepted WHERE session_id = ?", sessionID)

@@ -4,6 +4,7 @@
   import type { Attached, Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, choose, attempt, loadConnections } from '../state.svelte.ts';
+  import { pluginDriverName, plugins } from '../plugins/plugins.svelte.ts';
   import { waker } from '../wake.ts';
   import { texts } from '../texts.ts';
   import {
@@ -67,18 +68,26 @@
   }
 
   const term = $derived((app.kinds[slot ?? project.id] ?? app.openAs) === 'term');
+  const isPluginDriver = (id: string) => !term && plugins.drivers.some((d) => d.id === id);
+  const allProviders = $derived(
+    term ? providerIds : [...providerIds, ...plugins.drivers.map((d) => d.id)],
+  );
   const reason = $derived(term ? missingCli : blockedReason);
-  const installed = (id: string) => !reason(id, app.preferences);
+  const installed = (id: string) => isPluginDriver(id) || !reason(id, app.preferences);
 
   // What was picked last is proposed again; before any pick, the provider of the
   // last session, asking for permission.
   const last = untrack(() => app.sessions.at(-1)?.agentId);
   const picked = $derived(
-    providerIds.find((id) => id === own) ??
-      providerIds.find((id) => id === last || terminalAgent(id) === last) ??
+    allProviders.find((id) => id === own) ??
+      allProviders.find((id) => id === last || terminalAgent(id) === last) ??
       'claude-acp',
   );
-  const agentId = $derived(installed(picked) ? picked : (providerIds.find(installed) ?? picked));
+  const providerLabel = (id: string) =>
+    texts.providers[id as keyof typeof texts.providers] || pluginDriverName(id) || id;
+  const commandLabel = (id: string) =>
+    texts.commandName[id as keyof typeof texts.commandName] ?? id;
+  const agentId = $derived(installed(picked) ? picked : (allProviders.find(installed) ?? picked));
   const permission = $derived(allowAll ? 'all' : 'ask');
   let isolate = $state(false);
   let questionOn = $state(false);
@@ -89,10 +98,11 @@
   let field = $state<HTMLTextAreaElement>();
   let menu = $state<ReturnType<typeof CommandMenu>>();
 
-  const blocked = $derived(reason(agentId, app.preferences));
+  const blocked = $derived(isPluginDriver(agentId) ? '' : reason(agentId, app.preferences));
   // OpenCode also runs providers that need no login of its own.
   const loggedOut = $derived(
     !term &&
+      !isPluginDriver(agentId) &&
       agentId !== 'opencode-acp' &&
       agentId !== 'luna-native' &&
       app.connections[connectionKey(agentId)] === 'disconnected',
@@ -158,7 +168,7 @@
     await oncreate({
       agentId: terminalAgent(agentId),
       message: '',
-      title: `${texts.providers[agentId]}, ${time}`,
+      title: `${providerLabel(agentId)}, ${time}`,
       allowAll: false,
       isolate: isolate && !!folder?.canIsolate,
     });
@@ -224,12 +234,12 @@
             <Picker
               label={texts.cli}
               value={agentId}
-              shown={texts.providers[agentId]}
+              shown={providerLabel(agentId)}
               entries={providerEntries(app.preferences, missingCli)}
               onpick={pickAgent}
               onsetup={() => (app.settingsOpen = true)}
             />
-            <code class="muted">{texts.commandName[agentId]}</code>
+            <code class="muted">{commandLabel(agentId)}</code>
           </div>
           <button class="primary" disabled={creating || !!blocked} onclick={openTerminal}>
             {texts.openTerminal}
@@ -333,7 +343,7 @@
       </p>
     {:else if loggedOut}
       <p class="danger">
-        {texts.noLogin(texts.providers[agentId])}
+        {texts.noLogin(providerLabel(agentId))}
         {#if agentId === 'claude-acp'}
           {texts.runClaudeLogin}
         {:else}

@@ -3,6 +3,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Choice, ModelOptions } from '../../../bindings/luna/internal/core';
   import { app } from '../state.svelte.ts';
+  import { pluginDriverName, plugins } from '../plugins/plugins.svelte.ts';
   import { texts } from '../texts.ts';
   import { providerEntries } from '../view.ts';
   import Icon from './Icon.svelte';
@@ -60,7 +61,9 @@
     }
   }
 
-  const provider = $derived(texts.providers[agentId as keyof typeof texts.providers]);
+  const provider = $derived(
+    texts.providers[agentId as keyof typeof texts.providers] || pluginDriverName(agentId) || agentId,
+  );
   const model = $derived(
     failed ? texts.defaultModel : !options ? '…' : nameOf(options.models, options.model),
   );
@@ -135,6 +138,16 @@
             aria-pressed={entry.id === agentId}
             title={entry.off ? texts.configure : entry.name}
             onclick={() => (entry.off ? setup() : onprovider(entry.id))}
+          >
+            {entry.name}
+          </button>
+        {/each}
+        {#each plugins.drivers as entry (entry.id)}
+          <button
+            type="button"
+            aria-pressed={entry.id === agentId}
+            title={`${entry.name} (${entry.pluginName})`}
+            onclick={() => onprovider(entry.id)}
           >
             {entry.name}
           </button>

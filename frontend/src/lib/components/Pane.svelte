@@ -5,6 +5,7 @@
   import { noProject, projectless } from '../projects.ts';
   import { app, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
+  import { pluginDriverName } from '../plugins/plugins.svelte.ts';
   import { isTerminal } from '../view.ts';
   import Conversation from './Conversation.svelte';
   import Icon from './Icon.svelte';
@@ -24,7 +25,11 @@
   const focused = $derived(currentKey() === key);
   const title = $derived(session?.title ?? texts.newSession);
   const kind = $derived(
-    session ? texts.agentKind[session.agentId as keyof typeof texts.agentKind] : '',
+    session
+      ? texts.agentKind[session.agentId as keyof typeof texts.agentKind] ||
+          pluginDriverName(session.agentId) ||
+          session.agentId
+      : '',
   );
   const full = $derived(app.panes.length >= maxPanes);
 

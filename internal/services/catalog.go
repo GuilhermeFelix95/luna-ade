@@ -57,7 +57,7 @@ func (s *Sessions) cached(key string) (probed, bool) {
 // probe returns what the agent offers: what is known at once, asking the agent
 // only when nothing is.
 func (s *Sessions) probe(agentID string) (probed, error) {
-	if s.agents.Chats[agentID] == nil {
+	if s.chatDriver(agentID) == nil {
 		return probed{}, core.ErrAgentNotFound
 	}
 	p, ok := s.cached(s.catalogKey(agentID))
@@ -128,7 +128,11 @@ func (s *Sessions) ask(agentID string) (probed, error) {
 	if fresh {
 		return p, nil // asked while waiting
 	}
-	p, err := s.open(agentID, s.agents.Chats[agentID])
+	driver := s.chatDriver(agentID)
+	if driver == nil {
+		return probed{}, core.ErrAgentNotFound
+	}
+	p, err := s.open(agentID, driver)
 	if err != nil {
 		return p, err
 	}

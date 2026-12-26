@@ -71,7 +71,7 @@ func (s *Sessions) Start(ctx context.Context, id string, cols, rows uint16) erro
 		return err
 	}
 	s.stop(id)
-	shell := core.IsConversation(v.AgentID)
+	shell := s.isChatAgent(v.AgentID)
 	driver := s.agents.CLIs[v.AgentID]
 	if shell {
 		driver = s.agents.Shell

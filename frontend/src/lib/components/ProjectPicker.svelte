@@ -4,6 +4,7 @@
   import { byRecentUse, matching, noProject } from '../projects.ts';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
+  import { pluginDriverName } from '../plugins/plugins.svelte.ts';
   import Icon from './Icon.svelte';
   import Switch from './Switch.svelte';
 
@@ -42,9 +43,11 @@
     ...found.filter((p) => !p.missing).map((p) => ({ key: p.id, run: () => onpick(p.id) })),
   ]);
   const about = (s: Session) =>
-    `${texts.agentKind[s.agentId as keyof typeof texts.agentKind]} · ${
-      app.projects.find((p) => p.id === s.projectId)?.name ?? texts.noProject
-    }`;
+    `${
+      texts.agentKind[s.agentId as keyof typeof texts.agentKind] ||
+      pluginDriverName(s.agentId) ||
+      s.agentId
+    } · ${app.projects.find((p) => p.id === s.projectId)?.name ?? texts.noProject}`;
 
   $effect(() => {
     if (app.picking) {

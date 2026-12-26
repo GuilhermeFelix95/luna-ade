@@ -243,8 +243,8 @@ func (p *Plugins) read(id string) (Plugin, error) {
 		}
 		seenDrivers := map[string]bool{}
 		for _, d := range v.Drivers {
-			if !pluginID.MatchString(d.ID) {
-				return Plugin{}, fmt.Errorf("id de driver inválido: %s", d.ID)
+			if !pluginID.MatchString(d.ID) || core.IsConversation(d.ID) || core.IsTerminal(d.ID) || strings.HasSuffix(d.ID, "-terminal") {
+				return Plugin{}, fmt.Errorf("id de driver inválido ou reservado: %s", d.ID)
 			}
 			if d.Mode != "" && d.Mode != "acp" {
 				return Plugin{}, fmt.Errorf("modo de driver não suportado: %s", d.Mode)
@@ -463,6 +463,16 @@ func (p *Plugins) Load(id string) (PluginCode, error) {
 	p.manifests[id] = manifest
 	p.loaded[id] = entry
 	p.mu.Unlock()
+	for _, d := range manifest.Drivers {
+		name := d.Name
+		if name == "" {
+			name = d.ID
+		}
+		if err := p.store.EnsureAgent(d.ID, name); err != nil {
+			p.forget(id)
+			return PluginCode{}, err
+		}
+	}
 	return code, nil
 }
 

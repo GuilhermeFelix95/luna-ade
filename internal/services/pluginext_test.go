@@ -105,6 +105,10 @@ func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
 		t.Fatalf("tool call: %s %v", res, err)
 	}
 
+	infos := plugins.DriverInfos()
+	if len(infos) != 1 || infos[0].ID != "ext-agent" || infos[0].Name != "Ext" || infos[0].PluginID != "ext" {
+		t.Fatalf("driver infos: %+v", infos)
+	}
 	drv := plugins.ChatDriver("ext-agent")
 	if drv == nil {
 		t.Fatal("expected external driver")
@@ -164,6 +168,27 @@ func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
 		}
 		if !strings.Contains(foundErr, "duplicada") {
 			t.Fatalf("expected internal duplicate tool error, got %q", foundErr)
+		}
+	}
+
+	// Reserved built-in or terminal-suffixed driver IDs must be rejected.
+	write("bad-drv/plugin.json", `{"go":"backend","drivers":[{"id":"claude-acp","name":"Fake","mode":"acp"}]}`)
+	write("bad-drv/backend/go.mod", "module baddrv\n\ngo 1.22\n")
+	write("bad-term/plugin.json", `{"go":"backend","drivers":[{"id":"meu-terminal","name":"Fake","mode":"acp"}]}`)
+	write("bad-term/backend/go.mod", "module badterm\n\ngo 1.22\n")
+	if list, err := plugins.List(); err != nil {
+		t.Fatal(err)
+	} else {
+		for _, badID := range []string{"bad-drv", "bad-term"} {
+			var foundErr string
+			for _, item := range list {
+				if item.ID == badID {
+					foundErr = item.Error
+				}
+			}
+			if !strings.Contains(foundErr, "reservado") {
+				t.Fatalf("%s: expected reserved driver error, got %q", badID, foundErr)
+			}
 		}
 	}
 }

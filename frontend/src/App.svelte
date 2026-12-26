@@ -31,6 +31,7 @@
     closePluginModal,
     closePluginView,
     loadPlugins,
+    pluginDriverName,
     plugins,
     sendMessage,
   } from './lib/plugins/plugins.svelte.ts';
@@ -124,7 +125,9 @@
     selected
       ? [
           app.projects.find((p) => p.id === selected.projectId)?.name ?? texts.noProject,
-          texts.agentKind[selected.agentId as keyof typeof texts.agentKind],
+          texts.agentKind[selected.agentId as keyof typeof texts.agentKind] ||
+            pluginDriverName(selected.agentId) ||
+            selected.agentId,
           selected.branch,
         ]
           .filter(Boolean)

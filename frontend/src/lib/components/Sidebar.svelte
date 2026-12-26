@@ -11,7 +11,7 @@
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
   import { visibleThreads } from '../threads.ts';
-  import { openPluginView, plugins, protectBrand } from '../plugins/plugins.svelte.ts';
+  import { openPluginView, pluginDriverName, plugins, protectBrand } from '../plugins/plugins.svelte.ts';
   import ProjectIcon from './ProjectIcon.svelte';
 
   let {
@@ -56,7 +56,7 @@
     if (agentId.startsWith('opencode')) return 'OpenCode';
     if (agentId.startsWith('antigravity')) return 'Agy';
     if (agentId === 'luna-native') return 'Luna';
-    return agentId;
+    return pluginDriverName(agentId) || agentId;
   }
 
   // The selected session and one asking for the user say more, in two lines.

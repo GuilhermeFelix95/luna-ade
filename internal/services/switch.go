@@ -25,7 +25,7 @@ func (s *Sessions) Switch(id, agentID string) error {
 	if err != nil {
 		return err
 	}
-	if !core.IsConversation(v.AgentID) || s.agents.Chats[agentID] == nil {
+	if core.IsTerminal(v.AgentID) || s.chatDriver(agentID) == nil {
 		return core.ErrAgentNotFound
 	}
 	if v.AgentID == agentID {
