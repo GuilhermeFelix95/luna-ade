@@ -20,14 +20,23 @@
   import { playNoticeSound } from '../sound.ts';
   import {
     applyFont,
+    applyThemeMode,
     DEFAULT_FONT_SIZE,
     FONT_OPTIONS,
     loadFontFamily,
     loadFontSize,
+    loadThemeMode,
     MAX_FONT_SIZE,
     MIN_FONT_SIZE,
     type FontChoice,
+    type ThemeMode,
   } from '../appearance.ts';
+  import {
+    detectLocale,
+    loadLanguagePreference,
+    saveLanguagePreference,
+    type LanguagePreference,
+  } from '../i18n.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
   import BrowserPage from './BrowserPage.svelte';
@@ -46,8 +55,20 @@
       app.settingsSection = '';
     }
   });
+  let themeMode = $state<ThemeMode>(loadThemeMode());
+  let languagePref = $state<LanguagePreference>(loadLanguagePreference());
   let fontSize = $state(loadFontSize());
   let fontFamily = $state<FontChoice>(loadFontFamily());
+  function setThemeModeChoice(next: string) {
+    themeMode = next as ThemeMode;
+    applyThemeMode(themeMode);
+  }
+  function setLanguageChoice(next: string) {
+    const pref = next as LanguagePreference;
+    if (pref === languagePref) return;
+    languagePref = saveLanguagePreference(pref);
+    window.location.reload();
+  }
   function setFontSize(next: number) {
     fontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, next));
     applyFont(fontSize, fontFamily);
@@ -306,6 +327,21 @@
     { value: '', name: 'Luna', detail: texts.themeLuna },
     ...themeList().map((t) => ({ ...t, detail: texts.themeFrom(t.plugin, !!t.image) })),
   ]);
+  const colorModes = [
+    { value: 'auto', name: texts.colorModeAuto, detail: texts.colorModeAutoDetail },
+    { value: 'light', name: texts.colorModeLight, detail: texts.colorModeLightDetail },
+    { value: 'dark', name: texts.colorModeDark, detail: texts.colorModeDarkDetail },
+  ] as const;
+  const detectedLanguageName = detectLocale() === 'en' ? texts.languageEn : texts.languagePt;
+  const languages = [
+    {
+      value: 'auto',
+      name: texts.languageAuto,
+      detail: texts.languageAutoDetail(detectedLanguageName),
+    },
+    { value: 'pt-BR', name: texts.languagePt, detail: texts.languagePtDetail },
+    { value: 'en', name: texts.languageEn, detail: texts.languageEnDetail },
+  ] as const;
   const ways = [
     { value: 'chat', name: texts.openAsChat, detail: texts.openAsHint.chat, icon: 'chat' },
     { value: 'term', name: texts.openAsTerm, detail: texts.openAsHint.term, icon: 'terminal' },
@@ -404,6 +440,16 @@
       {:else if section === 'browser'}
         <BrowserPage onfound={(value) => (found = value)} />
       {:else if section === 'appearance'}
+        <section>
+          <h4>{texts.colorMode}</h4>
+          <Choice
+            label={texts.colorMode}
+            value={themeMode}
+            options={[...colorModes]}
+            onpick={setThemeModeChoice}
+          />
+          <p class="note">{texts.colorModeHint}</p>
+        </section>
         <section>
           <h4>{texts.theme}</h4>
           <Choice
@@ -687,6 +733,16 @@
           </div>
         {/snippet}
       {:else}
+        <section>
+          <h4>{texts.language}</h4>
+          <Choice
+            label={texts.language}
+            value={languagePref}
+            options={[...languages]}
+            onpick={setLanguageChoice}
+          />
+          <p class="note">{texts.languageHint}</p>
+        </section>
         <section>
           <h4>{texts.openAs}</h4>
           <Choice label={texts.openAs} value={app.openAs} options={[...ways]} onpick={setOpenAs} />
