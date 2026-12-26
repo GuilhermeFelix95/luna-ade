@@ -34,6 +34,15 @@ func (s *Plugins) Safe() bool { return s.plugins.Safe() }
 // SetEnabled turns a plugin on or off.
 func (s *Plugins) SetEnabled(id string, on bool) error { return s.plugins.SetEnabled(id, on) }
 
+// WorktreeBranchPerRequest reports whether the worktree plugin instructs agents
+// to create a branch per user request (enabled by default).
+func (s *Plugins) WorktreeBranchPerRequest() bool { return s.plugins.WorktreeBranchPerRequest() }
+
+// SetWorktreeBranchPerRequest toggles branch creation per user request in worktrees.
+func (s *Plugins) SetWorktreeBranchPerRequest(on bool) error {
+	return s.plugins.SetWorktreeBranchPerRequest(on)
+}
+
 // Load returns the files of an enabled plugin to be compiled.
 func (s *Plugins) Load(id string) (services.PluginCode, error) { return s.plugins.Load(id) }
 

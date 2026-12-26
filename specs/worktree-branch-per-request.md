@@ -1,0 +1,1 @@
+Em Plugins, quando **Worktree por conversa** está ativo, exibir o toggle **Criar branches por pedido** (global, persistente no SQLite, ligado por padrão). Quando ativo, o hook de prompt orienta o agente a criar uma branch Git dedicada (`<tipo>/<slug>`) por pedido na worktree para manter PRs menores e focados.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slide } from 'svelte/transition';
   import { luna } from '../selfupdate.svelte.ts';
   import { onMount } from 'svelte';
   import { Plugins } from '../../../bindings/luna/internal/app';
@@ -16,11 +17,24 @@
   let installing = $state(false);
   let update = $state<{ plugin: Plugin; commits: string[]; target: string } | null>(null);
   let upToDate = $state(''); // the plugin that had nothing new
+  let branchPerRequest = $state(true);
 
   async function refresh() {
-    const [next] = await Promise.all([Plugins.OfficialList(), loadPlugins()]);
+    const [next, , branchPref] = await Promise.all([
+      Plugins.OfficialList(),
+      loadPlugins(),
+      Plugins.WorktreeBranchPerRequest(),
+    ]);
     officials = next;
+    branchPerRequest = branchPref;
   }
+
+  const toggleBranchPerRequest = () =>
+    run(async () => {
+      const next = !branchPerRequest;
+      await Plugins.SetWorktreeBranchPerRequest(next);
+      branchPerRequest = next;
+    });
 
   async function run(action: () => Promise<unknown>) {
     failure = '';
@@ -125,6 +139,28 @@
             onclick={() => set(plugin.id, !plugin.enabled)}
           />
         </div>
+        {#if plugin.id === 'worktree-por-conversa' && plugin.enabled}
+          <div
+            class="sub-option"
+            transition:slide={{
+              duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+            }}
+          >
+            <div>
+              <b>Criar branches por pedido</b>
+              <small>
+                {branchPerRequest
+                  ? 'Orienta o agente a abrir uma branch dedicada por pedido na worktree para PRs menores.'
+                  : 'O agente continua trabalhando na branch atual da worktree sem criar novas branches.'}
+              </small>
+            </div>
+            <Switch
+              checked={branchPerRequest}
+              label="Criar branches por pedido"
+              onclick={toggleBranchPerRequest}
+            />
+          </div>
+        {/if}
       </article>
     {/each}
   </div>
@@ -238,6 +274,20 @@
 {/if}
 
 <style>
+  .sub-option {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin-top: 6px;
+  }
+  .sub-option small {
+    display: block;
+    margin-top: 5px;
+  }
   .group {
     margin-bottom: 24px;
   }

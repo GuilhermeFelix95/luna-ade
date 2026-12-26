@@ -152,6 +152,7 @@ func NewPlugins(store *sqlite.Store, dir string, safe bool) *Plugins {
 const (
 	BuiltinWorktreePluginID       = "worktree-por-conversa"
 	builtinWorktreeRenameToolName = "rename_worktree"
+	worktreeBranchPerRequestKey   = "plugin:" + BuiltinWorktreePluginID + ":branch_per_request"
 )
 
 func builtinWorktreeRenameTool() PluginTool {
@@ -208,6 +209,22 @@ func (p *Plugins) Enabled(id string) bool {
 	}
 	on, err := p.store.Setting("plugin:" + id)
 	return err == nil && on == "on"
+}
+
+// WorktreeBranchPerRequest reports whether the worktree plugin should instruct
+// the agent to create a dedicated branch per request (defaults to true).
+func (p *Plugins) WorktreeBranchPerRequest() bool {
+	val, err := p.store.Setting(worktreeBranchPerRequestKey)
+	return err != nil || val == "" || val == "on"
+}
+
+// SetWorktreeBranchPerRequest persists the branch-per-request preference.
+func (p *Plugins) SetWorktreeBranchPerRequest(on bool) error {
+	val := "off"
+	if on {
+		val = "on"
+	}
+	return p.store.SetSetting(worktreeBranchPerRequestKey, val)
 }
 
 // Safe says Luna was started without plugins.
