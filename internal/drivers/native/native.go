@@ -22,8 +22,9 @@ type Registry interface {
 	ResolveProfile(string) (agent.Provider, agent.ProviderConfig, error)
 }
 type Driver struct {
-	Registry Registry
-	Store    agent.SessionStore
+	Registry    Registry
+	Store       agent.SessionStore
+	PluginTools func(sessionID string) []agent.Tool
 }
 
 func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drivers.Conversation, error) {
@@ -74,7 +75,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 		}
 		remotes = append(remotes, remote)
 	}
-	return &conversation{history: history, meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, systemPrompt: cfg.SystemPrompt, pending: map[string]chan bool{}}, nil
+	return &conversation{history: history, meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, pluginTools: d.PluginTools, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, systemPrompt: cfg.SystemPrompt, pending: map[string]chan bool{}}, nil
 }
 
 type conversation struct {
@@ -100,6 +101,7 @@ type conversation struct {
 	requestSeq    uint64
 	turnSeq       uint64
 	remotes       []*remoteTools
+	pluginTools   func(sessionID string) []agent.Tool
 	user          userServers // touched only by the running turn and by Stop after it
 	store         agent.SessionStore
 	sessionID     string
@@ -373,6 +375,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			return
 		}
 		tools = append(tools, userTools...)
+		if c.pluginTools != nil {
+			tools = append(tools, c.pluginTools(c.sessionID)...)
+		}
 		maxAgents := selected.MaxSubagents
 		if maxAgents < 1 {
 			maxAgents = 4

@@ -104,6 +104,13 @@ func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
 	if err != nil || !strings.Contains(string(res), `"echo":"oi"`) {
 		t.Fatalf("tool call: %s %v", res, err)
 	}
+	agentTools := plugins.AgentTools("s1")
+	if len(agentTools) != 1 || agentTools[0].Name != "plugin__ext__echo_tool" || !agentTools[0].RequiresApproval {
+		t.Fatalf("agent tools: %+v", agentTools)
+	}
+	if out, err := agentTools[0].Run(context.Background(), json.RawMessage(`{"value":"nativo"}`)); err != nil || !strings.Contains(out, `"echo":"nativo"`) {
+		t.Fatalf("agent tool run: %q %v", out, err)
+	}
 
 	infos := plugins.DriverInfos()
 	if len(infos) != 1 || infos[0].ID != "ext-agent" || infos[0].Name != "Ext" || infos[0].PluginID != "ext" {

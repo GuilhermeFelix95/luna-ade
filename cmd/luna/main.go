@@ -102,7 +102,7 @@ func main() {
 		},
 		Shell: app.Shell(),
 		Chats: map[string]drivers.Converser{
-			core.AgentLuna:      native.Driver{Registry: providers, Store: store},
+			core.AgentLuna:      native.Driver{Registry: providers, Store: store, PluginTools: plugins.AgentTools},
 			core.AgentClaudeACP: app.ClaudeChat{Paths: paths},
 			core.AgentCodex:     app.CodexChat{Paths: paths},
 			core.AgentOpenCode:  app.OpenCodeChat{Paths: paths},

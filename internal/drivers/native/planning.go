@@ -86,7 +86,7 @@ func (g *planningGate) allow(call agent.Call, _ agent.Tool) (bool, string) {
 		return true, ""
 	}
 	switch {
-	case call.Name == "write_file", call.Name == "edit_file", call.Name == "run_command", strings.HasPrefix(call.Name, userToolPrefix), strings.HasPrefix(call.Name, "browser_"):
+	case call.Name == "write_file", call.Name == "edit_file", call.Name == "run_command", strings.HasPrefix(call.Name, userToolPrefix), strings.HasPrefix(call.Name, "browser_"), strings.HasPrefix(call.Name, "plugin__"):
 		g.mu.Lock()
 		asked, ready := g.asked, g.ready
 		g.mu.Unlock()

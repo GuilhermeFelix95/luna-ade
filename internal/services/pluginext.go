@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"luna/internal/agent"
 	"luna/internal/drivers"
 )
 
@@ -104,6 +105,48 @@ func (p *Plugins) Tools() []PluginToolSpec {
 		}
 		return out[i].Tool.Name < out[j].Tool.Name
 	})
+	return out
+}
+
+// AgentTools adapts all tools declared by loaded plugins into agent.Tool entries
+// for the native agent. Every plugin tool requires explicit user approval.
+func (p *Plugins) AgentTools(sessionID string) []agent.Tool {
+	specs := p.Tools()
+	if len(specs) == 0 {
+		return nil
+	}
+	const maxPluginToolOutput = 100_000
+	out := make([]agent.Tool, 0, len(specs))
+	for _, spec := range specs {
+		name := "plugin__" + spec.PluginID + "__" + spec.Tool.Name
+		if len(name) > 64 || !pluginToolID.MatchString(name) {
+			continue
+		}
+		schema := spec.Tool.InputSchema
+		if len(schema) == 0 || string(schema) == "null" {
+			schema = json.RawMessage(`{"type":"object","properties":{}}`)
+		}
+		pluginID := spec.PluginID
+		toolName := spec.Tool.Name
+		out = append(out, agent.Tool{
+			Name:             name,
+			Description:      spec.Tool.Description,
+			Schema:           schema,
+			RequiresApproval: true,
+			Run: func(_ context.Context, input json.RawMessage) (string, error) {
+				raw, err := p.CallTool(pluginID, toolName, input, sessionID)
+				if err != nil {
+					return "", err
+				}
+				text := string(raw)
+				const truncatedSuffix = "\n[saída truncada]"
+				if len(text) > maxPluginToolOutput {
+					text = strings.ToValidUTF8(text[:maxPluginToolOutput-len(truncatedSuffix)], "") + truncatedSuffix
+				}
+				return text, nil
+			},
+		})
+	}
 	return out
 }
 
