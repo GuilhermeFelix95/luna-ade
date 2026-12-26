@@ -7,7 +7,7 @@ export interface AutosizeTarget {
  * Keeps a textarea sized to its content without forcing a shrink-then-grow
  * reflow on every keystroke while typing forward.
  */
-export function createAutosize(maxHeight: number) {
+export function createAutosize(maxHeight: number, minHeight = 0) {
   let prevLen = 0;
   let prevLines = 1;
   let lastHeight = -1;
@@ -32,7 +32,7 @@ export function createAutosize(maxHeight: number) {
     prevLen = text.length;
     prevLines = lines;
 
-    if (mayShrink || lastHeight <= 0) {
+    if ((mayShrink && lastHeight > minHeight) || lastHeight <= 0) {
       field.style.height = 'auto';
       const next = Math.min(field.scrollHeight, maxHeight);
       field.style.height = `${next}px`;

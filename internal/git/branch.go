@@ -154,3 +154,31 @@ func MergedBranches(dir string) (string, map[string]bool, error) {
 	}
 	return base, merged, nil
 }
+
+// RemoveIntegratedCopy never forces removal, even after the preflight checks.
+func RemoveIntegratedCopy(repo, path, branch, base string) bool {
+	if base == "" || branch == "" || branch == "main" || branch == "master" || Branch(path) != branch {
+		return false
+	}
+	tip, err := Tip(repo, branch)
+	if err != nil || tip == base {
+		return false
+	}
+	head, err := Head(path)
+	if err != nil || head != tip {
+		return false
+	}
+	target := "refs/heads/main"
+	if _, err = Tip(repo, "main"); err != nil {
+		target = "refs/heads/master"
+	}
+	if _, err = run(repo, "merge-base", "--is-ancestor", tip, target); err != nil {
+		return false
+	}
+	dirty, err := run(path, "status", "--porcelain", "--ignored", "--untracked-files=normal", "--ignore-submodules=none")
+	if err != nil || dirty != "" {
+		return false
+	}
+	_, err = run(repo, "worktree", "remove", "--", path)
+	return err == nil
+}

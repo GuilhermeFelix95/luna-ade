@@ -644,3 +644,8 @@ func (s *Store) UpdateBranch(id, branch string, at int64) error {
 	_, err := s.db.Exec("UPDATE sessions SET branch = ?, updated_at = ? WHERE id = ?", branch, at, id)
 	return err
 }
+
+// ArchiveCopy clears the removed worktree and archives its history in one write.
+func (s *Store) ArchiveCopy(id, folder string, at int64) error {
+	return one(s.db.Exec("UPDATE sessions SET archived_at = ?, branch = '', base_commit = '', worktree = ? WHERE id = ?", at, folder, id))
+}

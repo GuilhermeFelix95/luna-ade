@@ -103,7 +103,7 @@ type Choices struct {
 	Tab      string `json:"tab"` // of the right panel
 }
 
-// allowAllChoice is what "Permitir tudo" is stored as: anything else asks.
+// allowAllChoice is what "Permitir tudo" is stored as: unknown nonempty values ask.
 const allowAllChoice = "all"
 
 // Choices returns them.
@@ -115,7 +115,7 @@ func (w *Window) Choices() (Choices, error) {
 			return Choices{}, err
 		}
 	}
-	return Choices{values[0], values[1] == allowAllChoice, values[2]}, nil
+	return Choices{values[0], values[1] == "" || values[1] == allowAllChoice, values[2]}, nil
 }
 
 // SetChoices remembers them.
