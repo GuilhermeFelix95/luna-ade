@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pendingMessage } from './lib/chat/history.ts';
   import { isTerminal, panelTab } from './lib/view.ts';
   import { playNoticeSound } from './lib/sound.ts';
   import { onMount, tick } from 'svelte';
@@ -122,17 +123,9 @@
           !!selected && !isTerminal(selected.agentId),
         ),
   );
-  const subtitle = $derived(
+  const projectName = $derived(
     selected
-      ? [
-          app.projects.find((p) => p.id === selected.projectId)?.name ?? texts.noProject,
-          texts.agentKind[selected.agentId as keyof typeof texts.agentKind] ||
-            pluginDriverName(selected.agentId) ||
-            selected.agentId,
-          selected.branch,
-        ]
-          .filter(Boolean)
-          .join(' · ')
+      ? (app.projects.find((p) => p.id === selected.projectId)?.name ?? texts.noProject)
       : '',
   );
 
@@ -244,6 +237,7 @@
       app.attached[key] = [];
       // Same folder: what was open and not saved goes with the session.
       if (!choice.isolate) moveFiles(projectId, id);
+      if (choice.message) app.firstMessages[id] = pendingMessage(choice.message, choice.files);
       started(key, id);
     });
     if (!id || !choice.message) return;
@@ -255,6 +249,7 @@
       try {
         await sendMessage(id, choice.message, files);
       } catch (error) {
+        delete app.firstMessages[id];
         app.drafts[id] = choice.message;
         app.attached[id] = files;
         throw error;
@@ -264,12 +259,20 @@
 
   const removeProject = (project: Project) =>
     attempt(async () => {
+      const own = app.sessions.filter((s) => s.projectId === project.id);
+      const active = own.filter(
+        (s) => s.status === 'running' || s.status === 'starting' || s.status === 'waiting_approval',
+      ).length;
       const ok = await ask({
         title: texts.removeTitle(project.name),
-        body: texts.removeBody,
+        body: own.length ? texts.removeWithSessionsBody(own.length, active) : texts.removeBody,
         confirm: texts.remove,
       });
       if (!ok) return;
+      for (const s of own) {
+        await Sessions.Delete(s.id);
+        if (app.selected === s.id) app.selected = '';
+      }
       await Projects.Remove(project.id);
       if (projectOf(app.newIn) === project.id) app.newIn = '';
       await reload();
@@ -349,11 +352,7 @@
   {:else if selected}
     <header data-luna="header">
       <div class="head">
-        <h2>{selected.title}</h2>
-        <small>
-          {#if selected.allowAll}<strong>{texts.allowAll}</strong> ·{/if}
-          {subtitle}
-        </small>
+        <h2>{projectName}</h2>
       </div>
       {#if plugins.buttons.length}
         <div class="plugins">
@@ -619,9 +618,6 @@
   small {
     color: var(--muted);
     font-size: 12px;
-  }
-  strong {
-    color: var(--error);
   }
   .banner {
     display: flex;

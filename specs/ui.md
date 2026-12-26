@@ -740,11 +740,12 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 
 | Item | Regra |
 |---|---|
+| Primeiro envio | Exibir a mensagem e seus anexos acima da pantera pensando desde o primeiro quadro, sem repetir a entrada ao confirmar. Em falha, restaurar o rascunho. |
 | Onde | resposta e raciocínio, em todos os agentes |
 | Ritmo | o que chegou aparece em até 500 ms, nunca abaixo de 200 caracteres por segundo |
 | O que não anima | histórico ao abrir a conversa, mensagens do usuário, cartões de ferramenta; com "reduzir movimento", o texto aparece direto |
 | Cursor | bloco discreto na cor de destaque, piscando, só no texto que está sendo escrito |
-| Acompanhar | a conversa rola sozinha enquanto está no final; rolar para cima para; voltar ao final (ou enviar mensagem) retoma |
+| Acompanhar | no final, a conversa acompanha mudanças de altura antes da pintura do mesmo quadro, mantendo o mascote estável; rolar para cima para; voltar ao final (ou enviar mensagem) retoma |
 | Botão | "Ir para o final", redondo, seta para baixo, centralizado sobre o fim da conversa; aparece só fora do final |
 | Copiar | copia o texto inteiro que já chegou, não só o revelado |
 
@@ -792,3 +793,8 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 Agente que não publica passos não mostra o card: a Luna não inventa o progresso.
 
 Em aberto: o "Planejamento" aparece como "Planejar" na caixa; "Preparar cópia…" não está na caixa da conversa (fica em "Levar para a cópia" e na nova sessão de terminal).
+
+### Revisão de alterações
+[Mockup aprovado](mockup/alteracoes.png). “Arquivos” mostra o total e a quantidade de pendentes, excluindo aceitos e commitados. Agrupar por diretório na ordem recebida, com “Raiz” para arquivos sem pasta. Cada cabeçalho mostra a quantidade e permite recolher e expandir pelo teclado ou clique. Preservar a seleção e o estado de expansão durante atualizações. Exibir status Git, nome, seleção e confirmação de revisão. No diff, destacar nome e estatísticas acima do caminho. Aceitar, Rejeitar e editar passam para a linha seguinte quando faltar espaço. Preservar confirmação de rejeição, carregamento, vazio, erro e truncamento.
+
+A partir de 520 px úteis, a lista à esquerda ocupa 25% (160–230 px) e o diff ocupa o restante à direita, com rolagens independentes. Em áreas menores, “Arquivos” abre a lista sobre o diff. Selecionar, pressionar Escape ou clicar fora fecha a lista. O rodapé Git permanece em toda a largura.

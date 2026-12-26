@@ -2,7 +2,7 @@ import { Events } from '@wailsio/runtime';
 import type { File, PrepRun } from '../../bindings/luna/internal/services';
 import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
-import type { PlanEntry, Project, Session } from '../../bindings/luna/internal/core';
+import type { Item, PlanEntry, Project, Session } from '../../bindings/luna/internal/core';
 import type { Attached } from '../../bindings/luna/internal/core';
 import { giveBack } from './attachments.ts';
 import { editKey, type Draft } from './edits.ts';
@@ -44,6 +44,7 @@ export const app = $state({
   openFiles: {} as Record<string, string>, // the file shown in each session
   edits: {} as Record<string, Draft>, // files edited and not saved
   commitMessages: {} as Record<string, string>,
+  firstMessages: {} as Record<string, Item | undefined>,
   drafts: {} as Record<string, string>,
   attached: {} as Record<string, Attached[]>, // files of the drafts
   queues: {} as Record<string, string[]>, // messages waiting for their turn
@@ -174,6 +175,7 @@ export function listen() {
   // Messages that were not sent go back to the box, after what is there.
   const offReturned = Events.On('session.returned', ({ data }) => {
     const id = data.sessionId;
+    delete app.firstMessages[id];
     const back = giveBack(app.drafts[id] ?? '', app.attached[id] ?? [], data.messages ?? []);
     app.drafts[id] = back.text;
     app.attached[id] = back.files;

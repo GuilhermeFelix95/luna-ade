@@ -55,6 +55,14 @@
 
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
 
+  const MAX_COMPOSER_HEIGHT = 160;
+  $effect(() => {
+    void app.drafts[session.id];
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, MAX_COMPOSER_HEIGHT)}px`;
+  });
+
   async function startEditQueue(index: number, text: string) {
     editingQueue = index;
     editingQueueText = text;
@@ -258,7 +266,9 @@
   textarea {
     display: block;
     width: 100%;
-    max-height: 200px;
+    min-height: 44px;
+    max-height: 160px;
+    overflow-y: auto;
     resize: none;
     font: inherit;
     color: inherit;

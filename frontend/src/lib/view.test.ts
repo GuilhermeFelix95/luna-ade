@@ -9,6 +9,7 @@ import {
   mergeItems,
   withStatus,
   diffLines,
+  reviewFiles,
   panelWidth,
   mentionAt,
   findCommands,
@@ -195,4 +196,16 @@ test('mergeItems merges in seq order and keeps reference when unchanged', () => 
       { seq: 5, rev: 0, text: 'e' },
     ],
   );
+});
+
+test('review groups preserve directory order and exclude accepted and committed files from pending', () => {
+  const files = [
+    { path: 'src/a.ts' },
+    { path: 'a.ts', committed: true },
+    { path: 'src/b.ts', accepted: true },
+  ];
+  const { groups, pending } = reviewFiles(files);
+  assert.deepEqual([...groups.keys()], ['src', '']);
+  assert.deepEqual(groups.get('src'), [files[0], files[2]]);
+  assert.equal(pending, 1);
 });

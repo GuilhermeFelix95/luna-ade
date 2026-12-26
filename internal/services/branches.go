@@ -2,6 +2,8 @@ package services
 
 import (
 	"path/filepath"
+	"sort"
+	"strings"
 
 	"luna/internal/core"
 	"luna/internal/git"
@@ -112,6 +114,28 @@ func (s *Sessions) Worktrees(projectID, sessionID string) ([]WorktreeEntry, erro
 		}
 	}
 	cleanDir := filepath.Clean(dir)
+	wtPaths := make([]string, 0, len(raw))
+	for _, wt := range raw {
+		wtPaths = append(wtPaths, filepath.Clean(wt.Path))
+	}
+	// Map active sessions to the worktree they are most recently working in,
+	// even if the session itself was started in another folder.
+	workingByPath := make(map[string]core.Session)
+	for _, sess := range sessions {
+		if sess.ArchivedAt != 0 || !isActiveStatus(sess.Status) {
+			continue
+		}
+		items, _, err := s.store.ItemsPage(sess.ID, 0, 20)
+		if err != nil || len(items) == 0 {
+			continue
+		}
+		if matched := detectActiveWorktree(items, wtPaths); matched != "" {
+			prev, exists := workingByPath[matched]
+			if !exists || sess.UpdatedAt > prev.UpdatedAt {
+				workingByPath[matched] = sess
+			}
+		}
+	}
 	out := make([]WorktreeEntry, 0, len(raw))
 	for _, wt := range raw {
 		cleanPath := filepath.Clean(wt.Path)
@@ -123,7 +147,12 @@ func (s *Sessions) Worktrees(projectID, sessionID string) ([]WorktreeEntry, erro
 			Bare:     wt.Bare,
 			Current:  cleanPath == cleanDir,
 		}
-		if sess, ok := byPath[cleanPath]; ok {
+		if sess, ok := workingByPath[cleanPath]; ok {
+			entry.SessionID = sess.ID
+			entry.SessionTitle = sess.Title
+			entry.SessionStatus = sess.Status
+			entry.Active = true
+		} else if sess, ok := byPath[cleanPath]; ok {
 			entry.SessionID = sess.ID
 			entry.SessionTitle = sess.Title
 			entry.SessionStatus = sess.Status
@@ -134,6 +163,112 @@ func (s *Sessions) Worktrees(projectID, sessionID string) ([]WorktreeEntry, erro
 	return out, nil
 }
 
+// detectActiveWorktree scans items from newest to oldest and returns the
+// longest matching worktree path referenced in tool calls or messages.
+func detectActiveWorktree(items []core.Item, worktreePaths []string) string {
+	if len(items) == 0 || len(worktreePaths) == 0 {
+		return ""
+	}
+	ordered := make([]string, len(worktreePaths))
+	copy(ordered, worktreePaths)
+	sort.Slice(ordered, func(i, j int) bool {
+		return len(ordered[i]) > len(ordered[j])
+	})
+	for i := len(items) - 1; i >= 0; i-- {
+		it := items[i]
+		haystacks := []string{it.Input, it.Title, it.Text}
+		for _, path := range ordered {
+			if path == "" || path == "." {
+				continue
+			}
+			for _, h := range haystacks {
+				if containsPath(h, path) {
+					return path
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func containsPath(text, path string) bool {
+	if text == "" || path == "" {
+		return false
+	}
+	idx := 0
+	for {
+		pos := strings.Index(text[idx:], path)
+		if pos < 0 {
+			return false
+		}
+		end := idx + pos + len(path)
+		if end == len(text) {
+			return true
+		}
+		next := text[end]
+		if next == '/' || next == '\\' || next == '"' || next == '\'' || next == ' ' || next == '\t' || next == '\n' || next == '\r' || next == ':' || next == ',' || next == ';' || next == ')' {
+			return true
+		}
+		idx += pos + 1
+	}
+}
+
 func isActiveStatus(status string) bool {
 	return status == core.StatusStarting || status == core.StatusRunning || status == core.StatusWaiting
+}
+
+// MergedSessions returns a map of session IDs whose isolated branch has been
+// merged into the project's base branch (excluding freshly created branches
+// with no new commits beyond BaseCommit).
+func (s *Sessions) MergedSessions() (map[string]bool, error) {
+	sessions, err := s.store.Sessions()
+	if err != nil {
+		return nil, err
+	}
+	projects, err := s.store.Projects()
+	if err != nil {
+		return nil, err
+	}
+	projByID := make(map[string]core.Project, len(projects))
+	for _, p := range projects {
+		projByID[p.ID] = p
+	}
+	type branchInfo struct {
+		base   string
+		merged map[string]bool
+	}
+	cache := make(map[string]branchInfo)
+	out := make(map[string]bool)
+	for _, sess := range sessions {
+		if sess.ArchivedAt != 0 || sess.Branch == "" || sess.ProjectID == "" {
+			continue
+		}
+		p, ok := projByID[sess.ProjectID]
+		if !ok || p.Path == "" {
+			continue
+		}
+		info, cached := cache[p.ID]
+		if !cached {
+			base, merged, err := git.MergedBranches(p.Path)
+			if err != nil {
+				cache[p.ID] = branchInfo{}
+				continue
+			}
+			info = branchInfo{base: base, merged: merged}
+			cache[p.ID] = info
+		}
+		if info.merged == nil || sess.Branch == info.base {
+			continue
+		}
+		if !info.merged[sess.Branch] {
+			continue
+		}
+		if sess.BaseCommit != "" {
+			if tip, err := git.Tip(p.Path, sess.Branch); err == nil && tip == sess.BaseCommit {
+				continue
+			}
+		}
+		out[sess.ID] = true
+	}
+	return out, nil
 }

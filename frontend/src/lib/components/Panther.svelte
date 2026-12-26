@@ -94,6 +94,8 @@
     display: block;
     flex: none;
     overflow: visible;
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
   .head {
     transform-origin: 128px 200px;

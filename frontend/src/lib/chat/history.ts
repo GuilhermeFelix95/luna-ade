@@ -1,4 +1,4 @@
-import type { Item } from '../../../bindings/luna/internal/core';
+import type { Attached, Item } from '../../../bindings/luna/internal/core';
 
 const CACHE_LIMIT = 8;
 
@@ -39,4 +39,20 @@ export function getCachedExisting(id: string): Record<string, string | undefined
 
 export function setCachedExisting(id: string, known: Record<string, string | undefined>) {
   setLRU(existingCache, id, known);
+}
+
+export function pendingMessage(text: string, files: Attached[] = []): Item {
+  return {
+    seq: -1,
+    type: 'user',
+    text,
+    files,
+    resolved: false,
+    at: Math.floor(Date.now() / 1000),
+  } as Item;
+}
+
+// Plugins may rewrite the prompt before it reaches the agent.
+export function pendingFirst(first: Item | undefined, items: readonly { type: string }[]) {
+  return first && !items.some((item) => item.type === 'user') ? first : null;
 }

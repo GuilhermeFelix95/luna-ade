@@ -6,7 +6,7 @@
   import type { Diff, File, Publication } from '../../../bindings/luna/internal/services';
   import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { diffLines, errorText, splitPath } from '../view.ts';
+  import { diffLines, errorText, reviewFiles, splitPath } from '../view.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import GitActions from './GitActions.svelte';
   import Icon from './Icon.svelte';
@@ -21,10 +21,30 @@
     visible: boolean;
   } = $props();
 
+  let files = $state.raw<File[]>([]);
+  let width = $state(0);
+  let open = $state(false);
+  let picker: HTMLDivElement;
+  let trigger = $state<HTMLButtonElement>();
+  const compact = $derived(width < 520 && files.length > 0);
+
+  $effect(() => {
+    if (!visible || !compact) open = false;
+  });
+
+  function closeList() {
+    if (!open) return;
+    open = false;
+    trigger?.focus();
+  }
+
+  function outside(event: Event) {
+    if (open && !picker.contains(event.target as Node)) open = false;
+  }
+
   const refreshEvery = 1500;
   const maxLines = 3000;
 
-  let files = $state.raw<File[]>([]);
   let publication = $state.raw<Publication | null>(null);
   let selected = $state('');
   let diff = $state.raw<Diff | null>(null);
@@ -35,6 +55,7 @@
 
   const current = $derived(files.find((f) => f.path === selected));
   const shown = $derived(diffLines(diff?.text ?? '', maxLines));
+  const review = $derived(reviewFiles(files));
   const done = $derived(files.filter((f) => f.accepted).length);
   // Another agent at work in the same folder: undoing may undo its work too.
   const shared = $derived(
@@ -155,94 +176,138 @@
     status === 'A' || status === '?' ? 'st-a' : status === 'D' ? 'st-d' : 'st-m';
 </script>
 
-<ul class="files-card">
-  {#each files as file (file.path)}
-    {const parts = $derived(splitPath(file.path))}
-    <li>
-      <button
-        class="file-row"
-        aria-current={file.path === selected}
-        onclick={() => show(file.path)}
-      >
-        <span class={['st-badge', badgeClass(file.status)]}>{file.status}</span>
-        <span class="path" title={file.path}>
-          {#if parts.dir}<span class="dir">{parts.dir}</span>{/if}<span class="base">
-            {parts.base}
-          </span>
-        </span>
-        {#if file.committed || file.accepted}
-          <span class="pill-done">{file.committed ? texts.committed : texts.accepted}</span>
-        {:else}
-          <span class="pill-pend" title={texts.pending} aria-label={texts.pending}></span>
-        {/if}
-      </button>
-    </li>
-  {:else}
-    {#if !failure}
-      <li class="muted empty">{loaded ? texts.noChanges : texts.computing}</li>
-    {/if}
-  {/each}
-</ul>
+<svelte:window
+  onpointerdown={outside}
+  onfocusin={outside}
+  onkeydown={(event) => event.key === 'Escape' && closeList()}
+/>
+
 {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
-<!-- File content is untrusted: shown as text, never as markup. -->
-<div class="diff-card">
-  {#if current}
-    {const parts = $derived(splitPath(current.path))}
-    <div class="diff-head">
-      <span class="title" title={current.path}>
-        {#if parts.dir}<span class="dir">{parts.dir}</span>{/if}{parts.base}
-      </span>
-      {#if diff && (shown.added || shown.removed)}
-        <span class="stat">
-          {#if shown.added}<span class="p">+{shown.added}</span>{/if}
-          {#if shown.removed}<span class="m">-{shown.removed}</span>{/if}
-        </span>
+<div class={['review', { compact }]} bind:clientWidth={width}>
+  <div class="picker" bind:this={picker}>
+    {#if compact}
+      <button
+        class="toggle"
+        bind:this={trigger}
+        aria-expanded={open}
+        onclick={() => (open = !open)}
+      >
+        <Icon name="folder" />{texts.filesTab} {files.length}<Icon name="down" />
+      </button>
+    {/if}
+    <div class="list" hidden={compact && !open}>
+      {#if files.length}
+        <div class="overview">
+          <strong>{texts.filesTab}</strong>
+          <span>{files.length}</span>
+          <span class={{ pending: review.pending > 0 }}>{texts.pendingFiles(review.pending)}</span>
+        </div>
       {/if}
-      <div class="diff-actions">
-        <button
-          class="primary"
-          disabled={!diff || acting || current.accepted}
-          onclick={() => act(Sessions.Accept)}
-        >
-          {texts.accept}
-        </button>
-        <button disabled={!diff || acting} onclick={() => (reverting = true)}>
-          {texts.reject}
-        </button>
-        <button
-          class="quiet icon"
-          title={texts.openEditor}
-          aria-label={texts.openEditor}
-          onclick={edit}
-        >
-          <Icon name="pencil" />
-        </button>
+      <div class="files-card">
+        {#each review.groups as [folder, entries] (folder)}
+          <details open>
+            <summary>
+              <Icon name="right" /><Icon name="folder" />
+              <span class="path" title={folder}>{folder || texts.reviewRoot}</span>
+              {entries.length}
+            </summary>
+            <ul>
+              {#each entries as file (file.path)}
+                <li>
+                  <button
+                    class="file-row"
+                    title={file.path}
+                    aria-current={file.path === selected}
+                    onclick={() => {
+                      closeList();
+                      void show(file.path);
+                    }}
+                  >
+                    <span class={['st-badge', badgeClass(file.status)]}>{file.status}</span>
+                    <span class="path">{splitPath(file.path).base}</span>
+                    {#if file.committed || file.accepted}
+                      <span class="pill-done">
+                        <Icon name="check" />{file.committed ? texts.committed : texts.accepted}
+                      </span>
+                    {:else}
+                      <span class="sr-only">{texts.pending}</span>
+                    {/if}
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {:else}
+          {#if !failure}
+            <p class="muted empty">{loaded ? texts.noChanges : texts.computing}</p>
+          {/if}
+        {/each}
       </div>
     </div>
-  {/if}
-  <div class="diff">
-    {#if current && !diff}
-      <p class="muted note">{texts.computing}</p>
-    {:else if diff}
-      {#each shown.lines as line, i (i)}
-        {#if line.kind === 'hunk'}
-          <div class="d-hunk">
-            <span class="range">{line.range ?? line.text}</span>
-            {#if line.context}<span class="ctx-fn">{line.context}</span>{/if}
+  </div>
+  <!-- File content is untrusted: shown as text, never as markup. -->
+  <div class="diff-card">
+    {#if current}
+      {const parts = $derived(splitPath(current.path))}
+      <div class="diff-head">
+        <div class="identity" title={current.path}>
+          <div class="filename">
+            <strong class="path">{parts.base}</strong>
+            {#if diff && (shown.added || shown.removed)}
+              <span class="stat">
+                {#if shown.added}<span class="p">+{shown.added}</span>{/if}
+                {#if shown.removed}<span class="m">-{shown.removed}</span>{/if}
+              </span>
+            {/if}
           </div>
-        {:else}
-          <div class={['d-line', line.kind || 'ctx']}>
-            <span class="ln">{line.oldNo ?? ''}</span>
-            <span class="ln">{line.newNo ?? ''}</span>
-            <span class="sig">{line.sign}</span>
-            <span class="code">{line.code}</span>
-          </div>
-        {/if}
-      {:else}
-        <p class="muted note">{texts.noTextDiff}</p>
-      {/each}
-      {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
+          {#if parts.dir}<div class="dir">{parts.dir.slice(0, -1)}</div>{/if}
+        </div>
+        <div class="diff-actions">
+          <button
+            class="primary"
+            disabled={!diff || acting || current.accepted}
+            onclick={() => act(Sessions.Accept)}
+          >
+            <Icon name="check" />{texts.accept}
+          </button>
+          <button disabled={!diff || acting} onclick={() => (reverting = true)}>
+            {texts.reject}
+          </button>
+          <button
+            class="quiet icon"
+            title={texts.openEditor}
+            aria-label={texts.openEditor}
+            onclick={edit}
+          >
+            <Icon name="pencil" />
+          </button>
+        </div>
+      </div>
     {/if}
+    <div class="diff">
+      {#if current && !diff}
+        <p class="muted note">{texts.computing}</p>
+      {:else if diff}
+        {#each shown.lines as line, i (i)}
+          {#if line.kind === 'hunk'}
+            <div class="d-hunk">
+              <span class="range">{line.range ?? line.text}</span>
+              {#if line.context}<span class="ctx-fn">{line.context}</span>{/if}
+            </div>
+          {:else}
+            <div class={['d-line', line.kind || 'ctx']}>
+              <span class="ln">{line.oldNo ?? ''}</span>
+              <span class="ln">{line.newNo ?? ''}</span>
+              <span class="sig">{line.sign}</span>
+              <span class="code">{line.code}</span>
+            </div>
+          {/if}
+        {:else}
+          <p class="muted note">{texts.noTextDiff}</p>
+        {/each}
+        {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
+      {/if}
+    </div>
   </div>
 </div>
 {#if session.branch}
@@ -269,17 +334,110 @@
 {/if}
 
 <style>
-  .files-card {
-    list-style: none;
-    max-height: 34%;
-    overflow: auto;
+  .review {
+    flex: 1;
+    min-height: 0;
     display: grid;
-    gap: 2px;
-    padding: 5px;
-    margin-bottom: 10px;
+    grid-template-columns: clamp(160px, 25%, 230px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
+    position: relative;
+  }
+  .picker,
+  .list {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .list[hidden] {
+    display: none;
+  }
+  .compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .toggle {
+    align-self: flex-start;
+  }
+  .compact .list {
+    position: absolute;
+    inset: 38px auto auto 0;
+    z-index: 2;
+    width: min(300px, 100%);
+    max-height: calc(100% - 38px);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border-radius: 10px;
+    padding: 6px;
+  }
+  .overview,
+  summary,
+  .filename,
+  .pill-done {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .overview,
+  summary,
+  .dir {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .overview {
+    flex-wrap: wrap;
+    padding: 8px 2px;
+  }
+  .overview strong {
+    color: var(--text);
+    font-size: 14px;
+  }
+  .overview span:last-child {
+    margin-left: auto;
+  }
+  .pending {
+    color: var(--moon);
+  }
+  .pending::before {
+    content: '●';
+    font-size: 9px;
+    margin-right: 7px;
+  }
+  .files-card {
+    min-height: 0;
+    overflow: auto;
+    padding: 2px 4px;
+    margin-bottom: 12px;
+  }
+  summary {
+    padding: 8px 6px;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    color: var(--text);
+  }
+  summary :global(svg:first-child) {
+    width: 12px;
+  }
+  details[open] summary :global(svg:first-child) {
+    transform: rotate(90deg);
+  }
+  ul {
+    list-style: none;
+    padding: 0 0 0 10px;
+    margin: 0;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .file-row {
     justify-content: flex-start;
@@ -289,9 +447,9 @@
     padding: 5px 8px;
     text-align: left;
     background: none;
-    color: var(--muted);
-    font-weight: 400;
-    font-size: 12.5px;
+    color: var(--text);
+    font-weight: 500;
+    font-size: 13px;
     border-radius: 8px;
   }
   .file-row:hover {
@@ -300,7 +458,7 @@
     filter: none;
   }
   .file-row[aria-current='true'] {
-    background: var(--raise);
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
     color: var(--text);
     box-shadow: inset 2px 0 0 var(--accent);
   }
@@ -335,28 +493,18 @@
     white-space: nowrap;
   }
   .dir {
-    color: var(--muted);
-    font-weight: 400;
-  }
-  .base {
-    color: var(--text);
-    font-weight: 550;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .pill-done {
     flex: none;
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--add-bg);
+    gap: 4px;
+    font-size: 11px;
     color: var(--add);
   }
-  .pill-pend {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--moon);
-    flex: none;
+  .pill-done :global(svg) {
+    width: 13px;
   }
   .empty {
     padding: 6px 8px;
@@ -381,20 +529,20 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    padding: 7px 10px 7px 12px;
+    padding: 12px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
     flex: none;
   }
-  .diff-head .title {
-    flex: 1;
-    min-width: 120px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
-    font-size: 12px;
-    font-weight: 600;
+  .identity {
+    flex: 1 1 155px;
+    min-width: 0;
+  }
+  .filename {
+    font-size: 14px;
+  }
+  .filename .path {
+    flex: 0 1 auto;
   }
   .stat {
     display: inline-flex;
@@ -417,7 +565,7 @@
     flex: none;
   }
   .diff-actions button {
-    min-height: 26px;
+    min-height: 30px;
     padding: 0 9px;
     font-size: 12px;
     border-radius: 7px;

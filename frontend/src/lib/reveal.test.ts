@@ -1,27 +1,41 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { revealStep } from './reveal.ts';
+import { revealAdvance } from './reveal.ts';
 
-const drain = (text: string, frame = 32) => {
+const drain = (text: string, frame = 16) => {
   let shown = 0;
-  let now = 0;
+  let carry = 0;
+  let elapsed = 0;
   while (shown < text.length) {
-    now += frame;
-    shown = revealStep(text, shown, frame, 500 - now);
+    elapsed += frame;
+    const res = revealAdvance(text, shown, carry, frame);
+    shown = res.shown;
+    carry = res.carry;
   }
-  return now;
+  return elapsed;
 };
 
-test('a burst is fully shown within half a second', () => {
-  assert.ok(drain('a'.repeat(20_000)) <= 512);
+test('short text glides calmly like OpenCode (~32-40 chars/s)', () => {
+  const elapsed = drain('a'.repeat(100));
+  assert.ok(elapsed >= 2000, `expected calm reveal >= 2000ms, got ${elapsed}ms`);
+  assert.ok(elapsed <= 3200, `expected bounded reveal <= 3200ms, got ${elapsed}ms`);
 });
 
-test('a short text is typed, not dropped at once', () => {
-  assert.ok(revealStep('a'.repeat(100), 0, 32, 500) < 100);
-  assert.ok(drain('a'.repeat(100)) <= 512);
+test('fractional carry advances smoothly on small frames', () => {
+  const first = revealAdvance('hello world', 0, 0, 8);
+  assert.equal(first.shown, 0);
+  assert.ok(first.carry > 0);
+  const second = revealAdvance('hello world', first.shown, first.carry, 24);
+  assert.ok(second.shown >= 1);
 });
 
-test('never splits a character in two', () => {
+test('large bursts accelerate gently and finish without stalling', () => {
+  const elapsed = drain('a'.repeat(20_000));
+  assert.ok(elapsed <= 12_000, `expected burst to catch up, got ${elapsed}ms`);
+});
+
+test('never splits a surrogate pair', () => {
   const text = `${'a'.repeat(6)}😀b`;
-  assert.equal(revealStep(text, 0, 32, 500), 8);
+  const res = revealAdvance(text, 6, 0, 35);
+  assert.equal(res.shown, 8);
 });

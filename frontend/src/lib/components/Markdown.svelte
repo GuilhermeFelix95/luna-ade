@@ -15,13 +15,25 @@
 
   const files = getFileLinks();
   const mentioned = (name: string) => (files?.mentions ? files.find(name) : undefined);
+
+  // Real prefix cache: completed blocks stay untouched while only the active tail re-parses.
+  let cachedStable = '';
+  let cachedHead: Block[] = [];
+
   const tree = $derived.by<Block[]>(() => {
     if (plain) return [{ type: 'p', children: linkify(text) }];
-    if (!streaming) return markdown(text, true);
+    if (!streaming) {
+      cachedStable = '';
+      cachedHead = [];
+      return markdown(text, true);
+    }
     const [stable, tail] = splitStableMarkdown(text);
-    if (!stable) return markdown(tail, false);
-    const head = markdown(stable, true);
-    return tail ? [...head, ...markdown(tail, false)] : head;
+    if (!stable) return tail ? markdown(tail, false) : [];
+    if (stable !== cachedStable) {
+      cachedStable = stable;
+      cachedHead = markdown(stable, true);
+    }
+    return tail ? [...cachedHead, ...markdown(tail, false)] : cachedHead;
   });
 
   let copiedAt = $state(-1);
@@ -130,6 +142,7 @@
     line-height: 1.64;
     overflow-wrap: anywhere;
     user-select: text;
+    contain: layout style;
   }
   p {
     margin: 0;

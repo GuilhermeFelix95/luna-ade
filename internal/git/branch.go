@@ -103,3 +103,33 @@ func parseWorktrees(out string) []WorktreeInfo {
 	flush()
 	return list
 }
+
+// MergedBranches returns the target base branch (main, master, or current branch/HEAD)
+// and the set of local branches whose tip is already reachable from it.
+func MergedBranches(dir string) (string, map[string]bool, error) {
+	base := ""
+	for _, candidate := range []string{"main", "master"} {
+		if _, err := run(dir, "show-ref", "--verify", "--quiet", "refs/heads/"+candidate); err == nil {
+			base = candidate
+			break
+		}
+	}
+	if base == "" {
+		if cur := Branch(dir); cur != "" {
+			base = cur
+		} else {
+			base = "HEAD"
+		}
+	}
+	out, err := run(dir, "branch", "--merged", base, "--format=%(refname:short)")
+	if err != nil {
+		return "", nil, err
+	}
+	merged := make(map[string]bool)
+	for _, line := range strings.Split(out, "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			merged[name] = true
+		}
+	}
+	return base, merged, nil
+}

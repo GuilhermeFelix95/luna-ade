@@ -105,6 +105,11 @@ func (s *Sessions) Worktrees(projectID, sessionID string) ([]services.WorktreeEn
 	return s.service.Worktrees(projectID, sessionID)
 }
 
+// MergedSessions returns the IDs of sessions whose isolated branch is merged into the project's base branch.
+func (s *Sessions) MergedSessions() (map[string]bool, error) {
+	return s.service.MergedSessions()
+}
+
 // Rewind truncates a session back to the user message at seq and returns its text.
 func (s *Sessions) Rewind(id string, seq int) (string, error) {
 	return s.service.Rewind(id, seq)

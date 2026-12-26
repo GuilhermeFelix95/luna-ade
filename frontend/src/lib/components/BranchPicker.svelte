@@ -126,6 +126,20 @@
   .branch-picker {
     position: relative;
     display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .branch-btn {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .branch-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .branch-btn :global(svg) {
+    flex: none;
   }
   .branch-btn :global(svg:last-child) {
     width: 12px;

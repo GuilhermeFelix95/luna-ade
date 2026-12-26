@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Events } from '@wailsio/runtime';
   import { onMount } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { WorktreeEntry } from '../../../bindings/luna/internal/services';
@@ -11,24 +12,46 @@
   let list = $state<WorktreeEntry[]>([]);
   let loading = $state(false);
   let failure = $state('');
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
-  export async function refresh() {
+  export async function refresh(silent = false) {
     if (!projectId && !sessionId) {
       list = [];
       return;
     }
-    loading = true;
-    failure = '';
+    if (!silent) {
+      loading = true;
+      failure = '';
+    }
     try {
       list = await Sessions.Worktrees(projectId, sessionId);
+      if (silent) failure = '';
     } catch (error) {
-      failure = error instanceof Error ? error.message : errorText(error);
+      if (!silent || list.length === 0) {
+        failure = error instanceof Error ? error.message : errorText(error);
+      }
     } finally {
-      loading = false;
+      if (!silent) loading = false;
     }
   }
 
-  onMount(() => void refresh());
+  function scheduleRefresh() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => void refresh(true), 400);
+  }
+
+  onMount(() => {
+    void refresh();
+    const offStatus = Events.On('session.status', () => scheduleRefresh());
+    const offItem = Events.On('session.item', () => scheduleRefresh());
+    const poll = setInterval(() => void refresh(true), 3000);
+    return () => {
+      clearTimeout(debounceTimer);
+      clearInterval(poll);
+      offStatus();
+      offItem();
+    };
+  });
 
   const labelOf = (wt: WorktreeEntry) =>
     wt.branch || (wt.detached ? `${texts.detachedHead} ${wt.head.slice(0, 7)}` : wt.path);
@@ -114,17 +137,31 @@
     min-width: 0;
   }
   .dot {
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     flex: none;
     background: var(--muted);
   }
   li.active .dot {
-    background: var(--add);
+    background: none;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    animation: wt-spin 0.9s linear infinite;
   }
-  li.current .dot {
+  li.current:not(.active) .dot {
     background: var(--accent);
+  }
+  @keyframes wt-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    li.active .dot {
+      animation: none;
+    }
   }
   strong {
     flex: 1;
