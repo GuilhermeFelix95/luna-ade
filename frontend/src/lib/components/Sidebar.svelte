@@ -340,7 +340,15 @@
                 />
               </div>
             {:else}
-              <div class="item" class:closing={mergeUI.closing === session.id} class:child={!app.projectsCollapsed && tree.nested.has(session.id)}>
+              <div
+                class={[
+                  'item',
+                  {
+                    closing: mergeUI.closing === session.id,
+                    child: !app.projectsCollapsed && tree.nested.has(session.id),
+                  },
+                ]}
+              >
                 {#if !app.projectsCollapsed && tree.children.has(session.id)}
                   <button
                     class="quiet icon fold"
@@ -395,9 +403,10 @@
                                 : texts.branchUnmerged),
                         )}
                         <span
-                          class="merge-mark"
-                          class:merged={state === true}
-                          class:pending={state === false}
+                          class={[
+                            'merge-mark',
+                            { merged: state === true, pending: state === false },
+                          ]}
                           title={hint}
                           aria-label={hint}
                           role="img"
