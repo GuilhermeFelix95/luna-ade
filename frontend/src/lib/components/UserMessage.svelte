@@ -28,18 +28,21 @@
 <style>
   .user {
     width: fit-content;
-    max-width: 80%;
+    max-width: min(82%, 56ch);
     margin-left: auto;
-    padding: 9px 14px;
-    background: var(--raise);
-    border-radius: 14px 14px 4px 14px;
+    padding: 10px 15px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--raise));
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
+    border-radius: 16px 16px 4px 16px;
+    box-shadow: 0 2px 10px -6px rgba(0, 0, 0, 0.35);
   }
   .file {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 1px 8px;
+    padding: 2px 8px;
     font-size: 12px;
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
   }

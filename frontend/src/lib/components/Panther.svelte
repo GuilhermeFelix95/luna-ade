@@ -97,17 +97,29 @@
   }
   .head {
     transform-origin: 128px 200px;
+    transition: transform var(--motion-spring);
   }
   .eye,
   .ear {
     transform-box: fill-box;
     transform-origin: center;
+    transition:
+      transform var(--motion-base),
+      opacity var(--motion-fast);
+  }
+  .pupil {
+    transition: transform var(--motion-base);
+  }
+  .eye path:not(.pupil) {
+    transition: fill var(--motion-fast);
   }
   .happy {
     opacity: 0;
+    transition: opacity var(--motion-fast);
   }
   .idle.posed .eye {
     transform: scaleY(0.08);
+    transition-duration: 90ms;
   }
   .think .pupil {
     transform: translateX(-5px);

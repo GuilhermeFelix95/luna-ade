@@ -1,12 +1,12 @@
 <script lang="ts">
   import { Browser } from '@wailsio/runtime';
   import { getFileLinks } from '../filelinks.ts';
-  import { linkify, markdown, type Block, type Inline } from '../markdown.ts';
+  import { linkify, markdown, splitStableMarkdown, type Block, type Inline } from '../markdown.ts';
   import FileName from './FileName.svelte';
   import Mentions from './Mentions.svelte';
 
   // plain: text that is not Markdown, shown as written but with its links.
-  // streaming: avoids polluting the LRU markdown cache with intermediate prefixes.
+  // streaming: caches the completed prefix and only re-parses the active tail.
   let {
     text,
     plain = false,
@@ -15,9 +15,14 @@
 
   const files = getFileLinks();
   const mentioned = (name: string) => (files?.mentions ? files.find(name) : undefined);
-  const tree = $derived<Block[]>(
-    plain ? [{ type: 'p', children: linkify(text) }] : markdown(text, !streaming),
-  );
+  const tree = $derived.by<Block[]>(() => {
+    if (plain) return [{ type: 'p', children: linkify(text) }];
+    if (!streaming) return markdown(text, true);
+    const [stable, tail] = splitStableMarkdown(text);
+    if (!stable) return markdown(tail, false);
+    const head = markdown(stable, true);
+    return tail ? [...head, ...markdown(tail, false)] : head;
+  });
 
   let copiedAt = $state(-1);
   let copyTimer = 0;
@@ -40,12 +45,17 @@
       {#if path}<FileName {path} name={node.text} code />{:else}<code>{node.text}</code>{/if}
     {:else if node.type === 'file'}
       {const path = $derived(files?.find(node.path))}
+      {const loc = $derived(
+        node.line ? (node.endLine ? `:${node.line}-${node.endLine}` : `:${node.line}`) : '',
+      )}
       {#if path}
-        <button class="link" title={path} onclick={() => files?.open(path)}>
-          {@render spans(node.children)}
+        <button class="file-chip" title={path} onclick={() => files?.open(path)}>
+          {@render spans(node.children)}{#if loc}<span class="file-loc">{loc}</span>{/if}
         </button>
       {:else}
-        <span title={node.path}>{@render spans(node.children)}</span>
+        <span class="file-chip static" title={node.path}>
+          {@render spans(node.children)}{#if loc}<span class="file-loc">{loc}</span>{/if}
+        </span>
       {/if}
     {:else if node.type === 'link'}
       <button class="link" title={node.url} onclick={() => void Browser.OpenURL(node.url)}>
@@ -135,6 +145,7 @@
     letter-spacing: -0.012em;
   }
   h3 {
+    margin-top: 10px;
     padding-bottom: 5px;
     border-bottom: 1px solid var(--line);
     font-size: 15.5px;
@@ -154,22 +165,24 @@
   ul,
   ol {
     display: grid;
-    gap: 5px;
+    gap: 7px;
     max-width: 72ch;
     margin: 0;
-    padding-left: 20px;
   }
   ul {
+    padding-left: 22px;
     list-style: disc;
   }
   ol {
+    padding-left: 28px;
     list-style: decimal;
   }
   li::marker {
     color: var(--accent);
+    font-variant-numeric: tabular-nums;
   }
   li > :global(* + *) {
-    margin-top: 4px;
+    margin-top: 5px;
   }
   code {
     padding: 1px 6px;
@@ -289,5 +302,42 @@
     background: none;
     border: 0;
     cursor: pointer;
+  }
+  .file-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1px;
+    min-height: 0;
+    padding: 1px 6px;
+    font-family: ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+    font-size: 0.84em;
+    line-height: 1.45;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    border-radius: 6px;
+    vertical-align: baseline;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-fast),
+      border-color var(--motion-fast);
+  }
+  .file-chip:hover {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+  .file-chip.static {
+    color: var(--text);
+    background: var(--raise);
+    border-color: var(--line);
+    cursor: default;
+  }
+  .file-chip.static:hover {
+    background: var(--raise);
+    border-color: var(--line);
+  }
+  .file-loc {
+    color: var(--muted);
+    font-size: 0.92em;
   }
 </style>

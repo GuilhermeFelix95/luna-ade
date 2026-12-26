@@ -144,3 +144,66 @@ func TestAskQuestionRejectedWhenPlanningInactive(t *testing.T) {
 		}
 	}
 }
+
+func TestAskQuestionSurvivesTimeoutAndForwardsLateAnswer(t *testing.T) {
+	f := newFixture(t, "true")
+	v := f.conversation(t)
+	if err := f.sessions.SetQuestionOn(v.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	qs, err := f.sessions.ensureQuestionServer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := f.sessions.chat(v.ID)
+	c.mu.Lock()
+	c.question = qs.sessionURL(v.ID)
+	c.mu.Unlock()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan bool, 1)
+	go func() {
+		_, cancelled, err := f.sessions.askQuestion(ctx, v.ID, "q-timeout", []core.Question{{Question: "Qual?", Options: []string{"A", "B"}}})
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		done <- cancelled
+	}()
+
+	// Wait until the pending question is recorded, then simulate client timeout.
+	deadline := time.Now().Add(time.Second)
+	for {
+		c.mu.Lock()
+		_, ok := c.pending["q-timeout"]
+		c.mu.Unlock()
+		if ok {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("question was not registered in pending")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	if !<-done {
+		t.Fatal("expected cancelled=true when MCP client context expired")
+	}
+
+	// The card must stay unresolved/pending so the user can still answer.
+	c.mu.Lock()
+	item := c.pending["q-timeout"]
+	c.mu.Unlock()
+	if item == nil || item.Resolved {
+		t.Fatalf("expected question to stay pending after timeout, got %+v", item)
+	}
+
+	// Late answer resolves the item and forwards the reply as a follow-up message.
+	if err := f.sessions.AnswerQuestion(v.ID, "q-timeout", []string{"A"}); err != nil {
+		t.Fatal(err)
+	}
+	f.until(t, v.ID, core.StatusIdle)
+	h := f.history(t, v.ID)
+	if !strings.Contains(h, "Q1: A") {
+		t.Fatalf("expected late answer to be sent as follow-up message, got: %s", h)
+	}
+}
