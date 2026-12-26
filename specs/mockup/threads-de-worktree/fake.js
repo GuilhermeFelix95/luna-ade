@@ -14,16 +14,10 @@ const request = 'Adiciona login com Google, corrige o timeout da API e documenta
 const history = (id) => id === 'main'
   ? (scene === 'antes' ? [] : [item('user', request), item('message', 'Dividi o pedido em 3 tarefas e criei uma worktree para cada:\n\n- `feat/login-oauth`: login com Google\n- `fix/timeout-api`: timeout da API\n- `docs/guia-login`: documentação (começa depois do merge do login)'), ...(scene === 'depois' ? [item('user', 'Pode fazer o merge do login.'), item('message', 'Merge do PR #61 feito. Apaguei a worktree e as branches de `feat/login-oauth`. A documentação começou agora.')] : [])])
   : [item('user', 'Adiciona login com Google.'), item('message', 'Implementando o fluxo OAuth em `internal/auth/`.')];
-const commands = scene === 'antes' ? [] : [
-  { name: 'login-oauth', description: 'Falar direto com a tarefa: Login com OAuth' },
-  { name: 'timeout-api', description: 'Falar direto com a tarefa: Corrigir timeout da API' },
-  { name: 'guia-login', description: 'Falar direto com a tarefa: Documentar o login' },
-];
 const program = { path: '/usr/bin/x', found: true, version: '1.0' };
 const data = {
   'Projects.List': () => projects,
   'Sessions.List': () => sessions,
-  'Sessions.Commands': (_, id) => (id === 'main' ? commands : []),
   'Sessions.Branches': () => ({ current: 'main', branches: ['main'] }),
   'Sessions.HistoryPage': (id) => ({ items: history(id), hasMore: false, more: false }),
   'Sessions.Options': () => ({ models: [{ id: 'sonnet', name: 'Sonnet 5.6' }], model: 'sonnet', efforts: [{ id: 'medium', name: 'medium' }], effort: 'medium' }),

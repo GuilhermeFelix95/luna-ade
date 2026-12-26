@@ -15,7 +15,7 @@ Nenhuma tela, botão ou painel novo. Planejar, "Implementar após o planejamento
 | Onde | Hoje | Muda para |
 |---|---|---|
 | Barra lateral | conversa em worktree já aparece abaixo da principal, com ícone e grupo recolhível | igual; só passa a ser criada pela Luna, uma por tarefa |
-| Menu `@` da principal | skills e comandos | também lista as tarefas abertas |
+| Cartões das threads na principal, com **↳ Responder** | já existem | igual |
 | Conversa principal | resposta do agente | o agente informa em texto o que criou, o que foi mergeado e o que ficou pendente |
 
 Mockup: a interface real com dados de exemplo. `node specs/mockup/threads-de-worktree/serve.mjs` e abrir `http://127.0.0.1:5199/?cena=antes`, `?cena=rodando` ou `?cena=depois`.
@@ -36,8 +36,8 @@ No máximo 3 threads com turno em andamento; as demais esperam. Thread com `depe
 
 ## Conversa
 
-- `@<slug>` no início da mensagem da principal entrega o restante, literal e com anexos, à thread, sem turno da coordenadora.
-- Sem `@`, vai para a coordenadora, que consulta as threads sob demanda (`thread_status`).
+- Com **↳ Responder** num cartão, a mensagem da principal vai literal e com anexos para a thread, sem turno da coordenadora (já funciona assim). Substitui o `@tarefa` combinado antes.
+- Sem isso, vai para a coordenadora, que consulta as threads sob demanda (`thread_status`).
 - Também se conversa abrindo a thread na barra.
 
 ## Espera e aviso de conclusão
@@ -78,5 +78,4 @@ Se uma condição falhar, nada é apagado e a principal informa o motivo. PR fec
 
 1. `parent_id` no SQLite.
 2. `create_threads`, fila e dependências.
-3. `@tarefa` no menu existente.
-4. Detecção por PR, limpeza e branches.
+3. Detecção por PR, limpeza e branches.
