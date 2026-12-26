@@ -122,7 +122,9 @@
     return lastUser?.at ?? 0;
   });
   const liveElapsed = $derived(
-    busy && liveStartedAt > 0 && nowSec > liveStartedAt ? formatDuration(nowSec - liveStartedAt) : '',
+    busy && liveStartedAt > 0 && nowSec > liveStartedAt
+      ? formatDuration(nowSec - liveStartedAt)
+      : '',
   );
   const queue = $derived(app.queues[session.id] ?? []);
   // For the floating card.
