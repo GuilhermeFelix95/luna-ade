@@ -105,6 +105,13 @@ INSERT INTO events_fts(session_id, seq, text)
 	SELECT session_id, seq, COALESCE(json_extract(payload, '$.text'), '')
 	FROM events
 	WHERE type IN ('user', 'message') AND COALESCE(json_extract(payload, '$.text'), '') != '';
+`, `
+CREATE TABLE IF NOT EXISTS native_history (
+	session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+	idx        INTEGER NOT NULL,
+	payload    TEXT NOT NULL,
+	PRIMARY KEY (session_id, idx)
+);
 `}
 
 // Store is a SQLite database.
@@ -733,6 +740,51 @@ func (s *Store) SetNativeState(id, field, value string) error {
 func (s *Store) UpdateBranch(id, branch string, at int64) error {
 	_, err := s.db.Exec("UPDATE sessions SET branch = ?, updated_at = ? WHERE id = ?", branch, at, id)
 	return err
+}
+
+// AppendNativeMessages writes incremental native agent history rows starting at
+// startIdx. When startIdx == 0, any previous rows for the session are replaced.
+func (s *Store) AppendNativeMessages(sessionID string, startIdx int, payloads []string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if startIdx == 0 {
+		if _, err := tx.Exec("DELETE FROM native_history WHERE session_id = ?", sessionID); err != nil {
+			return err
+		}
+	}
+	stmt, err := tx.Prepare("INSERT OR REPLACE INTO native_history (session_id, idx, payload) VALUES (?, ?, ?)")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stmt.Close() }()
+	for i, p := range payloads {
+		if _, err := stmt.Exec(sessionID, startIdx+i, p); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// LoadNativeMessages returns all incremental native history rows for a session
+// in order. Returns nil when none exist (caller falls back to legacy blob).
+func (s *Store) LoadNativeMessages(sessionID string) ([]string, error) {
+	rows, err := s.db.Query("SELECT payload FROM native_history WHERE session_id = ? ORDER BY idx", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var p string
+		if err := rows.Scan(&p); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 // ArchiveCopy clears the removed worktree and archives its history in one write.
