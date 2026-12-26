@@ -35,7 +35,9 @@
   import { answerFooters } from '../turns.ts';
   import { blockedReason, errorText, mergeItem, mergeItems } from '../view.ts';
   import { waker } from '../wake.ts';
+  import { families, parentKey } from '../families.ts';
   import ChatComposer from './ChatComposer.svelte';
+  import WorktreeThreadDrawer from './WorktreeThreadDrawer.svelte';
   import ChatItem from './ChatItem.svelte';
   import Icon from './Icon.svelte';
   import Panther from './Panther.svelte';
@@ -60,6 +62,17 @@
   let opening = $state(false);
   let questionOn = $state(false);
   let pendingReply = $state<Item | null>(null);
+  let openThreadId = $state<string | null>(null);
+  let replyThreadId = $state<string | null>(null);
+  const childThreads = $derived.by(() => {
+    const tree = families(
+      app.sessions.filter((s) => s.projectId === session.projectId && !s.archivedAt),
+      (id) => localStorage.getItem(parentKey(id)),
+    );
+    return tree.children.get(session.id) ?? [];
+  });
+  const openThread = $derived(childThreads.find((t) => t.id === openThreadId) ?? null);
+  const replyThread = $derived(childThreads.find((t) => t.id === replyThreadId) ?? null);
   const first = $derived(app.firstMessages[session.id]);
   const initial = $derived(pendingFirst(first, items));
   const pendingUser = $derived(initial ?? pendingReply);
@@ -452,7 +465,8 @@
     scroll.setFollowing(true);
     const files = marked(text, app.attached[session.id] ?? []);
     const kept = app.attached[session.id];
-    const optimistic = !initial && !busy && queue.length === 0;
+    const targetId = replyThread?.id ?? session.id;
+    const optimistic = targetId === session.id && !initial && !busy && queue.length === 0;
     if (optimistic) {
       pendingReply = pendingMessage(text, files);
     }
@@ -460,7 +474,10 @@
     app.drafts[session.id] = '';
     app.attached[session.id] = [];
     try {
-      await sendMessage(session.id, text, files);
+      await sendMessage(targetId, text, files);
+      if (replyThread) {
+        openThreadId = replyThread.id;
+      }
       if (ref && boards[session.id]?.selection === ref) boards[session.id].selection = undefined;
     } catch (error) {
       if (optimistic) pendingReply = null;
@@ -573,6 +590,42 @@
           {/if}
         </div>
       {/if}
+      {#if childThreads.length}
+        <div class="wt-threads-list" aria-label="Threads de worktree">
+          {#each childThreads as t (t.id)}
+            {@const isRunning = ['starting', 'running', 'waiting_approval'].includes(t.status)}
+            {@const isGeneric = t.branch?.startsWith('luna/') ?? false}
+            <div
+              class={['wt-thread-row', { open: openThreadId === t.id, targeting: replyThreadId === t.id }]}
+              role="button"
+              tabindex="0"
+              onclick={() => (openThreadId = openThreadId === t.id ? null : t.id)}
+              onkeydown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openThreadId = openThreadId === t.id ? null : t.id;
+                }
+              }}
+            >
+              <span class={['wt-dot', isRunning ? 'running' : 'done']}></span>
+              <span class="wt-row-title">{t.title}</span>
+              {#if t.branch}
+                <span class={['wt-row-branch', isGeneric ? 'generic' : 'renamed']}>{t.branch}</span>
+              {/if}
+              <button
+                class="wt-reply-btn"
+                type="button"
+                onclick={(e) => {
+                  e.stopPropagation();
+                  replyThreadId = replyThreadId === t.id ? null : t.id;
+                }}
+              >
+                ↳ Responder
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/if}
       {#if opening}
         <p class="center muted" role="status">{texts.browserOpening}</p>
       {:else if loaded && !items.length && !blocked && !busy && !pendingUser}
@@ -600,6 +653,9 @@
   >
     <Icon name="down" />
   </button>
+  {#if openThread}
+    <WorktreeThreadDrawer thread={openThread} onclose={() => (openThreadId = null)} />
+  {/if}
 </div>
 
 {#if failure}
@@ -634,6 +690,20 @@
 {/if}
 
 {#if !blocked && !session.archivedAt}
+  {#if replyThread}
+    <div class="wt-reply-chip-bar">
+      <span class="wt-reply-chip">
+        <span>↳ {replyThread.branch || replyThread.title}</span>
+        <button
+          type="button"
+          onclick={() => (replyThreadId = null)}
+          aria-label="Voltar para a conversa principal"
+        >
+          ×
+        </button>
+      </span>
+    </div>
+  {/if}
   <ChatComposer
     {session}
     {busy}
@@ -781,6 +851,108 @@
       opacity: 0;
       transform: translateY(8px) scale(0.985);
     }
+  }
+  .wt-threads-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .wt-thread-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: border-color var(--motion-fast), background var(--motion-fast);
+  }
+  .wt-thread-row:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+    background: var(--raise);
+  }
+  .wt-thread-row.open {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  }
+  .wt-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    flex: none;
+  }
+  .wt-dot.done {
+    background: var(--add);
+  }
+  .wt-dot.running {
+    background: var(--moon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--moon) 22%, transparent);
+  }
+  .wt-row-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wt-row-branch {
+    font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wt-row-branch.generic {
+    color: var(--moon);
+  }
+  .wt-row-branch.renamed {
+    color: var(--add);
+  }
+  .wt-reply-btn {
+    margin-left: auto;
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
+  }
+  .wt-thread-row:hover .wt-reply-btn,
+  .wt-thread-row:focus-within .wt-reply-btn,
+  .wt-thread-row.targeting .wt-reply-btn {
+    opacity: 1;
+  }
+  .wt-reply-btn:hover {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .wt-reply-chip-bar {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto 4px;
+    padding: 0 20px;
+  }
+  .wt-reply-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .wt-reply-chip button {
+    min-height: 18px;
+    padding: 0 3px;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    line-height: 1;
   }
   @media (prefers-reduced-motion: reduce) {
     .pending-row,
