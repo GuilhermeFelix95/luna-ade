@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -64,6 +66,12 @@ func main() {
 			if r.ID != 0 {
 				fmt.Printf("{\"id\":%d,\"result\":null}\n", r.ID)
 			}
+		case "driver.options":
+			fmt.Printf("{\"id\":%d,\"result\":{\"model\":\"default\",\"models\":[{\"id\":\"default\",\"label\":\"Default\"},{\"id\":\"fast\",\"label\":\"Fast\"}]}}\n", r.ID)
+		case "driver.commands":
+			fmt.Printf("{\"id\":%d,\"result\":[{\"name\":\"ping\",\"description\":\"Ping\"}]}\n", r.ID)
+		case "driver.set_option":
+			fmt.Printf("{\"id\":%d,\"result\":null}\n", r.ID)
 		case "driver.stop", "driver.cancel", "driver.respond":
 			fmt.Printf("{\"id\":%d,\"result\":null}\n", r.ID)
 		default:
@@ -111,6 +119,31 @@ func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
 	if out, err := agentTools[0].Run(context.Background(), json.RawMessage(`{"value":"nativo"}`)); err != nil || !strings.Contains(out, `"echo":"nativo"`) {
 		t.Fatalf("agent tool run: %q %v", out, err)
 	}
+	mcpURL := plugins.MCPURL("s1")
+	if mcpURL == "" {
+		t.Fatal("expected non-empty MCPURL when plugin tools are loaded")
+	}
+	for _, body := range []string{
+		`{"jsonrpc":"2.0","id":1,"method":"initialize"}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"plugin__ext__echo_tool","arguments":{"value":"mcp"}}}`,
+	} {
+		resp, err := http.Post(mcpURL, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatalf("mcp post %s: %v", body, err)
+		}
+		rawResp, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("mcp status %d: %s", resp.StatusCode, rawResp)
+		}
+		if strings.Contains(body, "tools/list") && !strings.Contains(string(rawResp), "plugin__ext__echo_tool") {
+			t.Fatalf("mcp tools/list missing tool: %s", rawResp)
+		}
+		if strings.Contains(body, "tools/call") && !strings.Contains(string(rawResp), `\"echo\":\"mcp\"`) {
+			t.Fatalf("mcp tools/call unexpected response: %s", rawResp)
+		}
+	}
 
 	infos := plugins.DriverInfos()
 	if len(infos) != 1 || infos[0].ID != "ext-agent" || infos[0].Name != "Ext" || infos[0].PluginID != "ext" {
@@ -127,6 +160,15 @@ func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
 	defer func() { _ = conv.Stop() }()
 	if conv.Ref() != "ext-ref" || !conv.CanResume() {
 		t.Fatalf("unexpected ref/resume: %q %v", conv.Ref(), conv.CanResume())
+	}
+	if opts := conv.Options(); opts.Model != "default" || len(opts.Models) != 2 {
+		t.Fatalf("unexpected driver options: %+v", opts)
+	}
+	if cmds := conv.Commands(context.Background()); len(cmds) != 1 || cmds[0].Name != "ping" {
+		t.Fatalf("unexpected driver commands: %+v", cmds)
+	}
+	if err := conv.SetOption(context.Background(), "model", "fast"); err != nil {
+		t.Fatalf("driver set_option: %v", err)
 	}
 	conv.Prompt("ola", nil)
 	var sawText, sawEnd bool

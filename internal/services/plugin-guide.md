@@ -96,7 +96,7 @@ interface Luna {
   // onEvent: recebe eventos push do programa em Go: {"event":"nome","data":{...}} (sem id no stdout)
   onEvent(event: string, handler: (data: unknown) => unknown): () => void;
   call(method: string, params?: unknown): Promise<unknown>;
-  // storage: valores JSON isolados por plugin no SQLite da Luna (até 256 KB por valor)
+  // storage: valores JSON isolados por plugin no SQLite da Luna (até 256 KB por valor e 1000 chaves por plugin)
   storage: {
     get<T = unknown>(key: string): Promise<T | null>;
     set(key: string, value: unknown): Promise<void>;

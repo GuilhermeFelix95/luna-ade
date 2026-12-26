@@ -1,0 +1,27 @@
+{
+  "name": "Luna Showcase",
+  "version": "1.0.0",
+  "description": "Plugin de exemplo completo exercitando view, sidebar, modal, storage, onEvent, hooks, tools e driver.",
+  "main": "index.ts",
+  "go": "backend",
+  "hooks": ["prompt"],
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Retorna pong com o texto enviado.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      }
+    }
+  ],
+  "drivers": [
+    {
+      "id": "showcase-echo",
+      "name": "Showcase Echo",
+      "mode": "acp"
+    }
+  ]
+}

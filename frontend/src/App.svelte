@@ -88,6 +88,7 @@
   const changesOpen = $derived(fileCount > 0 && app.openChanges === selected?.id);
   const carded = $derived(floating && (changesOpen || (steps.length > 0 && !app.hidePlan)));
   let main = $state<HTMLElement>();
+  let pluginModalEl = $state<HTMLElement>();
   let pluginModalClose = $state<HTMLButtonElement>();
   let lastFocused: HTMLElement | null = null;
   let wasModalOpen = false;
@@ -420,13 +421,44 @@
 <SelfUpdate />
 <svelte:window
   onkeydown={(event) => {
-    if (event.key === 'Escape' && plugins.modal) closePluginModal(plugins.modal.key);
+    if (!plugins.modal) return;
+    if (event.key === 'Escape') {
+      closePluginModal(plugins.modal.key);
+      return;
+    }
+    if (event.key === 'Tab' && pluginModalEl) {
+      const focusable = [
+        ...pluginModalEl.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => el.offsetParent !== null);
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey && (active === first || !pluginModalEl.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !pluginModalEl.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   }}
 />
 {#if plugins.modal}
   {const activeModal = $derived(plugins.modal)}
   <div class="plugin-modal-backdrop" role="presentation">
-    <div class="plugin-modal" role="dialog" aria-modal="true" aria-label={activeModal.title}>
+    <div
+      bind:this={pluginModalEl}
+      class="plugin-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label={activeModal.title}
+    >
       <header class="plugin-modal-head">
         <h3>{activeModal.title}</h3>
         <button

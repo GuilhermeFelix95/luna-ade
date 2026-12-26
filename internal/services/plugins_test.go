@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -95,5 +96,22 @@ func TestPluginStorageIsScopedAndValidated(t *testing.T) {
 	}
 	if err := plugins.SetData("notas", "big", string(make([]byte, maxPluginDataSize+1))); err == nil {
 		t.Fatal("accepted oversized value")
+	}
+}
+
+func TestPluginStorageKeyQuota(t *testing.T) {
+	plugins, _ := testPlugins(t)
+	for i := range maxPluginDataKeys {
+		if err := plugins.SetData("quota", fmt.Sprintf("k%d", i), "v"); err != nil {
+			t.Fatalf("key %d: %v", i, err)
+		}
+	}
+	// Updating an existing key still works at the quota.
+	if err := plugins.SetData("quota", "k0", "v2"); err != nil {
+		t.Fatalf("update existing key at quota: %v", err)
+	}
+	// Creating a new key beyond the quota fails.
+	if err := plugins.SetData("quota", "overflow", "v"); err == nil {
+		t.Fatal("accepted key beyond quota")
 	}
 }

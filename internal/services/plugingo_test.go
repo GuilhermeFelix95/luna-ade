@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -159,6 +160,19 @@ func TestPluginAddresses(t *testing.T) {
 		if pluginAddress(address) != ok {
 			t.Error(address, !ok)
 		}
+	}
+}
+
+func TestProgramWriteQueueCap(t *testing.T) {
+	r := &program{}
+	r.writeCond = sync.NewCond(&r.writeMu)
+	for i := range maxWriteQueue {
+		if err := r.enqueue([]byte(`{"id":1}`)); err != nil {
+			t.Fatalf("enqueue %d: %v", i, err)
+		}
+	}
+	if err := r.enqueue([]byte(`{"id":2}`)); err == nil {
+		t.Fatal("expected error when writeQueue reaches cap")
 	}
 }
 

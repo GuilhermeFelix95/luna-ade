@@ -8,6 +8,7 @@ import (
 	"sort"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"luna/internal/core"
 	"luna/internal/drivers"
@@ -75,19 +76,26 @@ func (c *PluginConverser) Open(ctx context.Context, cfg drivers.ConversationConf
 	convID := fmt.Sprintf("conv-%d", nextPluginConvID.Add(1))
 	events := c.plugins.registerDriverSub(c.pluginID, convID)
 	params, err := json.Marshal(struct {
-		DriverID       string `json:"driverId"`
-		ConversationID string `json:"conversationId"`
-		SessionID      string `json:"sessionId"`
-		Dir            string `json:"dir"`
-		ResumeID       string `json:"resumeId"`
-		AllowAll       bool   `json:"allowAll"`
-		SystemPrompt   string `json:"systemPrompt"`
-	}{c.driverID, convID, cfg.SessionID, cfg.Dir, cfg.ResumeID, cfg.AllowAll, cfg.SystemPrompt})
+		DriverID          string `json:"driverId"`
+		ConversationID    string `json:"conversationId"`
+		SessionID         string `json:"sessionId"`
+		AttachmentDir     string `json:"attachmentDir,omitempty"`
+		PlanAutoImplement bool   `json:"planAutoImplement,omitempty"`
+		Dir               string `json:"dir"`
+		ResumeID          string `json:"resumeId"`
+		AllowAll          bool   `json:"allowAll"`
+		Browser           string `json:"browser,omitempty"`
+		Question          string `json:"question,omitempty"`
+		SystemPrompt      string `json:"systemPrompt"`
+	}{
+		c.driverID, convID, cfg.SessionID, cfg.AttachmentDir, cfg.PlanAutoImplement,
+		cfg.Dir, cfg.ResumeID, cfg.AllowAll, cfg.Browser, cfg.Question, cfg.SystemPrompt,
+	})
 	if err != nil {
 		c.plugins.unregisterDriverSub(c.pluginID, convID)
 		return nil, err
 	}
-	raw, err := running.call("driver.open", params, callTimeout)
+	raw, err := running.callContext(ctx, "driver.open", params, callTimeout)
 	if err != nil {
 		c.plugins.unregisterDriverSub(c.pluginID, convID)
 		return nil, err
@@ -166,12 +174,67 @@ func (c *pluginConversation) Respond(requestID, optionID string) error {
 	})
 }
 
-func (c *pluginConversation) Options() core.ModelOptions { return core.ModelOptions{} }
+const driverMetaTimeout = 5 * time.Second
 
-func (c *pluginConversation) Commands(_ context.Context) []core.Command { return nil }
+func (c *pluginConversation) Options() core.ModelOptions {
+	if c.running == nil {
+		return core.ModelOptions{}
+	}
+	params, err := json.Marshal(map[string]string{
+		"driverId":       c.driverID,
+		"conversationId": c.convID,
+	})
+	if err != nil {
+		return core.ModelOptions{}
+	}
+	raw, err := c.running.call("driver.options", params, driverMetaTimeout)
+	if err != nil || len(raw) == 0 || string(raw) == "null" {
+		return core.ModelOptions{}
+	}
+	var opts core.ModelOptions
+	if err := json.Unmarshal(raw, &opts); err != nil {
+		return core.ModelOptions{}
+	}
+	return opts
+}
 
-func (c *pluginConversation) SetOption(_ context.Context, _, _ string) error {
-	return core.ErrNotFound
+func (c *pluginConversation) Commands(ctx context.Context) []core.Command {
+	if c.running == nil {
+		return nil
+	}
+	params, err := json.Marshal(map[string]string{
+		"driverId":       c.driverID,
+		"conversationId": c.convID,
+	})
+	if err != nil {
+		return nil
+	}
+	raw, err := c.running.callContext(ctx, "driver.commands", params, driverMetaTimeout)
+	if err != nil || len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	var cmds []core.Command
+	if err := json.Unmarshal(raw, &cmds); err != nil {
+		return nil
+	}
+	return cmds
+}
+
+func (c *pluginConversation) SetOption(ctx context.Context, name, value string) error {
+	if c.running == nil {
+		return core.ErrNotFound
+	}
+	params, err := json.Marshal(map[string]string{
+		"driverId":       c.driverID,
+		"conversationId": c.convID,
+		"name":           name,
+		"value":          value,
+	})
+	if err != nil {
+		return err
+	}
+	_, err = c.running.callContext(ctx, "driver.set_option", params, driverMetaTimeout)
+	return err
 }
 
 func (c *pluginConversation) Stop() error {

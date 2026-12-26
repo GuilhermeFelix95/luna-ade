@@ -538,6 +538,23 @@ func (s *Store) SetSetting(key, value string) error {
 	return err
 }
 
+// HasSetting reports whether key exists in settings.
+func (s *Store) HasSetting(key string) (bool, error) {
+	var exists int
+	err := s.db.QueryRow("SELECT 1 FROM settings WHERE key = ? LIMIT 1", key).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// CountSettingsByPrefix returns how many settings keys start with prefix.
+func (s *Store) CountSettingsByPrefix(prefix string) (int, error) {
+	var n int
+	err := s.db.QueryRow("SELECT COUNT(*) FROM settings WHERE key >= ? AND key < ?", prefix, prefix+"\xff").Scan(&n)
+	return n, err
+}
+
 // EnsureAgent registers a plugin-provided conversation driver in the agents
 // table so sessions referencing it satisfy the foreign key. Built-in agents are
 // never overwritten.

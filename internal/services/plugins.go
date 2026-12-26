@@ -31,6 +31,7 @@ const (
 	pluginDataPrefix  = "plugin-data:"
 	maxPluginDataKey  = 128
 	maxPluginDataSize = 256 << 10
+	maxPluginDataKeys = 1000
 )
 
 var (
@@ -72,9 +73,10 @@ type Plugin struct {
 	Go          string         `json:"go"`     // folder of its Go program, or ""
 	Source      string         `json:"source"` // address it was downloaded from, or ""
 	Themes      []Theme        `json:"themes"`
-	Hooks       []string       `json:"hooks,omitempty"`   // e.g. ["prompt"]
-	Tools       []PluginTool   `json:"tools,omitempty"`   // exposed via tool.call
-	Drivers     []PluginDriver `json:"drivers,omitempty"` // exposed via driver.*
+	Hooks       []string       `json:"hooks,omitempty"`    // e.g. ["prompt"]
+	Tools       []PluginTool   `json:"tools,omitempty"`    // exposed via tool.call
+	Drivers     []PluginDriver `json:"drivers,omitempty"`  // exposed via driver.*
+	GoStatus    string         `json:"goStatus,omitempty"` // "running", "stopped", or ""
 	Enabled     bool           `json:"enabled"`
 	Error       string         `json:"error"`
 }
@@ -113,6 +115,7 @@ type Plugins struct {
 	programs  map[string]*program
 	manifests map[string]Plugin
 	driverSub map[string]*driverSub
+	mcp       *pluginMCPServer
 	// OnEvent, if set, receives unsolicited push events from a plugin's Go program.
 	OnEvent func(pluginID, event string, data json.RawMessage)
 }
@@ -166,6 +169,15 @@ func (p *Plugins) List() ([]Plugin, error) {
 			plugin.Source = address
 		} else {
 			plugin.Source = ""
+		}
+		if plugin.Go != "" {
+			p.mu.Lock()
+			if p.programs[e.Name()] != nil {
+				plugin.GoStatus = "running"
+			} else {
+				plugin.GoStatus = "stopped"
+			}
+			p.mu.Unlock()
 		}
 		list = append(list, plugin)
 	}
@@ -534,6 +546,19 @@ func (p *Plugins) SetData(id, key, value string) error {
 	}
 	if len(value) > maxPluginDataSize {
 		return errors.New("dado grande demais para salvar no plugin")
+	}
+	exists, err := p.store.HasSetting(storageKey)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		count, err := p.store.CountSettingsByPrefix(pluginDataPrefix + id + ":")
+		if err != nil {
+			return err
+		}
+		if count >= maxPluginDataKeys {
+			return errors.New("limite de chaves do plugin atingido")
+		}
 	}
 	return p.store.SetSetting(storageKey, value)
 }

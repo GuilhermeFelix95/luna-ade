@@ -212,7 +212,7 @@ Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do te
 | `luna.sidebar({ id, title, view?, run? })` | adiciona um item na barra lateral (abre uma `view` registrada ou executa `run`) |
 | `luna.openView(id)` / `luna.closeView()` | abre ou fecha a view ativa na área principal |
 | `luna.modal({ title, render })` | abre um modal sobre a tela com `render(element, close)` |
-| `luna.storage.get(key)` / `luna.storage.set(key, value)` | armazena valores JSON isolados por plugin no SQLite da Luna (prefixo `plugin-data:<id>:`, até 256 KB por valor, sem migração extra) |
+| `luna.storage.get(key)` / `luna.storage.set(key, value)` | armazena valores JSON isolados por plugin no SQLite da Luna (prefixo `plugin-data:<id>:`, até 256 KB por valor e 1000 chaves por plugin, sem migração extra) |
 | `luna.onEvent(event, handler)` | recebe eventos push enviados pelo programa em Go do próprio plugin (`{"event":"nome","data":{...}}` sem `id` no stdout) |
 | `luna.sessions()` | lista todas as sessões conhecidas (`id`, `title`, `folder`, `status`), incluindo arquivadas |
 | `luna.actions` | ações estruturadas: `rename(id, title)`, `cancel(id)`, `respond(id, requestId, optionId)` |
@@ -226,5 +226,6 @@ Tudo na Luna pode ser modificado por plugins e temas, **exceto o nome "Luna" e a
 **Status: aprovado em 2026-12-26 e implementado.** Reaproveita o modelo de subprocesso de `plugingo.go` (sem CGO e sem plugins nativos `.so` do Go):
 
 - **Hooks de prompt**: plugins com `"hooks": ["prompt"]` e programa Go respondem ao método `prompt.hook` (`{ stage: "system"|"send", sessionId, agentId, text }` → `{ text }`), timeout de 2 s por plugin e orçamento total de 3 s; falha ou lentidão é ignorada.
-- **Tools**: plugins declaram `"tools": [{ "name", "description", "inputSchema" }]` e respondem `tool.call` (`{ name, arguments, sessionId }`). O núcleo lista as ferramentas em `Plugins.Tools()` e executa via `Plugins.CallTool(...)`.
-- **Drivers externos**: plugins declaram `"drivers": [{ "id", "name", "mode": "acp" }]`. `driver.open`, `driver.cancel`, `driver.respond` e `driver.stop` são RPCs; `driver.prompt` é notificação sem timeout de 30 s (o turno termina em `driver.event` `turn_end`). Eventos chegam como `{"event":"driver.event","data":{"conversationId":"...","kind":"text|tool|permission|turn_end",...}}`.
+- **Tools**: plugins declaram `"tools": [{ "name", "description", "inputSchema" }]` e respondem `tool.call` (`{ name, arguments, sessionId }`). São expostas ao agente nativo como `plugin__<pluginId>__<toolName>` (com `RequiresApproval: true`, truncamento em 100 KB e bloqueio no gate de planejamento) e às CLIs externas ACP via servidor MCP HTTP local `luna-plugins`.
+- **Drivers externos**: plugins declaram `"drivers": [{ "id", "name", "mode": "acp" }]`. `driver.open` (recebe `attachmentDir`, `planAutoImplement`, `browser`, `question`), `driver.options`, `driver.commands`, `driver.set_option`, `driver.cancel`, `driver.respond` e `driver.stop` são RPCs com propagação de `context.Context`; `driver.prompt` é notificação sem timeout de 30 s (o turno termina em `driver.event` `turn_end`). A fila de escrita do stdin tem teto de 1024 mensagens pendentes. Eventos chegam como `{"event":"driver.event","data":{"conversationId":"...","kind":"text|tool|permission|turn_end",...}}`.
+- **Exemplo completo**: `examples/plugins/showcase/` exercita `view`, `sidebar`, `modal`, `storage`, `onEvent`, `hooks`, `tools` e `driver`.

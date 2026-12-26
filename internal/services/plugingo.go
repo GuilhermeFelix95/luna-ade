@@ -83,6 +83,8 @@ type program struct {
 	done    bool
 }
 
+const maxWriteQueue = 1024
+
 func (r *program) enqueue(line []byte) error {
 	r.writeMu.Lock()
 	if r.writeClosed {
@@ -90,6 +92,10 @@ func (r *program) enqueue(line []byte) error {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		return r.stopped()
+	}
+	if len(r.writeQueue) >= maxWriteQueue {
+		r.writeMu.Unlock()
+		return errors.New("fila de escrita do plugin cheia")
 	}
 	r.writeQueue = append(r.writeQueue, append(line, '\n'))
 	r.writeCond.Signal()
@@ -329,7 +335,10 @@ func (p *Plugins) Close() {
 		progs = append(progs, running)
 	}
 	clear(p.programs)
+	mcpSrv := p.mcp
+	p.mcp = nil
 	p.mu.Unlock()
+	mcpSrv.close()
 	for _, sub := range subs {
 		sub.close()
 	}
