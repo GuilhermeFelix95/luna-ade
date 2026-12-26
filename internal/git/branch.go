@@ -50,6 +50,27 @@ func CheckoutBranch(dir, name string, create bool) error {
 	return err
 }
 
+// RenameBranch renames a local branch (or the current branch when oldName is empty).
+func RenameBranch(dir, oldName, newName string) error {
+	oldName = strings.TrimSpace(oldName)
+	newName = strings.TrimSpace(newName)
+	if newName == "" || strings.HasPrefix(newName, "-") {
+		return fmt.Errorf("%w: nome de branch inválido", core.ErrGit)
+	}
+	if _, err := run(dir, "check-ref-format", "--branch", newName); err != nil {
+		return fmt.Errorf("%w: nome de branch inválido", core.ErrGit)
+	}
+	if oldName != "" && oldName == newName {
+		return nil
+	}
+	if oldName != "" {
+		_, err := run(dir, "branch", "-m", oldName, newName)
+		return err
+	}
+	_, err := run(dir, "branch", "-m", newName)
+	return err
+}
+
 // WorktreeInfo describes one worktree reported by `git worktree list --porcelain`.
 type WorktreeInfo struct {
 	Path     string `json:"path"`
