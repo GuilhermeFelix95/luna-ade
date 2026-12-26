@@ -209,8 +209,9 @@
     transition: none; /* the width follows the pointer */
   }
   /* The contents keep their final width while the panel moves: nothing rewraps
-     and the terminal is not resized on the way. */
-  .open > :not(.resize) {
+     and the terminal is not resized on the way. Global: the terminal, files and
+     worktrees are roots of other components. */
+  .open > :global(:not(.resize)) {
     min-width: var(--content);
     animation: appear var(--slide);
   }
