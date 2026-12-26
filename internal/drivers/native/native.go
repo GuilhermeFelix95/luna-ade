@@ -431,13 +431,16 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		provider = &agent.MeteredProvider{Provider: provider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
 		standaloneProvider = agent.OriginProvider{Provider: standaloneProvider, Source: model}
 		standaloneProvider = &agent.MeteredProvider{Provider: standaloneProvider, Meter: c.meter, TokenLimit: selected.TokenLimit, MoneyLimit: selected.MoneyLimitMicros, Price: price, OnUpdate: report}
-		gate := newPlanningGate(c.planning, c.autoImplement, history, text)
+		hasAskTool := false
 		baseTools := make([]agent.Tool, 0, len(tools))
 		for _, tool := range tools {
-			if tool.Name != "ask_question" {
-				baseTools = append(baseTools, tool)
+			if tool.Name == "ask_question" {
+				hasAskTool = true
+				continue
 			}
+			baseTools = append(baseTools, tool)
 		}
+		gate := newPlanningGate(c.planning, c.autoImplement, hasAskTool, history, text)
 		ceiling := c.compactAt()
 		if ceiling == 0 {
 			ceiling = selected.CompactAt

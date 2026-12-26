@@ -39,6 +39,8 @@
   } from '../view.ts';
   import {
     formatQuestionReply,
+    hasQuestionFence,
+    isPlanningTurn,
     parsePlanSummaryBlock,
     parseQuestionBlock,
     stripStreamingPlanSummaryBlock,
@@ -347,17 +349,28 @@
     open: (path) => openFile(session.id, path),
   });
 
+  let questionOn = $state(false);
+  const planningTurn = $derived(isPlanningTurn(items, questionOn));
+  const lastUserSeq = $derived.by(() => {
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i].type === 'user') return items[i].seq;
+    }
+    return -1;
+  });
+
   // The active pending question card is pinned right above the composer so the
-  // user can always see and answer it without scrolling.
+  // user can always see and answer it without scrolling. It only appears when
+  // Planejamento is toggled on or explicitly invoked via @luna-plan / /luna-plan.
   const activeQuestion = $derived.by(() => {
+    if (!planningTurn) return null;
     for (let i = items.length - 1; i >= 0; i--) {
       const item = items[i];
       if (item.type === 'user') break;
       if (item.type === 'question' && !item.resolved) {
         return { kind: 'mcp' as const, item };
       }
-      if (item.type === 'message' && item.text?.includes('luna-plan')) {
-        const parsed = parseQuestionBlock(item.text);
+      if (item.type === 'message' && hasQuestionFence(item.text ?? '')) {
+        const parsed = parseQuestionBlock(item.text ?? '');
         if (parsed) {
           return {
             kind: 'block' as const,
@@ -484,7 +497,8 @@
 
 <!-- A message being written: typed on screen, with a cursor while it grows. -->
 {#snippet message(item: Item, text: string, streaming: boolean)}
-  {const qBlock = $derived(text.includes('luna-plan') ? parseQuestionBlock(text) : null)}
+  {const allowQ = $derived(planningTurn || item.seq < lastUserSeq)}
+  {const qBlock = $derived(allowQ && hasQuestionFence(text) ? parseQuestionBlock(text) : null)}
   {#if qBlock}
     {#if qBlock.before}
       <Markdown text={qBlock.before} {streaming} />
@@ -500,7 +514,7 @@
     {/if}
   {:else}
     {const streamQ = $derived(
-      text.includes('luna-plan') ? stripStreamingQuestionBlock(text) : null,
+      allowQ && hasQuestionFence(text) ? stripStreamingQuestionBlock(text) : null,
     )}
     {#if streamQ?.streaming}
       {#if streamQ.before}
@@ -850,7 +864,11 @@
         onfail={(error) => (failure = errorText(error))}
       />
     {/if}
-    <QuestionButton {session} onfail={(error) => (failure = errorText(error))} />
+    <QuestionButton
+      {session}
+      bind:on={questionOn}
+      onfail={(error) => (failure = errorText(error))}
+    />
     {#if session.allowAll}
       <span class="allow-all" title={texts.allowAll} aria-label={texts.allowAll} role="img">
         <Icon name="zap" />

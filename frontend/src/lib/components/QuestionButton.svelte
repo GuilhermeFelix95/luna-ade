@@ -5,9 +5,12 @@
   import Icon from './Icon.svelte';
 
   // Toggles @luna-question for every message in this session.
-  let { session, onfail }: { session: Session; onfail: (error: unknown) => void } = $props();
+  let {
+    session,
+    on = $bindable(false),
+    onfail,
+  }: { session: Session; on?: boolean; onfail: (error: unknown) => void } = $props();
 
-  let on = $state(false);
   let busy = $state(false);
   const hint = $derived(on ? texts.questionToggleOn : texts.questionToggleOff);
 

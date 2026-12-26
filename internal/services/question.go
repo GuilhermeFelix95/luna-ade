@@ -16,10 +16,12 @@ import (
 )
 
 const (
-	questionCommand     = "luna-plan"
-	questionLegacyAlias = "luna-question"
-	questionSession     = "question:"
-	planAutoImplKey     = "plan_auto_implement"
+	questionCommand       = "luna-plan"
+	questionLegacyAlias   = "luna-question"
+	questionSession       = "question:"
+	planAutoImplKey       = "plan_auto_implement"
+	questionReminderMCP   = "[Modo Planejamento ativo: é OBRIGATÓRIO usar a ferramenta MCP `ask_question` para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro.]"
+	questionReminderBlock = "[Modo Planejamento ativo: é OBRIGATÓRIO emitir um bloco JSON ```luna-plan para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro.]"
 )
 
 //go:embed question-guide.md
@@ -40,7 +42,10 @@ func (s *Sessions) effectiveQuestionGuideFallback() string {
 	return s.effectiveQuestionGuide() + "\n\n**Nota:** Este agente não suporta o servidor MCP `luna-question` (`ask_question` indisponível). Use **sempre** o bloco JSON ```` ```luna-plan ```` para apresentar as perguntas interativas."
 }
 
-var errQuestionMissing = errors.New("pergunta não encontrada ou já respondida")
+var (
+	errQuestionMissing  = errors.New("pergunta não encontrada ou já respondida")
+	errQuestionDisabled = errors.New("ask_question desativado: só pode ser usado com o modo Planejamento ativado ou via @luna-plan / /luna-plan")
+)
 
 type questionReply struct {
 	answers   []string
@@ -343,6 +348,12 @@ func (s *Sessions) SetQuestionOn(id string, on bool) error {
 
 func (s *Sessions) askQuestion(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error) {
 	c := s.chat(sessionID)
+	c.mu.Lock()
+	allowed := c.question != ""
+	c.mu.Unlock()
+	if !allowed {
+		return nil, false, errQuestionDisabled
+	}
 	s.mu.Lock()
 	qs := s.questions
 	s.mu.Unlock()
