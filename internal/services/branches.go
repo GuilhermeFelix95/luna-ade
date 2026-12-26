@@ -333,20 +333,64 @@ func (s *Sessions) MergedSessions() (map[string]bool, error) {
 		if info.merged == nil || sess.Branch == info.base {
 			continue
 		}
-		if !info.merged[sess.Branch] {
-			continue
-		}
-		if sess.BaseCommit != "" {
-			if tip, err := git.Tip(p.Path, sess.Branch); err == nil && tip == sess.BaseCommit {
-				continue
-			}
-		}
-		out[sess.ID] = true
-		if s.Plugins != nil && s.Plugins.Enabled(BuiltinWorktreePluginID) && !isActiveStatus(sess.Status) && s.owns(sess.Worktree) {
-			if err := git.RemoveWorktree(p.Path, sess.Worktree); err == nil {
-				_ = s.store.SetCopy(sess.ID, "", "", p.Path)
-			}
+		if tip, err := git.Tip(p.Path, sess.Branch); err == nil {
+			out[sess.ID] = info.merged[sess.Branch] && tip != sess.BaseCommit
 		}
 	}
 	return out, nil
+}
+
+// FinishMerged rechecks the session after the sidebar's read-only merge scan.
+func (s *Sessions) FinishMerged(id string) (string, error) {
+	op := s.sessionOpLock(id)
+	if !op.TryLock() {
+		return "busy", nil
+	}
+	defer op.Unlock()
+	v, p, err := s.load(id)
+	if err != nil {
+		return "", err
+	}
+	if s.Plugins == nil || !s.Plugins.Enabled(BuiltinWorktreePluginID) || v.ArchivedAt != 0 || v.Branch == "" {
+		return "", nil
+	}
+	if isActiveStatus(v.Status) {
+		return "busy", nil
+	}
+	if v.Worktree != filepath.Join(s.worktrees, p.ID, id) || !s.owns(v.Worktree) {
+		return "blocked", nil
+	}
+	s.mu.Lock()
+	l := s.liv[id]
+	active := s.preps[id] != nil || l != nil && l.exit == nil
+	s.mu.Unlock()
+	if active {
+		return "blocked", nil
+	}
+	c := s.chat(id)
+	if !c.open.TryLock() {
+		return "busy", nil
+	}
+	defer c.open.Unlock()
+	c.mu.Lock()
+	busy, conv, done := c.busy || len(c.queue) > 0 || c.opening != nil, c.conv, c.done
+	c.mu.Unlock()
+	if busy {
+		return "busy", nil
+	}
+	if !git.RemoveIntegratedCopy(p.Path, v.Worktree, v.Branch, v.BaseCommit) {
+		return "blocked", nil
+	}
+	if conv != nil {
+		_ = conv.Stop()
+		<-done
+	}
+	s.drop(id)
+	if err = s.store.ArchiveCopy(id, p.Path, now()); err != nil {
+		return "", err
+	}
+	if git.Branch(p.Path) == "main" {
+		return "main", nil
+	}
+	return "home", nil
 }

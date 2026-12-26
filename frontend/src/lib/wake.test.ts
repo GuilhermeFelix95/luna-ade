@@ -10,3 +10,12 @@ test('typing asks for the agent once in a while, not at every key', () => {
   wake(100);
   assert.equal(asked, 2);
 });
+
+test('rapid input events do not disable throttling', () => {
+  let count = 0;
+  const wake = waker(async () => {
+    count++;
+  });
+  for (let i = 0; i < 100; i++) Reflect.apply(wake, null, [new Event('input')]);
+  assert.equal(count, 1, 'wake calls for 100 input events');
+});
