@@ -9,7 +9,8 @@
   import Icon from './Icon.svelte';
   import PrepDialog from './PrepDialog.svelte';
 
-  // Moves a conversation to a copy of its own. It does not come back.
+  import { parentKey } from '../families.ts';
+  import { show } from '../grid.svelte.ts';
   let {
     session,
     busy,
@@ -63,8 +64,24 @@
     canIsolate = true;
     moving = true;
     try {
-      await Sessions.Isolate(session.id);
+      const source = session;
+      const draft = app.drafts[source.id] ?? '';
+      const child = await Sessions.Create(
+        source.projectId,
+        source.agentId,
+        draft.trim().split('\n')[0].slice(0, 60) || source.title,
+        source.allowAll,
+        true,
+      );
+      localStorage.setItem(parentKey(child.id), source.id);
+      app.drafts[child.id] = draft;
+      if (app.drafts[source.id] === draft) {
+        app.drafts[source.id] = '';
+        app.attached[child.id] = app.attached[source.id] ?? [];
+        app.attached[source.id] = [];
+      }
       await reload();
+      if (!app.newIn && app.selected === source.id) show(child.id);
     } catch (error) {
       onfail(error);
     }

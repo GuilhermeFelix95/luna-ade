@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parentKey } from './lib/families.ts';
   import { pendingMessage } from './lib/chat/history.ts';
   import { isTerminal, panelTab } from './lib/view.ts';
   import { playNoticeSound } from './lib/sound.ts';
@@ -241,6 +242,12 @@
         choice.allowAll,
         choice.isolate,
       );
+      if (session.branch) {
+        const parent = app.sessions
+          .filter((s) => s.projectId === projectId && !s.branch && !s.archivedAt)
+          .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        if (parent) localStorage.setItem(parentKey(session.id), parent.id);
+      }
       await reload();
       id = session.id;
       if (choice.questionOn) await Sessions.SetQuestionOn(id, true);

@@ -1,0 +1,1 @@
+Worktree filha recebe o rascunho da origem para revisão antes do envio, sem histórico. O hook vincula à conversa principal mais recente. Vínculo local persistido por ID, órfãs na raiz, grupo recolhível com ícone.

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { families, parentKey } from '../families.ts';
+  let folded = $state<Record<string, boolean>>({});
   import { onMount, tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Project, Session } from '../../../bindings/luna/internal/core';
@@ -265,9 +267,24 @@
         <span class="ava" title={project.name}><ProjectIcon {project} /></span>
       {/if}
       {#if !isCollapsed && list.length}
-        {const shown = $derived(
-          visibleThreads(list, app.selected, app.projectsCollapsed || !!wholeProjects[project.id]),
+        {const tree = $derived(
+          families(
+            list,
+            (id) => localStorage.getItem(parentKey(id)),
+            app.projectsCollapsed ? {} : folded,
+          ),
         )}
+        {const shown = $derived.by(() => {
+          const visible = visibleThreads(
+            tree.rows,
+            app.selected,
+            app.projectsCollapsed || !!wholeProjects[project.id],
+          );
+          const ids = new Set(visible.map((s) => s.id));
+          return tree.rows.filter(
+            (s) => ids.has(s.id) || tree.children.get(s.id)?.some((child) => ids.has(child.id)),
+          );
+        })}
         <div class={{ threads: !app.projectsCollapsed }}>
           {#each shown as session (session.id)}
             {#if renaming === session.id && !app.projectsCollapsed}
@@ -286,7 +303,18 @@
                 />
               </div>
             {:else}
-              <div class="item">
+              <div class="item" class:child={!app.projectsCollapsed && tree.nested.has(session.id)}>
+                {#if !app.projectsCollapsed && tree.children.has(session.id)}
+                  <button
+                    class="quiet icon fold"
+                    title="Worktrees"
+                    aria-label={'Worktrees de ' + session.title}
+                    aria-expanded={!folded[session.id]}
+                    onclick={() => (folded[session.id] = !folded[session.id])}
+                  >
+                    <Icon name={folded[session.id] ? 'right' : 'down'} />
+                  </button>
+                {/if}
                 <button
                   class={[
                     'session',
@@ -394,14 +422,16 @@
               </div>
             {/if}
           {/each}
-          {#if !app.projectsCollapsed && (shown.length < list.length || wholeProjects[project.id])}
+          {#if
+            !app.projectsCollapsed && (shown.length < tree.rows.length || wholeProjects[project.id])
+          }
             <button
               class="quiet more"
               onclick={() => (wholeProjects[project.id] = !wholeProjects[project.id])}
             >
               {wholeProjects[project.id]
                 ? texts.showLess
-                : texts.showMore(list.length - shown.length)}
+                : texts.showMore(tree.rows.length - shown.length)}
             </button>
           {/if}
         </div>
@@ -448,6 +478,19 @@
 </nav>
 
 <style>
+  .item.child {
+    margin-left: 18px;
+    border-left: 1px solid var(--line);
+    padding-left: 5px;
+  }
+  .item:has(.fold) {
+    display: flex;
+    align-items: center;
+  }
+  .fold {
+    flex: none;
+    width: 22px;
+  }
   nav {
     display: flex;
     flex-direction: column;
