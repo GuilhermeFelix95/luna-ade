@@ -31,6 +31,7 @@
   } from '../questions.ts';
   import { app, attempt, openFile, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
+  import { timeline } from '../timeline.ts';
   import { answerFooters, formatDuration } from '../turns.ts';
   import {
     applyItemDelta,
@@ -44,6 +45,7 @@
   import { families, parentKey } from '../families.ts';
   import ChatComposer from './ChatComposer.svelte';
   import WorktreeThreadDrawer from './WorktreeThreadDrawer.svelte';
+  import ActivityCard from './ActivityCard.svelte';
   import ChatItem from './ChatItem.svelte';
   import Icon from './Icon.svelte';
   import PlanCard from './PlanCard.svelte';
@@ -99,14 +101,8 @@
   );
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
-  const shown = $derived(items);
-  const runningTool = $derived(
-    busy
-      ? items.findLast(
-          (i) => i.type === 'tool' && (i.status === 'pending' || i.status === 'in_progress'),
-        )
-      : undefined,
-  );
+  // A single session shows the plan in the floating card, not in the thread.
+  const rows = $derived(timeline(items, app.panes.length ? [] : ['plan']));
   let nowSec = $state(Math.floor(Date.now() / 1000));
   $effect(() => {
     if (!busy) return;
@@ -141,8 +137,8 @@
     }
     let found: { kind: 'plan' | 'question'; ready: boolean; plan: string; stage: number } | null =
       null;
-    for (let i = shown.length - 1; i >= 0; i--) {
-      const it = shown[i];
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
       if (it.seq <= lastUserSeq) break;
       if (!it.text || (it.type !== 'message' && it.type !== 'assistant')) continue;
       const streaming = busy && it.seq === lastSeq;
@@ -612,26 +608,43 @@
           </button>
         </div>
       {/if}
-      {#each shown as item (item.seq)}
-        <ChatItem
-          {session}
-          {item}
-          {fresh}
-          {optimisticSeqs}
-          {busy}
-          isLast={item.seq === lastSeq}
-          {planningTurn}
-          {lastUserSeq}
-          activeQuestionSeq={activeQuestion?.item.seq ?? null}
-          footer={footers.get(item.seq)}
-          onrewind={rewind}
-          onrespond={(requestId, option) =>
-            attempt(() => Sessions.Respond(session.id, requestId, option))
-          }
-          onanswerquestion={(requestId, answers) =>
-            attempt(() => Sessions.AnswerQuestion(session.id, requestId, answers))
-          }
-        />
+      {#each rows as row, index (row.key)}
+        {#if row.kind === 'steps'}
+          {const seqs = $derived(row.steps.flatMap((step) => step.seqs))}
+          {const next = $derived(rows[index + 1])}
+          <ActivityCard
+            steps={row.steps}
+            folder={session.worktree}
+            {fresh}
+            {busy}
+            {lastSeq}
+            last={index === rows.length - 1}
+            endedAt={next?.kind === 'item' ? next.item.at : 0}
+            now={busy ? nowSec : 0}
+            footer={footers.get(seqs.find((seq) => footers.has(seq)) ?? -1)}
+          />
+        {:else}
+          {const item = $derived(row.item)}
+          <ChatItem
+            {session}
+            {item}
+            {fresh}
+            {optimisticSeqs}
+            {busy}
+            isLast={item.seq === lastSeq}
+            {planningTurn}
+            {lastUserSeq}
+            activeQuestionSeq={activeQuestion?.item.seq ?? null}
+            footer={footers.get(item.seq)}
+            onrewind={rewind}
+            onrespond={(requestId, option) =>
+              attempt(() => Sessions.Respond(session.id, requestId, option))
+            }
+            onanswerquestion={(requestId, answers) =>
+              attempt(() => Sessions.AnswerQuestion(session.id, requestId, answers))
+            }
+          />
+        {/if}
       {/each}
       {#if pendingUser}
         <div class="pending-row">
@@ -648,7 +661,7 @@
         <div class="mood muted" role="status">
           <span class="live-dot" aria-hidden="true"></span>
           <span class="live-label">
-            {mood !== 'wait' && runningTool?.title ? runningTool.title : texts.moods[mood]}
+            {texts.moods[mood]}
           </span>
           {#if liveElapsed}
             <span class="live-elapsed">{liveElapsed}</span>

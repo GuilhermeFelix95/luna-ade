@@ -109,7 +109,7 @@ O `ConfirmDialog` e o `NewSessionDialog` usam o `<dialog>` nativo: Esc cancela. 
 | Configurações, caminhos | campos de texto | caminho e versão em texto + "Escolher…" (seletor nativo), para a UI não definir o que a Luna executa |
 | Configurações, chave | só o campo | também "Remover chave" |
 | Cartão de aprovação | "O agente quer executar um comando" | "O agente pede permissão: {ação}" (vale para edições também); depois de respondido, "Resposta: {opção}" ou "Aprovação cancelada." |
-| Raciocínio e comandos do agente | não previsto | os que vêm seguidos viram um bloco só, fechado: "Raciocínio · 6 ações"; avisa quantas falharam, mostra o comando em andamento numa linha e abre ao clicar (aprovado em 2026-12-24). Pedidos de aprovação e o plano ficam sempre à vista |
+| Raciocínio e comandos do agente | não previsto | card de atividade com rolagem própria (ver "Linha do tempo do agente", aprovado em 2026-12-26). Pedidos de aprovação e o plano ficam sempre à vista |
 | Resposta do agente | parágrafos | Markdown, ver "Resposta formatada" |
 
 Enter envia, Shift+Enter quebra a linha.
@@ -773,7 +773,7 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 | Barra lateral | 260 px: Nova sessão, Buscar (Ctrl K), sessões por projeto, ícones de uso, arquivadas e configurações; recolhe para 60 px e lembra |
 | Lista de sessões | árvore compacta ([mockup](mockup/sidebar-lista/index.html), opção A): cabeçalho do projeto com seta, nome e contagem, recolhível; sessões ligadas por uma linha vertical, uma linha cada (estado, título, idade). A selecionada e a que pede permissão têm duas linhas (situação · agente · idade); nas demais o agente fica na dica ao passar o mouse. Cada projeto mostra 5 e "Mostrar mais N" (com 6, mostra todas); a selecionada e as que pedem permissão nunca ficam escondidas |
 | Coluna central | conversa e caixa usam a mesma coluna (até 720 px), centralizada no espaço livre entre a barra lateral e os cards; sem cards, no painel inteiro |
-| Raciocínio e ações ([mockup](mockup/acoes/index.html), opção A) | não são blocos da conversa. Enquanto o agente trabalha: ao lado da pantera, o comando em execução (ou o humor) e "N ações ⌄". Ao terminar: link "N ações · M falhou ⌄" no rodapé da resposta, ao lado da hora e do copiar; só com raciocínio, "Raciocínio ⌄". Clicar abre a lista no lugar. Imagens enviadas pelo agente continuam visíveis |
+| Raciocínio e ações ([mockup](mockup/atividade/index.html)) | card de atividade na conversa; regras em "Linha do tempo do agente" |
 | Cards na conversa | o card do Plano fica centralizado na coluna |
 | Caixa | flutuante, com anexo, um seletor único "provedor · modelo · effort", pasta, branch/Worktree, Planejar, contexto e enviar; com pouca largura os rótulos viram ícones |
 | Animação dos cards | o card desliza 32 px da borda e esmaece (440 ms, entrada e saída); a conversa e a caixa deslizam para a nova posição só com `transform`. Com "reduzir movimento", sem animação |
@@ -781,7 +781,30 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 | Painel direito | 452 px, para Terminal, Arquivos (e editor), Worktrees, revisão de Alterações e plugins; abre pelos ícones do topo e esconde os cards; × recolhe |
 | Grade | até 4 painéis, cada um com a própria caixa: anexo, seletor "provedor · effort", Planejar (ícone) e enviar. Pasta, branch, Worktree e contexto ficam na sessão sozinha |
 
+### Linha do tempo do agente
+
+**Status: aprovado e implementado (2026-12-26).** Mockup: [atividade/index.html](mockup/atividade/index.html). `components/ActivityCard.svelte` e `components/TimelineStep.svelte`.
+
+| Item | Regra |
+|---|---|
+| Card | cada trecho seguido de raciocínio e ações vira um card; uma mensagem (ou aprovação, pergunta) encerra o trecho |
+| Cabeçalho | "Atividade" enquanto roda; depois "Concluído" ou "Interrompido", com o número de ações, a duração e as falhas |
+| Altura | sempre 1 ação (52 px); continua aberto quando o turno termina |
+| Rolagem | própria, seguindo a ação mais nova com desaceleração; rolar, clicar ou usar o teclado pausa e mostra "Acompanhar" no cabeçalho |
+| Linha | ícone de traço, verbo, objeto e, à direita, check ou ×; um fio liga os ícones quando há detalhe aberto |
+| Nome | deduzido do título e da entrada da ferramenta; o não reconhecido vira "Rodou <programa>", "Usou <ferramenta>" ou o título do agente |
+| Abrir | a linha mostra "Comando" ou "Entrada" e "Saída" dentro do card, que cresce para 264 px; um detalhe por vez |
+| Raciocínio | fechado; "Pensando…" enquanto chega |
+| Em andamento | verbo no gerúndio com brilho, ícone destacado, tempo decorrido e luz no topo do card |
+| Falha | linha em vermelho e contagem no cabeçalho; não abre sozinha |
+| Parada sem terminar | "interrompida" |
+| Repetidas | leituras seguidas iguais viram uma linha com "×N" |
+| Imagens | abaixo do card, sempre à vista; lado a lado com 160 px de altura, sem rótulo, quebrando a linha quando não cabem (vale também nas mensagens) |
+| Movimento | o card entra subindo e a linha nova desliza; com "reduzir movimento", sem animação |
+
 ### Plano ao vivo
+
+Com "Card flutuante de etapas" ligado, cada pedido pede ao agente que publique etapas em tarefas com vários passos, mesmo sem Planejamento (quem não tem ferramenta de tarefas não publica). Desligar o modo de perguntas avisa o agente, na mensagem seguinte, que as regras anteriores não valem mais (2026-12-26).
 
 | Item | Regra |
 |---|---|
