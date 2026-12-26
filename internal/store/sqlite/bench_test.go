@@ -36,9 +36,15 @@ func seedBenchStore(b *testing.B) *Store {
 			if j%5 == 0 {
 				typ = "message"
 			}
-			payload := fmt.Sprintf(`{"seq":%d,"type":"%s","text":"%s"}`, j, typ, strings.Repeat("lorem ipsum ", 150))
+			text := strings.Repeat("lorem ipsum ", 150)
+			payload := fmt.Sprintf(`{"seq":%d,"type":"%s","text":"%s"}`, j, typ, text)
 			if _, err := tx.Exec("INSERT INTO events VALUES(?,?,?,?,1)", id, j, typ, payload); err != nil {
 				b.Fatal(err)
+			}
+			if typ == "message" {
+				if _, err := tx.Exec("INSERT INTO events_fts(session_id,seq,text) VALUES(?,?,?)", id, j, text); err != nil {
+					b.Fatal(err)
+				}
 			}
 		}
 	}

@@ -94,6 +94,17 @@ CREATE INDEX IF NOT EXISTS idx_sessions_project_id ON sessions(project_id);
 ALTER TABLE native_state ADD COLUMN agy_conv TEXT NOT NULL DEFAULT '';
 `, `
 ALTER TABLE sessions ADD COLUMN pinned_at INTEGER NOT NULL DEFAULT 0;
+`, `
+CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5(
+	session_id UNINDEXED,
+	seq UNINDEXED,
+	text,
+	tokenize='trigram remove_diacritics 1'
+);
+INSERT INTO events_fts(session_id, seq, text)
+	SELECT session_id, seq, COALESCE(json_extract(payload, '$.text'), '')
+	FROM events
+	WHERE type IN ('user', 'message') AND COALESCE(json_extract(payload, '$.text'), '') != '';
 `}
 
 // Store is a SQLite database.
@@ -282,17 +293,79 @@ func (s *Store) SearchSessions(query string, limit int) ([]core.SessionHit, erro
 
 	pattern := "%" + escapeLike(q) + "%"
 	lower := strings.ToLower(q)
-	rows, err := s.db.Query(`SELECT s.id, s.project_id, s.title, s.branch, s.status,
-		COALESCE((SELECT e.payload FROM events e
-			WHERE e.session_id = s.id AND e.type IN ('user', 'message')
-			AND e.payload LIKE ? ESCAPE '\' ORDER BY e.seq DESC LIMIT 1), '')
-		FROM sessions s
-		WHERE s.title LIKE ? ESCAPE '\' OR s.branch LIKE ? ESCAPE '\'
-			OR EXISTS (SELECT 1 FROM events e
-				WHERE e.session_id = s.id AND e.type IN ('user', 'message')
-				AND e.payload LIKE ? ESCAPE '\')
-		ORDER BY (s.pinned_at > 0) DESC, s.pinned_at DESC, s.updated_at DESC
-		LIMIT ?`, pattern, pattern, pattern, pattern, limit)
+	// FTS5 trigram requires at least 3 characters; for shorter queries match title and branch only.
+	if utf8.RuneCountInString(q) < 3 {
+		rows, err := s.db.Query(`SELECT id, project_id, title, branch, status
+			FROM sessions
+			WHERE title LIKE ? ESCAPE '\' OR branch LIKE ? ESCAPE '\'
+			ORDER BY (pinned_at > 0) DESC, pinned_at DESC, updated_at DESC
+			LIMIT ?`, pattern, pattern, limit)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = rows.Close() }()
+		out := []core.SessionHit{}
+		for rows.Next() {
+			var h core.SessionHit
+			if err := rows.Scan(&h.SessionID, &h.ProjectID, &h.Title, &h.Branch, &h.Status); err != nil {
+				return nil, err
+			}
+			if strings.Contains(strings.ToLower(h.Title), lower) {
+				h.Match = "title"
+			} else {
+				h.Match = "branch"
+			}
+			out = append(out, h)
+		}
+		return out, rows.Err()
+	}
+
+	ftsQuery := `"` + strings.ReplaceAll(q, `"`, `""`) + `"`
+	// Gather latest matching message text per session from FTS5 index.
+	msgHits := map[string]string{}
+	ftsRows, err := s.db.Query(`SELECT session_id, text FROM events_fts
+		WHERE events_fts MATCH ? ORDER BY seq DESC LIMIT ?`, ftsQuery, limit*4)
+	if err != nil {
+		return nil, err
+	}
+	for ftsRows.Next() {
+		var sid, text string
+		if err := ftsRows.Scan(&sid, &text); err != nil {
+			_ = ftsRows.Close()
+			return nil, err
+		}
+		if _, exists := msgHits[sid]; !exists {
+			msgHits[sid] = text
+		}
+	}
+	if err := ftsRows.Close(); err != nil {
+		return nil, err
+	}
+
+	// Build query matching title, branch, or any session hit in FTS5.
+	var args []any
+	var where strings.Builder
+	where.WriteString(`title LIKE ? ESCAPE '\' OR branch LIKE ? ESCAPE '\'`)
+	args = append(args, pattern, pattern)
+	if len(msgHits) > 0 {
+		where.WriteString(" OR id IN (")
+		first := true
+		for sid := range msgHits {
+			if !first {
+				where.WriteByte(',')
+			}
+			first = false
+			where.WriteByte('?')
+			args = append(args, sid)
+		}
+		where.WriteByte(')')
+	}
+	args = append(args, limit)
+	rows, err := s.db.Query(`SELECT id, project_id, title, branch, status
+		FROM sessions
+		WHERE `+where.String()+`
+		ORDER BY (pinned_at > 0) DESC, pinned_at DESC, updated_at DESC
+		LIMIT ?`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -300,8 +373,7 @@ func (s *Store) SearchSessions(query string, limit int) ([]core.SessionHit, erro
 	out := []core.SessionHit{}
 	for rows.Next() {
 		var h core.SessionHit
-		var payload string
-		if err := rows.Scan(&h.SessionID, &h.ProjectID, &h.Title, &h.Branch, &h.Status, &payload); err != nil {
+		if err := rows.Scan(&h.SessionID, &h.ProjectID, &h.Title, &h.Branch, &h.Status); err != nil {
 			return nil, err
 		}
 		switch {
@@ -309,16 +381,10 @@ func (s *Store) SearchSessions(query string, limit int) ([]core.SessionHit, erro
 			h.Match = "title"
 		case strings.Contains(strings.ToLower(h.Branch), lower):
 			h.Match = "branch"
-		case payload != "":
-			var item struct {
-				Text string `json:"text"`
-			}
-			if json.Unmarshal([]byte(payload), &item) == nil && strings.Contains(strings.ToLower(item.Text), lower) {
+		default:
+			if text, ok := msgHits[h.SessionID]; ok {
 				h.Match = "message"
-				h.Snippet = snippet(item.Text, lower)
-			} else {
-				// Matched a JSON key rather than message text; keep only real hits.
-				continue
+				h.Snippet = snippet(text, lower)
 			}
 		}
 		out = append(out, h)
@@ -366,7 +432,11 @@ func (s *Store) Rename(id, title string) error {
 
 // DeleteSession removes the record.
 func (s *Store) DeleteSession(id string) error {
-	return one(s.db.Exec("DELETE FROM sessions WHERE id = ?", id))
+	if err := one(s.db.Exec("DELETE FROM sessions WHERE id = ?", id)); err != nil {
+		return err
+	}
+	_, _ = s.db.Exec("DELETE FROM events_fts WHERE session_id = ?", id)
+	return nil
 }
 
 func list[T any](db *sql.DB, query string, scan func(interface{ Scan(...any) error }) (T, error)) ([]T, error) {
@@ -403,6 +473,14 @@ func notFound(err error) error {
 	return err
 }
 
+// NextSeq returns the next event sequence number for a session without reading
+// any event payloads.
+func (s *Store) NextSeq(sessionID string) (int, error) {
+	var next int
+	err := s.db.QueryRow("SELECT COALESCE(MAX(seq) + 1, 0) FROM events WHERE session_id = ?", sessionID).Scan(&next)
+	return next, err
+}
+
 // PutItem inserts or replaces a conversation item.
 func (s *Store) PutItem(sessionID string, item core.Item, at int64) error {
 	payload, err := json.Marshal(item)
@@ -412,7 +490,16 @@ func (s *Store) PutItem(sessionID string, item core.Item, at int64) error {
 	_, err = s.db.Exec(`INSERT INTO events (session_id, seq, type, payload, created_at) VALUES (?, ?, ?, ?, ?)
 		ON CONFLICT(session_id, seq) DO UPDATE SET type = excluded.type, payload = excluded.payload`,
 		sessionID, item.Seq, item.Type, string(payload), at)
-	return err
+	if err != nil {
+		return err
+	}
+	if item.Type == core.ItemUser || item.Type == core.ItemMessage {
+		_, _ = s.db.Exec("DELETE FROM events_fts WHERE session_id = ? AND seq = ?", sessionID, item.Seq)
+		if item.Text != "" {
+			_, _ = s.db.Exec("INSERT INTO events_fts(session_id, seq, text) VALUES (?, ?, ?)", sessionID, item.Seq, item.Text)
+		}
+	}
+	return nil
 }
 
 // Items returns a session's conversation in order.
@@ -502,8 +589,11 @@ func (s *Store) ItemsPage(sessionID string, beforeSeq, limit int) ([]core.Item, 
 
 // DeleteItemsFrom removes conversation items with seq >= fromSeq for a session.
 func (s *Store) DeleteItemsFrom(sessionID string, fromSeq int) error {
-	_, err := s.db.Exec("DELETE FROM events WHERE session_id = ? AND seq >= ?", sessionID, fromSeq)
-	return err
+	if _, err := s.db.Exec("DELETE FROM events WHERE session_id = ? AND seq >= ?", sessionID, fromSeq); err != nil {
+		return err
+	}
+	_, _ = s.db.Exec("DELETE FROM events_fts WHERE session_id = ? AND seq >= ?", sessionID, fromSeq)
+	return nil
 }
 
 // AgentRef is the agent's own id of the session's conversation, or "".

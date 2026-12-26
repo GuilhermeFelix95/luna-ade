@@ -202,7 +202,10 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 			}
 			// Compute handoff AFTER openAgent so a failed ResumeSession or a
 			// non-resumable agent still receives the prior conversation summary.
-			if !conv.Resumed() {
+			c.mu.Lock()
+			hasHistory := c.next > 0
+			c.mu.Unlock()
+			if !conv.Resumed() && hasHistory {
 				if past, err = s.pastHandoff(id); err != nil {
 					return err
 				}
@@ -330,7 +333,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	if err != nil {
 		return nil, err
 	}
-	items, err := s.store.Items(v.ID)
+	nextSeq, err := s.store.NextSeq(v.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -339,8 +342,8 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	defer cancel()
 	c.mu.Lock()
 	c.opening = cancel
-	if len(items) > 0 {
-		c.next = items[len(items)-1].Seq + 1
+	if nextSeq > c.next {
+		c.next = nextSeq
 	}
 	c.mu.Unlock()
 	s.setStatus(v.ID, core.StatusStarting, 0)
