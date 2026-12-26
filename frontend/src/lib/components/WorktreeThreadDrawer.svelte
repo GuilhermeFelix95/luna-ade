@@ -87,7 +87,13 @@
       <span class={['wt-moon', running ? 'running' : 'done']}></span>
       <span class="wt-title">{thread.title}</span>
     </div>
-    <button class="wt-close" type="button" onclick={onclose} title="Fechar (Esc)" aria-label="Fechar thread">
+    <button
+      class="wt-close"
+      type="button"
+      onclick={onclose}
+      title="Fechar (Esc)"
+      aria-label="Fechar thread"
+    >
       ×
     </button>
   </header>
@@ -193,7 +199,11 @@
   .wt-branch {
     padding: 7px 16px;
     border-bottom: 1px solid var(--line);
-    font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font:
+      500 11.5px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
     background: color-mix(in srgb, var(--canvas) 45%, transparent);
     white-space: nowrap;
     overflow: hidden;

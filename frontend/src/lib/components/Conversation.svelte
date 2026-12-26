@@ -596,7 +596,10 @@
             {@const isRunning = ['starting', 'running', 'waiting_approval'].includes(t.status)}
             {@const isGeneric = t.branch?.startsWith('luna/') ?? false}
             <div
-              class={['wt-thread-row', { open: openThreadId === t.id, targeting: replyThreadId === t.id }]}
+              class={[
+                'wt-thread-row',
+                { open: openThreadId === t.id, targeting: replyThreadId === t.id },
+              ]}
               role="button"
               tabindex="0"
               onclick={() => (openThreadId = openThreadId === t.id ? null : t.id)}
@@ -867,7 +870,9 @@
     border: 1px solid var(--line);
     border-radius: 11px;
     cursor: pointer;
-    transition: border-color var(--motion-fast), background var(--motion-fast);
+    transition:
+      border-color var(--motion-fast),
+      background var(--motion-fast);
   }
   .wt-thread-row:hover {
     border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
@@ -897,7 +902,11 @@
     text-overflow: ellipsis;
   }
   .wt-row-branch {
-    font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font:
+      500 11.5px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -918,7 +927,10 @@
     border: 1px solid transparent;
     border-radius: 8px;
     opacity: 0;
-    transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
+    transition:
+      opacity var(--motion-fast),
+      background var(--motion-fast),
+      color var(--motion-fast);
   }
   .wt-thread-row:hover .wt-reply-btn,
   .wt-thread-row:focus-within .wt-reply-btn,
@@ -940,7 +952,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font:
+      500 12px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 14%, transparent);
     border-radius: 999px;
