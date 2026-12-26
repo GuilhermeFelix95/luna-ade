@@ -175,6 +175,23 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 	return v, nil
 }
 
+// SetParent makes a session in a worktree a thread of a conversation in the
+// same project's folder (specs/threads-de-worktree.md).
+func (s *Sessions) SetParent(id, parentID string) error {
+	v, err := s.store.Session(id)
+	if err != nil {
+		return err
+	}
+	parent, err := s.store.Session(parentID)
+	if err != nil {
+		return err
+	}
+	if v.Branch == "" || parent.Branch != "" || v.ProjectID != parent.ProjectID {
+		return core.ErrNotFound
+	}
+	return s.store.SetParent(id, parentID)
+}
+
 // maxTitle is the longest name a session is renamed to, in characters.
 const maxTitle = 80
 

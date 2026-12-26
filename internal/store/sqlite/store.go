@@ -94,6 +94,8 @@ CREATE INDEX IF NOT EXISTS idx_sessions_project_id ON sessions(project_id);
 ALTER TABLE native_state ADD COLUMN agy_conv TEXT NOT NULL DEFAULT '';
 `, `
 ALTER TABLE sessions ADD COLUMN pinned_at INTEGER NOT NULL DEFAULT 0;
+`, `
+ALTER TABLE sessions ADD COLUMN parent_id TEXT NOT NULL DEFAULT '';
 `}
 
 // Store is a SQLite database.
@@ -203,11 +205,11 @@ func (s *Store) RemoveProject(id string) error {
 	return one(s.db.Exec("DELETE FROM projects WHERE id = ? AND id <> ''", id))
 }
 
-const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(pinned_at, 0), COALESCE(archived_at, 0), allow_all"
+const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(pinned_at, 0), COALESCE(archived_at, 0), allow_all, parent_id"
 
 func scanSession(row interface{ Scan(...any) error }) (v core.Session, err error) {
 	err = row.Scan(&v.ID, &v.ProjectID, &v.AgentID, &v.Title, &v.Branch, &v.BaseCommit,
-		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.PinnedAt, &v.ArchivedAt, &v.AllowAll)
+		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.PinnedAt, &v.ArchivedAt, &v.AllowAll, &v.ParentID)
 	return v, notFound(err)
 }
 
@@ -227,6 +229,11 @@ func (s *Store) AddSession(v core.Session) error {
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		v.ID, v.ProjectID, v.AgentID, v.Title, v.Branch, v.BaseCommit, v.Worktree, v.Status, v.CreatedAt, v.UpdatedAt, v.AllowAll)
 	return err
+}
+
+// SetParent records the conversation a session in a worktree was opened from.
+func (s *Store) SetParent(id, parentID string) error {
+	return one(s.db.Exec("UPDATE sessions SET parent_id = ? WHERE id = ?", parentID, id))
 }
 
 // SetCopy records that the session now works in a worktree of its own.

@@ -134,6 +134,9 @@ func (s *Sessions) PromoteQueue(id string, index int, text string) {
 // Pin pins or unpins a session at the top of its project.
 func (s *Sessions) Pin(id string, pinned bool) error { return s.service.Pin(id, pinned) }
 
+// SetParent makes a session in a worktree a thread of a conversation.
+func (s *Sessions) SetParent(id, parentID string) error { return s.service.SetParent(id, parentID) }
+
 // Search matches sessions by title, branch or message content.
 func (s *Sessions) Search(query string) ([]core.SessionHit, error) {
 	return s.service.Search(query)

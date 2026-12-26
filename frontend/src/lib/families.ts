@@ -21,4 +21,28 @@ export function families<T extends Row>(
     .flatMap((s) => [s, ...(collapsed[s.id] ? [] : (children.get(s.id) ?? []))]);
   return { rows, nested, children };
 }
-export const parentKey = (id: string) => 'luna:parent:' + id;
+
+const parentKey = (id: string) => 'luna:parent:' + id;
+
+// Links that older versions kept in the browser move to the database, once.
+export async function moveParents(
+  list: { id: string; parentId: string }[],
+  storage: Pick<Storage, 'getItem' | 'removeItem'>,
+  save: (id: string, parentId: string) => PromiseLike<unknown>,
+) {
+  let moved = false;
+  for (const { id, parentId } of list) {
+    const old = storage.getItem(parentKey(id));
+    if (!old) continue;
+    if (!parentId) {
+      try {
+        await save(id, old);
+        moved = true;
+      } catch {
+        // The conversation is gone: the session stays on its own.
+      }
+    }
+    storage.removeItem(parentKey(id));
+  }
+  return moved;
+}

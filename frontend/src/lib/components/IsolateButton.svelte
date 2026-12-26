@@ -9,7 +9,6 @@
   import Icon from './Icon.svelte';
   import PrepDialog from './PrepDialog.svelte';
 
-  import { parentKey } from '../families.ts';
   import { show } from '../grid.svelte.ts';
   let {
     session,
@@ -73,7 +72,7 @@
         source.allowAll,
         true,
       );
-      localStorage.setItem(parentKey(child.id), source.id);
+      await Sessions.SetParent(child.id, source.id);
       app.drafts[child.id] = draft;
       if (app.drafts[source.id] === draft) {
         app.drafts[source.id] = '';

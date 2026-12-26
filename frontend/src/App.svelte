@@ -1,6 +1,6 @@
 <script lang="ts">
   import { mergeUI } from './lib/merged.svelte.ts';
-  import { parentKey } from './lib/families.ts';
+  import { moveParents } from './lib/families.ts';
   import { pendingMessage } from './lib/chat/history.ts';
   import { isTerminal, panelTab } from './lib/view.ts';
   import { playNoticeSound } from './lib/sound.ts';
@@ -174,6 +174,7 @@
     const off = listen();
     void attempt(async () => {
       await Promise.all([reload(), loadLayout()]);
+      if (await moveParents(app.sessions, localStorage, Sessions.SetParent)) await reload();
       await restorePanes(); // once it is known what still exists
     });
     void attempt(loadPreferences);
@@ -247,7 +248,7 @@
         const parent = app.sessions
           .filter((s) => s.projectId === projectId && !s.branch && !s.archivedAt)
           .sort((a, b) => b.updatedAt - a.updatedAt)[0];
-        if (parent) localStorage.setItem(parentKey(session.id), parent.id);
+        if (parent) await Sessions.SetParent(session.id, parent.id);
       }
       await reload();
       id = session.id;
