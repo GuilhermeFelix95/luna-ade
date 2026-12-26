@@ -351,10 +351,11 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 		if conv, preRestored = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
 			driver := s.chatDriver(v.AgentID)
 			if driver == nil {
-				return nil, core.ErrAgentNotFound
+				err = core.ErrAgentNotFound
+			} else {
+				cfg, _ := s.buildConversationConfig(ctx, v.ID, v.AgentID, v.Worktree, ref, v.AllowAll, browser, question, planAuto)
+				conv, err = driver.Open(ctx, cfg)
 			}
-			cfg, _ := s.buildConversationConfig(ctx, v.ID, v.AgentID, v.Worktree, ref, v.AllowAll, browser, question, planAuto)
-			conv, err = driver.Open(ctx, cfg)
 		}
 	}
 	if errors.Is(err, core.ErrAuthRequired) {
@@ -387,6 +388,9 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	}
 	if err := s.store.SetAgentRef(v.ID, conv.Ref()); err != nil {
 		_ = conv.Stop()
+		s.setStatus(v.ID, core.StatusError, -1)
+		s.notice(v.ID, NoticeError)
+		s.giveBack(v.ID, c)
 		return nil, err
 	}
 	if ref != "" && !conv.Resumed() {
@@ -679,6 +683,52 @@ type HistoryPage struct {
 
 // HistoryPage returns up to limit items before beforeSeq (or the latest when
 // beforeSeq <= 0), including what is still growing on the initial page.
+// overlayLive merges in-memory state (resolved approvals, unsaved in-progress
+// tools, and the active streaming item) onto items loaded from SQLite.
+// c.mu must be held.
+func (c *chat) overlayLive(items []core.Item, includeLatest bool) []core.Item {
+	bySeq := make(map[int]int, len(items))
+	for i := range items {
+		bySeq[items[i].Seq] = i
+		// An approval left over from another run can no longer be answered.
+		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
+			items[i].Resolved = true
+		}
+	}
+	if len(c.unsavedTools) > 0 {
+		var extra []core.Item
+		for tid := range c.unsavedTools {
+			t := c.tools[tid]
+			if t == nil {
+				continue
+			}
+			if idx, ok := bySeq[t.Seq]; ok {
+				items[idx] = *t
+			} else if includeLatest {
+				extra = append(extra, *t)
+			}
+		}
+		if len(extra) > 0 {
+			for i := 1; i < len(extra); i++ {
+				for j := i; j > 0 && extra[j].Seq < extra[j-1].Seq; j-- {
+					extra[j], extra[j-1] = extra[j-1], extra[j]
+				}
+			}
+			items = append(items, extra...)
+		}
+	}
+	if includeLatest && c.stream != nil {
+		item := *c.stream
+		item.Text = c.streamBuf.String()
+		if idx, ok := bySeq[item.Seq]; ok {
+			items[idx] = item
+		} else {
+			items = append(items, item)
+		}
+	}
+	return items
+}
+
 func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (HistoryPage, error) {
 	if limit <= 0 {
 		limit = 40
@@ -692,16 +742,7 @@ func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (HistoryPage, er
 	if err != nil {
 		return HistoryPage{}, err
 	}
-	for i := range items {
-		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
-			items[i].Resolved = true
-		}
-	}
-	if beforeSeq <= 0 && c.stream != nil {
-		item := *c.stream
-		item.Text = c.streamBuf.String()
-		items = append(items, item)
-	}
+	items = c.overlayLive(items, beforeSeq <= 0)
 	return HistoryPage{Items: items, HasMore: hasMore}, nil
 }
 
@@ -714,17 +755,7 @@ func (s *Sessions) History(id string) ([]core.Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	for i := range items {
-		// An approval left over from another run can no longer be answered.
-		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
-			items[i].Resolved = true
-		}
-	}
-	if c.stream != nil {
-		item := *c.stream
-		item.Text = c.streamBuf.String()
-		items = append(items, item)
-	}
+	items = c.overlayLive(items, true)
 	return items, nil
 }
 
