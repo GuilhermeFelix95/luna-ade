@@ -27,6 +27,8 @@
   import SearchDialog from './lib/components/SearchDialog.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SelfUpdate from './lib/components/SelfUpdate.svelte';
+  import WhatsNewDialog from './lib/components/WhatsNewDialog.svelte';
+  import { luna } from './lib/selfupdate.svelte.ts';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
   import PluginPanel from './lib/components/PluginPanel.svelte';
@@ -564,6 +566,9 @@
 {/if}
 {#if app.settingsOpen}
   <SettingsDialog />
+{/if}
+{#if luna.whatsNewOpen}
+  <WhatsNewDialog />
 {/if}
 {#if app.usageOpen}
   <UsageDialog />
