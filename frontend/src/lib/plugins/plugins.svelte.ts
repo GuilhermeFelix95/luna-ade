@@ -6,7 +6,16 @@ import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
 import type { Plugin as Found, PluginDriverInfo } from '../../../bindings/luna/internal/services';
 import { app } from '../state.svelte.ts';
 import { errorText, isTerminal } from '../view.ts';
-import type { Button, Command, Luna, ModalOptions, Panel, Plugin, SidebarItem, View } from './api.ts';
+import type {
+  Button,
+  Command,
+  Luna,
+  ModalOptions,
+  Panel,
+  Plugin,
+  SidebarItem,
+  View,
+} from './api.ts';
 import {
   isBrandHidden,
   isValidPluginKey,
@@ -39,7 +48,12 @@ export const plugins = $state({
 
 let cleanups: (() => void)[] = [];
 let listeners: Listener[] = [];
-let pushListeners: { pluginId: string; plugin: string; event: string; handler: (data: unknown) => unknown }[] = [];
+let pushListeners: {
+  pluginId: string;
+  plugin: string;
+  event: string;
+  handler: (data: unknown) => unknown;
+}[] = [];
 let changing = 0; // messages going through the plugins right now
 let bases: Record<string, string> = {}; // where each loaded plugin is served
 let round = 0;
@@ -116,7 +130,9 @@ function watch() {
 
 // Restores Luna's logo and brand name (and hidden ancestors) if a plugin theme or script hides them.
 export function protectBrand() {
-  for (const el of document.querySelectorAll<HTMLElement>('[data-luna="logo"], [data-luna="brand-name"]')) {
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[data-luna="logo"], [data-luna="brand-name"]',
+  )) {
     const computed = getComputedStyle(el);
     if (isBrandHidden(computed)) {
       el.style.setProperty('display', el.tagName === 'IMG' ? 'block' : 'inline-block', 'important');
@@ -206,12 +222,20 @@ function api(plugin: Found, mine: number): Luna {
       if (typeof render !== 'function') throw new Error('a view precisa de render');
       const key = `${plugin.id}:${id}`;
       plugins.views = plugins.views.filter((v) => v.key !== key);
-      plugins.views.push({ key, id, pluginId: plugin.id, plugin: plugin.name, title: String(title), render });
+      plugins.views.push({
+        key,
+        id,
+        pluginId: plugin.id,
+        plugin: plugin.name,
+        title: String(title),
+        render,
+      });
     },
     sidebar({ id, title, view, run }) {
       if (!current()) return;
       if (!isValidPluginKey(id)) throw new Error(`id de sidebar inválido: ${id}`);
-      if (!view && typeof run !== 'function') throw new Error('o item da sidebar precisa de view ou run');
+      if (!view && typeof run !== 'function')
+        throw new Error('o item da sidebar precisa de view ou run');
       const key = `${plugin.id}:${id}`;
       plugins.sidebar = plugins.sidebar.filter((item) => item.key !== key);
       plugins.sidebar.push({
@@ -235,7 +259,12 @@ function api(plugin: Found, mine: number): Luna {
       if (typeof render !== 'function') throw new Error('o modal precisa de render');
       const key = `${plugin.id}:${++modalSeq}`;
       const close = () => closePluginModal(key);
-      plugins.modal = { key, plugin: plugin.name, title: String(title), render: (el) => render(el, close) };
+      plugins.modal = {
+        key,
+        plugin: plugin.name,
+        title: String(title),
+        render: (el) => render(el, close),
+      };
       return close;
     },
     on(event, handler) {

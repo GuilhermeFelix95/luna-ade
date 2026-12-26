@@ -11,7 +11,12 @@
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
   import { visibleThreads } from '../threads.ts';
-  import { openPluginView, pluginDriverName, plugins, protectBrand } from '../plugins/plugins.svelte.ts';
+  import {
+    openPluginView,
+    pluginDriverName,
+    plugins,
+    protectBrand,
+  } from '../plugins/plugins.svelte.ts';
   import ProjectIcon from './ProjectIcon.svelte';
 
   let {

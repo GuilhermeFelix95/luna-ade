@@ -62,7 +62,9 @@
   }
 
   const provider = $derived(
-    texts.providers[agentId as keyof typeof texts.providers] || pluginDriverName(agentId) || agentId,
+    texts.providers[agentId as keyof typeof texts.providers] ||
+      pluginDriverName(agentId) ||
+      agentId,
   );
   const model = $derived(
     failed ? texts.defaultModel : !options ? '…' : nameOf(options.models, options.model),

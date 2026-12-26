@@ -330,7 +330,12 @@
         <h2>{activePluginView.title}</h2>
         <small>{activePluginView.plugin}</small>
       </div>
-      <button class="quiet icon" aria-label={texts.close} title={texts.close} onclick={closePluginView}>
+      <button
+        class="quiet icon"
+        aria-label={texts.close}
+        title={texts.close}
+        onclick={closePluginView}
+      >
         <Icon name="close" />
       </button>
     </header>

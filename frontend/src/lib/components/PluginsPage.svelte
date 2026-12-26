@@ -132,7 +132,9 @@
           <b>{plugin.name}</b>
           {#if plugin.version}<span class="pill">{plugin.version}</span>{/if}
         </div>
-        {#if plugin.goStatus || plugin.hooks?.length || plugin.tools?.length || plugin.drivers?.length}
+        {#if
+          plugin.goStatus || plugin.hooks?.length || plugin.tools?.length || plugin.drivers?.length
+        }
           <div class="caps">
             {#if plugin.goStatus === 'running'}
               <span class="pill cap-running">Go ativo</span>
@@ -143,10 +145,14 @@
               <span class="pill">hooks: {plugin.hooks.join(', ')}</span>
             {/if}
             {#if plugin.tools?.length}
-              <span class="pill">{plugin.tools.length} {plugin.tools.length === 1 ? 'tool' : 'tools'}</span>
+              <span class="pill">
+                {plugin.tools.length} {plugin.tools.length === 1 ? 'tool' : 'tools'}
+              </span>
             {/if}
             {#if plugin.drivers?.length}
-              <span class="pill">{plugin.drivers.length} {plugin.drivers.length === 1 ? 'driver' : 'drivers'}</span>
+              <span class="pill">
+                {plugin.drivers.length} {plugin.drivers.length === 1 ? 'driver' : 'drivers'}
+              </span>
             {/if}
           </div>
         {/if}
