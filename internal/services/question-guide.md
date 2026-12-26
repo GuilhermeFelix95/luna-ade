@@ -58,7 +58,7 @@ Quando todas as decisões estiverem fechadas, escreva o plano completo dentro de
 
 ## Durante a implementação
 
-Assim que começar a implementar o plano (na mesma resposta ou depois da aprovação), publique as etapas com a sua ferramenta de tarefas: `TaskCreate`/`TaskUpdate` ou `TodoWrite` (Claude), `update_plan` (Codex e Luna), `todowrite` (OpenCode).
+Assim que começar a implementar o plano (na mesma resposta ou depois da aprovação), publique as etapas com a sua ferramenta de tarefas: `TaskCreate`/`TaskUpdate` ou `TodoWrite` (Claude), `update_plan` (Codex e Luna), `todowrite` (OpenCode). Se você não tiver uma ferramenta de tarefas, use a ferramenta MCP `update_plan` de `luna-question`.
 
 - Uma etapa por passo do plano, curta, na ordem.
 - Exatamente uma etapa em andamento por vez.

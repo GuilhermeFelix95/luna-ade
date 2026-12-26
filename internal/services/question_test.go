@@ -20,7 +20,7 @@ func TestQuestionServerRoundTrip(t *testing.T) {
 		}
 		asked <- requestID
 		return []string{"(Recomendado) A", "X, Y"}, false, nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
