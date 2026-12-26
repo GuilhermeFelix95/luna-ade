@@ -1,4 +1,7 @@
-// User appearance preferences (font size and font family) stored locally.
+// User appearance preferences (color mode, font size and font family) stored locally.
+
+export const THEME_MODES = ['auto', 'light', 'dark'] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
 
 export const DEFAULT_FONT_SIZE = 14;
 export const MIN_FONT_SIZE = 12;
@@ -21,8 +24,33 @@ export const FONT_OPTIONS = [
 
 export type FontChoice = (typeof FONT_OPTIONS)[number]['value'];
 
+const THEME_MODE_KEY = 'luna.themeMode';
 const SIZE_KEY = 'luna.fontSize';
 const FAMILY_KEY = 'luna.fontFamily';
+
+export function loadThemeMode(
+  storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage,
+): ThemeMode {
+  const raw = storage?.getItem(THEME_MODE_KEY);
+  return THEME_MODES.includes(raw as ThemeMode) ? (raw as ThemeMode) : 'auto';
+}
+
+export function applyThemeMode(
+  mode: ThemeMode,
+  root: Pick<HTMLElement, 'setAttribute' | 'removeAttribute'> | undefined = typeof document !==
+  'undefined'
+    ? document.documentElement
+    : undefined,
+  storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage,
+) {
+  const valid: ThemeMode = THEME_MODES.includes(mode) ? mode : 'auto';
+  if (valid === 'auto') {
+    root?.removeAttribute('data-theme');
+  } else {
+    root?.setAttribute('data-theme', valid);
+  }
+  storage?.setItem(THEME_MODE_KEY, valid);
+}
 
 export function loadFontSize(): number {
   const raw = Number(localStorage.getItem(SIZE_KEY));
@@ -45,5 +73,6 @@ export function applyFont(size: number, family: FontChoice) {
 }
 
 export function initAppearance() {
+  applyThemeMode(loadThemeMode());
   applyFont(loadFontSize(), loadFontFamily());
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerFooters, stamp } from './turns.ts';
+import { answerFooters, formatDuration, stamp } from './turns.ts';
 
 const items = [
   { seq: 0, type: 'user', text: 'oi', at: 1 },
@@ -11,9 +11,18 @@ const items = [
   { seq: 5, type: 'message', text: 'fazendo', at: 6 },
 ];
 
-test('one footer per finished answer, with all its text', () => {
-  assert.deepEqual([...answerFooters(items, true)], [[3, { at: 4, text: 'vou ver\n\npronto' }]]);
+test('one footer per finished answer, with all its text and duration', () => {
+  assert.deepEqual(
+    [...answerFooters(items, true)],
+    [[3, { at: 4, text: 'vou ver\n\npronto', durationSec: 3 }]],
+  );
   assert.deepEqual([...answerFooters(items, false).keys()], [3, 5]);
+});
+
+test('formatDuration formats seconds and minutes compactly', () => {
+  assert.equal(formatDuration(8), '8s');
+  assert.equal(formatDuration(60), '1m');
+  assert.equal(formatDuration(84), '1m 24s');
 });
 
 test('stamp shows the date only for another day', () => {

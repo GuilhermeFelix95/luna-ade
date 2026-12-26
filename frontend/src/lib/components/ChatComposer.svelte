@@ -253,6 +253,7 @@
   /* The same column as the conversation above (Conversation.svelte). */
   .dockwrap {
     flex: none;
+    contain: layout style;
     padding: 0 calc(var(--side) + var(--cards, 0px) + 8px) 18px var(--side);
   }
   .composer {

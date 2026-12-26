@@ -10,6 +10,7 @@ import (
 	"luna/internal/agent"
 	"luna/internal/core"
 	"luna/internal/drivers"
+	"luna/internal/git"
 )
 
 // emitEvery limits how often a streaming message is sent to the UI.
@@ -820,15 +821,26 @@ func (s *Sessions) AgentUsage(id string) (core.AgentUsage, error) {
 }
 
 func (s *Sessions) worktreePromptHook(v core.Session) string {
-	if s.Plugins == nil || !s.Plugins.Enabled(BuiltinWorktreePluginID) || v.Branch == "" || !s.owns(v.Worktree) {
+	if s.Plugins == nil || !s.Plugins.Enabled(BuiltinWorktreePluginID) {
 		return ""
+	}
+	if v.Branch == "" || !s.owns(v.Worktree) {
+		if v.ProjectID != "" {
+			return "\n\n[Hook Worktree: não foi possível criar uma worktree isolada para esta conversa (verifique se a pasta é a raiz de um repositório Git com pelo menos um commit). Avise o usuário caso precise de isolamento.]"
+		}
+		return ""
+	}
+	if current := git.Branch(v.Worktree); current != "" && current != v.Branch {
+		if err := s.store.UpdateBranch(v.ID, current, now()); err == nil {
+			v.Branch = current
+		}
 	}
 	var out string
 	if strings.HasPrefix(v.Branch, "luna/") {
-		out += "\n\n[Hook Worktree: esta conversa abriu em uma worktree com nome genérico (`" + v.Branch + "`). Antes de começar a implementar, chame a ferramenta `plugin__worktree-por-conversa__rename_worktree` (servidor MCP `luna-plugins`) uma única vez com `type` (`feat`, `fix`, `refactor`, etc.), `slug` curto em kebab-case e `title` legível para renomear a branch e o título da conversa conforme o pedido do usuário.]"
+		out += "\n\n[Hook Worktree: esta conversa abriu em uma worktree com nome genérico (`" + v.Branch + "`). Antes de começar a implementar, renomeie a branch para um nome profissional de acordo com a tarefa (`<tipo>/<slug-curto-kebab-case>`, ex.: `feat/worktree-threads`, `fix/branch-sync`). Chame a ferramenta `plugin__worktree-por-conversa__rename_worktree` (servidor MCP `luna-plugins`) uma única vez com `type`, `slug` e `title`; se essa ferramenta MCP não estiver disponível, execute `git branch -m <tipo>/<slug>` diretamente no terminal antes de editar código.]"
 	}
 	if s.Plugins.WorktreeBranchPerRequest() {
-		out += "\n\n[Hook Worktree — branches por pedido: ao atender cada novo pedido nesta worktree, crie uma branch Git dedicada (`<tipo>/<slug>`) a partir da base atual para manter PRs menores e focados, exceto se o usuário pedir para continuar na branch atual.]"
+		out += "\n\n[Hook Worktree — branches por pedido: ao atender cada novo pedido (ou cada item independente em pedidos com múltiplas entregas) nesta worktree, crie uma branch Git dedicada (`<tipo>/<slug>`) a partir da base atual (`origin/main` ou branch principal) para manter PRs menores e focados, exceto se o usuário pedir para continuar na branch atual.]"
 	}
 	return out
 }

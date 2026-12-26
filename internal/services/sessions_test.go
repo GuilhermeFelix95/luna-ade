@@ -183,8 +183,8 @@ func TestParallelSessionsAreIsolated(t *testing.T) {
 	if a.Branch == b.Branch || a.Worktree == b.Worktree {
 		t.Fatalf("sessions share a branch or folder: %+v %+v", a, b)
 	}
-	if !strings.HasPrefix(a.Branch, "luna/paginacao-em-pedidos-") {
-		t.Errorf("branch %q", a.Branch)
+	if a.Branch != "feat/paginacao-em-pedidos" || !strings.HasPrefix(b.Branch, "feat/paginacao-em-pedidos-") {
+		t.Errorf("branches %q %q", a.Branch, b.Branch)
 	}
 	f.start(t, a.ID)
 	f.start(t, b.ID)

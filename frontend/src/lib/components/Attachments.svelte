@@ -15,7 +15,11 @@
   let { draft, field }: { draft: string; field: HTMLTextAreaElement | undefined } = $props();
 
   let failure = $state('');
-  const files = $derived(marked(app.drafts[draft] ?? '', app.attached[draft] ?? []));
+  const files = $derived.by(() => {
+    const attached = app.attached[draft];
+    if (!attached?.length) return [];
+    return marked(app.drafts[draft] ?? '', attached);
+  });
 
   async function add(added: Attached[], tooBig: string[] = []) {
     const text = app.drafts[draft] ?? '';

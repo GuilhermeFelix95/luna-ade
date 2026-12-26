@@ -25,6 +25,8 @@
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SelfUpdate from './lib/components/SelfUpdate.svelte';
+  import WhatsNewDialog from './lib/components/WhatsNewDialog.svelte';
+  import { luna } from './lib/selfupdate.svelte.ts';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import PluginPanel from './lib/components/PluginPanel.svelte';
   import {
@@ -565,6 +567,9 @@
   {#await import('./lib/components/SettingsDialog.svelte') then { default: SettingsDialog }}
     <SettingsDialog />
   {/await}
+{/if}
+{#if luna.whatsNewOpen}
+  <WhatsNewDialog />
 {/if}
 {#if app.usageOpen}
   {#await import('./lib/components/UsageDialog.svelte') then { default: UsageDialog }}

@@ -5,7 +5,6 @@
   import { onMount, tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
-  import { isStep, turnActivity } from '../activity.ts';
   import { marked } from '../attachments.ts';
   import {
     pendingFirst,
@@ -32,7 +31,7 @@
   } from '../questions.ts';
   import { app, attempt, openFile, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { answerFooters } from '../turns.ts';
+  import { answerFooters, formatDuration } from '../turns.ts';
   import {
     applyItemDelta,
     blockedReason,
@@ -42,13 +41,13 @@
     type TextDelta,
   } from '../view.ts';
   import { waker } from '../wake.ts';
+  import { families, parentKey } from '../families.ts';
   import ChatComposer from './ChatComposer.svelte';
+  import WorktreeThreadDrawer from './WorktreeThreadDrawer.svelte';
   import ChatItem from './ChatItem.svelte';
   import Icon from './Icon.svelte';
-  import Panther from './Panther.svelte';
   import PlanCard from './PlanCard.svelte';
   import PrepCard from './PrepCard.svelte';
-  import Steps from './Steps.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import UserMessage from './UserMessage.svelte';
 
@@ -67,6 +66,18 @@
   let opening = $state(false);
   let questionOn = $state(false);
   let pendingReply = $state<Item | null>(null);
+  let openThreadId = $state<string | null>(null);
+  let replyThreadId = $state<string | null>(null);
+  const childThreads = $derived.by(() => {
+    const tree = families(
+      app.sessions.filter((s) => s.projectId === session.projectId && !s.archivedAt),
+      (id) => localStorage.getItem(parentKey(id)),
+      {},
+    );
+    return tree.children.get(session.id) ?? [];
+  });
+  const openThread = $derived(childThreads.find((t) => t.id === openThreadId) ?? null);
+  const replyThread = $derived(childThreads.find((t) => t.id === replyThreadId) ?? null);
   const first = $derived(app.firstMessages[session.id]);
   const initial = $derived(pendingFirst(first, items));
   const pendingUser = $derived(initial ?? pendingReply);
@@ -88,8 +99,31 @@
   );
   const busy = $derived(['starting', 'running', 'waiting_approval'].includes(session.status));
   const footers = $derived(answerFooters(items, busy));
-  const shown = $derived(items.filter((i) => !isStep(i)));
-  const activity = $derived(turnActivity(items, busy));
+  const shown = $derived(items);
+  const runningTool = $derived(
+    busy
+      ? items.findLast(
+          (i) => i.type === 'tool' && (i.status === 'pending' || i.status === 'in_progress'),
+        )
+      : undefined,
+  );
+  let nowSec = $state(Math.floor(Date.now() / 1000));
+  $effect(() => {
+    if (!busy) return;
+    nowSec = Math.floor(Date.now() / 1000);
+    const id = window.setInterval(() => {
+      nowSec = Math.floor(Date.now() / 1000);
+    }, 1000);
+    return () => clearInterval(id);
+  });
+  const liveStartedAt = $derived.by(() => {
+    if (!busy) return 0;
+    const lastUser = items.findLast((i) => i.type === 'user');
+    return lastUser?.at ?? 0;
+  });
+  const liveElapsed = $derived(
+    busy && liveStartedAt > 0 && nowSec > liveStartedAt ? formatDuration(nowSec - liveStartedAt) : '',
+  );
   const queue = $derived(app.queues[session.id] ?? []);
   // For the floating card.
   $effect(() => {
@@ -502,7 +536,8 @@
     scroll.setFollowing(true);
     const files = marked(text, app.attached[session.id] ?? []);
     const kept = app.attached[session.id];
-    const optimistic = !initial && !busy && queue.length === 0;
+    const targetId = replyThread?.id ?? session.id;
+    const optimistic = targetId === session.id && !initial && !busy && queue.length === 0;
     if (optimistic) {
       pendingReply = pendingMessage(text, files);
     }
@@ -510,7 +545,10 @@
     app.drafts[session.id] = '';
     app.attached[session.id] = [];
     try {
-      await sendMessage(session.id, text, files);
+      await sendMessage(targetId, text, files);
+      if (replyThread) {
+        openThreadId = replyThread.id;
+      }
       if (ref && boards[session.id]?.selection === ref) boards[session.id].selection = undefined;
     } catch (error) {
       if (optimistic) pendingReply = null;
@@ -573,11 +611,9 @@
         </div>
       {/if}
       {#each shown as item (item.seq)}
-        {const turn = $derived(activity.done.get(item.seq))}
         <ChatItem
           {session}
           {item}
-          activity={turn?.steps}
           {fresh}
           {optimisticSeqs}
           {busy}
@@ -585,7 +621,7 @@
           {planningTurn}
           {lastUserSeq}
           activeQuestionSeq={activeQuestion?.item.seq ?? null}
-          footer={footers.get(turn?.end ?? item.seq)}
+          footer={footers.get(item.seq)}
           onrewind={rewind}
           onrespond={(requestId, option) =>
             attempt(() => Sessions.Respond(session.id, requestId, option))
@@ -608,19 +644,61 @@
       />
       {#if mood !== 'idle'}
         <div class="mood muted" role="status">
-          <Panther {mood} size={42} />
-          {#if activity.live.length}
-            <Steps
-              steps={activity.live}
-              folder={session.worktree}
-              {fresh}
-              writing={activity.live.at(-1)?.seq === lastSeq}
-              lead={texts.moods[mood]}
-              named={mood !== 'wait'}
-            />
-          {:else}
-            <span>{texts.moods[mood]}</span>
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="live-label">
+            {mood !== 'wait' && runningTool?.title ? runningTool.title : texts.moods[mood]}
+          </span>
+          {#if liveElapsed}
+            <span class="live-elapsed">{liveElapsed}</span>
           {/if}
+        </div>
+      {/if}
+      {#if childThreads.length}
+        <div class="wt-threads-list" aria-label="Threads de worktree">
+          {#each childThreads as t (t.id)}
+            <div
+              class={[
+                'wt-thread-row',
+                { open: openThreadId === t.id, targeting: replyThreadId === t.id },
+              ]}
+              role="button"
+              tabindex="0"
+              onclick={() => (openThreadId = openThreadId === t.id ? null : t.id)}
+              onkeydown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openThreadId = openThreadId === t.id ? null : t.id;
+                }
+              }}
+            >
+              <span
+                class={[
+                  'wt-dot',
+                  ['starting', 'running', 'waiting_approval'].includes(t.status)
+                    ? 'running'
+                    : 'done',
+                ]}
+              ></span>
+              <span class="wt-row-title">{t.title}</span>
+              {#if t.branch}
+                <span
+                  class={['wt-row-branch', t.branch.startsWith('luna/') ? 'generic' : 'renamed']}
+                >
+                  {t.branch}
+                </span>
+              {/if}
+              <button
+                class="wt-reply-btn"
+                type="button"
+                onclick={(e) => {
+                  e.stopPropagation();
+                  replyThreadId = replyThreadId === t.id ? null : t.id;
+                }}
+              >
+                ↳ Responder
+              </button>
+            </div>
+          {/each}
         </div>
       {/if}
       {#if opening}
@@ -650,6 +728,9 @@
   >
     <Icon name="down" />
   </button>
+  {#if openThread}
+    <WorktreeThreadDrawer thread={openThread} onclose={() => (openThreadId = null)} />
+  {/if}
 </div>
 
 {#if failure}
@@ -684,6 +765,20 @@
 {/if}
 
 {#if !blocked && !session.archivedAt}
+  {#if replyThread}
+    <div class="wt-reply-chip-bar">
+      <span class="wt-reply-chip">
+        <span>↳ {replyThread.branch || replyThread.title}</span>
+        <button
+          type="button"
+          onclick={() => (replyThreadId = null)}
+          aria-label="Voltar para a conversa principal"
+        >
+          ×
+        </button>
+      </span>
+    </div>
+  {/if}
   <ChatComposer
     {session}
     {busy}
@@ -760,6 +855,7 @@
     min-height: 0;
     overflow: hidden scroll; /* the bar's room is always kept: see .dockwrap */
     overflow-anchor: none;
+    contain: layout style;
     padding: 20px calc(var(--side) + var(--cards, 0px)) 14px var(--side);
   }
   .content {
@@ -767,6 +863,10 @@
     flex-direction: column;
     gap: 14px;
     flex: 1 0 auto;
+  }
+  .content > :global(*) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100px;
   }
   .thread.positioning {
     visibility: hidden;
@@ -784,14 +884,42 @@
   }
   .mood {
     display: flex;
-    flex: none;
-    flex-wrap: wrap;
     align-items: center;
-    column-gap: 10px;
-    font-size: 13px;
-    transform: translateZ(0);
-    contain: layout style paint;
-    animation: mood-in var(--motion-spring) 40ms backwards;
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    min-width: 0;
+  }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex: none;
+    background: var(--accent);
+    animation: live-pulse 1.2s ease-in-out infinite;
+  }
+  .live-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-elapsed {
+    flex: none;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  @keyframes live-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
   }
   .failure {
     color: var(--error);
@@ -831,6 +959,121 @@
       opacity: 0;
       transform: translateY(8px) scale(0.985);
     }
+  }
+  .wt-threads-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .wt-thread-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    cursor: pointer;
+    transition:
+      border-color var(--motion-fast),
+      background var(--motion-fast);
+  }
+  .wt-thread-row:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+    background: var(--raise);
+  }
+  .wt-thread-row.open {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  }
+  .wt-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    flex: none;
+  }
+  .wt-dot.done {
+    background: var(--add);
+  }
+  .wt-dot.running {
+    background: var(--moon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--moon) 22%, transparent);
+  }
+  .wt-row-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wt-row-branch {
+    font:
+      500 11.5px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wt-row-branch.generic {
+    color: var(--moon);
+  }
+  .wt-row-branch.renamed {
+    color: var(--add);
+  }
+  .wt-reply-btn {
+    margin-left: auto;
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast),
+      background var(--motion-fast),
+      color var(--motion-fast);
+  }
+  .wt-thread-row:hover .wt-reply-btn,
+  .wt-thread-row:focus-within .wt-reply-btn,
+  .wt-thread-row.targeting .wt-reply-btn {
+    opacity: 1;
+  }
+  .wt-reply-btn:hover {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .wt-reply-chip-bar {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto 4px;
+    padding: 0 20px;
+  }
+  .wt-reply-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font:
+      500 12px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .wt-reply-chip button {
+    min-height: 18px;
+    padding: 0 3px;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    line-height: 1;
   }
   @media (prefers-reduced-motion: reduce) {
     .pending-row,
