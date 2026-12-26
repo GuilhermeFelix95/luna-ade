@@ -495,7 +495,8 @@ const pt = {
     prep_failed: 'O preparo da cópia falhou.',
     bad_command:
       'Só um programa e seus argumentos: a Luna não usa shell, então “&&”, “|”, “>” e aspas não funcionam.',
-    agent_not_found: 'Claude Code não encontrado. Informe o caminho em Configurações.',
+    agent_not_found:
+      'Agente ou plugin não encontrado. Verifique Configurações ou o status do plugin.',
     codex_not_found: 'Codex não encontrado. Informe o caminho em Configurações.',
     codex_adapter_not_found:
       'Adaptador do Codex não encontrado. Informe o caminho em Configurações.',

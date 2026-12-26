@@ -1,6 +1,6 @@
 # Plugins
 
-**Status: aprovado em 2026-12-24; etapa 1 implementada.** Exemplo em [examples/plugins/notas](../examples/plugins/notas). Cenários "Plugins: …" do [mockup](mockup/index.html).
+**Status: aprovado em 2026-12-24; etapas 1–6 implementadas (integração visual de drivers/tools na UI segue como próxima etapa).** Exemplo em [examples/plugins/notas](../examples/plugins/notas). Cenários "Plugins: …" do [mockup](mockup/index.html).
 
 A Luna é open source e o usuário pode mudar o que quiser nela. Um plugin usa a mesma stack da Luna: tela em TypeScript/Svelte e, se precisar, um programa em Go.
 
@@ -21,6 +21,8 @@ Um plugin ligado **pode tudo o que a Luna e o usuário podem**: ler as conversas
 | 2 | painéis próprios na barra direita |
 | 3 | eventos: ver e alterar a mensagem antes de enviar, fim da resposta, pedido de aprovação |
 | 4 | programa em Go, compilado pela Luna com o Go da máquina; instalar por endereço git, com botão "Atualizar" (nunca sozinho) |
+| 5 | inspirada no Pi Roam (mantendo a stack atual, sem novas dependências): views/apps completos, itens na barra lateral, modais, storage KV por plugin, eventos bidirecionais Go→UI, ações de sessão/aprovação e proteção leve do nome e logo da Luna |
+| 6 | protocolo stdio NDJSON no backend: hooks de prompt, `tools` (`tool.call`) e drivers externos (`PluginConverser`). Integração visual no seletor de agente e bridge MCP automática para CLIs seguem como próxima etapa |
 
 ## Etapa 1
 
@@ -197,3 +199,33 @@ Um plugin pode mudar todo o visual da Luna, inclusive a caixa de chat (CSS do te
 | Já existe | não sobrescreve: avisa |
 | Atualizar | só pelo botão, nunca sozinho: busca, mostra as mudanças novas e pede confirmação; continua ligado e é recarregado |
 | Alterado à mão | não atualiza: avisa, para não apagar o que você mudou |
+
+## Etapa 5: extensibilidade estilo Pi Roam (sem mudar a stack)
+
+**Status: aprovado em 2026-12-26 e implementado.** Mantém compatibilidade total com plugins `version: 1` e usa exclusivamente a stack atual (Go + Wails + SQLite + Svelte 5 + TypeScript + `amaro`, sem novas dependências).
+
+### Novos recursos da API na tela
+
+| Recurso | O que faz |
+|---|---|
+| `luna.view({ id, title, render })` | registra uma tela/app completo na área principal (`main`), renderizado em DOM |
+| `luna.sidebar({ id, title, view?, run? })` | adiciona um item na barra lateral (abre uma `view` registrada ou executa `run`) |
+| `luna.openView(id)` / `luna.closeView()` | abre ou fecha a view ativa na área principal |
+| `luna.modal({ title, render })` | abre um modal sobre a tela com `render(element, close)` |
+| `luna.storage.get(key)` / `luna.storage.set(key, value)` | armazena valores JSON isolados por plugin no SQLite da Luna (prefixo `plugin-data:<id>:`, até 256 KB por valor e 1000 chaves por plugin, sem migração extra) |
+| `luna.onEvent(event, handler)` | recebe eventos push enviados pelo programa em Go do próprio plugin (`{"event":"nome","data":{...}}` sem `id` no stdout) |
+| `luna.sessions()` | lista todas as sessões conhecidas (`id`, `title`, `folder`, `status`), incluindo arquivadas |
+| `luna.actions` | ações estruturadas: `rename(id, title)`, `cancel(id)`, `respond(id, requestId, optionId)` |
+
+### Proteção leve da marca (nome e logo)
+
+Tudo na Luna pode ser modificado por plugins e temas, **exceto o nome "Luna" e a logo**. Além da regra explícita no guia `@luna-plugin`, a tela aplica uma verificação leve pós-tema/reload em `[data-luna="logo"]` e `[data-luna="brand-name"]`: se algum tema ou script esconder ou zerar a opacidade desses elementos, a visibilidade padrão é restaurada.
+
+### Etapa 6: protocolo stdio NDJSON para agentes
+
+**Status: aprovado em 2026-12-26 e implementado.** Reaproveita o modelo de subprocesso de `plugingo.go` (sem CGO e sem plugins nativos `.so` do Go):
+
+- **Hooks de prompt**: plugins com `"hooks": ["prompt"]` e programa Go respondem ao método `prompt.hook` (`{ stage: "system"|"send", sessionId, agentId, text }` → `{ text }`), timeout de 2 s por plugin e orçamento total de 3 s; falha ou lentidão é ignorada.
+- **Tools**: plugins declaram `"tools": [{ "name", "description", "inputSchema" }]` e respondem `tool.call` (`{ name, arguments, sessionId }`). São expostas ao agente nativo como `plugin__<pluginId>__<toolName>` (com `RequiresApproval: true`, truncamento em 100 KB e bloqueio no gate de planejamento) e às CLIs externas ACP via servidor MCP HTTP local `luna-plugins`.
+- **Drivers externos**: plugins declaram `"drivers": [{ "id", "name", "mode": "acp" }]`. `driver.open` (recebe `attachmentDir`, `planAutoImplement`, `browser`, `question`), `driver.options`, `driver.commands`, `driver.set_option`, `driver.cancel`, `driver.respond` e `driver.stop` são RPCs com propagação de `context.Context`; `driver.prompt` é notificação sem timeout de 30 s (o turno termina em `driver.event` `turn_end`). A fila de escrita do stdin tem teto de 1024 mensagens pendentes. Eventos chegam como `{"event":"driver.event","data":{"conversationId":"...","kind":"text|tool|permission|turn_end",...}}`.
+- **Exemplo completo**: `examples/plugins/showcase/` exercita `view`, `sidebar`, `modal`, `storage`, `onEvent`, `hooks`, `tools` e `driver`.

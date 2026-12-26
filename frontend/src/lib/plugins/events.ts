@@ -21,6 +21,17 @@ export interface Listener {
 
 export const sendLimit = 2000; // ms a plugin may take to change a message
 
+// Pure helper for validating plugin-scoped keys (view ids, sidebar ids, storage keys).
+export const isValidPluginKey = (value: string): boolean => /^[a-zA-Z0-9._:/-]{1,128}$/.test(value);
+
+// Decides whether a plugin theme/script hid Luna's protected brand element.
+export const isBrandHidden = (style: {
+  display: string;
+  visibility: string;
+  opacity: string;
+}): boolean =>
+  style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity || '1') === 0;
+
 // Hands the message to each listener in turn. One that fails or takes too long
 // is skipped, and said so: a plugin never holds a message back.
 export async function transform(

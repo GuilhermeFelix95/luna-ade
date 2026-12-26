@@ -26,7 +26,15 @@
   import SelfUpdate from './lib/components/SelfUpdate.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import UsageDialog from './lib/components/UsageDialog.svelte';
-  import { loadPlugins, plugins, sendMessage } from './lib/plugins/plugins.svelte.ts';
+  import PluginPanel from './lib/components/PluginPanel.svelte';
+  import {
+    closePluginModal,
+    closePluginView,
+    loadPlugins,
+    pluginDriverName,
+    plugins,
+    sendMessage,
+  } from './lib/plugins/plugins.svelte.ts';
   import {
     app,
     attempt,
@@ -54,6 +62,9 @@
   const selected = $derived(
     app.newIn ? undefined : app.sessions.find((s) => s.id === app.selected),
   );
+  const activePluginView = $derived(
+    plugins.activeView ? plugins.views.find((v) => v.key === plugins.activeView) : undefined,
+  );
   // With no session on screen, a new one is offered.
   const project = $derived(
     selected
@@ -77,6 +88,21 @@
   const changesOpen = $derived(fileCount > 0 && app.openChanges === selected?.id);
   const carded = $derived(floating && (changesOpen || (steps.length > 0 && !app.hidePlan)));
   let main = $state<HTMLElement>();
+  let pluginModalEl = $state<HTMLElement>();
+  let pluginModalClose = $state<HTMLButtonElement>();
+  let lastFocused: HTMLElement | null = null;
+  let wasModalOpen = false;
+  $effect(() => {
+    const isOpen = !!plugins.modal;
+    if (isOpen && !wasModalOpen) {
+      lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      void tick().then(() => pluginModalClose?.focus());
+    } else if (!isOpen && wasModalOpen && lastFocused) {
+      lastFocused.focus();
+      lastFocused = null;
+    }
+    wasModalOpen = isOpen;
+  });
   let wasCarded = false;
   $effect.pre(() => {
     const now = carded;
@@ -100,7 +126,9 @@
     selected
       ? [
           app.projects.find((p) => p.id === selected.projectId)?.name ?? texts.noProject,
-          texts.agentKind[selected.agentId as keyof typeof texts.agentKind],
+          texts.agentKind[selected.agentId as keyof typeof texts.agentKind] ||
+            pluginDriverName(selected.agentId) ||
+            selected.agentId,
           selected.branch,
         ]
           .filter(Boolean)
@@ -296,7 +324,27 @@
       <button onclick={() => (app.error = '')}>{texts.close}</button>
     </div>
   {/if}
-  {#if app.panes.length}
+  {#if activePluginView}
+    <header data-luna="header">
+      <div class="head">
+        <h2>{activePluginView.title}</h2>
+        <small>{activePluginView.plugin}</small>
+      </div>
+      <button
+        class="quiet icon"
+        aria-label={texts.close}
+        title={texts.close}
+        onclick={closePluginView}
+      >
+        <Icon name="close" />
+      </button>
+    </header>
+    {#key activePluginView.key}
+      <div class="plugin-view" data-luna="plugin-view">
+        <PluginPanel panel={activePluginView} />
+      </div>
+    {/key}
+  {:else if app.panes.length}
     <Grid oncreate={create} />
   {:else if selected}
     <header data-luna="header">
@@ -355,7 +403,7 @@
   {:else}
     <div class="empty">
       <img data-luna="logo" src={panther} alt="" width="96" height="96" />
-      <h1>Luna</h1>
+      <h1 data-luna="brand-name">Luna</h1>
       <p class="muted">{texts.firstUse}</p>
       <button class="primary" onclick={addProject}>{texts.addProject}</button>
     </div>
@@ -376,6 +424,69 @@
 {/if}
 
 <SelfUpdate />
+<svelte:window
+  onkeydown={(event) => {
+    if (!plugins.modal) return;
+    if (event.key === 'Escape') {
+      closePluginModal(plugins.modal.key);
+      return;
+    }
+    if (event.key === 'Tab' && pluginModalEl) {
+      const focusable = [
+        ...pluginModalEl.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => el.offsetParent !== null);
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey && (active === first || !pluginModalEl.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !pluginModalEl.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  }}
+/>
+{#if plugins.modal}
+  {const activeModal = $derived(plugins.modal)}
+  <div class="plugin-modal-backdrop" role="presentation">
+    <div
+      bind:this={pluginModalEl}
+      class="plugin-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label={activeModal.title}
+    >
+      <header class="plugin-modal-head">
+        <h3>{activeModal.title}</h3>
+        <button
+          bind:this={pluginModalClose}
+          class="quiet icon"
+          aria-label={texts.close}
+          onclick={() => closePluginModal(activeModal.key)}
+        >
+          <Icon name="close" />
+        </button>
+      </header>
+      {#key activeModal.key}
+        <PluginPanel
+          panel={{
+            title: activeModal.title,
+            plugin: activeModal.plugin,
+            render: (el) => activeModal.render(el, () => closePluginModal(activeModal.key)),
+          }}
+        />
+      {/key}
+    </div>
+  </div>
+{/if}
 {#if plugins.toast}
   <p class="toast" role="status">{plugins.toast}</p>
 {/if}
@@ -532,5 +643,44 @@
   .empty h1 {
     font-size: 24px;
     letter-spacing: -0.02em;
+  }
+  .plugin-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 14px 8px;
+  }
+  .plugin-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .plugin-modal {
+    width: min(560px, 100%);
+    max-height: min(80vh, 640px);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .plugin-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .plugin-modal-head h3 {
+    font-size: 14px;
+    font-weight: 600;
   }
 </style>

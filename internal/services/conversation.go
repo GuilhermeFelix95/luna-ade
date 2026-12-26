@@ -147,7 +147,7 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		return err
 	}
 	switch {
-	case s.agents.Chats[v.AgentID] == nil:
+	case s.chatDriver(v.AgentID) == nil:
 		return core.ErrAgentNotFound
 	case s.workdir(v, p) != nil:
 		return core.ErrOutsidePath
@@ -209,6 +209,9 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		timedOut := c.commandsTimedOut
 		c.mu.Unlock()
 		sent := s.withGuide(text, expandWith(s.ctx, text, conv, &timedOut)) // may wait for the agent's commands
+		if s.Plugins != nil {
+			sent = s.Plugins.RunPromptHooks(s.ctx, "send", v.ID, v.AgentID, sent)
+		}
 		c.mu.Lock()
 		if timedOut {
 			c.commandsTimedOut = true
@@ -342,8 +345,17 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 		}
 		if conv, preRestored = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
 			sysPrompt, _ := s.promptSystemForSessions()
-			conv, err = s.agents.Chats[v.AgentID].Open(ctx, drivers.ConversationConfig{
-				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PlanAutoImplement: planAuto, SystemPrompt: sysPrompt,
+			var pluginTools string
+			if s.Plugins != nil {
+				sysPrompt = s.Plugins.RunPromptHooks(ctx, "system", v.ID, v.AgentID, sysPrompt)
+				pluginTools = s.Plugins.MCPURL(v.ID)
+			}
+			driver := s.chatDriver(v.AgentID)
+			if driver == nil {
+				return nil, core.ErrAgentNotFound
+			}
+			conv, err = driver.Open(ctx, drivers.ConversationConfig{
+				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PluginTools: pluginTools, PlanAutoImplement: planAuto, SystemPrompt: sysPrompt,
 			})
 		}
 	}

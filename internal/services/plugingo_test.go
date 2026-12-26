@@ -1,10 +1,13 @@
 package services
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"luna/internal/git"
 	"luna/internal/store/sqlite"
@@ -104,6 +107,40 @@ func TestAPluginGoProgramIsBuiltAsideAnswersAndStops(t *testing.T) {
 	}
 }
 
+func TestAPluginGoProgramEmitsPushEvents(t *testing.T) {
+	plugins, write := testPlugins(t)
+	got := make(chan string, 1)
+	plugins.OnEvent = func(pluginID, event string, data json.RawMessage) {
+		got <- pluginID + ":" + event + ":" + string(data)
+	}
+	write("pulso/plugin.json", `{"go":"backend"}`)
+	write("pulso/backend/go.mod", "module pulso\n\ngo 1.22\n")
+	write("pulso/backend/main.go", `package main
+import (
+	"fmt"
+	"os"
+)
+func main() {
+	fmt.Println("{\"event\":\"tick\",\"data\":{\"n\":1}}")
+	_, _ = os.Stdin.Read(make([]byte, 1))
+}
+`)
+	if err := plugins.SetEnabled("pulso", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plugins.Load("pulso"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case msg := <-got:
+		if msg != `pulso:tick:{"n":1}` {
+			t.Fatalf("unexpected event: %s", msg)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for plugin push event")
+	}
+}
+
 func TestPluginAddresses(t *testing.T) {
 	for address, ok := range map[string]bool{
 		"https://github.com/a/b":            true,
@@ -123,6 +160,19 @@ func TestPluginAddresses(t *testing.T) {
 		if pluginAddress(address) != ok {
 			t.Error(address, !ok)
 		}
+	}
+}
+
+func TestProgramWriteQueueCap(t *testing.T) {
+	r := &program{}
+	r.writeCond = sync.NewCond(&r.writeMu)
+	for i := range maxWriteQueue {
+		if err := r.enqueue([]byte(`{"id":1}`)); err != nil {
+			t.Fatalf("enqueue %d: %v", i, err)
+		}
+	}
+	if err := r.enqueue([]byte(`{"id":2}`)); err == nil {
+		t.Fatal("expected error when writeQueue reaches cap")
 	}
 }
 

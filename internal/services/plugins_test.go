@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -70,5 +71,47 @@ func TestPluginsAreOffUntilTurnedOnAndServeOnlyTheirFolder(t *testing.T) {
 	}
 	if _, err := NewPlugins(store, dir, true).Load("notas"); err == nil {
 		t.Error("loaded with --no-plugins")
+	}
+}
+
+func TestPluginStorageIsScopedAndValidated(t *testing.T) {
+	plugins, _ := testPlugins(t)
+	if err := plugins.SetData("notas", "state", `{"count":1}`); err != nil {
+		t.Fatal(err)
+	}
+	if err := plugins.SetData("outro", "state", `{"count":9}`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := plugins.GetData("notas", "state"); err != nil || got != `{"count":1}` {
+		t.Fatalf("got %q err %v", got, err)
+	}
+	if got, err := plugins.GetData("outro", "state"); err != nil || got != `{"count":9}` {
+		t.Fatalf("got %q err %v", got, err)
+	}
+	if err := plugins.SetData("notas", "bad key!", "x"); err == nil {
+		t.Fatal("accepted invalid storage key")
+	}
+	if err := plugins.SetData("../fora", "state", "x"); err == nil {
+		t.Fatal("accepted invalid plugin id")
+	}
+	if err := plugins.SetData("notas", "big", string(make([]byte, maxPluginDataSize+1))); err == nil {
+		t.Fatal("accepted oversized value")
+	}
+}
+
+func TestPluginStorageKeyQuota(t *testing.T) {
+	plugins, _ := testPlugins(t)
+	for i := range maxPluginDataKeys {
+		if err := plugins.SetData("quota", fmt.Sprintf("k%d", i), "v"); err != nil {
+			t.Fatalf("key %d: %v", i, err)
+		}
+	}
+	// Updating an existing key still works at the quota.
+	if err := plugins.SetData("quota", "k0", "v2"); err != nil {
+		t.Fatalf("update existing key at quota: %v", err)
+	}
+	// Creating a new key beyond the quota fails.
+	if err := plugins.SetData("quota", "overflow", "v"); err == nil {
+		t.Fatal("accepted key beyond quota")
 	}
 }

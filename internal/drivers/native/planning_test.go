@@ -80,3 +80,10 @@ func TestPlanningManualStopsBeforeAction(t *testing.T) {
 		t.Fatal("negative answer approved")
 	}
 }
+
+func TestPlanningGateBlocksPluginTools(t *testing.T) {
+	gate := &planningGate{active: true, hasAskTool: true}
+	if ok, _ := gate.allow(agent.Call{Name: "plugin__ext__echo_tool"}, agent.Tool{}); ok {
+		t.Fatal("plugin tool was allowed before ask_question")
+	}
+}

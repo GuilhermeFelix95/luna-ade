@@ -132,6 +132,30 @@
           <b>{plugin.name}</b>
           {#if plugin.version}<span class="pill">{plugin.version}</span>{/if}
         </div>
+        {#if
+          plugin.goStatus || plugin.hooks?.length || plugin.tools?.length || plugin.drivers?.length
+        }
+          <div class="caps">
+            {#if plugin.goStatus === 'running'}
+              <span class="pill cap-running">Go ativo</span>
+            {:else if plugin.goStatus === 'stopped'}
+              <span class="pill">Go parado</span>
+            {/if}
+            {#if plugin.hooks?.length}
+              <span class="pill">hooks: {plugin.hooks.join(', ')}</span>
+            {/if}
+            {#if plugin.tools?.length}
+              <span class="pill">
+                {plugin.tools.length} {plugin.tools.length === 1 ? 'tool' : 'tools'}
+              </span>
+            {/if}
+            {#if plugin.drivers?.length}
+              <span class="pill">
+                {plugin.drivers.length} {plugin.drivers.length === 1 ? 'driver' : 'drivers'}
+              </span>
+            {/if}
+          </div>
+        {/if}
         <small class={{ failure: errorOf(plugin) }}>
           {#if plugins.building === plugin.id}
             {texts.building}
@@ -308,6 +332,15 @@
     color: var(--muted);
     font-size: 12px;
     overflow-wrap: anywhere;
+  }
+  .caps {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1;
+    gap: 4px;
+  }
+  .cap-running {
+    color: var(--accent);
   }
   .failure {
     color: var(--error);

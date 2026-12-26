@@ -20,7 +20,7 @@ func (s *Sessions) Isolate(id string) error {
 	switch {
 	case err != nil:
 		return err
-	case !core.IsConversation(v.AgentID):
+	case !s.isChatAgent(v.AgentID):
 		return core.ErrAgentNotFound
 	case v.Branch != "":
 		return nil

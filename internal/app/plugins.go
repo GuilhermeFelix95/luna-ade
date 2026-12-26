@@ -53,6 +53,21 @@ func (s *Plugins) Call(id, method, params string) (string, error) {
 	return s.plugins.Call(id, method, params)
 }
 
+// DriverList returns the external conversation drivers provided by loaded plugins.
+func (s *Plugins) DriverList() []services.PluginDriverInfo {
+	return s.plugins.DriverInfos()
+}
+
+// GetData returns a plugin-scoped value from Luna's store.
+func (s *Plugins) GetData(id, key string) (string, error) {
+	return s.plugins.GetData(id, key)
+}
+
+// SetData saves a plugin-scoped value in Luna's store.
+func (s *Plugins) SetData(id, key, value string) error {
+	return s.plugins.SetData(id, key, value)
+}
+
 // Install downloads a plugin from a git address.
 func (s *Plugins) Install(address string) error { return s.plugins.Install(address) }
 
