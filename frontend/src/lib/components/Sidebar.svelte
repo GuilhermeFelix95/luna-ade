@@ -150,8 +150,19 @@
   }
   const sessionsOf = (id: string) => sessionsByProject.get(id) ?? [];
   // Sessions with no project are a group of their own, at the end.
+  import { pinOrder } from '../projectPins.ts';
+  let pins = $state<string[]>([]);
+  onMount(() => {
+    const saved = localStorage.getItem('luna:pinnedProjects');
+    if (saved) pins = saved.split(',').filter(Boolean);
+  });
+  function pinProject(id: string) {
+    pins = pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins];
+    localStorage.setItem('luna:pinnedProjects', pins.join(','));
+  }
+  const ordered = $derived(pinOrder(app.projects, pins));
   const groups = $derived(
-    sessionsOf('').length ? [...app.projects, projectless('', texts.noProject)] : app.projects,
+    sessionsOf('').length ? [...ordered, projectless('', texts.noProject)] : ordered,
   );
   const open = (id: string) => show(id);
   const label = (status: string) => texts.status[status as keyof typeof texts.status] ?? status;
@@ -224,6 +235,9 @@
           >
             <Icon name={isCollapsed ? 'right' : 'down'} />
             <span class="project-name">{project.name}</span>
+            {#if pins.includes(project.id)}
+              <span class="pin-mark"><Icon name="pin" /></span>
+            {/if}
           </button>
           <span class="project-right">
             {const running = $derived(runningIn(list))}
@@ -237,6 +251,15 @@
             </span>
             {#if project.id}
               <span class="tools">
+                <button
+                  class="quiet icon"
+                  aria-pressed={pins.includes(project.id)}
+                  aria-label={pins.includes(project.id) ? texts.unpin : texts.pin}
+                  title={pins.includes(project.id) ? texts.unpin : texts.pin}
+                  onclick={() => pinProject(project.id)}
+                >
+                  <Icon name="pin" />
+                </button>
                 {#if !project.missing}
                   <button
                     class="quiet icon"
