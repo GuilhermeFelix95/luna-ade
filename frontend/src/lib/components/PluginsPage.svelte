@@ -18,11 +18,24 @@
   let installing = $state(false);
   let update = $state<{ plugin: Plugin; commits: string[]; target: string } | null>(null);
   let upToDate = $state(''); // the plugin that had nothing new
+  let branchPerRequest = $state(true);
 
   async function refresh() {
-    const [next] = await Promise.all([Plugins.OfficialList(), loadPlugins()]);
+    const [next, , branchPref] = await Promise.all([
+      Plugins.OfficialList(),
+      loadPlugins(),
+      Plugins.WorktreeBranchPerRequest(),
+    ]);
     officials = next;
+    branchPerRequest = branchPref;
   }
+
+  const toggleBranchPerRequest = () =>
+    run(async () => {
+      const next = !branchPerRequest;
+      await Plugins.SetWorktreeBranchPerRequest(next);
+      branchPerRequest = next;
+    });
 
   async function run(action: () => Promise<unknown>) {
     failure = '';
@@ -129,13 +142,14 @@
         </div>
         {#if plugin.id === 'worktree-por-conversa' && plugin.enabled}
           <div
-            class="return"
+            class="sub-option"
             transition:slide={{
               duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
             }}
           >
             <div>
-              <b>Voltar à main após o merge</b><small>
+              <b>Voltar à main após o merge</b>
+              <small>
                 {mergeUI.returnToMain
                   ? 'Após arquivar, abre a conversa mais recente da main.'
                   : 'Após arquivar, abre o início do projeto.'}
@@ -145,6 +159,26 @@
               checked={mergeUI.returnToMain}
               label="Voltar à main após o merge"
               onclick={toggleReturn}
+            />
+          </div>
+          <div
+            class="sub-option"
+            transition:slide={{
+              duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+            }}
+          >
+            <div>
+              <b>Criar branches por pedido</b>
+              <small>
+                {branchPerRequest
+                  ? 'Orienta o agente a abrir uma branch dedicada por pedido na worktree para PRs menores.'
+                  : 'O agente continua trabalhando na branch atual da worktree sem criar novas branches.'}
+              </small>
+            </div>
+            <Switch
+              checked={branchPerRequest}
+              label="Criar branches por pedido"
+              onclick={toggleBranchPerRequest}
             />
           </div>
         {/if}
@@ -261,8 +295,8 @@
 {/if}
 
 <style>
-  .return {
-    grid-column: 1/-1;
+  .sub-option {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -271,7 +305,7 @@
     padding-top: 12px;
     margin-top: 6px;
   }
-  .return small {
+  .sub-option small {
     display: block;
     margin-top: 5px;
   }

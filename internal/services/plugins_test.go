@@ -296,3 +296,36 @@ func TestMergedWorktreeSafety(t *testing.T) {
 		t.Fatalf("archive: %+v %v", after, err)
 	}
 }
+
+func TestWorktreeBranchPerRequest(t *testing.T) {
+	f := newFixture(t, "true")
+	plugins := NewPlugins(f.sessions.store, filepath.Join(f.data, "plugins"), false)
+	f.sessions.Plugins = plugins
+
+	if !plugins.WorktreeBranchPerRequest() {
+		t.Fatal("expected branch-per-request to default to true")
+	}
+	if err := plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "teste", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hook := f.sessions.worktreePromptHook(v); !strings.Contains(hook, "branches por pedido") {
+		t.Fatalf("expected branch-per-request hook when enabled, got %q", hook)
+	}
+	if err := plugins.SetWorktreeBranchPerRequest(false); err != nil {
+		t.Fatal(err)
+	}
+	if plugins.WorktreeBranchPerRequest() {
+		t.Fatal("expected branch-per-request to be false after toggle")
+	}
+	if hook := f.sessions.worktreePromptHook(v); strings.Contains(hook, "branches por pedido") {
+		t.Fatalf("did not expect branch-per-request hook when disabled, got %q", hook)
+	}
+}

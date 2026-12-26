@@ -214,8 +214,8 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		sent := s.withGuide(text, expandWith(s.ctx, text, conv, &timedOut)) // may wait for the agent's commands
 		if s.Plugins != nil {
 			sent = s.Plugins.RunPromptHooks(s.ctx, "send", v.ID, v.AgentID, sent)
-			if s.Plugins.Enabled(BuiltinWorktreePluginID) && strings.HasPrefix(v.Branch, "luna/") && s.owns(v.Worktree) {
-				sent += "\n\n[Hook Worktree: esta conversa abriu em uma worktree com nome genérico (`" + v.Branch + "`). Antes de começar a implementar, chame a ferramenta `plugin__worktree-por-conversa__rename_worktree` (servidor MCP `luna-plugins`) uma única vez com `type` (`feat`, `fix`, `refactor`, etc.), `slug` curto em kebab-case e `title` legível para renomear a branch e o título da conversa conforme o pedido do usuário.]"
+			if hook := s.worktreePromptHook(v); hook != "" {
+				sent += hook
 			}
 		}
 		c.mu.Lock()
@@ -750,4 +750,18 @@ func (s *Sessions) AgentUsage(id string) (core.AgentUsage, error) {
 		return core.AgentUsage{}, err
 	}
 	return core.AgentUsage{InputTokens: u.InputTokens, OutputTokens: u.OutputTokens, CostMicros: u.CostMicros, CostKnown: u.CostKnown, Uncertain: u.Uncertain, Pending: u.Pending, TokenLimit: u.TokenLimit, MoneyLimitMicros: u.MoneyLimitMicros}, nil
+}
+
+func (s *Sessions) worktreePromptHook(v core.Session) string {
+	if s.Plugins == nil || !s.Plugins.Enabled(BuiltinWorktreePluginID) || v.Branch == "" || !s.owns(v.Worktree) {
+		return ""
+	}
+	var out string
+	if strings.HasPrefix(v.Branch, "luna/") {
+		out += "\n\n[Hook Worktree: esta conversa abriu em uma worktree com nome genérico (`" + v.Branch + "`). Antes de começar a implementar, chame a ferramenta `plugin__worktree-por-conversa__rename_worktree` (servidor MCP `luna-plugins`) uma única vez com `type` (`feat`, `fix`, `refactor`, etc.), `slug` curto em kebab-case e `title` legível para renomear a branch e o título da conversa conforme o pedido do usuário.]"
+	}
+	if s.Plugins.WorktreeBranchPerRequest() {
+		out += "\n\n[Hook Worktree — branches por pedido: ao atender cada novo pedido nesta worktree, crie uma branch Git dedicada (`<tipo>/<slug>`) a partir da base atual para manter PRs menores e focados, exceto se o usuário pedir para continuar na branch atual.]"
+	}
+	return out
 }
