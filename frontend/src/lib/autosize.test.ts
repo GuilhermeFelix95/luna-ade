@@ -46,3 +46,23 @@ test('autosize avoids height=auto reset while typing forward and caps at maxHeig
   resize(field, '');
   assert.deepEqual(writes, ['']);
 });
+test('deleting on the minimum line avoids layout writes', () => {
+  let writes = 0;
+  const field = {
+    style: {
+      set height(_value: string) {
+        writes++;
+      },
+      get height() {
+        return '44px';
+      },
+    },
+    scrollHeight: 44,
+  };
+  const resize = createAutosize(160, 44);
+  resize(field, 'abcd');
+  writes = 0;
+  resize(field, 'abc');
+  resize(field, 'ab');
+  assert.equal(writes, 0, 'redundant height changes');
+});

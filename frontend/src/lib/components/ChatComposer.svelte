@@ -58,9 +58,10 @@
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
 
   const MAX_COMPOSER_HEIGHT = 160;
-  const resizeField = createAutosize(MAX_COMPOSER_HEIGHT);
+  const resizeField = createAutosize(MAX_COMPOSER_HEIGHT, 44);
   let resizeFrame = 0;
   $effect(() => {
+    if (CSS.supports('field-sizing', 'content')) return;
     const text = app.drafts[session.id] ?? '';
     const box = field;
     if (!box) return;
@@ -181,7 +182,7 @@
       <textarea
         bind:this={field}
         onpaste={(event) => attachments?.paste(event)}
-        oninput={onwake}
+        oninput={() => onwake()}
         rows="2"
         aria-label={texts.message}
         placeholder={texts.message}
@@ -292,6 +293,7 @@
     gap: 8px;
   }
   textarea {
+    field-sizing: content;
     display: block;
     flex: 1;
     width: 100%;
