@@ -15,7 +15,7 @@
   let {
     session,
     item,
-    steps,
+    activity,
     fresh,
     optimisticSeqs,
     busy,
@@ -31,7 +31,7 @@
   }: {
     session: Session;
     item: Item;
-    steps?: Item[] | null;
+    activity?: Item[];
     fresh: Set<number>;
     optimisticSeqs: Set<number>;
     busy: boolean;
@@ -79,15 +79,13 @@
   class={[
     'item',
     {
-      'turn-user': !steps && item.type === 'user',
+      'turn-user': item.type === 'user',
       live,
-      gone: !steps && item.type === 'plan' && !app.panes.length,
+      gone: item.type === 'plan' && !app.panes.length,
     },
   ]}
 >
-  {#if steps}
-    <Steps {steps} folder={session.worktree} {fresh} writing={itemWriting} {onstep} />
-  {:else if item.type === 'user'}
+  {#if item.type === 'user'}
     <div class={['user-row', { 'animate-in': animateUser }]}>
       <UserMessage {item} sessionId={session.id} />
       <div class="user-meta">
@@ -143,14 +141,29 @@
   {:else}
     <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
   {/if}
-  {#if footer}
-    <MessageMeta at={footer.at} text={footer.text} />
+  {#if footer || activity?.length}
+    <div class="foot">
+      {#if footer}<MessageMeta at={footer.at} text={footer.text} />{/if}
+      {#if activity?.length}
+        <Steps steps={activity} folder={session.worktree} {fresh} writing={false} {onstep} />
+      {/if}
+    </div>
   {/if}
 </div>
 
 <style>
   .gone {
     display: none;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    margin-top: 4px;
+  }
+  .foot :global(.meta) {
+    margin-top: 0;
   }
   .item {
     flex: none;

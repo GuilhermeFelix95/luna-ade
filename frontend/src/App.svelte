@@ -1,7 +1,7 @@
 <script lang="ts">
   import { isTerminal, panelTab } from './lib/view.ts';
   import { playNoticeSound } from './lib/sound.ts';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import panther from './lib/pantera.svg';
   import PanelButtons from './lib/components/PanelButtons.svelte';
   import { Events } from '@wailsio/runtime';
@@ -11,6 +11,7 @@
   import Conversation from './lib/components/Conversation.svelte';
   import FloatingCards from './lib/components/FloatingCards.svelte';
   import { stepsDone } from './lib/plan.ts';
+  import { centre, glide } from './lib/glide.ts';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import { unsavedFiles } from './lib/edits.ts';
@@ -73,9 +74,19 @@
   const floating = $derived(single && app.panelCollapsed);
   const fileCount = $derived(selected ? (app.changes[selected.id]?.length ?? 0) : 0);
   const steps = $derived(selected ? (app.plans[selected.id] ?? []) : []);
-  const carded = $derived(
-    floating && ((fileCount > 0 && !app.hideChanges) || (steps.length > 0 && !app.hidePlan)),
-  );
+  const changesOpen = $derived(fileCount > 0 && app.openChanges === selected?.id);
+  const carded = $derived(floating && (changesOpen || (steps.length > 0 && !app.hidePlan)));
+  let main = $state<HTMLElement>();
+  let wasCarded = false;
+  $effect.pre(() => {
+    const now = carded;
+    if (now === wasCarded || !main) return;
+    wasCarded = now;
+    const parts = [...main.querySelectorAll("[data-luna='conversation'], .dockwrap")];
+    const from = parts.map(centre);
+    void tick().then(() => glide(parts, from));
+  });
+
   const shownTab = $derived(
     app.panelCollapsed
       ? ''
@@ -104,8 +115,8 @@
     } else showPanel(tab);
   }
 
-  function restore(card: 'hideChanges' | 'hidePlan') {
-    app[card] = false;
+  function showPlan() {
+    app.hidePlan = false;
     saveLayout();
   }
 
@@ -277,7 +288,7 @@
   onarchive={archive}
   ondelete={remove}
 />
-<main data-luna="main" class={{ gridded: app.panes.length, carded }}>
+<main bind:this={main} data-luna="main" class={{ gridded: app.panes.length, carded }}>
   <UpdateNotice />
   {#if app.error}
     <div class="banner" role="alert">
@@ -303,13 +314,13 @@
           {/each}
         </div>
       {/if}
-      {#if floating && fileCount && app.hideChanges}
-        <button class="pill" onclick={() => restore('hideChanges')}>
+      {#if floating && fileCount && !changesOpen}
+        <button class="pill" onclick={() => (app.openChanges = selected.id)}>
           <Icon name="diff" />{texts.changesPill(fileCount)}
         </button>
       {/if}
       {#if floating && steps.length && app.hidePlan}
-        <button class="pill" onclick={() => restore('hidePlan')}>
+        <button class="pill" onclick={showPlan}>
           <Icon name="check" />{texts.planPill(stepsDone(steps), steps.length)}
         </button>
       {/if}

@@ -188,6 +188,8 @@ const pt = {
   pin: 'Fixar',
   unpin: 'Desfixar',
   search: 'Buscar',
+  showMore: (n: number) => `Mostrar mais ${n}`,
+  showLess: 'Mostrar menos',
   minimize: 'Minimizar',
   review: 'Revisar',
   plan: 'Plano',
@@ -535,6 +537,8 @@ const pt = {
 
 const en: Partial<typeof pt> = {
   search: 'Search',
+  showMore: (n: number) => `Show ${n} more`,
+  showLess: 'Show less',
   minimize: 'Minimize',
   review: 'Review',
   plan: 'Plan',

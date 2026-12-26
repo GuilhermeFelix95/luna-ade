@@ -1,27 +1,38 @@
 <script lang="ts">
+  import { cubicOut } from 'svelte/easing';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { fly } from 'svelte/transition';
   import type { Session } from '../../../bindings/luna/internal/core';
   import { stepsDone } from '../plan.ts';
   import { app, saveLayout, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
 
-  // The changes and the plan of the session, floating at the right. Each one is
-  // minimized to a pill in the header (App.svelte), and stays so.
+  // The changes and the plan of the session, floating at the right. Each one has
+  // a pill in the header (App.svelte). The changes open only when asked; the plan
+  // shows by itself and stays minimized once the user says so.
   let { session }: { session: Session } = $props();
 
   const files = $derived(app.changes[session.id] ?? []);
   const steps = $derived(app.plans[session.id] ?? []);
   const working = $derived(['starting', 'running'].includes(session.status));
 
-  function minimize(card: 'hideChanges' | 'hidePlan') {
-    app[card] = true;
+  // Cards slide in from the edge they live on, and leave the same way.
+  const slide = $derived({
+    x: 32,
+    duration: prefersReducedMotion.current ? 0 : 440,
+    easing: cubicOut,
+  });
+
+  function minimizePlan() {
+    app.hidePlan = true;
     saveLayout();
   }
 </script>
 
 <div class="floats">
-  {#if files.length && !app.hideChanges}
-    <section aria-label={texts.changes}>
+  {#if files.length && app.openChanges === session.id}
+    <section transition:fly={slide} aria-label={texts.changes}>
       <header>
         <b>{texts.changes}</b>
         <small>{texts.fileCount(files.length)}</small>
@@ -29,7 +40,7 @@
           class="quiet icon"
           title={texts.minimize}
           aria-label={`${texts.minimize}: ${texts.changes}`}
-          onclick={() => minimize('hideChanges')}
+          onclick={() => (app.openChanges = '')}
         >
           <Icon name="min" />
         </button>
@@ -48,7 +59,7 @@
     </section>
   {/if}
   {#if steps.length && !app.hidePlan}
-    <section aria-label={texts.plan}>
+    <section transition:fly={slide} aria-label={texts.plan}>
       <header>
         <b>{texts.plan}</b>
         <small>{texts.stepCount(stepsDone(steps), steps.length)}</small>
@@ -56,7 +67,7 @@
           class="quiet icon"
           title={texts.minimize}
           aria-label={`${texts.minimize}: ${texts.plan}`}
-          onclick={() => minimize('hidePlan')}
+          onclick={minimizePlan}
         >
           <Icon name="min" />
         </button>
@@ -100,7 +111,6 @@
     background: var(--raise);
     border-radius: 16px;
     box-shadow: 0 14px 34px -22px #000d;
-    animation: card-in var(--motion-spring) backwards;
   }
   header {
     display: flex;
@@ -205,7 +215,6 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    section,
     .mark.in_progress.working {
       animation: none;
     }

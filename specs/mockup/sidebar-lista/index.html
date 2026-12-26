@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Barra lateral: lista de sessões</title>
+<style>
+:root{--canvas:#181924;--surface:#20212e;--raise:#292b3b;--line:#323447;--text:#ecebf4;--muted:#9899b0;--accent:#aba6ff;--moon:#f3c56b;--error:#ff9d9f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1018;color:var(--text);font:13px Inter,'Ubuntu Sans',system-ui,sans-serif;padding:20px}
+h1{font-size:16px;margin-bottom:4px}p.lead{color:var(--muted);margin-bottom:16px}
+.board{display:flex;gap:18px;align-items:flex-start}
+figure{width:260px}figcaption{height:58px;font-weight:600}figcaption small{display:block;color:var(--muted);font-weight:400;margin-top:3px;line-height:1.35}
+.bar{background:var(--canvas);border:1px solid var(--line);border-radius:14px;padding:6px 10px 12px;height:620px;overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.m{color:var(--muted);font-size:11.5px;flex:none}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;border:1.5px solid var(--muted)}
+.wait{background:var(--moon);border-color:var(--moon);box-shadow:0 0 0 3px #f3c56b26}
+.run{background:var(--accent);border-color:var(--accent)}
+.err{border-color:var(--error)}
+.cw{color:var(--moon)}.cr{color:var(--accent)}.ce{color:var(--error)}
+.chev{color:var(--muted);width:10px;flex:none;font-size:10px}
+.ava{width:18px;height:18px;border-radius:6px;background:var(--raise);font-size:10px;font-weight:700;display:grid;place-items:center;flex:none}
+/* atual */
+.cur .ph{padding:12px 8px 4px;color:var(--muted);font-size:11.5px;font-weight:600}
+.cur .ph .row{background:var(--raise);border-radius:8px;padding:2px 6px}
+.cur .s{padding:6px 8px;border-radius:10px}.cur .s.sel{background:var(--raise);box-shadow:inset 3px 0 var(--accent)}
+.cur .s .l2{display:flex;justify-content:space-between;padding-left:15px;color:var(--muted);font-size:11.5px;margin-top:3px}
+/* A */
+.a .ph{display:flex;align-items:center;gap:6px;padding:14px 6px 5px;font-size:12px;font-weight:600}
+.a .ph .t{color:var(--text)}
+.a .group{margin-left:10px;border-left:1px solid var(--line);padding-left:5px}
+.a .s{height:28px;padding:0 8px;border-radius:8px}
+.a .s.sel{background:var(--raise);font-weight:600}
+.a .s.two{height:44px;flex-direction:column;justify-content:center;align-items:stretch;gap:1px}
+.a .s.two .sub{font-size:11.5px;padding-left:15px;font-weight:400}
+.a .more{padding:4px 8px 0 23px;color:var(--muted);font-size:11.5px}
+/* B */
+.b .card{background:var(--surface);border-radius:12px;margin-top:8px;overflow:hidden}
+.b .ph{padding:9px 10px;font-weight:600;border-bottom:1px solid var(--line)}
+.b .card.closed .ph{border:0}
+.b .s{height:32px;padding:0 10px}.b .s.sel{background:var(--raise);box-shadow:inset 2px 0 var(--accent)}
+.b .more{padding:6px 10px 8px 25px;color:var(--muted);font-size:11.5px}
+/* C */
+.c .sec{padding:14px 8px 5px;font-size:12px;font-weight:600;display:flex;gap:6px}
+.c .s{padding:5px 8px;border-radius:9px}.c .s.sel{background:var(--raise)}
+.c .s .sub{font-size:11.5px;color:var(--muted);padding-left:15px;margin-top:1px}
+</style>
+<h1>Lista de sessões com muitos itens</h1>
+<p class="lead">Mesmos dados nas quatro colunas: 3 projetos, 14 sessões. Recomendo a <b>A</b>.</p>
+<div class="board">
+<figure><figcaption>Atual<small>Duas linhas por sessão e um cabeçalho em pílula: cabem poucas e tudo pesa igual.</small></figcaption><div class="bar cur" id="cur"></div></figure>
+<figure><figcaption>A · Árvore compacta (recomendada)<small>Uma linha; só a selecionada e a que pede ação têm duas. Custo: o agente aparece só nelas e no hover.</small></figcaption><div class="bar a" id="a"></div></figure>
+<figure><figcaption>B · Um bloco por projeto<small>Separação mais forte entre projetos. Custo: mais caixas na tela e menos espaço.</small></figcaption><div class="bar b" id="b"></div></figure>
+<figure><figcaption>C · Por situação (ousada)<small>O que precisa de você fica no topo. Custo: os projetos deixam de ser grupos.</small></figcaption><div class="bar c" id="c"></div></figure>
+</div>
+<script>
+const S=(t,s,age,ag)=>({t,s,age,ag});
+const P=[
+ ['loja',[S('Aplicar cupom no total do carrinho','wait','agora','Claude'),S('Corrigir login com Google','run','4m','Codex'),S('Paginação na lista de pedidos','run','12m','Claude'),S('Exportar relatório de vendas em CSV','idle','2h','OpenCode'),S('Ajustar layout do checkout no celular','idle','5h','Claude'),S('Revisar validação de CEP','idle','1d','Codex'),S('Cache das imagens de produto','idle','3d','Luna')]],
+ ['site',[S('Atualizar dependências do site','idle','1h','OpenCode'),S('Nova página de preços','idle','1d','Claude'),S('Corrigir links quebrados do blog','idle','4d','Codex')]],
+ ['Sem projeto',[S('Olá, é um teste para testar a Luna','idle','3m','OpenCode'),S('Script para renomear fotos','err','2d','Claude'),S('Comparar duas planilhas','idle','6d','Codex'),S('Resumo de um log grande','idle','8d','Luna')]]];
+const name={wait:'Pede permissão',run:'Rodando',idle:'Ociosa',err:'Erro'}, col={wait:'cw',run:'cr',idle:'m',err:'ce'};
+const sel=P[2][1][0], dot=s=>`<i class="dot ${s}"></i>`;
+cur.innerHTML=P.map(([n,l])=>`<div class="ph"><div class="row"><span class="ava">${n[0].toUpperCase()}</span><span class="t">${n}</span></div></div>`+l.map(x=>`<div class="s ${x===sel?'sel':''}"><div class="row">${dot(x.s)}<span class="t">${x.t}</span></div><div class="l2"><span class="${col[x.s]}">${name[x.s]} · ${x.age}</span><span>${x.ag}</span></div></div>`).join('')).join('');
+a.innerHTML=P.map(([n,l],i)=>{const show=i===1?[]:l.slice(0,i?4:5);return `<div class="ph"><span class="chev">${i===1?'▸':'▾'}</span><span class="t">${n}</span><span class="m">${l.length}</span></div>`+(show.length?`<div class="group">`+show.map(x=>(x===sel||x.s==='wait')?`<div class="row s two ${x===sel?'sel':''}"><div class="row">${dot(x.s)}<span class="t">${x.t}</span></div><div class="sub ${col[x.s]}">${name[x.s]} · ${x.ag} · ${x.age}</div></div>`:`<div class="row s">${dot(x.s)}<span class="t">${x.t}</span><span class="m">${x.age}</span></div>`).join('')+(l.length>show.length?`<div class="more">Mostrar mais ${l.length-show.length}</div>`:'')+`</div>`:'')}).join('');
+b.innerHTML=P.map(([n,l],i)=>{const show=i===1?[]:l.slice(0,i?4:5);return `<div class="card ${show.length?'':'closed'}"><div class="row ph"><span class="ava">${n[0].toUpperCase()}</span><span class="t">${n}</span><span class="m">${l.length}</span></div>`+show.map(x=>`<div class="row s ${x===sel?'sel':''}">${dot(x.s)}<span class="t">${x.t}</span><span class="m">${x.age}</span></div>`).join('')+(show.length&&l.length>show.length?`<div class="more">Mostrar mais ${l.length-show.length}</div>`:'')+`</div>`}).join('');
+const all=P.flatMap(([n,l])=>l.map(x=>({...x,p:n})));
+c.innerHTML=[['Precisa de você',x=>x.s==='wait'||x.s==='err'],['Rodando',x=>x.s==='run'],['Recentes',x=>x.s==='idle']].map(([h,f])=>{const l=all.filter(f);return `<div class="sec">${h}<span class="m">${l.length}</span></div>`+l.slice(0,h==='Recentes'?6:9).map(x=>`<div class="s ${x.t===sel.t?'sel':''}"><div class="row">${dot(x.s)}<span class="t">${x.t}</span><span class="m">${x.age}</span></div><div class="sub">${x.p} · ${x.ag}</div></div>`).join('')}).join('');
+</script>
+</html>

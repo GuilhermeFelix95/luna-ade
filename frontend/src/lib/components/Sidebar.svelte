@@ -10,6 +10,7 @@
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
   import Moon from './Moon.svelte';
+  import { visibleThreads } from '../threads.ts';
   import ProjectIcon from './ProjectIcon.svelte';
 
   let {
@@ -31,6 +32,7 @@
   let name = $state('');
   let field = $state<HTMLInputElement>();
   let collapsedProjects = $state<Record<string, boolean>>({});
+  let wholeProjects = $state<Record<string, boolean>>({}); // past "show more"
   let nowSec = $state(Math.floor(Date.now() / 1000));
 
   onMount(() => {
@@ -55,6 +57,10 @@
     if (agentId === 'luna-native') return 'Luna';
     return agentId;
   }
+
+  // The selected session and one asking for the user say more, in two lines.
+  const detailed = (session: Session) =>
+    session.status === 'waiting_approval' || (!app.newIn && session.id === app.selected);
 
   function toggleProject(id: string) {
     collapsedProjects[id] = !collapsedProjects[id];
@@ -160,7 +166,7 @@
             title={project.path}
             onclick={() => toggleProject(project.id)}
           >
-            <span class="ava"><ProjectIcon {project} /></span>
+            <Icon name={isCollapsed ? 'right' : 'down'} />
             <span class="project-name">{project.name}</span>
           </button>
           <span class="project-right">
@@ -193,8 +199,11 @@
         <span class="ava" title={project.name}><ProjectIcon {project} /></span>
       {/if}
       {#if !isCollapsed && list.length}
+        {const shown = $derived(
+          visibleThreads(list, app.selected, app.projectsCollapsed || !!wholeProjects[project.id]),
+        )}
         <div class={{ threads: !app.projectsCollapsed }}>
-          {#each list as session (session.id)}
+          {#each shown as session (session.id)}
             {#if renaming === session.id && !app.projectsCollapsed}
               <div class="item">
                 <input
@@ -213,7 +222,14 @@
             {:else}
               <div class="item">
                 <button
-                  class={['session', 'quiet', { archived: session.archivedAt }]}
+                  class={[
+                    'session',
+                    'quiet',
+                    {
+                      archived: session.archivedAt,
+                      wide: !app.projectsCollapsed && detailed(session),
+                    },
+                  ]}
                   aria-current={!app.newIn && session.id === app.selected}
                   aria-label={
                     app.projectsCollapsed ? `${session.title}, ${label(session.status)}` : undefined
@@ -221,9 +237,9 @@
                   title={
                     app.projectsCollapsed
                       ? `${session.title}, ${label(session.status)}`
-                      : session.branch
-                        ? `${session.title} (${session.branch})`
-                        : session.title
+                      : `${session.title} (${[agentLabel(session.agentId), session.branch]
+                          .filter(Boolean)
+                          .join(', ')})`
                   }
                   onclick={() => open(session.id)}
                 >
@@ -236,17 +252,25 @@
                       {#if session.pinnedAt > 0}
                         <span class="pin-mark" aria-label={texts.pin}><Icon name="pin" /></span>
                       {/if}
+                      {#if !detailed(session) && session.updatedAt}
+                        <span class="age">{age(session.updatedAt)}</span>
+                      {/if}
                     </span>
-                    <span class="meta-row">
-                      <span class={['state-label', session.status]}>
-                        {session.status === 'waiting_approval'
-                          ? texts.moods.wait
-                          : label(session.status)}{session.updatedAt
-                          ? ` · ${age(session.updatedAt)}`
-                          : ''}
+                    {#if detailed(session)}
+                      <span class="meta-row">
+                        <span class={['state-label', session.status]}>
+                          {[
+                            session.status === 'waiting_approval'
+                              ? texts.moods.wait
+                              : label(session.status),
+                            agentLabel(session.agentId),
+                            session.updatedAt ? age(session.updatedAt) : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
                       </span>
-                      <span class="agent">{agentLabel(session.agentId)}</span>
-                    </span>
+                    {/if}
                   {/if}
                 </button>
                 {#if !app.projectsCollapsed}
@@ -289,6 +313,16 @@
               </div>
             {/if}
           {/each}
+          {#if !app.projectsCollapsed && (shown.length < list.length || wholeProjects[project.id])}
+            <button
+              class="quiet more"
+              onclick={() => (wholeProjects[project.id] = !wholeProjects[project.id])}
+            >
+              {wholeProjects[project.id]
+                ? texts.showLess
+                : texts.showMore(list.length - shown.length)}
+            </button>
+          {/if}
         </div>
       {/if}
     {/each}
@@ -422,20 +456,31 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 12px 0 4px;
+    padding: 14px 0 4px;
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
   }
   .project-toggle {
     flex: 1;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
     min-height: 22px;
-    padding: 0 8px;
-    font-size: 11.5px;
+    padding: 0 6px;
+    font-size: 12px;
     font-weight: 600;
+  }
+  button.project-toggle,
+  button.project-toggle:hover {
+    color: var(--text);
+    background: none;
+  }
+  .project-toggle :global(svg) {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    color: var(--muted);
   }
   .ava {
     display: flex;
@@ -501,12 +546,36 @@
   .session {
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
+    gap: 1px;
     width: 100%;
-    padding: 8px 10px;
+    min-height: 28px;
+    padding: 0 8px;
     font-weight: 400;
     text-align: left;
-    border-radius: 11px;
+    border-radius: 8px;
+  }
+  .session.wide {
+    min-height: 44px;
+  }
+  /* The line ties the sessions to their project. */
+  .threads {
+    margin-left: 11px;
+    padding-left: 5px;
+    border-left: 1px solid var(--line);
+  }
+  .age,
+  .more {
+    flex: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .more {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 24px;
+    padding: 0 8px 0 26px;
+    font-weight: 400;
   }
   button.session,
   button.session:hover {
@@ -516,8 +585,8 @@
     background: color-mix(in srgb, var(--raise) 60%, transparent);
   }
   button.session[aria-current='true'] {
-    background: var(--surface);
-    box-shadow: inset 3px 0 0 var(--accent);
+    font-weight: 600;
+    background: var(--raise);
   }
   .top-row,
   .meta-row {
@@ -542,7 +611,8 @@
   .meta-row {
     padding-left: 18px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11.5px;
+    font-weight: 400;
   }
   .state-label.waiting_approval {
     color: var(--moon);
@@ -550,14 +620,11 @@
   .state-label.error {
     color: var(--error);
   }
-  .agent {
-    flex: none;
-  }
   /* The actions cover the end of the first line, which is cut before them. */
   .actions {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 2px;
+    right: 2px;
     display: flex;
     background: var(--surface);
     border-radius: 8px;

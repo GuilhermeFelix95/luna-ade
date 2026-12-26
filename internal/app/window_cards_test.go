@@ -15,7 +15,7 @@ func TestMinimizedCardsAreRemembered(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	w := NewWindow(store)
 	for _, want := range []Layout{
-		{Left: true, Right: true, HideChanges: true},
+		{Left: true, Right: true, HidePlan: true},
 		{Left: true, Right: true, HidePlan: true},
 		{Left: true, Right: true},
 	} {
