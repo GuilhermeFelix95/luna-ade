@@ -68,6 +68,7 @@
     const tree = families(
       app.sessions.filter((s) => s.projectId === session.projectId && !s.archivedAt),
       (id) => localStorage.getItem(parentKey(id)),
+      {},
     );
     return tree.children.get(session.id) ?? [];
   });
@@ -593,8 +594,6 @@
       {#if childThreads.length}
         <div class="wt-threads-list" aria-label="Threads de worktree">
           {#each childThreads as t (t.id)}
-            {@const isRunning = ['starting', 'running', 'waiting_approval'].includes(t.status)}
-            {@const isGeneric = t.branch?.startsWith('luna/') ?? false}
             <div
               class={[
                 'wt-thread-row',
@@ -610,10 +609,21 @@
                 }
               }}
             >
-              <span class={['wt-dot', isRunning ? 'running' : 'done']}></span>
+              <span
+                class={[
+                  'wt-dot',
+                  ['starting', 'running', 'waiting_approval'].includes(t.status)
+                    ? 'running'
+                    : 'done',
+                ]}
+              ></span>
               <span class="wt-row-title">{t.title}</span>
               {#if t.branch}
-                <span class={['wt-row-branch', isGeneric ? 'generic' : 'renamed']}>{t.branch}</span>
+                <span
+                  class={['wt-row-branch', t.branch.startsWith('luna/') ? 'generic' : 'renamed']}
+                >
+                  {t.branch}
+                </span>
               {/if}
               <button
                 class="wt-reply-btn"
