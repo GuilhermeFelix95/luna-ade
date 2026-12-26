@@ -333,15 +333,9 @@ func (s *Sessions) MergedSessions() (map[string]bool, error) {
 		if info.merged == nil || sess.Branch == info.base {
 			continue
 		}
-		if !info.merged[sess.Branch] {
-			continue
+		if tip, err := git.Tip(p.Path, sess.Branch); err == nil {
+			out[sess.ID] = info.merged[sess.Branch] && tip != sess.BaseCommit
 		}
-		if sess.BaseCommit != "" {
-			if tip, err := git.Tip(p.Path, sess.Branch); err == nil && tip == sess.BaseCommit {
-				continue
-			}
-		}
-		out[sess.ID] = true
 	}
 	return out, nil
 }
