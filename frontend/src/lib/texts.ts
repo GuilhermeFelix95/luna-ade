@@ -468,10 +468,10 @@ const pt = {
   firstMoves: 'Depois a conversa vai para a cópia e não volta.',
   firstConfirm: 'Criar commit',
   firstAndMove: 'Criar commit e levar',
-  moveTitle: 'Levar esta conversa para uma cópia?',
+  moveTitle: 'Criar conversa em uma worktree?',
   moveBody:
-    'Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa. O que já foi alterado continua na pasta do projeto e sai da lista de alterações desta sessão. Não dá para voltar.',
-  moveConfirm: 'Levar para a cópia',
+    'A nova conversa recebe apenas o rascunho e os anexos para revisão. A conversa original continua na pasta do projeto.',
+  moveConfirm: 'Criar conversa',
   openTerminal: 'Abrir terminal',
   newSessionIn: (name: string) => `Nova sessão em ${name}`,
   copyHint: 'Isolar numa cópia: o agente trabalha numa branch separada, a partir do último commit',
