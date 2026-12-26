@@ -246,7 +246,7 @@ export function panelTab(wanted: string, plugins: string[], hasShell: boolean) {
     : 'diff';
 }
 
-export interface DiffLine {
+interface DiffLine {
   text: string;
   kind: 'add' | 'del' | 'hunk' | '';
   oldNo?: number;

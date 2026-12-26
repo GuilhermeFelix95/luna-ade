@@ -251,12 +251,6 @@ func (s *Store) AddSession(v core.Session) error {
 	return err
 }
 
-// SetCopy records that the session now works in a worktree of its own.
-func (s *Store) SetCopy(id, branch, base, worktree string) error {
-	return one(s.db.Exec("UPDATE sessions SET branch = ?, base_commit = ?, worktree = ? WHERE id = ?",
-		branch, base, worktree, id))
-}
-
 // SetStatus updates a session's status.
 func (s *Store) SetStatus(id, status string, at int64) error {
 	return one(s.db.Exec("UPDATE sessions SET status = ?, updated_at = ? WHERE id = ?", status, at, id))
@@ -534,13 +528,7 @@ func (s *Store) PutItem(sessionID string, item core.Item, at int64) error {
 	return nil
 }
 
-// Items returns a session's conversation in order.
-func (s *Store) Items(sessionID string) ([]core.Item, error) {
-	rows, err := s.db.Query("SELECT payload, created_at FROM events WHERE session_id = ? ORDER BY seq", sessionID)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
+func scanItems(rows *sql.Rows) ([]core.Item, error) {
 	items := []core.Item{}
 	for rows.Next() {
 		var payload string
@@ -560,6 +548,16 @@ func (s *Store) Items(sessionID string) ([]core.Item, error) {
 	return items, rows.Err()
 }
 
+// Items returns a session's conversation in order.
+func (s *Store) Items(sessionID string) ([]core.Item, error) {
+	rows, err := s.db.Query("SELECT payload, created_at FROM events WHERE session_id = ? ORDER BY seq", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	return scanItems(rows)
+}
+
 // ItemsPage returns up to limit items before beforeSeq (or the latest when beforeSeq <= 0),
 // ordered by ascending seq, plus whether older items exist.
 func (s *Store) ItemsPage(sessionID string, beforeSeq, limit int) ([]core.Item, bool, error) {
@@ -567,13 +565,8 @@ func (s *Store) ItemsPage(sessionID string, beforeSeq, limit int) ([]core.Item, 
 		limit = 40
 	}
 	var (
-		rows interface {
-			Next() bool
-			Scan(dest ...any) error
-			Err() error
-			Close() error
-		}
-		err error
+		rows *sql.Rows
+		err  error
 	)
 	if beforeSeq > 0 {
 		rows, err = s.db.Query(
@@ -590,23 +583,8 @@ func (s *Store) ItemsPage(sessionID string, beforeSeq, limit int) ([]core.Item, 
 		return nil, false, err
 	}
 	defer func() { _ = rows.Close() }()
-	items := []core.Item{}
-	for rows.Next() {
-		var payload string
-		var item core.Item
-		var created int64
-		if err := rows.Scan(&payload, &created); err != nil {
-			return nil, false, err
-		}
-		if err := json.Unmarshal([]byte(payload), &item); err != nil {
-			return nil, false, err
-		}
-		if item.At == 0 {
-			item.At = created
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
+	items, err := scanItems(rows)
+	if err != nil {
 		return nil, false, err
 	}
 	hasMore := len(items) > limit

@@ -43,12 +43,12 @@ type chat struct {
 	commandsTimedOut bool               // conv did not publish commands within listTimeout
 	queue            []core.Message     // waiting for the turn to end
 	next             int                // seq of the next item
-	stream          *core.Item      // message or thought still growing
-	streamBuf       strings.Builder // accumulates stream text without O(N^2) copies
-	streamSent      int             // byte offset of streamBuf last emitted to UI
-	streamPersisted int             // byte offset of streamBuf last saved to SQLite
-	streamSavedAt   time.Time       // last periodic partial save timestamp
-	msgID           string          // message of the agent stream belongs to
+	stream           *core.Item         // message or thought still growing
+	streamBuf        strings.Builder    // accumulates stream text without O(N^2) copies
+	streamSent       int                // byte offset of streamBuf last emitted to UI
+	streamPersisted  int                // byte offset of streamBuf last saved to SQLite
+	streamSavedAt    time.Time          // last periodic partial save timestamp
+	msgID            string             // message of the agent stream belongs to
 	dirty            bool               // stream changed since it was last sent
 	dirtyTools       map[string]bool    // active tool updates waiting for the 80ms UI emit
 	unsavedTools     map[string]bool    // tool updates not yet persisted to SQLite

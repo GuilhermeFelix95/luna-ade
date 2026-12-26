@@ -59,9 +59,9 @@ type Sessions struct {
 	OnPrep func(PrepRun)
 	// OnWorktreeChange, if set, is called when files or git refs change in a visible session's worktree.
 	OnWorktreeChange func(sessionID string)
-	preps    map[string]*preparing
-	prepRuns map[string]PrepRun
-	spares   map[string]*spare
+	preps            map[string]*preparing
+	prepRuns         map[string]PrepRun
+	spares           map[string]*spare
 	// How long an idle agent is kept, when it can resume and when it cannot.
 	spareRest, longRest time.Duration
 	// PluginDir is where @luna-plugin tells the agent to write.

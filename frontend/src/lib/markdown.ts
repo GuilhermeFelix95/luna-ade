@@ -104,7 +104,7 @@ export function spans(text: string, depth = 0): Inline[] {
   let noUnder = false;
 
   const len = text.length;
-  for (let i = 0; i < len; ) {
+  for (let i = 0; i < len;) {
     plainSkip.lastIndex = i;
     const skip = plainSkip.exec(text);
     if (skip) {

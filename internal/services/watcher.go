@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	maxWatchedDirs   = 4096
-	watchDebounce    = 150 * time.Millisecond
+	maxWatchedDirs = 4096
+	watchDebounce  = 150 * time.Millisecond
 )
 
 var skipWatchDirs = map[string]bool{

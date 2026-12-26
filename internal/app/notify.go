@@ -77,6 +77,8 @@ func (n *Notifier) ServiceShutdown() error {
 
 // Notify shows the notice, unless the user turned them off or is looking. It
 // returns at once: asking the window goes through the main thread.
+//
+//wails:ignore
 func (n *Notifier) Notify(notice services.Notice) {
 	go n.send(notice)
 }

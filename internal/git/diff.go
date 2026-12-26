@@ -26,9 +26,11 @@ func (t Tree) args(args ...string) []string {
 	return append([]string{"--git-dir=" + t.Shadow, "--work-tree=" + t.Dir}, args...)
 }
 
-func (t Tree) run(args ...string) (string, error)        { return run(t.Dir, t.args(args...)...) }
-func (t Tree) runRead(args ...string) (string, error)    { return runRead(t.Dir, t.args(args...)...) }
-func (t Tree) runRawRead(args ...string) (string, error) { return runRawRead(t.Dir, t.args(args...)...) }
+func (t Tree) run(args ...string) (string, error)     { return run(t.Dir, t.args(args...)...) }
+func (t Tree) runRead(args ...string) (string, error) { return runRead(t.Dir, t.args(args...)...) }
+func (t Tree) runRawRead(args ...string) (string, error) {
+	return runRawRead(t.Dir, t.args(args...)...)
+}
 
 // Change is a file that differs from the base commit.
 type Change struct {
