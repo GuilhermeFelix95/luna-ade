@@ -13,39 +13,101 @@ import (
 
 const historyLimit = 32 << 20
 
+// incrementalHistoryStore is implemented by *sqlite.Store for O(new) checkpoints.
+type incrementalHistoryStore interface {
+	AppendNativeMessages(sessionID string, startIdx int, payloads []string) error
+	LoadNativeMessages(sessionID string) ([]string, error)
+}
+
 func saveHistory(store agent.SessionStore, sessionID string, messages []agent.Message) error {
+	_, err := saveHistoryIncremental(store, sessionID, messages, 0)
+	return err
+}
+
+func saveHistoryIncremental(store agent.SessionStore, sessionID string, messages []agent.Message, savedCount int) (int, error) {
 	if store == nil || sessionID == "" {
-		return nil
+		return len(messages), nil
+	}
+	if inc, ok := store.(incrementalHistoryStore); ok {
+		start := savedCount
+		if start < 0 || start > len(messages) {
+			start = 0
+		}
+		if start == len(messages) && start > 0 {
+			return savedCount, nil
+		}
+		delta := messages[start:]
+		payloads := make([]string, len(delta))
+		total := 0
+		for i, m := range delta {
+			b, err := json.Marshal(m)
+			if err != nil {
+				return savedCount, errors.New("não foi possível guardar a conversa do agente")
+			}
+			total += len(b)
+			if total > historyLimit {
+				return savedCount, errors.New("histórico do agente excedeu o limite de armazenamento")
+			}
+			payloads[i] = string(b)
+		}
+		if err := inc.AppendNativeMessages(sessionID, start, payloads); err != nil {
+			return savedCount, errors.New("não foi possível guardar a conversa do agente")
+		}
+		return len(messages), nil
 	}
 	data, err := json.Marshal(messages)
 	if err != nil {
-		return errors.New("não foi possível guardar a conversa do agente")
+		return savedCount, errors.New("não foi possível guardar a conversa do agente")
 	}
 	if len(data) > historyLimit {
-		return errors.New("histórico do agente excedeu o limite de armazenamento")
+		return savedCount, errors.New("histórico do agente excedeu o limite de armazenamento")
 	}
 	if err = store.SetNativeState(sessionID, "history", string(data)); err != nil {
-		return errors.New("não foi possível guardar a conversa do agente")
+		return savedCount, errors.New("não foi possível guardar a conversa do agente")
 	}
-	return nil
+	return len(messages), nil
 }
+
 func loadHistory(store agent.SessionStore, sessionID, ref, attachmentDir string) ([]agent.Message, bool, error) {
 	if store == nil || sessionID == "" || ref != "native:"+sessionID {
 		return nil, false, nil
 	}
-	raw, err := store.NativeState(sessionID, "history")
-	if err != nil {
-		return nil, false, err
-	}
-	if raw == "" {
-		return nil, false, nil
-	}
-	if len(raw) > historyLimit {
-		return nil, false, errors.New("histórico do agente é grande demais")
-	}
 	var history []agent.Message
-	if err = json.Unmarshal([]byte(raw), &history); err != nil {
-		return nil, false, errors.New("histórico do agente inválido")
+	if inc, ok := store.(incrementalHistoryStore); ok {
+		rows, err := inc.LoadNativeMessages(sessionID)
+		if err != nil {
+			return nil, false, err
+		}
+		if len(rows) > 0 {
+			history = make([]agent.Message, 0, len(rows))
+			total := 0
+			for _, row := range rows {
+				total += len(row)
+				if total > historyLimit {
+					return nil, false, errors.New("histórico do agente é grande demais")
+				}
+				var m agent.Message
+				if err := json.Unmarshal([]byte(row), &m); err != nil {
+					return nil, false, errors.New("histórico do agente inválido")
+				}
+				history = append(history, m)
+			}
+		}
+	}
+	if len(history) == 0 {
+		raw, err := store.NativeState(sessionID, "history")
+		if err != nil {
+			return nil, false, err
+		}
+		if raw == "" {
+			return nil, false, nil
+		}
+		if len(raw) > historyLimit {
+			return nil, false, errors.New("histórico do agente é grande demais")
+		}
+		if err = json.Unmarshal([]byte(raw), &history); err != nil {
+			return nil, false, errors.New("histórico do agente inválido")
+		}
 	}
 	history = repairHistory(history)
 	var root *os.Root

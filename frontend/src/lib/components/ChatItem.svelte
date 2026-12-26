@@ -156,7 +156,10 @@
           aria-expanded={stepOpen}
           onclick={() => (stepOpen = !stepOpen)}
         >
-          <span class={['status-dot', item.status ?? 'completed', { pulse: toolRunning }]} aria-hidden="true"></span>
+          <span
+            class={['status-dot', item.status ?? 'completed', { pulse: toolRunning }]}
+            aria-hidden="true"
+          ></span>
           <span class="tool-title"><Mentions text={toolTitle} /></span>
           <span class="tool-chevron" aria-hidden="true"><Icon name="down" /></span>
         </button>
@@ -165,7 +168,10 @@
         {/if}
       {:else}
         <div class="tool-row static">
-          <span class={['status-dot', item.status ?? 'completed', { pulse: toolRunning }]} aria-hidden="true"></span>
+          <span
+            class={['status-dot', item.status ?? 'completed', { pulse: toolRunning }]}
+            aria-hidden="true"
+          ></span>
           <span class="tool-title"><Mentions text={toolTitle} /></span>
         </div>
       {/if}

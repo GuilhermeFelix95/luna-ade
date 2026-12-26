@@ -75,7 +75,7 @@ func (d Driver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drive
 		}
 		remotes = append(remotes, remote)
 	}
-	return &conversation{history: history, meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, pluginTools: d.PluginTools, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, systemPrompt: cfg.SystemPrompt, pending: map[string]chan bool{}}, nil
+	return &conversation{history: history, savedCount: len(history), meter: meter, store: d.Store, sessionID: cfg.SessionID, resumed: resumed, remotes: remotes, pluginTools: d.PluginTools, registry: d.Registry, workspace: w, dir: cfg.Dir, events: make(chan drivers.Event, 64), ctx: runCtx, stop: cancel, allowAll: cfg.AllowAll, planning: cfg.Question != "", autoImplement: cfg.PlanAutoImplement, systemPrompt: cfg.SystemPrompt, pending: map[string]chan bool{}}, nil
 }
 
 type conversation struct {
@@ -93,6 +93,7 @@ type conversation struct {
 	model         string
 	effort        string // empty: the API's default
 	history       []agent.Message
+	savedCount    int
 	allowAll      bool
 	planning      bool
 	autoImplement bool
@@ -497,8 +498,15 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			if err == nil {
 				c.mu.Lock()
 				c.history = compacted
+				c.savedCount = 0
 				c.mu.Unlock()
-				err = saveHistory(c.store, c.sessionID, compacted)
+				var n int
+				n, err = saveHistoryIncremental(c.store, c.sessionID, compacted, 0)
+				if err == nil {
+					c.mu.Lock()
+					c.savedCount = n
+					c.mu.Unlock()
+				}
 			}
 			if err != nil || follow == "" {
 				finish(err)
@@ -506,7 +514,18 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			}
 			history, text = compacted, follow
 		}
-		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error { return saveHistory(c.store, c.sessionID, messages) }, Approver: c, MaxSteps: 100, Guard: guardFn, AfterResponse: func(m agent.Message) bool {
+		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error {
+			c.mu.Lock()
+			prev := c.savedCount
+			c.mu.Unlock()
+			n, saveErr := saveHistoryIncremental(c.store, c.sessionID, messages, prev)
+			if saveErr == nil {
+				c.mu.Lock()
+				c.savedCount = n
+				c.mu.Unlock()
+			}
+			return saveErr
+		}, Approver: c, MaxSteps: 100, Guard: guardFn, AfterResponse: func(m agent.Message) bool {
 			stop := gate.after(m)
 			if stop {
 				c.emit(drivers.Text{Text: "\n\nPara autorizar a implementação, responda: pode implementar."})
@@ -526,9 +545,14 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 		repaired := repairHistory(result)
 		c.mu.Lock()
 		c.history = repaired
+		prev := c.savedCount
 		c.mu.Unlock()
 		if err != nil {
-			_ = saveHistory(c.store, c.sessionID, repaired)
+			if n, saveErr := saveHistoryIncremental(c.store, c.sessionID, repaired, prev); saveErr == nil {
+				c.mu.Lock()
+				c.savedCount = n
+				c.mu.Unlock()
+			}
 		}
 		finish(err)
 	}()

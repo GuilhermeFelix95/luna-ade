@@ -24,6 +24,8 @@ type Window struct {
 func (w *Window) SetUnsaved(unsaved bool) { w.unsaved.Store(unsaved) }
 
 // HoldsClose says whether closing must be confirmed first.
+//
+//wails:ignore
 func (w *Window) HoldsClose() bool { return w.unsaved.Load() }
 
 // Quit closes the app, giving up what was not saved.

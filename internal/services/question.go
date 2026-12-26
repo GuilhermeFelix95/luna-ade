@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -59,9 +58,7 @@ type questionReply struct {
 
 // questionServer is a loopback-only HTTP MCP server exposing ask_question.
 type questionServer struct {
-	ln     net.Listener
-	server *http.Server
-	url    string
+	http *mcpHTTPServer
 
 	seq     atomic.Uint64
 	mu      sync.Mutex
@@ -74,26 +71,21 @@ func newQuestionServer(
 	ask func(ctx context.Context, sessionID, requestID string, questions []core.Question) ([]string, bool, error),
 	plan func(sessionID string, steps []core.PlanEntry) error,
 ) (*questionServer, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return nil, err
-	}
 	qs := &questionServer{
-		ln:      ln,
-		url:     "http://" + ln.Addr().String() + "/mcp/",
 		waiters: map[string]chan questionReply{},
 		ask:     ask,
 		plan:    plan,
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("/mcp/", qs.handle)
-	qs.server = &http.Server{Handler: mux}
-	go func() { _ = qs.server.Serve(ln) }()
+	srv, err := newMCPHTTPServer(qs.dispatch)
+	if err != nil {
+		return nil, err
+	}
+	qs.http = srv
 	return qs, nil
 }
 
 func (q *questionServer) sessionURL(sessionID string) string {
-	return q.url + sessionID
+	return q.http.url(sessionID)
 }
 
 func (q *questionServer) close() {
@@ -103,7 +95,7 @@ func (q *questionServer) close() {
 		delete(q.waiters, id)
 	}
 	q.mu.Unlock()
-	_ = q.server.Close()
+	q.http.close()
 }
 
 func (q *questionServer) register(requestID string) chan questionReply {
@@ -152,26 +144,7 @@ type rpcError struct {
 	Message string `json:"message"`
 }
 
-func (q *questionServer) handle(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	sessionID := strings.TrimPrefix(r.URL.Path, "/mcp/")
-	if sessionID == "" || strings.Contains(sessionID, "/") {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-	var req rpcRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeRPC(w, rpcResponse{JSONRPC: "2.0", Error: &rpcError{Code: -32700, Message: "invalid json"}})
-		return
-	}
-	// Notifications have no id.
-	if len(req.ID) == 0 || string(req.ID) == "null" {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
+func (q *questionServer) dispatch(w http.ResponseWriter, r *http.Request, sessionID string, req rpcRequest) {
 	switch req.Method {
 	case "initialize":
 		writeRPC(w, rpcResponse{

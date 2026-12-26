@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +15,10 @@ import (
 
 // emitEvery limits how often a streaming message is sent to the UI.
 const emitEvery = 80 * time.Millisecond
+
+// persistEvery limits how often an in-progress streaming message is checkpointed
+// to SQLite so a crash loses at most ~2s of output.
+const persistEvery = 2 * time.Second
 
 const loginRefused = "O agente recusou o login. Entre de novo no terminal (claude auth login, codex login ou opencode auth login)."
 
@@ -43,6 +46,9 @@ type chat struct {
 	next             int                // seq of the next item
 	stream           *core.Item         // message or thought still growing
 	streamBuf        strings.Builder    // accumulates stream text without O(N^2) copies
+	streamSent       int                // byte offset of streamBuf last emitted to UI
+	streamPersisted  int                // byte offset of streamBuf last saved to SQLite
+	streamSavedAt    time.Time          // last periodic partial save timestamp
 	msgID            string             // message of the agent stream belongs to
 	dirty            bool               // stream changed since it was last sent
 	dirtyTools       map[string]bool    // active tool updates waiting for the 80ms UI emit
@@ -95,7 +101,7 @@ func (s *Sessions) flush(id string, c *chat) {
 		}
 		s.save(id, c.stream)
 		c.streamBuf.Reset()
-		c.stream, c.dirty = nil, false
+		c.stream, c.dirty, c.streamSent, c.streamPersisted = nil, false, 0, 0
 	}
 }
 
@@ -197,7 +203,10 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 			}
 			// Compute handoff AFTER openAgent so a failed ResumeSession or a
 			// non-resumable agent still receives the prior conversation summary.
-			if !conv.Resumed() {
+			c.mu.Lock()
+			hasHistory := c.next > 0
+			c.mu.Unlock()
+			if !conv.Resumed() && hasHistory {
 				if past, err = s.pastHandoff(id); err != nil {
 					return err
 				}
@@ -325,7 +334,7 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	if err != nil {
 		return nil, err
 	}
-	items, err := s.store.Items(v.ID)
+	nextSeq, err := s.store.NextSeq(v.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -334,8 +343,8 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	defer cancel()
 	c.mu.Lock()
 	c.opening = cancel
-	if len(items) > 0 {
-		c.next = items[len(items)-1].Seq + 1
+	if nextSeq > c.next {
+		c.next = nextSeq
 	}
 	c.mu.Unlock()
 	s.setStatus(v.ID, core.StatusStarting, 0)
@@ -351,19 +360,13 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 			c.mu.Unlock()
 		}
 		if conv, preRestored = s.spareConversation(ctx, v, ref, browser, question); conv == nil {
-			sysPrompt, _ := s.promptSystemForSessions()
-			var pluginTools string
-			if s.Plugins != nil {
-				sysPrompt = s.Plugins.RunPromptHooks(ctx, "system", v.ID, v.AgentID, sysPrompt)
-				pluginTools = s.Plugins.MCPURL(v.ID)
-			}
 			driver := s.chatDriver(v.AgentID)
 			if driver == nil {
-				return nil, core.ErrAgentNotFound
+				err = core.ErrAgentNotFound
+			} else {
+				cfg, _ := s.buildConversationConfig(ctx, v.ID, v.AgentID, v.Worktree, ref, v.AllowAll, browser, question, planAuto)
+				conv, err = driver.Open(ctx, cfg)
 			}
-			conv, err = driver.Open(ctx, drivers.ConversationConfig{
-				SessionID: v.ID, AttachmentDir: filepath.Join(s.ImageDir, v.ID), Dir: v.Worktree, ResumeID: ref, AllowAll: v.AllowAll, Browser: browser, Question: question, PluginTools: pluginTools, PlanAutoImplement: planAuto, SystemPrompt: sysPrompt,
-			})
 		}
 	}
 	if errors.Is(err, core.ErrAuthRequired) {
@@ -396,6 +399,9 @@ func (s *Sessions) openAgent(v core.Session, c *chat, browser, question string, 
 	}
 	if err := s.store.SetAgentRef(v.ID, conv.Ref()); err != nil {
 		_ = conv.Stop()
+		s.setStatus(v.ID, core.StatusError, -1)
+		s.notice(v.ID, NoticeError)
+		s.giveBack(v.ID, c)
 		return nil, err
 	}
 	if ref != "" && !conv.Resumed() {
@@ -446,15 +452,42 @@ func (s *Sessions) consume(v core.Session, c *chat, conv drivers.Conversation, d
 			tick = nil
 			c.mu.Lock()
 			if c.dirty && c.stream != nil {
-				c.stream.Text = c.streamBuf.String()
+				full := c.streamBuf.String()
 				c.stream.Rev++
 				c.dirty = false
-				s.sink.Item(id, *c.stream)
+				// Periodic partial persistence so a crash loses at most ~persistEvery.
+				if len(full) > c.streamPersisted && time.Since(c.streamSavedAt) >= persistEvery {
+					snap := *c.stream
+					snap.Text = full
+					_ = s.store.PutItem(id, snap, now())
+					c.streamPersisted = len(full)
+					c.streamSavedAt = time.Now()
+				}
+				if s.isVisible(id) {
+					if ds, ok := s.sink.(DeltaSink); ok {
+						offset := c.streamSent
+						chunk := full[offset:]
+						c.streamSent = len(full)
+						ds.ItemDelta(id, core.ItemDelta{
+							Seq:    c.stream.Seq,
+							Rev:    c.stream.Rev,
+							Type:   c.stream.Type,
+							At:     c.stream.At,
+							Offset: offset,
+							Text:   chunk,
+						})
+					} else {
+						c.stream.Text = full
+						s.sink.Item(id, *c.stream)
+					}
+				}
 			}
 			for tid := range c.dirtyTools {
 				if item := c.tools[tid]; item != nil {
 					item.Rev++
-					s.sink.Item(id, *item)
+					if s.isVisible(id) {
+						s.sink.Item(id, *item)
+					}
 				}
 				delete(c.dirtyTools, tid)
 			}
@@ -483,6 +516,9 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 			s.flush(id, c)
 			c.stream = c.add(core.Item{Type: kind})
 			c.streamBuf.Reset()
+			c.streamSent = 0
+			c.streamPersisted = 0
+			c.streamSavedAt = time.Now()
 		}
 		c.msgID = e.ID
 		c.streamBuf.WriteString(e.Text)
@@ -517,6 +553,10 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 			delete(c.dirtyTools, e.ID)
 			delete(c.unsavedTools, e.ID)
 			s.save(id, item)
+			// Release finished tool outputs from RAM once persisted to SQLite.
+			if !isActiveToolStatus(item.Status) {
+				delete(c.tools, e.ID)
+			}
 		}
 	case drivers.Plan:
 		s.flush(id, c)
@@ -688,6 +728,52 @@ type HistoryPage struct {
 
 // HistoryPage returns up to limit items before beforeSeq (or the latest when
 // beforeSeq <= 0), including what is still growing on the initial page.
+// overlayLive merges in-memory state (resolved approvals, unsaved in-progress
+// tools, and the active streaming item) onto items loaded from SQLite.
+// c.mu must be held.
+func (c *chat) overlayLive(items []core.Item, includeLatest bool) []core.Item {
+	bySeq := make(map[int]int, len(items))
+	for i := range items {
+		bySeq[items[i].Seq] = i
+		// An approval left over from another run can no longer be answered.
+		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
+			items[i].Resolved = true
+		}
+	}
+	if len(c.unsavedTools) > 0 {
+		var extra []core.Item
+		for tid := range c.unsavedTools {
+			t := c.tools[tid]
+			if t == nil {
+				continue
+			}
+			if idx, ok := bySeq[t.Seq]; ok {
+				items[idx] = *t
+			} else if includeLatest {
+				extra = append(extra, *t)
+			}
+		}
+		if len(extra) > 0 {
+			for i := 1; i < len(extra); i++ {
+				for j := i; j > 0 && extra[j].Seq < extra[j-1].Seq; j-- {
+					extra[j], extra[j-1] = extra[j-1], extra[j]
+				}
+			}
+			items = append(items, extra...)
+		}
+	}
+	if includeLatest && c.stream != nil {
+		item := *c.stream
+		item.Text = c.streamBuf.String()
+		if idx, ok := bySeq[item.Seq]; ok {
+			items[idx] = item
+		} else {
+			items = append(items, item)
+		}
+	}
+	return items
+}
+
 func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (HistoryPage, error) {
 	if limit <= 0 {
 		limit = 40
@@ -701,16 +787,7 @@ func (s *Sessions) HistoryPage(id string, beforeSeq, limit int) (HistoryPage, er
 	if err != nil {
 		return HistoryPage{}, err
 	}
-	for i := range items {
-		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
-			items[i].Resolved = true
-		}
-	}
-	if beforeSeq <= 0 && c.stream != nil {
-		item := *c.stream
-		item.Text = c.streamBuf.String()
-		items = append(items, item)
-	}
+	items = c.overlayLive(items, beforeSeq <= 0)
 	return HistoryPage{Items: items, HasMore: hasMore}, nil
 }
 
@@ -723,17 +800,7 @@ func (s *Sessions) History(id string) ([]core.Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	for i := range items {
-		// An approval left over from another run can no longer be answered.
-		if items[i].Type == core.ItemApproval && c.pending[items[i].RequestID] == nil {
-			items[i].Resolved = true
-		}
-	}
-	if c.stream != nil {
-		item := *c.stream
-		item.Text = c.streamBuf.String()
-		items = append(items, item)
-	}
+	items = c.overlayLive(items, true)
 	return items, nil
 }
 

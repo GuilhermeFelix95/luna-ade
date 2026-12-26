@@ -1,39 +1,34 @@
 package services
 
 import (
-	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
-	"time"
 )
 
 // pluginMCPServer exposes loaded plugin tools over localhost HTTP JSON-RPC so
 // external ACP CLIs (Claude Code, Codex, OpenCode, Antigravity) can invoke them.
 type pluginMCPServer struct {
 	plugins *Plugins
-	ln      net.Listener
-	srv     *http.Server
-	baseURL string
-	once    sync.Once
+	http    *mcpHTTPServer
+
+	mu     sync.Mutex
+	tokens map[string]string // spare token -> bound sessionID ("" until bound)
 }
 
 func newPluginMCPServer(p *Plugins) (*pluginMCPServer, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	m := &pluginMCPServer{
+		plugins: p,
+		tokens:  map[string]string{},
+	}
+	srv, err := newMCPHTTPServer(m.dispatch)
 	if err != nil {
 		return nil, err
 	}
-	m := &pluginMCPServer{
-		plugins: p,
-		ln:      ln,
-		baseURL: "http://" + ln.Addr().String() + "/mcp/",
-	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("/mcp/", m.handle)
-	m.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
-	go func() { _ = m.srv.Serve(ln) }()
+	m.http = srv
 	return m, nil
 }
 
@@ -41,55 +36,109 @@ func (m *pluginMCPServer) close() {
 	if m == nil {
 		return
 	}
-	m.once.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		_ = m.srv.Shutdown(ctx)
-		_ = m.ln.Close()
-	})
+	m.http.close()
 }
 
 func (m *pluginMCPServer) url(sessionID string) string {
-	return m.baseURL + sessionID
+	return m.http.url(sessionID)
 }
 
-// MCPURL returns the session-scoped MCP HTTP endpoint exposing plugin tools,
-// or "" when no plugin tools are loaded.
-func (p *Plugins) MCPURL(sessionID string) string {
-	if p == nil || p.safe || sessionID == "" || len(p.Tools()) == 0 {
-		return ""
+func (p *Plugins) ensureMCPServer() *pluginMCPServer {
+	if p == nil || p.safe || len(p.Tools()) == 0 {
+		return nil
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.mcp == nil {
 		srv, err := newPluginMCPServer(p)
 		if err != nil {
-			return ""
+			return nil
 		}
 		p.mcp = srv
 	}
-	return p.mcp.url(sessionID)
+	return p.mcp
 }
 
-func (m *pluginMCPServer) handle(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+// MCPURL returns the session-scoped MCP HTTP endpoint exposing plugin tools,
+// or "" when no plugin tools are loaded.
+func (p *Plugins) MCPURL(sessionID string) string {
+	if sessionID == "" {
+		return ""
+	}
+	srv := p.ensureMCPServer()
+	if srv == nil {
+		return ""
+	}
+	return srv.url(sessionID)
+}
+
+// MCPSpareURL mints a temporary token URL for a pre-opened (spare) agent whose
+// session does not exist yet. Call BindMCPToken once the spare is claimed by a
+// session, or DropMCPToken if it is discarded.
+func (p *Plugins) MCPSpareURL() (token, url string) {
+	srv := p.ensureMCPServer()
+	if srv == nil {
+		return "", ""
+	}
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", ""
+	}
+	token = "spare-" + hex.EncodeToString(raw[:])
+	srv.mu.Lock()
+	srv.tokens[token] = ""
+	srv.mu.Unlock()
+	return token, srv.url(token)
+}
+
+// BindMCPToken associates a previously minted spare token with a real session ID.
+func (p *Plugins) BindMCPToken(token, sessionID string) {
+	if p == nil || token == "" || sessionID == "" {
 		return
 	}
-	sessionID := strings.TrimPrefix(r.URL.Path, "/mcp/")
-	if sessionID == "" || strings.Contains(sessionID, "/") {
-		w.WriteHeader(http.StatusNotFound)
+	p.mu.Lock()
+	srv := p.mcp
+	p.mu.Unlock()
+	if srv == nil {
 		return
 	}
-	var req rpcRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeRPC(w, rpcResponse{JSONRPC: "2.0", Error: &rpcError{Code: -32700, Message: "invalid json"}})
+	srv.mu.Lock()
+	if _, ok := srv.tokens[token]; ok {
+		srv.tokens[token] = sessionID
+	}
+	srv.mu.Unlock()
+}
+
+// DropMCPToken removes an unclaimed spare token.
+func (p *Plugins) DropMCPToken(token string) {
+	if p == nil || token == "" {
 		return
 	}
-	if len(req.ID) == 0 || string(req.ID) == "null" {
-		w.WriteHeader(http.StatusAccepted)
+	p.mu.Lock()
+	srv := p.mcp
+	p.mu.Unlock()
+	if srv == nil {
 		return
 	}
+	srv.mu.Lock()
+	delete(srv.tokens, token)
+	srv.mu.Unlock()
+}
+
+func (m *pluginMCPServer) resolveSession(key string) (string, bool) {
+	if !strings.HasPrefix(key, "spare-") {
+		return key, true
+	}
+	m.mu.Lock()
+	sid, ok := m.tokens[key]
+	m.mu.Unlock()
+	if !ok || sid == "" {
+		return "", false
+	}
+	return sid, true
+}
+
+func (m *pluginMCPServer) dispatch(w http.ResponseWriter, r *http.Request, key string, req rpcRequest) {
 	switch req.Method {
 	case "initialize":
 		writeRPC(w, rpcResponse{
@@ -128,6 +177,18 @@ func (m *pluginMCPServer) handle(w http.ResponseWriter, r *http.Request) {
 			Result:  map[string]any{"tools": out},
 		})
 	case "tools/call":
+		sessionID, ok := m.resolveSession(key)
+		if !ok {
+			writeRPC(w, rpcResponse{
+				JSONRPC: "2.0",
+				ID:      req.ID,
+				Result: map[string]any{
+					"isError": true,
+					"content": []map[string]any{{"type": "text", "text": "session not bound"}},
+				},
+			})
+			return
+		}
 		m.handleCall(w, r, sessionID, req)
 	default:
 		writeRPC(w, rpcResponse{

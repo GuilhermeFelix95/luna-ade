@@ -37,10 +37,21 @@ type Item struct {
 	Item      core.Item `json:"item"`
 }
 
+// ItemDelta is an incremental text chunk appended to a streaming item.
+type ItemDelta struct {
+	SessionID string         `json:"sessionId"`
+	Delta     core.ItemDelta `json:"delta"`
+}
+
 // CodexLogin notifies the UI when the local OAuth callback completes.
 type CodexLogin struct {
 	OK    bool   `json:"ok"`
 	Error string `json:"error,omitempty"`
+}
+
+// WorktreeChanged notifies the UI that files or git refs changed in a session's worktree.
+type WorktreeChanged struct {
+	SessionID string `json:"sessionId"`
 }
 
 func init() {
@@ -53,12 +64,14 @@ func init() {
 	application.RegisterEvent[Returned]("session.returned")
 	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
+	application.RegisterEvent[ItemDelta]("session.item.delta")
 	application.RegisterEvent[Context]("session.context")
 	application.RegisterEvent[Billing]("session.billing")
 	application.RegisterEvent[Output]("terminal.output")
 	application.RegisterEvent[Status]("session.status")
 	application.RegisterEvent[Opened]("session.open")
 	application.RegisterEvent[services.PrepRun]("session.prep")
+	application.RegisterEvent[WorktreeChanged]("worktree.changed")
 	application.RegisterEvent[NoticeSound]("notify.sound")
 	application.RegisterEvent[application.Void]("window.unsaved")
 }
@@ -140,6 +153,11 @@ func (Events) Item(sessionID string, item core.Item) {
 	application.Get().Event.Emit("session.item", Item{sessionID, item})
 }
 
+// ItemDelta implements services.DeltaSink.
+func (Events) ItemDelta(sessionID string, delta core.ItemDelta) {
+	application.Get().Event.Emit("session.item.delta", ItemDelta{sessionID, delta})
+}
+
 // LoginOutput implements services.LoginSink.
 func (Events) LoginOutput(data []byte) {
 	application.Get().Event.Emit("login.output", LoginOutput{base64.StdEncoding.EncodeToString(data)})
@@ -150,6 +168,11 @@ func (Events) LoginExit(code int) { application.Get().Event.Emit("login.exit", L
 
 // Prep tells the UI how the preparation of a copy goes.
 func (Events) Prep(run services.PrepRun) { application.Get().Event.Emit("session.prep", run) }
+
+// WorktreeChanged tells the UI to refresh git status for a session.
+func (Events) WorktreeChanged(sessionID string) {
+	application.Get().Event.Emit("worktree.changed", WorktreeChanged{sessionID})
+}
 
 // Billing is native agent usage for one session.
 type Billing struct {

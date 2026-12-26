@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"runtime"
@@ -43,22 +44,47 @@ func CommandToolWithTimeout(dir string, timeout time.Duration) Tool {
 			shell = "powershell.exe"
 			argv = []string{"-NoProfile", "-NonInteractive", "-Command", args.Command}
 		}
+		pr, pw, err := os.Pipe()
+		if err != nil {
+			return "", err
+		}
 		cmd := exec.Command(shell, argv...)
 		cmd.Dir = dir
 		cmd.Env = os.Environ()
 		out := &boundedOutput{}
-		cmd.Stdout = out
-		cmd.Stderr = out
+		cmd.Stdout = pw
+		cmd.Stderr = pw
 		proctree.Lead(cmd)
 		if err := cmd.Start(); err != nil {
+			_ = pr.Close()
+			_ = pw.Close()
 			return "", err
 		}
+		_ = pw.Close()
+		copyDone := make(chan struct{})
+		go func() {
+			_, _ = io.Copy(out, pr)
+			close(copyDone)
+		}()
 		group := proctree.Join(cmd.Process)
 		defer group.Close()
 		done := make(chan error, 1)
 		go func() { done <- cmd.Wait() }()
+		finish := func() {
+			// Kill any lingering background children so none stay orphaned and
+			// the pipe write end closes promptly.
+			group.Kill()
+			select {
+			case <-copyDone:
+			case <-time.After(500 * time.Millisecond):
+				_ = pr.Close()
+				<-copyDone
+			}
+			_ = pr.Close()
+		}
 		select {
 		case err := <-done:
+			finish()
 			if err != nil {
 				return out.String(), fmt.Errorf("command failed: %w", err)
 			}
@@ -66,6 +92,7 @@ func CommandToolWithTimeout(dir string, timeout time.Duration) Tool {
 		case <-ctx.Done():
 			group.Kill()
 			<-done
+			finish()
 			return out.String(), ctx.Err()
 		}
 	}}

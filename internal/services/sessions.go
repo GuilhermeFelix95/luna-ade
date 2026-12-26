@@ -56,10 +56,12 @@ type Sessions struct {
 	// with locks held, so it must not block.
 	OnNotice func(Notice)
 	// OnPrep, if set, is told how the preparation of a copy goes.
-	OnPrep   func(PrepRun)
-	preps    map[string]*preparing
-	prepRuns map[string]PrepRun
-	spares   map[string]*spare
+	OnPrep func(PrepRun)
+	// OnWorktreeChange, if set, is called when files or git refs change in a visible session's worktree.
+	OnWorktreeChange func(sessionID string)
+	preps            map[string]*preparing
+	prepRuns         map[string]PrepRun
+	spares           map[string]*spare
 	// How long an idle agent is kept, when it can resume and when it cannot.
 	spareRest, longRest time.Duration
 	// PluginDir is where @luna-plugin tells the agent to write.
@@ -73,6 +75,60 @@ type Sessions struct {
 	// Browser gives @luna-browser its browser; nil: the command does nothing.
 	Browser   *Browser
 	questions *questionServer
+
+	visibleMu  sync.RWMutex
+	visibleSet bool
+	visible    map[string]bool
+	watcher    *worktreeWatcher
+}
+
+// SetVisible records which sessions are currently visible in the UI.
+// Non-visible sessions skip streaming text deltas and rely on status events
+// plus HistoryPage when reopened. Visible sessions also have their worktrees
+// watched via fsnotify when available.
+func (s *Sessions) SetVisible(ids []string) {
+	next := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if id != "" {
+			next[id] = true
+		}
+	}
+	s.visibleMu.Lock()
+	s.visibleSet = true
+	s.visible = next
+	if s.watcher == nil && s.OnWorktreeChange != nil {
+		s.watcher = newWorktreeWatcher(s.OnWorktreeChange)
+	}
+	w := s.watcher
+	s.visibleMu.Unlock()
+
+	if w != nil {
+		targets := make(map[string]string, len(next))
+		for id := range next {
+			if v, err := s.store.Session(id); err == nil && isDir(v.Worktree) {
+				targets[id] = v.Worktree
+			}
+		}
+		go w.sync(targets)
+	}
+}
+
+// WatchingWorktree reports whether fsnotify is actively watching the session's
+// worktree (so the UI does not need aggressive git polling).
+func (s *Sessions) WatchingWorktree(id string) bool {
+	s.visibleMu.RLock()
+	w := s.watcher
+	s.visibleMu.RUnlock()
+	return w.watching(id)
+}
+
+func (s *Sessions) isVisible(id string) bool {
+	s.visibleMu.RLock()
+	defer s.visibleMu.RUnlock()
+	if !s.visibleSet {
+		return true
+	}
+	return s.visible[id]
 }
 
 // Agents are the processes a session can run.

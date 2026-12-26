@@ -131,7 +131,6 @@ const pt = {
   noCommand: 'Nenhuma skill ou comando com esse nome.',
   loadingCommands: 'Carregando skills…',
   questionTitle: 'Planejamento',
-  questionToggle: 'Planejar',
   questionToggleOn:
     'Ativado: todo pedido passa pelo modo Planejamento (@luna-plan). Clique para desativar.',
   questionToggleOff:
@@ -143,9 +142,7 @@ const pt = {
   questionOther: 'Outro…',
   questionSend: 'Enviar respostas',
   questionCancelled: 'Rodada cancelada.',
-  expand: 'Abrir painel',
   changes: 'Alterações',
-  changedFiles: (n: number) => `Alterações, ${n} ${n === 1 ? 'arquivo' : 'arquivos'}`,
   panel: 'Alterações e terminal',
   panelWidth: 'Largura do painel',
   collapse: 'Recolher painel',
@@ -208,7 +205,6 @@ const pt = {
   searchPlaceholder: 'Buscar por título, branch ou mensagem…',
   searchEmpty: 'Nenhuma sessão encontrada.',
   searchMatchBranch: 'branch',
-  searchMatchMessage: 'mensagem',
   rename: 'Renomear',
   sessionName: 'Nome da sessão',
   archive: 'Arquivar',
@@ -409,7 +405,6 @@ const pt = {
   cliLunaMode: 'Motor da Luna (experimental)',
   cliModeIntro:
     'Cada CLI abaixo funciona de duas formas: como agente oficial (ACP) direto no seletor ou como provedor dentro do motor próprio da Luna.',
-  noLunaModels: 'Nenhum modelo carregado. Confira sua chave ou provedor em Provedores de API.',
   loginNote: (id: string) => {
     const command = { codex: 'codex login', opencode: 'opencode auth login', agy: 'agy login' }[id];
     const account = id === 'agy' ? ' da sua conta Google' : '';

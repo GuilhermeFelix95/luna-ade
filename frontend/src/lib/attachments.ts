@@ -1,7 +1,7 @@
 // The files of a message being written, each at a mark such as [img1] in it.
 import type { Attached, Message } from '../../bindings/luna/internal/core';
 
-export const maxAttachments = 10;
+const maxAttachments = 10;
 
 const marker = (file: Attached) => `[${file.mark}]`;
 
