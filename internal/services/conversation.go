@@ -15,6 +15,10 @@ import (
 // emitEvery limits how often a streaming message is sent to the UI.
 const emitEvery = 80 * time.Millisecond
 
+// persistEvery limits how often an in-progress streaming message is checkpointed
+// to SQLite so a crash loses at most ~2s of output.
+const persistEvery = 2 * time.Second
+
 const loginRefused = "O agente recusou o login. Entre de novo no terminal (claude auth login, codex login ou opencode auth login)."
 
 const notResumed = "A conversa anterior não pôde ser retomada: o agente não se lembra dela."
@@ -39,9 +43,12 @@ type chat struct {
 	commandsTimedOut bool               // conv did not publish commands within listTimeout
 	queue            []core.Message     // waiting for the turn to end
 	next             int                // seq of the next item
-	stream           *core.Item         // message or thought still growing
-	streamBuf        strings.Builder    // accumulates stream text without O(N^2) copies
-	msgID            string             // message of the agent stream belongs to
+	stream          *core.Item      // message or thought still growing
+	streamBuf       strings.Builder // accumulates stream text without O(N^2) copies
+	streamSent      int             // byte offset of streamBuf last emitted to UI
+	streamPersisted int             // byte offset of streamBuf last saved to SQLite
+	streamSavedAt   time.Time       // last periodic partial save timestamp
+	msgID           string          // message of the agent stream belongs to
 	dirty            bool               // stream changed since it was last sent
 	dirtyTools       map[string]bool    // active tool updates waiting for the 80ms UI emit
 	unsavedTools     map[string]bool    // tool updates not yet persisted to SQLite
@@ -93,7 +100,7 @@ func (s *Sessions) flush(id string, c *chat) {
 		}
 		s.save(id, c.stream)
 		c.streamBuf.Reset()
-		c.stream, c.dirty = nil, false
+		c.stream, c.dirty, c.streamSent, c.streamPersisted = nil, false, 0, 0
 	}
 }
 
@@ -441,15 +448,42 @@ func (s *Sessions) consume(v core.Session, c *chat, conv drivers.Conversation, d
 			tick = nil
 			c.mu.Lock()
 			if c.dirty && c.stream != nil {
-				c.stream.Text = c.streamBuf.String()
+				full := c.streamBuf.String()
 				c.stream.Rev++
 				c.dirty = false
-				s.sink.Item(id, *c.stream)
+				// Periodic partial persistence so a crash loses at most ~persistEvery.
+				if len(full) > c.streamPersisted && time.Since(c.streamSavedAt) >= persistEvery {
+					snap := *c.stream
+					snap.Text = full
+					_ = s.store.PutItem(id, snap, now())
+					c.streamPersisted = len(full)
+					c.streamSavedAt = time.Now()
+				}
+				if s.isVisible(id) {
+					if ds, ok := s.sink.(DeltaSink); ok {
+						offset := c.streamSent
+						chunk := full[offset:]
+						c.streamSent = len(full)
+						ds.ItemDelta(id, core.ItemDelta{
+							Seq:    c.stream.Seq,
+							Rev:    c.stream.Rev,
+							Type:   c.stream.Type,
+							At:     c.stream.At,
+							Offset: offset,
+							Text:   chunk,
+						})
+					} else {
+						c.stream.Text = full
+						s.sink.Item(id, *c.stream)
+					}
+				}
 			}
 			for tid := range c.dirtyTools {
 				if item := c.tools[tid]; item != nil {
 					item.Rev++
-					s.sink.Item(id, *item)
+					if s.isVisible(id) {
+						s.sink.Item(id, *item)
+					}
 				}
 				delete(c.dirtyTools, tid)
 			}
@@ -478,6 +512,9 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 			s.flush(id, c)
 			c.stream = c.add(core.Item{Type: kind})
 			c.streamBuf.Reset()
+			c.streamSent = 0
+			c.streamPersisted = 0
+			c.streamSavedAt = time.Now()
 		}
 		c.msgID = e.ID
 		c.streamBuf.WriteString(e.Text)

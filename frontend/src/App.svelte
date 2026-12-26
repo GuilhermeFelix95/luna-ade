@@ -166,6 +166,10 @@
     const any = unsaved.length > 0;
     void Window.SetUnsaved(any);
   });
+  $effect(() => {
+    const visibleIds = app.panes.filter((p) => app.sessions.some((s) => s.id === p));
+    void Sessions.SetVisible(visibleIds);
+  });
   onMount(() => Events.On('window.unsaved', () => (quitting = true)));
   // A notice was clicked.
   onMount(() => Events.On('session.open', ({ data }) => show(data.sessionId)));

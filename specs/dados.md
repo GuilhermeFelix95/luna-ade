@@ -73,7 +73,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 - Backup de rejeição: `backups/<session_id>/<instante em ns>/<caminho do arquivo>`, permissão 0600; link simbólico vira `<caminho>.symlink` com o destino. Os backups ficam mesmo depois de excluir a sessão.
 - Ao abrir, toda sessão passa a `exited`: nenhum processo sobrevive ao fechamento.
 - `XDG_DATA_HOME`, se absoluto, substitui `~/.local/share`.
-- Mensagens em streaming são gravadas já consolidadas, não token a token.
+- Mensagens em streaming são enviadas à interface em deltas incrementais e gravadas periodicamente no banco (~2 s quando alteradas) além da gravação consolidada no fim, limitando a perda em caso de queda.
 - Saída de terminal não é persistida (pode conter segredos); fica só num buffer em memória com limite de 1 MB por sessão.
 - Projeto removido apaga registros da Luna, nunca o repositório do usuário.
 - Versão 4: coluna `sessions.allow_all` (0 = pedir permissão) e agentes `codex-acp` e `opencode-acp`.

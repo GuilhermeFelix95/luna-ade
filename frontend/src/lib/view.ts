@@ -144,6 +144,56 @@ export function mergeItem<T extends { seq: number; rev: number }>(items: T[], it
   return items[at].rev > item.rev ? items : items.toSpliced(at, 1, item);
 }
 
+export interface TextDelta {
+  seq: number;
+  rev: number;
+  type: string;
+  at?: number;
+  offset: number;
+  text: string;
+}
+
+// Applies an incremental streaming delta to items. Reports gap=true when an
+// earlier revision was missed so the caller can resync via HistoryPage.
+export function applyItemDelta<
+  T extends { seq: number; rev: number; type: string; at?: number; text?: string },
+>(items: T[], delta: TextDelta): { items: T[]; gap: boolean } {
+  const at = items.findIndex((i) => i.seq >= delta.seq);
+  if (at < 0 || items[at].seq !== delta.seq) {
+    if (delta.offset !== 0) return { items, gap: true };
+    const created = {
+      seq: delta.seq,
+      rev: delta.rev,
+      type: delta.type,
+      at: delta.at ?? 0,
+      text: delta.text,
+    } as T;
+    return {
+      items: at < 0 ? [...items, created] : items.toSpliced(at, 0, created),
+      gap: false,
+    };
+  }
+  const existing = items[at];
+  if (delta.rev <= existing.rev) return { items, gap: false };
+  if (delta.offset === 0) {
+    return {
+      items: items.toSpliced(at, 1, { ...existing, rev: delta.rev, text: delta.text }),
+      gap: false,
+    };
+  }
+  if (delta.rev !== existing.rev + 1) {
+    return { items, gap: true };
+  }
+  return {
+    items: items.toSpliced(at, 1, {
+      ...existing,
+      rev: delta.rev,
+      text: (existing.text ?? '') + delta.text,
+    }),
+    gap: false,
+  };
+}
+
 // Merges two seq-sorted item lists in O(n + m), returning current unchanged
 // when no new or newer item was introduced (avoids redundant Svelte renders).
 export function mergeItems<T extends { seq: number; rev: number }>(

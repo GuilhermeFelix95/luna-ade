@@ -73,6 +73,35 @@ type Sessions struct {
 	// Browser gives @luna-browser its browser; nil: the command does nothing.
 	Browser   *Browser
 	questions *questionServer
+
+	visibleMu  sync.RWMutex
+	visibleSet bool
+	visible    map[string]bool
+}
+
+// SetVisible records which sessions are currently visible in the UI.
+// Non-visible sessions skip streaming text deltas and rely on status events
+// plus HistoryPage when reopened.
+func (s *Sessions) SetVisible(ids []string) {
+	next := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if id != "" {
+			next[id] = true
+		}
+	}
+	s.visibleMu.Lock()
+	s.visibleSet = true
+	s.visible = next
+	s.visibleMu.Unlock()
+}
+
+func (s *Sessions) isVisible(id string) bool {
+	s.visibleMu.RLock()
+	defer s.visibleMu.RUnlock()
+	if !s.visibleSet {
+		return true
+	}
+	return s.visible[id]
 }
 
 // Agents are the processes a session can run.

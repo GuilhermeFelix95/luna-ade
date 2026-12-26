@@ -115,6 +115,16 @@ type Item struct {
 	Answer    string     `json:"answer,omitempty"` // chosen option; empty: cancelled
 }
 
+// ItemDelta is an incremental text chunk appended to a streaming item.
+type ItemDelta struct {
+	Seq    int    `json:"seq"`
+	Rev    int    `json:"rev"`
+	Type   string `json:"type"`
+	At     int64  `json:"at,omitempty"`
+	Offset int    `json:"offset"` // 0 when starting a new streaming item
+	Text   string `json:"text"`
+}
+
 // Question is one decision the agent asks the user via ask_question.
 type Question struct {
 	Question      string   `json:"question"`

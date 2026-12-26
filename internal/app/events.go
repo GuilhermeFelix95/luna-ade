@@ -37,6 +37,12 @@ type Item struct {
 	Item      core.Item `json:"item"`
 }
 
+// ItemDelta is an incremental text chunk appended to a streaming item.
+type ItemDelta struct {
+	SessionID string         `json:"sessionId"`
+	Delta     core.ItemDelta `json:"delta"`
+}
+
 // CodexLogin notifies the UI when the local OAuth callback completes.
 type CodexLogin struct {
 	OK    bool   `json:"ok"`
@@ -53,6 +59,7 @@ func init() {
 	application.RegisterEvent[Returned]("session.returned")
 	application.RegisterEvent[Catalog]("agent.catalog")
 	application.RegisterEvent[Item]("session.item")
+	application.RegisterEvent[ItemDelta]("session.item.delta")
 	application.RegisterEvent[Context]("session.context")
 	application.RegisterEvent[Billing]("session.billing")
 	application.RegisterEvent[Output]("terminal.output")
@@ -138,6 +145,11 @@ func (Events) Context(sessionID string, usage core.ContextUsage) {
 // Item implements services.Sink.
 func (Events) Item(sessionID string, item core.Item) {
 	application.Get().Event.Emit("session.item", Item{sessionID, item})
+}
+
+// ItemDelta implements services.DeltaSink.
+func (Events) ItemDelta(sessionID string, delta core.ItemDelta) {
+	application.Get().Event.Emit("session.item.delta", ItemDelta{sessionID, delta})
 }
 
 // LoginOutput implements services.LoginSink.

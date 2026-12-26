@@ -33,7 +33,14 @@
   import { app, attempt, openFile, reload } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { answerFooters } from '../turns.ts';
-  import { blockedReason, errorText, mergeItem, mergeItems } from '../view.ts';
+  import {
+    applyItemDelta,
+    blockedReason,
+    errorText,
+    mergeItem,
+    mergeItems,
+    type TextDelta,
+  } from '../view.ts';
   import { waker } from '../wake.ts';
   import ChatComposer from './ChatComposer.svelte';
   import ChatItem from './ChatItem.svelte';
@@ -141,21 +148,58 @@
   // Items arriving while open animate/type; persisted history renders immediately.
   let alive = true;
   let flushFrame = 0;
+  let resyncing = false;
   const queuedItems = new Map<number, Item>();
+  const queuedDeltas: TextDelta[] = [];
   const fresh = new Set<number>();
   const optimisticSeqs = new Set<number>();
 
+  async function resyncLatest() {
+    if (resyncing || !alive) return;
+    resyncing = true;
+    try {
+      const page = await Sessions.HistoryPage(session.id, 0, PAGE_SIZE);
+      if (!alive) return;
+      const next = mergeItems(items, page.items ?? []);
+      if (next !== items) {
+        items = next;
+        setCachedHistory(session.id, next);
+      }
+    } catch {
+      // Transient resync failure; next flush or reload will recover.
+    } finally {
+      resyncing = false;
+    }
+  }
+
   function flushQueuedItems() {
     flushFrame = 0;
-    if (!alive || !queuedItems.size) return;
+    if (!alive || (!queuedItems.size && !queuedDeltas.length)) return;
     let next = items;
+    let needResync = false;
+    for (const delta of queuedDeltas) {
+      if (!next.some((i) => i.seq === delta.seq)) fresh.add(delta.seq);
+      const res = applyItemDelta(next, delta);
+      next = res.items;
+      if (res.gap) needResync = true;
+    }
+    queuedDeltas.length = 0;
     for (const item of queuedItems.values()) {
       if (!next.some((i) => i.seq === item.seq)) fresh.add(item.seq);
       next = mergeItem(next, item);
     }
     queuedItems.clear();
-    items = next;
-    setCachedHistory(session.id, next);
+    if (next !== items) {
+      items = next;
+      setCachedHistory(session.id, next);
+    }
+    if (needResync) void resyncLatest();
+  }
+
+  function addDelta(delta: TextDelta) {
+    if (!alive) return;
+    queuedDeltas.push(delta);
+    if (!flushFrame) flushFrame = requestAnimationFrame(flushQueuedItems);
   }
 
   function add(item: Item) {
@@ -196,6 +240,9 @@
     const off = Events.On('session.item', ({ data }) => {
       if (data.sessionId === id) add(data.item);
     });
+    const offDelta = Events.On('session.item.delta', ({ data }) => {
+      if (data.sessionId === id) addDelta(data.delta);
+    });
     void attempt(async () => {
       const page = await Sessions.HistoryPage(id, 0, PAGE_SIZE);
       if (!alive) return;
@@ -224,7 +271,9 @@
       checking = 0;
       cancelAnimationFrame(flushFrame);
       queuedItems.clear();
+      queuedDeltas.length = 0;
       off();
+      offDelta();
     };
   });
 
