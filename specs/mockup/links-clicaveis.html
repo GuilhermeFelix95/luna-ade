@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mockup: links clicáveis</title>
+    <style>
+      :root {
+        --canvas: #181924;
+        --surface: #20212e;
+        --raise: #292b3b;
+        --line: #323447;
+        --text: #ecebf4;
+        --muted: #9899b0;
+        --accent: #aba6ff;
+        --on-accent: #17162b;
+        --moon: #f3c56b;
+        --error: #ff9d9f;
+        --add: #7ed8a8;
+        --add-bg: #7ed8a81a;
+        --term: #14151e;
+        --shadow: 0 12px 32px -16px #0009;
+        --font-mono: 'JetBrains Mono', 'Ubuntu Sans Mono', ui-monospace, monospace;
+        color-scheme: dark;
+      }
+      :root[data-theme='light'] {
+        --canvas: #eceef4;
+        --surface: #fff;
+        --raise: #f1f2f7;
+        --line: #e1e3ec;
+        --text: #1c1d2b;
+        --muted: #5d5f76;
+        --accent: #4a43c9;
+        --on-accent: #fff;
+        --moon: #8f5d00;
+        --error: #b02a30;
+        --add: #146c43;
+        --add-bg: #146c4314;
+        --term: #f5f6fa;
+        --shadow: 0 12px 32px -18px #1c1d2b40;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        padding: 24px 28px 64px;
+        background: var(--canvas);
+        color: var(--text);
+        font: 14px/1.6 'Inter', 'Ubuntu Sans', Cantarell, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: var(--raise);
+        border-radius: 8px;
+        min-height: 28px;
+        padding: 0 11px;
+        font-weight: 500;
+      }
+      button:hover {
+        filter: brightness(1.08);
+      }
+      .topbar {
+        max-width: 1280px;
+        margin: 0 auto 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .topbar h1 {
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        margin-right: auto;
+      }
+      .topbar p {
+        width: 100%;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .tabs {
+        display: inline-flex;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .tabs button {
+        background: none;
+        color: var(--muted);
+        min-height: 26px;
+        font-size: 12.5px;
+        border-radius: 7px;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--raise);
+        color: var(--text);
+      }
+      .section {
+        max-width: 1280px;
+        margin: 0 auto 34px;
+        display: grid;
+        gap: 12px;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .badge-num {
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--accent) 18%, transparent);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .section-head h2 {
+        font-size: 15px;
+        font-weight: 650;
+      }
+      .section-head .hint {
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      @media (max-width: 920px) {
+        .compare {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--canvas);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .card-label {
+        padding: 8px 14px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        font-size: 11.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+      .card-label.after {
+        color: var(--accent);
+      }
+      .card-body {
+        padding: 16px 18px;
+        display: grid;
+        gap: 11px;
+        font-size: 13.5px;
+      }
+
+      /* Links propostos */
+      .ext-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        color: var(--accent);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--accent) 48%, transparent);
+        text-underline-offset: 3px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: text-decoration-color 0.12s, background-color 0.12s;
+      }
+      .ext-link:hover {
+        text-decoration-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+      }
+      .ext-link .arrow {
+        font-size: 0.8em;
+        opacity: 0.78;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .file-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 1px 7px;
+        font-family: var(--font-mono);
+        font-size: 0.84em;
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 11%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+        border-radius: 6px;
+        cursor: pointer;
+        vertical-align: baseline;
+      }
+      .file-chip:hover {
+        background: color-mix(in srgb, var(--accent) 18%, transparent);
+        border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      }
+      .file-chip svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+      }
+      .file-chip .ln-tag {
+        color: var(--muted);
+        font-size: 0.92em;
+      }
+      .raw {
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        background: var(--raise);
+        padding: 1px 5px;
+        border-radius: 5px;
+      }
+      .blocked-pill {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--error);
+        background: color-mix(in srgb, var(--error) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--error) 28%, transparent);
+        padding: 1px 6px;
+        border-radius: 999px;
+        margin-left: 4px;
+      }
+
+      /* Terminal e Steps */
+      .term {
+        background: var(--term);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-family: var(--font-mono);
+        font-size: 12.2px;
+        line-height: 1.7;
+        overflow-x: auto;
+      }
+      .term .dim {
+        color: var(--muted);
+      }
+      .term .ok {
+        color: var(--add);
+      }
+      .term .u-link {
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .term .u-link:hover {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        border-radius: 3px;
+      }
+
+      /* Steps */
+      .step-box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .step-head {
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      /* CodeEditor preview */
+      .editor {
+        background: var(--term);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.65;
+      }
+      .editor-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 12px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+      }
+      .editor-head .badge {
+        font-size: 11px;
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        padding: 1px 7px;
+        border-radius: 999px;
+      }
+      .ed-line {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        padding-right: 12px;
+      }
+      .ed-line .n {
+        text-align: right;
+        padding-right: 10px;
+        color: var(--muted);
+        opacity: 0.65;
+        user-select: none;
+        border-right: 1px solid var(--line);
+      }
+      .ed-line .c {
+        padding-left: 10px;
+        white-space: pre;
+      }
+      .ed-line.hl {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .ed-line.hl .n {
+        color: var(--accent);
+        opacity: 1;
+        font-weight: 600;
+      }
+
+      /* Toast de demonstração */
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        right: 22px;
+        background: var(--raise);
+        border: 1px solid var(--accent);
+        color: var(--text);
+        padding: 9px 14px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        box-shadow: var(--shadow);
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: opacity 0.16s, transform 0.16s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .notes {
+        font-size: 12.5px;
+        color: var(--muted);
+        display: grid;
+        gap: 4px;
+        padding-left: 18px;
+      }
+      .notes strong {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Mockup — Links clicáveis na Luna</h1>
+      <div class="tabs" role="group" aria-label="Tema">
+        <button id="theme-dark" aria-pressed="true" onclick="setTheme('dark')">Escuro</button>
+        <button id="theme-light" aria-pressed="false" onclick="setTheme('light')">Claro</button>
+      </div>
+      <p>
+        Prévia estática baseada nas decisões alinhadas. Clique nos links e chips para simular a ação. Nenhum arquivo do app foi alterado ainda.
+      </p>
+    </header>
+
+    <!-- 1. LINKS NO CHAT (MARKDOWN) -->
+    <section class="section">
+      <div class="section-head">
+        <span class="badge-num">1</span>
+        <h2>Links no chat (Markdown)</h2>
+        <span class="hint">Suporte a <code>file://</code> com <code>%20</code>, <code>caminho:linha</code> / <code>#L10-L20</code>, ícone <code>↗</code> em externos e bloqueio de segurança.</span>
+      </div>
+      <div class="compare">
+        <div class="card">
+          <div class="card-label">Antes (atual)</div>
+          <div class="card-body">
+            <p>
+              Alterei a barra em <span class="raw">[Sidebar.svelte](file:///home/guilherme/Documentos/Luna%20ADE/frontend/src/lib/components/Sidebar.svelte#L312)</span>.
+            </p>
+            <p>
+              Veja também <span class="raw">[view.ts](frontend/src/lib/view.ts:212)</span> (não aceita <code>:</code>).
+            </p>
+            <p>
+              Documentação: <a class="raw" style="color: var(--accent); text-decoration: underline">https://svelte.dev/docs</a> (sem indicador externo).
+            </p>
+            <p>
+              Bloqueados: <span class="raw">[x](javascript:alert(1))</span> e <span class="raw">[y](file:///etc/passwd)</span>.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label after">Depois (proposto)</div>
+          <div class="card-body">
+            <p>
+              Alterei a barra em
+              <button
+                class="file-chip"
+                title="frontend/src/lib/components/Sidebar.svelte (linha 312)"
+                onclick="ping('Abrir no editor interno: Sidebar.svelte → linha 312')"
+              >
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /></svg>
+                Sidebar.svelte<span class="ln-tag">:312</span>
+              </button>.
+            </p>
+            <p>
+              Veja também
+              <button
+                class="file-chip"
+                title="frontend/src/lib/view.ts (linhas 210–220)"
+                onclick="ping('Abrir no editor interno: view.ts → linhas 210–220')"
+              >
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /></svg>
+                view.ts<span class="ln-tag">:210–220</span>
+              </button>.
+            </p>
+            <p>
+              Documentação:
+              <span
+                class="ext-link"
+                role="link"
+                tabindex="0"
+                title="https://svelte.dev/docs"
+                onclick="ping('Abrir no navegador: https://svelte.dev/docs')"
+              >svelte.dev/docs<span class="arrow" aria-hidden="true">↗</span></span>
+              e preview local:
+              <span
+                class="ext-link"
+                role="link"
+                tabindex="0"
+                title="http://localhost:5173"
+                onclick="ping('Abrir no navegador: http://localhost:5173')"
+              >http://localhost:5173<span class="arrow" aria-hidden="true">↗</span></span>.
+            </p>
+            <p>
+              Bloqueados (segurança mantida):
+              <span class="raw">[x](javascript:alert(1))</span>
+              <span class="raw">[y](file:///etc/passwd)</span>
+              <span class="blocked-pill">não clicáveis</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TERMINAL E PASSOS (STEPS) -->
+    <section class="section">
+      <div class="section-head">
+        <span class="badge-num">2</span>
+        <h2>Terminal e saída de comandos (Steps)</h2>
+        <span class="hint"><code>http://localhost</code> e <code>http://127.0.0.1</code> liberados no terminal; URLs clicáveis dentro do <code>&lt;pre&gt;</code> de cada passo.</span>
+      </div>
+      <div class="compare">
+        <div class="card">
+          <div class="card-label">Antes (atual)</div>
+          <div class="card-body">
+            <div class="step-box">
+              <div class="step-head">Terminal · <code>vite dev</code></div>
+              <div class="term">
+                <div><span class="ok">VITE v8.4.5</span> ready in 210 ms</div>
+                <div>➜ Local:   <span class="dim">http://localhost:5173/</span></div>
+                <div>➜ Network: <span class="dim">http://127.0.0.1:8080/api.</span></div>
+                <div>➜ Docs:    <span class="u-link">https://vite.dev/guide/</span></div>
+              </div>
+            </div>
+            <div class="step-box">
+              <div class="step-head">Steps · <code>gh pr create</code></div>
+              <div class="term">
+                <div>Created PR #36: <span class="dim">https://github.com/GuilhermeFelix95/luna-ade/pull/36</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label after">Depois (proposto)</div>
+          <div class="card-body">
+            <div class="step-box">
+              <div class="step-head">Terminal · <code>vite dev</code></div>
+              <div class="term">
+                <div><span class="ok">VITE v8.4.5</span> ready in 210 ms</div>
+                <div>
+                  ➜ Local:   <span class="u-link" onclick="ping('Abrir no navegador: http://localhost:5173/')">http://localhost:5173/</span>
+                </div>
+                <div>
+                  ➜ Network: <span class="u-link" onclick="ping('Abrir no navegador: http://127.0.0.1:8080/api')">http://127.0.0.1:8080/api</span><span class="dim">.</span>
+                </div>
+                <div>
+                  ➜ Docs:    <span class="u-link" onclick="ping('Abrir no navegador: https://vite.dev/guide/')">https://vite.dev/guide/</span>
+                </div>
+              </div>
+            </div>
+            <div class="step-box">
+              <div class="step-head">Steps · <code>gh pr create</code></div>
+              <div class="term">
+                <div>
+                  Created PR #36:
+                  <span class="u-link" onclick="ping('Abrir no navegador: https://github.com/GuilhermeFelix95/luna-ade/pull/36')">https://github.com/GuilhermeFelix95/luna-ade/pull/36 ↗</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. EDITOR INTERNO COM LINHA DESTACADA -->
+    <section class="section">
+      <div class="section-head">
+        <span class="badge-num">3</span>
+        <h2>Destino no editor interno (<code>CodeEditor</code>)</h2>
+        <span class="hint">Ao clicar em um link com <code>:42</code> ou <code>#L10-L20</code>, abre o arquivo e rola/destaca as linhas.</span>
+      </div>
+      <div class="editor">
+        <div class="editor-head">
+          <span>frontend/src/lib/view.ts</span>
+          <span class="badge">linhas 210–213 destacadas</span>
+        </div>
+        <div class="ed-line"><span class="n">208</span><span class="c">const hunkRe = /^(@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@)\s*(.*)$/;</span></div>
+        <div class="ed-line"><span class="n">209</span><span class="c"></span></div>
+        <div class="ed-line hl"><span class="n">210</span><span class="c">export function diffLines(diff: string, limit: number) {</span></div>
+        <div class="ed-line hl"><span class="n">211</span><span class="c">  const all = diff.split('\n');</span></div>
+        <div class="ed-line hl"><span class="n">212</span><span class="c">  const start = all.findIndex((l) =&gt; l.startsWith('@@'));</span></div>
+        <div class="ed-line hl"><span class="n">213</span><span class="c">  const body = start &lt; 0 ? [] : all.slice(start);</span></div>
+        <div class="ed-line"><span class="n">214</span><span class="c">  if (body.at(-1) === '') body.pop();</span></div>
+      </div>
+      <ul class="notes">
+        <li><strong>Segurança:</strong> <code>file://</code> só abre se resolver para dentro de <code>session.worktree</code> (após <code>decodeURIComponent</code> e normalização de <code>..</code>).</li>
+        <li><strong>Terminal:</strong> libera apenas <code>https://</code>, <code>http://localhost</code> e <code>http://127.0.0.1</code> — mantém <code>http://</code> remoto externo bloqueado.</li>
+        <li><strong>Pontuação final:</strong> remove <code>. , ; : )</code> sobrando no fim da URL ao clicar.</li>
+      </ul>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      let timer = 0;
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.getElementById('theme-dark').setAttribute('aria-pressed', String(theme === 'dark'));
+        document.getElementById('theme-light').setAttribute('aria-pressed', String(theme === 'light'));
+      }
+      function ping(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+    </script>
+  </body>
+</html>

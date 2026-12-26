@@ -15,5 +15,5 @@ test('the panther shows what the agent is doing', () => {
   assert.equal(of('idle', 'user', 'message'), 'idle');
   assert.equal(of('idle', 'user', 'error'), 'error');
   assert.equal(of('exited', 'error'), 'error');
-  assert.equal(of('starting'), 'idle');
+  assert.equal(of('starting'), 'think');
 });

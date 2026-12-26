@@ -407,7 +407,10 @@
       done = false;
     };
   });
+  let opening = $state(false);
+  let pendingUser = $state<Item | null>(null);
   const mood = $derived.by((): Mood => {
+    if (pendingUser) return 'think';
     const now = moodOf(session.status, items);
     return now === 'idle' && done ? 'done' : now;
   });
@@ -420,8 +423,6 @@
   });
 
   const asksBrowser = (text: string) => /(^|\s)@luna-browser\b/.test(text);
-  let opening = $state(false);
-  let pendingUser = $state<Item | null>(null);
   // Clear optimistic bubble if the message ended up queued or the turn stopped without sending.
   $effect(() => {
     if (!pendingUser) return;

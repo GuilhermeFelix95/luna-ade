@@ -31,7 +31,14 @@
     cursor: pointer;
   }
   .code {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
     font-family: ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
-    font-size: 0.92em;
+    font-size: 0.85em;
+    text-decoration: none;
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+    border-radius: 6px;
   }
 </style>

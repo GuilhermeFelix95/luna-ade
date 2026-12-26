@@ -208,18 +208,81 @@ export function panelTab(wanted: string, plugins: string[], hasShell: boolean) {
     : 'diff';
 }
 
-// Turns a unified diff into lines to show, without git's header lines.
+export interface DiffLine {
+  text: string;
+  kind: 'add' | 'del' | 'hunk' | '';
+  oldNo?: number;
+  newNo?: number;
+  sign: '+' | '-' | ' ';
+  code: string;
+  range?: string;
+  context?: string;
+}
+
+const hunkRe = /^(@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@)\s*(.*)$/;
+
+// Turns a unified diff into structured lines with line numbers, without git's headers.
 export function diffLines(diff: string, limit: number) {
   const all = diff.split('\n');
   const start = all.findIndex((l) => l.startsWith('@@'));
   const body = start < 0 ? [] : all.slice(start);
   if (body.at(-1) === '') body.pop();
-  const kind = (l: string) =>
-    l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : l.startsWith('@@') ? 'hunk' : '';
+  let oldNo = 0;
+  let newNo = 0;
+  let added = 0;
+  let removed = 0;
+  const lines: DiffLine[] = [];
+  for (let i = 0; i < body.length; i++) {
+    const text = body[i];
+    const h = hunkRe.exec(text);
+    if (h) {
+      oldNo = parseInt(h[2], 10);
+      newNo = parseInt(h[3], 10);
+      if (i < limit) {
+        lines.push({ text, kind: 'hunk', sign: ' ', code: '', range: h[1], context: h[4] });
+      }
+    } else if (text.startsWith('+')) {
+      added++;
+      if (i < limit) {
+        lines.push({ text, kind: 'add', newNo, sign: '+', code: text.slice(1) });
+      }
+      newNo++;
+    } else if (text.startsWith('-')) {
+      removed++;
+      if (i < limit) {
+        lines.push({ text, kind: 'del', oldNo, sign: '-', code: text.slice(1) });
+      }
+      oldNo++;
+    } else if (text.startsWith('@@')) {
+      if (i < limit) lines.push({ text, kind: 'hunk', sign: ' ', code: '', range: text });
+    } else {
+      if (i < limit) {
+        lines.push({
+          text,
+          kind: '',
+          oldNo,
+          newNo,
+          sign: ' ',
+          code: text.startsWith(' ') ? text.slice(1) : text,
+        });
+      }
+      oldNo++;
+      newNo++;
+    }
+  }
   return {
-    lines: body.slice(0, limit).map((text) => ({ text, kind: kind(text) })),
+    lines,
+    added,
+    removed,
     cut: body.length > limit,
   };
+}
+
+export function splitPath(path: string): { dir: string; base: string } {
+  const at = path.lastIndexOf('/');
+  return at < 0
+    ? { dir: '', base: path }
+    : { dir: path.slice(0, at + 1), base: path.slice(at + 1) };
 }
 
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });

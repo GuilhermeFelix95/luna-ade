@@ -72,6 +72,8 @@ test('reads blocks', () => {
   );
   // A fence still being written is already a block.
   assert.equal(read('```go\nx := **1**'), 'pre[x := **1**]');
+  const fenced = markdown('```typescript title\nconst x = 1;\n```')[0];
+  assert.equal(fenced.type === 'code' ? fenced.lang : undefined, 'typescript');
   assert.equal(read('linha 1\nlinha 2'), 'p[linha 1\nlinha 2]');
 });
 
