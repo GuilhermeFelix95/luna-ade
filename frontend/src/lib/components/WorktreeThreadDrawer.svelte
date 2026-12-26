@@ -36,7 +36,7 @@
     loading = true;
     items = [];
     let stale = false;
-    void Sessions.History(id, 0, 50)
+    void Sessions.HistoryPage(id, 0, 50)
       .then((res) => {
         if (stale) return;
         items = res.items ?? [];
