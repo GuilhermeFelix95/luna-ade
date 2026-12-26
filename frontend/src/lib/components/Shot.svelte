@@ -27,14 +27,7 @@
   </button>
 {/snippet}
 
-{#if look === 'fold'}
-  <details open>
-    <summary>{texts.image}</summary>
-    {@render shot()}
-  </details>
-{:else}
-  {@render shot()}
-{/if}
+{@render shot()}
 
 {#if full}
   <!-- Escape closes it natively; any click does too. -->
@@ -47,15 +40,6 @@
 {/if}
 
 <style>
-  details {
-    justify-self: start;
-    width: min(240px, 100%);
-  }
-  summary {
-    margin-bottom: 6px;
-    color: var(--muted);
-    cursor: pointer;
-  }
   .shot {
     display: block;
     width: 100%;
@@ -71,8 +55,15 @@
     border-radius: 12px;
     box-shadow: 0 0 0 1px var(--line);
   }
+  /* Same height for all, side by side; the width follows the picture. */
+  .fold {
+    width: auto;
+    max-width: 100%;
+  }
   .fold img {
-    max-height: 200px;
+    width: auto;
+    max-width: 100%;
+    height: 160px;
     object-fit: contain;
   }
   .inline {

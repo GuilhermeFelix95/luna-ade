@@ -26,6 +26,13 @@ const (
 	planAutoImplKey       = "plan_auto_implement"
 	questionReminderMCP   = "[Modo Planejamento ativo: é OBRIGATÓRIO usar a ferramenta MCP `ask_question` para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro. " + planStepsReminder + "]"
 	questionReminderBlock = "[Modo Planejamento ativo: é OBRIGATÓRIO emitir um bloco JSON ```luna-plan para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro. " + planStepsReminder + "]"
+	// questionTold marks a conversation that was ordered to plan by the toggle, so
+	// turning it off can take the order back: a resumed agent still remembers it.
+	questionTold    = "question_told:"
+	questionOffNote = "[Modo Planejamento desativado pelo usuário: as instruções anteriores sobre ele não valem mais. Não abra perguntas (ask_question ou bloco luna-plan) nem espere aprovação de plano; atenda o pedido direto.]"
+	// autoStepsKey is on while the user wants the floating card of steps.
+	autoStepsKey      = "auto_steps"
+	autoStepsReminder = "[Card de etapas ativo: em tarefas com vários passos, publique as etapas com sua ferramenta de tarefas (TaskCreate/TaskUpdate, TodoWrite, todowrite ou update_plan) e atualize cada uma ao avançar. Em pedidos simples, ou sem essa ferramenta, não publique nada.]"
 )
 
 //go:embed question-guide.md

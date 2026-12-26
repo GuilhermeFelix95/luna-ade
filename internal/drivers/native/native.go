@@ -447,10 +447,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			baseTools = append(baseTools, tool)
 		}
 		gate := newPlanningGate(c.planning, c.autoImplement, hasAskTool, history, text)
-		if c.planning { // only the main agent: a subagent's list would replace it
-			// Luna's MCP server offers the same tool to the other agents.
-			tools = append(slices.DeleteFunc(tools, func(t agent.Tool) bool { return t.Name == "update_plan" }), stepsTool(c.emit))
-		}
+		// Only the main agent: a subagent's list would replace it. Luna's MCP
+		// server offers the same tool to the other agents.
+		tools = append(slices.DeleteFunc(tools, func(t agent.Tool) bool { return t.Name == "update_plan" }), stepsTool(c.emit))
 		ceiling := c.compactAt()
 		if ceiling == 0 {
 			ceiling = selected.CompactAt

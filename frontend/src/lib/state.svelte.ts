@@ -117,6 +117,7 @@ export async function loadLayout() {
     app.autoShowChanges = true;
   }
   app.hidePlan = !app.autoShowSteps;
+  await Window.SetAutoSteps(app.autoShowSteps);
 }
 
 function saveChoices() {
@@ -173,6 +174,7 @@ export function setNotifySound(on: boolean) {
 export function setAutoShowSteps(on: boolean) {
   app.autoShowSteps = on;
   app.hidePlan = !on;
+  void attempt(() => Window.SetAutoSteps(on));
   try {
     localStorage.setItem('luna:autoShowSteps', String(on));
   } catch {

@@ -207,3 +207,52 @@ func TestAskQuestionSurvivesTimeoutAndForwardsLateAnswer(t *testing.T) {
 		t.Fatalf("expected late answer to be sent as follow-up message, got: %s", h)
 	}
 }
+
+func TestQuestionToggleOffTakesTheOrderBack(t *testing.T) {
+	f := newFixture(t, "true")
+	v := f.conversation(t)
+	send := func(text string) string {
+		t.Helper()
+		before := len(f.history(t, v.ID))
+		if err := f.sessions.Prompt(v.ID, text); err != nil {
+			t.Fatal(err)
+		}
+		f.until(t, v.ID, core.StatusIdle)
+		return f.history(t, v.ID)[before:]
+	}
+	toggle := func(on bool) {
+		t.Helper()
+		if err := f.sessions.SetQuestionOn(v.ID, on); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	toggle(true)
+	send("um")
+	toggle(false)
+	if got := send("dois"); !strings.Contains(got, questionOffNote) {
+		t.Fatalf("expected the off note, got: %s", got)
+	}
+	if got := send("tres"); strings.Contains(got, questionOffNote) {
+		t.Fatalf("expected the off note only once, got: %s", got)
+	}
+	toggle(true)
+	if got := send("quatro"); !strings.Contains(got, "A mensagem acima usa `@luna-plan`") {
+		t.Fatalf("expected the guide again, got: %s", got)
+	}
+}
+
+func TestStepsAreAskedWhileTheCardIsOn(t *testing.T) {
+	f := newFixture(t, "true")
+	v := f.conversation(t)
+	if err := f.sessions.store.SetSetting(autoStepsKey, "on"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.sessions.Prompt(v.ID, "tarefa"); err != nil {
+		t.Fatal(err)
+	}
+	f.until(t, v.ID, core.StatusIdle)
+	if h := f.history(t, v.ID); !strings.Contains(h, autoStepsReminder) {
+		t.Fatalf("expected the steps reminder, got: %s", h)
+	}
+}

@@ -228,6 +228,18 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 				sent += hook
 			}
 		}
+		toggled, err := s.QuestionOn(id)
+		if err != nil {
+			return err
+		}
+		told, err := s.store.Setting(questionTold + id)
+		if err != nil {
+			return err
+		}
+		autoSteps, err := s.store.Setting(autoStepsKey)
+		if err != nil {
+			return err
+		}
 		c.mu.Lock()
 		if timedOut {
 			c.commandsTimedOut = true
@@ -261,6 +273,13 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 			c.guideKey = guide
 		} else {
 			c.guideKey = ""
+			if told == "on" {
+				sent += "\n\n" + questionOffNote
+			}
+			// The planning rules already ask for the steps.
+			if autoSteps == "on" && !strings.HasPrefix(text, "/") {
+				sent += "\n\n" + autoStepsReminder
+			}
 		}
 		// Guard against the agent process dying between opening/expanding and sending.
 		if c.conv != conv {
@@ -269,6 +288,18 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 				return core.ErrAgentFailed
 			}
 			continue
+		}
+		mark := told
+		if question == "" {
+			mark = ""
+		} else if toggled {
+			mark = "on"
+		}
+		if mark != told {
+			if err := s.store.SetSetting(questionTold+id, mark); err != nil {
+				c.mu.Unlock()
+				return err
+			}
 		}
 		s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text, Files: m.Files}))
 		c.busy = true

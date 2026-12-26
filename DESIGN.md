@@ -52,6 +52,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-25: na barra esquerda, a lua de status aparece ao lado do texto e os estados ativos animam; o topo do painel mantém a lua original.
 - 2026-12-26: redesenho na direção "Palco" (mockup em `specs/mockup/redesenho/`, aprovado e implementado): barra lateral mantida, cards de Alterações e Plano minimizáveis e lembrados, terminal e arquivos à direita, conversa e caixa na mesma coluna centralizada. Na grade, a caixa estreita mostra só anexo, "provedor · effort", Planejar e enviar. O plano do agente vira lista de passos ao vivo no card "Plano".
 - 2026-12-26: modal "O que mudou" exibido automaticamente na primeira abertura após atualização (quando há notas disponíveis) e acessível em Configurações › Atualizações; modo de cor (Automático/Claro/Escuro) em Aparência sempre ativo como base mesmo com plugin de tema; idioma (Sistema/Português/English) em Geral com recarregamento imediato.
+- 2026-12-26: raciocínio e ações viram um card de atividade animado, de altura fixa (1 ação) e rolagem própria, com nomes amigáveis (specs/ui.md), no lugar da lista de comandos crus.
 
 ## Open questions
 
