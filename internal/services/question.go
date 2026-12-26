@@ -15,13 +15,17 @@ import (
 	"luna/internal/core"
 )
 
+// planStepsReminder asks for the live list of steps the UI shows while a plan is
+// implemented.
+const planStepsReminder = "Ao começar a implementar um plano aprovado, publique as etapas com sua ferramenta de tarefas (TaskCreate/TaskUpdate, TodoWrite, todowrite ou update_plan): uma etapa por passo, marque em andamento ao iniciar e concluída ao terminar, na hora."
+
 const (
 	questionCommand       = "luna-plan"
 	questionLegacyAlias   = "luna-question"
 	questionSession       = "question:"
 	planAutoImplKey       = "plan_auto_implement"
-	questionReminderMCP   = "[Modo Planejamento ativo: é OBRIGATÓRIO usar a ferramenta MCP `ask_question` para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro.]"
-	questionReminderBlock = "[Modo Planejamento ativo: é OBRIGATÓRIO emitir um bloco JSON ```luna-plan para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro.]"
+	questionReminderMCP   = "[Modo Planejamento ativo: é OBRIGATÓRIO usar a ferramenta MCP `ask_question` para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro. " + planStepsReminder + "]"
+	questionReminderBlock = "[Modo Planejamento ativo: é OBRIGATÓRIO emitir um bloco JSON ```luna-plan para abrir o modal de perguntas antes de montar o plano ou implementar. Nunca faça perguntas em texto puro. " + planStepsReminder + "]"
 )
 
 //go:embed question-guide.md
