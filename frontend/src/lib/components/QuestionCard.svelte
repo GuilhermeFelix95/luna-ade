@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Item, Question } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
+  import Icon from './Icon.svelte';
 
   let { item, onanswer }: { item: Item; onanswer: (answers: string[]) => void } = $props();
 
@@ -13,6 +14,7 @@
   // Free-form "Outro..." text per question.
   let other = $state<Record<number, string>>({});
   let submitted = $state(false);
+  let collapsed = $state(false);
 
   $effect(() => {
     if (step >= questions.length && questions.length > 0) step = questions.length - 1;
@@ -80,104 +82,125 @@
   }
 </script>
 
-<section class={{ pending: !item.resolved }} aria-label={texts.questionTitle}>
+<section class={{ pending: !item.resolved, collapsed }} aria-label={texts.questionTitle}>
   <div class="head">
     <b>{texts.questionTitle}</b>
-    {#if !item.resolved && multiStep}
-      <span class="step-info muted">{step + 1} / {questions.length}</span>
+    {#if collapsed && !item.resolved && currentQuestion}
+      <span class="peek muted" title={currentQuestion.question}>{currentQuestion.question}</span>
     {/if}
-  </div>
-
-  {#if !item.resolved && multiStep}
-    <div class="dots" aria-hidden="true">
-      {#each questions as _, idx (idx)}
-        <span
-          class={{
-            dot: true,
-            current: idx === step,
-            done: idx !== step && answerOf(idx, questions[idx]).length > 0,
-          }}
-        ></span>
-      {/each}
-    </div>
-  {/if}
-
-  {#if item.resolved}
-    {#if savedAnswers && savedAnswers.length > 0}
-      <ul class="summary">
-        {#each questions as q, i (i)}
-          <li>
-            <span class="q-label">{i + 1}. {q.question}</span>
-            <span class="q-ans">{savedAnswers[i] ?? ''}</span>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <p class="muted">{texts.questionCancelled}</p>
-    {/if}
-  {:else if currentQuestion}
-    <div class="question">
-      <p class="prompt">{step + 1}. {currentQuestion.question}</p>
-      <div class="options">
-        {#each currentQuestion.options ?? [] as raw, j (`${step}-${j}`)}
-          <button
-            type="button"
-            class={{ option: true, active: isPicked(step, raw) }}
-            aria-pressed={isPicked(step, raw)}
-            onclick={() => toggle(step, raw, !!currentQuestion.isMultiSelect)}
-          >
-            <span
-              class={{ mark: true, multi: !!currentQuestion.isMultiSelect }}
-              aria-hidden="true"
-            ></span>
-            <span class="label">{parseOption(raw).label}</span>
-            {#if parseOption(raw).recommended}
-              <span class="badge">{texts.questionRecommended}</span>
-            {/if}
-          </button>
-        {/each}
-        <input
-          type="text"
-          class="other"
-          placeholder={texts.questionOther}
-          aria-label={`${texts.questionOther} (${step + 1})`}
-          value={other[step] ?? ''}
-          oninput={(e) => {
-            const value = (e.currentTarget as HTMLInputElement).value;
-            other[step] = value;
-            if (!currentQuestion.isMultiSelect && value.trim()) picked[step] = [];
-          }}
-          onkeydown={(e) => {
-            if (e.key === 'Enter' && !e.isComposing) {
-              e.preventDefault();
-              next();
-            }
-          }}
-        />
-      </div>
-    </div>
-    <div class="actions">
-      {#if multiStep && step > 0}
-        <button type="button" class="quiet" onclick={() => (step -= 1)}>Voltar</button>
+    <div class="head-right">
+      {#if !item.resolved && multiStep}
+        <span class="step-info muted">{step + 1} / {questions.length}</span>
       {/if}
       <button
         type="button"
-        class="primary"
-        disabled={submitted || (isLast ? !ready : !currentAnswered)}
-        onclick={next}
+        class="quiet icon toggle"
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? 'Expandir perguntas' : 'Recolher perguntas'}
+        title={collapsed ? 'Expandir perguntas' : 'Recolher perguntas'}
+        onclick={() => (collapsed = !collapsed)}
       >
-        {isLast ? texts.questionSend : 'Próxima'}
+        <Icon name={collapsed ? 'up' : 'down'} />
       </button>
     </div>
+  </div>
+
+  {#if !collapsed}
+    {#if !item.resolved && multiStep}
+      <div class="dots" aria-hidden="true">
+        {#each questions as _, idx (idx)}
+          <span
+            class={{
+              dot: true,
+              current: idx === step,
+              done: idx !== step && answerOf(idx, questions[idx]).length > 0,
+            }}
+          ></span>
+        {/each}
+      </div>
+    {/if}
+
+    {#if item.resolved}
+      {#if savedAnswers && savedAnswers.length > 0}
+        <ul class="summary">
+          {#each questions as q, i (i)}
+            <li>
+              <span class="q-label">{i + 1}. {q.question}</span>
+              <span class="q-ans">{savedAnswers[i] ?? ''}</span>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="muted">{texts.questionCancelled}</p>
+      {/if}
+    {:else if currentQuestion}
+      <div class="question">
+        <p class="prompt">{step + 1}. {currentQuestion.question}</p>
+        <div class="options">
+          {#each currentQuestion.options ?? [] as raw, j (`${step}-${j}`)}
+            <button
+              type="button"
+              class={{ option: true, active: isPicked(step, raw) }}
+              aria-pressed={isPicked(step, raw)}
+              onclick={() => toggle(step, raw, !!currentQuestion.isMultiSelect)}
+            >
+              <span
+                class={{ mark: true, multi: !!currentQuestion.isMultiSelect }}
+                aria-hidden="true"
+              ></span>
+              <span class="label">{parseOption(raw).label}</span>
+              {#if parseOption(raw).recommended}
+                <span class="badge">{texts.questionRecommended}</span>
+              {/if}
+            </button>
+          {/each}
+          <input
+            type="text"
+            class="other"
+            placeholder={texts.questionOther}
+            aria-label={`${texts.questionOther} (${step + 1})`}
+            value={other[step] ?? ''}
+            oninput={(e) => {
+              const value = (e.currentTarget as HTMLInputElement).value;
+              other[step] = value;
+              if (!currentQuestion.isMultiSelect && value.trim()) picked[step] = [];
+            }}
+            onkeydown={(e) => {
+              if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault();
+                next();
+              }
+            }}
+          />
+        </div>
+      </div>
+      <div class="actions">
+        {#if multiStep && step > 0}
+          <button type="button" class="quiet" onclick={() => (step -= 1)}>Voltar</button>
+        {/if}
+        <button
+          type="button"
+          class="primary"
+          disabled={submitted || (isLast ? !ready : !currentAnswered)}
+          onclick={next}
+        >
+          {isLast ? texts.questionSend : 'Próxima'}
+        </button>
+      </div>
+    {/if}
   {/if}
 </section>
 
 <style>
   section {
-    border-radius: 12px;
-    padding: 14px;
+    border-radius: 10px;
+    padding: 8px 10px;
     background: var(--raise);
+    font-size: 12.5px;
     animation: card-in var(--motion-spring);
+  }
+  section.collapsed {
+    padding: 6px 10px;
   }
   .pending {
     background: color-mix(in srgb, var(--moon) 9%, transparent);
@@ -188,17 +211,46 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-height: 22px;
+  }
+  .head b {
+    font-size: 12px;
+    flex: none;
+  }
+  .peek {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .head-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+  .toggle {
+    width: 22px;
+    min-height: 22px;
+    padding: 0;
+  }
+  .toggle :global(svg) {
+    width: 14px;
+    height: 14px;
   }
   .step-info {
-    font-size: 12px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
   .dots {
     display: flex;
-    gap: 5px;
-    margin-top: 8px;
+    gap: 4px;
+    margin-top: 5px;
   }
   .dot {
-    height: 4px;
+    height: 3px;
     flex: 1;
     border-radius: 999px;
     background: var(--line);
@@ -212,25 +264,30 @@
   .question {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-top: 10px;
+    gap: 5px;
+    margin-top: 6px;
   }
   .prompt {
     margin: 0;
+    font-size: 12.5px;
     font-weight: 500;
+    line-height: 1.35;
   }
   .options {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
   }
   .option {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
+    min-height: 26px;
     text-align: left;
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    line-height: 1.3;
+    border-radius: 7px;
     background: var(--raise);
     border: 1px solid var(--line);
     color: inherit;
@@ -244,14 +301,14 @@
     background: color-mix(in srgb, var(--moon) 14%, transparent);
   }
   .mark {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 999px;
     border: 1.5px solid var(--muted);
     flex-shrink: 0;
   }
   .mark.multi {
-    border-radius: 3px;
+    border-radius: 2.5px;
   }
   .option.active .mark {
     border-color: var(--moon);
@@ -262,39 +319,46 @@
     min-width: 0;
   }
   .badge {
-    font-size: 11px;
-    padding: 2px 6px;
+    font-size: 10px;
+    padding: 1px 5px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--moon) 18%, transparent);
     color: var(--moon);
     white-space: nowrap;
   }
   .other {
-    padding: 7px 10px;
-    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    min-height: 26px;
+    border-radius: 7px;
     border: 1px solid var(--line);
     background: var(--surface, var(--raise));
     color: inherit;
-    font: inherit;
+    font-family: inherit;
   }
   .actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
-    margin-top: 12px;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .actions button {
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
   }
   .summary {
     list-style: none;
-    margin: 8px 0 0;
+    margin: 5px 0 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
   .summary li {
     display: flex;
-    gap: 8px;
-    font-size: 13px;
+    gap: 6px;
+    font-size: 12px;
     flex-wrap: wrap;
   }
   .q-label {
