@@ -14,6 +14,7 @@ O nome é **Luna** (decidido em 2026-12-24).
 | [avaliacao.md](avaliacao.md) | Modo de avaliação do motor no Terminal-Bench (Harbor), fora do produto |
 | [regras-de-negocio.md](regras-de-negocio.md) | Sessões, permissões, autenticação, diffs, Git |
 | [ui.md](ui.md) | Telas, componentes, estados e textos; [mockup](mockup/index.html) aprovado |
+| [threads-de-worktree.md](threads-de-worktree.md) | Plugin de worktree v2: threads automáticas, merge e limpeza (em aprovação) |
 
 ## Escopo do MVP
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { mergeUI, finishMerged } from '../merged.svelte.ts';
-  import { families, parentKey } from '../families.ts';
+  import { families } from '../families.ts';
   let folded = $state<Record<string, boolean>>({});
   import { onMount, tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
@@ -308,7 +308,7 @@
         {const tree = $derived(
           families(
             list,
-            (id) => localStorage.getItem(parentKey(id)),
+            (id) => list.find((s) => s.id === id)?.parentId ?? null,
             app.projectsCollapsed ? {} : folded,
           ),
         )}

@@ -42,7 +42,7 @@
     type TextDelta,
   } from '../view.ts';
   import { waker } from '../wake.ts';
-  import { families, parentKey } from '../families.ts';
+  import { families } from '../families.ts';
   import ChatComposer from './ChatComposer.svelte';
   import WorktreeThreadDrawer from './WorktreeThreadDrawer.svelte';
   import ActivityCard from './ActivityCard.svelte';
@@ -73,7 +73,7 @@
   const childThreads = $derived.by(() => {
     const tree = families(
       app.sessions.filter((s) => s.projectId === session.projectId && !s.archivedAt),
-      (id) => localStorage.getItem(parentKey(id)),
+      (id) => app.sessions.find((s) => s.id === id)?.parentId ?? null,
       {},
     );
     return tree.children.get(session.id) ?? [];

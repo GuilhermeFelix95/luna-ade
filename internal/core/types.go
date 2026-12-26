@@ -51,6 +51,8 @@ type Session struct {
 	UpdatedAt  int64 `json:"updatedAt"`
 	PinnedAt   int64 `json:"pinnedAt"`
 	ArchivedAt int64 `json:"archivedAt"`
+	// ParentID: the conversation this worktree session is a thread of.
+	ParentID string `json:"parentId"`
 }
 
 // SessionHit is one match returned by global session search.

@@ -116,6 +116,8 @@ CREATE TABLE IF NOT EXISTS native_history (
 DELETE FROM settings
 WHERE (key LIKE 'question:%' OR key LIKE 'prep_due:%' OR key LIKE 'pushed:%' OR key LIKE 'browser:%')
 	AND substr(key, instr(key, ':') + 1) NOT IN (SELECT id FROM sessions);
+`, `
+ALTER TABLE sessions ADD COLUMN parent_id TEXT NOT NULL DEFAULT '';
 `}
 
 // Store is a SQLite database.
@@ -225,11 +227,11 @@ func (s *Store) RemoveProject(id string) error {
 	return one(s.db.Exec("DELETE FROM projects WHERE id = ? AND id <> ''", id))
 }
 
-const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(pinned_at, 0), COALESCE(archived_at, 0), allow_all"
+const sessionColumns = "id, project_id, agent_id, title, branch, base_commit, worktree, status, created_at, updated_at, COALESCE(pinned_at, 0), COALESCE(archived_at, 0), allow_all, parent_id"
 
 func scanSession(row interface{ Scan(...any) error }) (v core.Session, err error) {
 	err = row.Scan(&v.ID, &v.ProjectID, &v.AgentID, &v.Title, &v.Branch, &v.BaseCommit,
-		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.PinnedAt, &v.ArchivedAt, &v.AllowAll)
+		&v.Worktree, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.PinnedAt, &v.ArchivedAt, &v.AllowAll, &v.ParentID)
 	return v, notFound(err)
 }
 
@@ -249,6 +251,11 @@ func (s *Store) AddSession(v core.Session) error {
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		v.ID, v.ProjectID, v.AgentID, v.Title, v.Branch, v.BaseCommit, v.Worktree, v.Status, v.CreatedAt, v.UpdatedAt, v.AllowAll)
 	return err
+}
+
+// SetParent records the conversation a session in a worktree was opened from.
+func (s *Store) SetParent(id, parentID string) error {
+	return one(s.db.Exec("UPDATE sessions SET parent_id = ? WHERE id = ?", parentID, id))
 }
 
 // SetStatus updates a session's status.
