@@ -15,7 +15,6 @@
   import FloatingCards from './lib/components/FloatingCards.svelte';
   import { stepsDone } from './lib/plan.ts';
   import { centre, glide } from './lib/glide.ts';
-  import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import { unsavedFiles } from './lib/edits.ts';
   import Grid from './lib/components/Grid.svelte';
@@ -24,11 +23,9 @@
   import { addPane, prune, restorePanes, show, started, startNew } from './lib/grid.svelte.ts';
   import NewSession, { type Choice } from './lib/components/NewSession.svelte';
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
-  import SearchDialog from './lib/components/SearchDialog.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SelfUpdate from './lib/components/SelfUpdate.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
-  import UsageDialog from './lib/components/UsageDialog.svelte';
   import PluginPanel from './lib/components/PluginPanel.svelte';
   import {
     closePluginModal,
@@ -182,14 +179,12 @@
       await restorePanes(); // once it is known what still exists
     });
     void attemptBackground(loadPreferences);
-    const onFocus = () => void attemptBackground(loadPreferences);
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         searchOpen = !searchOpen;
       }
     };
-    window.addEventListener('focus', onFocus);
     window.addEventListener('keydown', onKeyDown);
     requestAnimationFrame(() => {
       void Window.Ready();
@@ -197,7 +192,6 @@
       void loadPlugins();
     });
     return () => {
-      window.removeEventListener('focus', onFocus);
       window.removeEventListener('keydown', onKeyDown);
       off();
     };
@@ -568,13 +562,19 @@
   />
 {/if}
 {#if app.settingsOpen}
-  <SettingsDialog />
+  {#await import('./lib/components/SettingsDialog.svelte') then { default: SettingsDialog }}
+    <SettingsDialog />
+  {/await}
 {/if}
 {#if app.usageOpen}
-  <UsageDialog />
+  {#await import('./lib/components/UsageDialog.svelte') then { default: UsageDialog }}
+    <UsageDialog />
+  {/await}
 {/if}
 {#if searchOpen}
-  <SearchDialog onclose={() => (searchOpen = false)} />
+  {#await import('./lib/components/SearchDialog.svelte') then { default: SearchDialog }}
+    <SearchDialog onclose={() => (searchOpen = false)} />
+  {/await}
 {/if}
 
 <style>

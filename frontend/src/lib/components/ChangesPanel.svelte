@@ -114,6 +114,46 @@
     if (alive && mine === refreshSeq) loaded = true;
   }
 
+  const DIFF_ROW_H = 21;
+  const DIFF_OVERSCAN = 30;
+  let diffEl = $state<HTMLElement | null>(null);
+  let diffScrollTop = $state(0);
+  let diffViewportH = $state(600);
+
+  const virtualDiff = $derived.by(() => {
+    const all = shown.lines;
+    if (all.length <= 200) {
+      return { start: 0, end: all.length, topPad: 0, bottomPad: 0, items: all };
+    }
+    const start = Math.max(0, Math.floor(diffScrollTop / DIFF_ROW_H) - DIFF_OVERSCAN);
+    const visibleCount = Math.ceil(diffViewportH / DIFF_ROW_H) + DIFF_OVERSCAN * 2;
+    const end = Math.min(all.length, start + visibleCount);
+    return {
+      start,
+      end,
+      topPad: start * DIFF_ROW_H,
+      bottomPad: (all.length - end) * DIFF_ROW_H,
+      items: all.slice(start, end),
+    };
+  });
+
+  $effect(() => {
+    void selected;
+    diffScrollTop = 0;
+    if (diffEl) diffEl.scrollTop = 0;
+  });
+
+  $effect(() => {
+    const el = diffEl;
+    if (!el) return;
+    diffViewportH = el.clientHeight || 600;
+    const ro = new ResizeObserver(() => {
+      diffViewportH = el.clientHeight || 600;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+
   // Runs refresh soon, at most once per interval while events keep coming.
   let timer: ReturnType<typeof setTimeout> | undefined;
   function later() {
@@ -292,11 +332,18 @@
         </div>
       </div>
     {/if}
-    <div class="diff">
+    <div
+      class="diff"
+      bind:this={diffEl}
+      onscroll={(e) => (diffScrollTop = e.currentTarget.scrollTop)}
+    >
       {#if current && !diff}
         <p class="muted note">{texts.computing}</p>
       {:else if diff}
-        {#each shown.lines as line, i (i)}
+        {#if virtualDiff.topPad > 0}
+          <div style:height={`${virtualDiff.topPad}px`} aria-hidden="true"></div>
+        {/if}
+        {#each virtualDiff.items as line, idx (virtualDiff.start + idx)}
           {#if line.kind === 'hunk'}
             <div class="d-hunk">
               <span class="range">{line.range ?? line.text}</span>
@@ -313,6 +360,9 @@
         {:else}
           <p class="muted note">{texts.noTextDiff}</p>
         {/each}
+        {#if virtualDiff.bottomPad > 0}
+          <div style:height={`${virtualDiff.bottomPad}px`} aria-hidden="true"></div>
+        {/if}
         {#if shown.cut || diff.truncated}<p class="muted note">{texts.diffCut}</p>{/if}
       {/if}
     </div>
