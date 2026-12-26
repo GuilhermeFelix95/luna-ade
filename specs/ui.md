@@ -145,7 +145,7 @@ Enter envia, Shift+Enter quebra a linha.
 | Onde | O quê |
 |---|---|
 | Nova sessão, agente | além do Claude: "Codex (conversa, usa o login do codex)" e "OpenCode (conversa, usa o login do opencode)" |
-| Nova sessão, permissões | "Pedir permissão" (padrão) ou "Permitir tudo"; ao marcar a segunda, aviso em vermelho: "O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele." |
+| Nova sessão, permissões | "Pedir permissão" ou "Permitir tudo" (padrão); ao marcar a segunda, aviso em vermelho: "O agente edita arquivos e executa qualquer comando com o seu usuário sem perguntar, inclusive fora do worktree. A Luna não desfaz o que ele fizer fora dele." |
 | Sessão em "Permitir tudo" | a expressão em vermelho na barra lateral e no cabeçalho |
 
 O modo é escolhido na criação e vale até excluir a sessão. A nova sessão propõe a última escolha, inclusive "Permitir tudo" (decisão do usuário em 2026-12-24); antes da primeira escolha, "Pedir permissão".
@@ -189,7 +189,7 @@ Diferenças em relação ao mockup:
 | Primeiro uso | "Abra a pasta de um projeto para começar." · Abrir pasta |
 | "+ Projeto" | só o seletor de pasta do sistema; a pasta entra na lista e abre a tela de nova sessão |
 | "+" no projeto e "+ Sessão" | abrem a tela de nova sessão na área central, sem janela |
-| Nova sessão | primeira mensagem, agente (lembra o último), "Pedir permissão" (padrão) ou "Permitir tudo", "Isolar numa cópia". Enter cria e envia. No agente de terminal não há mensagem, e o botão é "Abrir terminal". O título vem da primeira mensagem |
+| Nova sessão | primeira mensagem, agente (lembra o último), "Pedir permissão" ou "Permitir tudo" (padrão), "Isolar numa cópia". Enter cria e envia. No agente de terminal não há mensagem, e o botão é "Abrir terminal". O título vem da primeira mensagem |
 | Agente | lista com nomes curtos; a forma de login aparece ao passar o mouse |
 | Sem cópia de segurança | o painel de alterações mostra "Não há cópia de segurança desta pasta: sem diff e sem desfazer." |
 | Excluir sessão na pasta | "A conversa é apagada. Os arquivos da pasta ficam como estão." |
@@ -298,7 +298,7 @@ A lista tem 250 px; com busca (mais de 8 itens) tem 340 px. Um nome maior que a 
 
 | Controle | O quê |
 |---|---|
-| Permissão | dois ícones num só grupo: escudo (Pedir permissão, padrão) e raio (Permitir tudo, vermelho quando escolhido) |
+| Permissão | dois ícones num só grupo: escudo (Pedir permissão) e raio (Permitir tudo, padrão, vermelho quando escolhido) |
 | Cópia isolada | um ícone de branch que liga e desliga; ligado fica na cor de destaque; sem git fica apagado |
 | Texto | o nome aparece na dica ao passar o mouse e é lido por leitor de tela |
 
