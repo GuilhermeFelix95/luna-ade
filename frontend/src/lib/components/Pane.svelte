@@ -91,24 +91,20 @@
     min-width: 0;
     min-height: 0;
     background: var(--surface);
-    border-radius: 14px;
-    box-shadow: var(--shadow);
+    border-radius: 16px;
   }
   /* Above its neighbours, for the lists that open over them. */
   .focused {
     z-index: 1;
-    box-shadow:
-      0 0 0 1.5px var(--accent),
-      var(--shadow);
+    box-shadow: 0 0 0 1.5px var(--accent);
   }
   header {
     display: flex;
     flex: none;
     align-items: center;
     gap: 8px;
-    height: 40px;
-    padding: 0 6px 0 12px;
-    border-bottom: 1px solid var(--line);
+    height: 44px;
+    padding: 0 8px 0 14px;
   }
   header :global(.moon) {
     margin: 0;
@@ -137,23 +133,27 @@
   }
   /* The session's views, made to fit a quarter of the window. */
   .pane :global([data-luna='conversation']) {
-    padding: 12px;
+    --gutter: 14px;
+    padding-top: 6px;
   }
-  .pane :global([data-luna='composer']) {
-    width: calc(100% - 16px);
-    margin-bottom: 4px;
-    padding: 6px;
+  .pane :global(.dockwrap) {
+    --gutter: 14px;
+    padding-bottom: 12px;
   }
   .pane :global([data-luna='composer'] textarea) {
     height: 32px;
   }
-  .pane :global(.under.below) {
-    width: calc(100% - 16px);
-    margin-bottom: 6px;
-  }
   .pane :global(.chip) {
     min-height: 24px;
-    font-size: 11.5px;
+  }
+  /* A narrow box keeps the files, the agent, the planning toggle and send. */
+  .pane :global(.agent .model),
+  .pane :global([data-luna='composer'] :is(.context, .usage, .branch, .chip.tree)),
+  .pane :global([data-luna='composer'] .chip:not(.question-toggle)) {
+    display: none;
+  }
+  .pane :global([data-luna='composer'] textarea) {
+    scrollbar-width: none;
   }
   .pane :global([data-luna='new-session'] [data-luna='logo']) {
     display: none;

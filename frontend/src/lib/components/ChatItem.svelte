@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Item, Session } from '../../../bindings/luna/internal/core';
   import { parseMessageSegments } from '../chat/segments.ts';
+  import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Approval from './Approval.svelte';
   import Markdown from './Markdown.svelte';
@@ -74,7 +75,16 @@
   {/if}
 {/snippet}
 
-<div class={['item', { 'turn-user': !steps && item.type === 'user', live }]}>
+<div
+  class={[
+    'item',
+    {
+      'turn-user': !steps && item.type === 'user',
+      live,
+      gone: !steps && item.type === 'plan' && !app.panes.length,
+    },
+  ]}
+>
   {#if steps}
     <Steps {steps} folder={session.worktree} {fresh} writing={itemWriting} {onstep} />
   {:else if item.type === 'user'}
@@ -104,11 +114,14 @@
       </Typed>
     </div>
   {:else if item.type === 'plan'}
-    <ul class="plan-list">
-      {#each item.entries ?? [] as entry, i (i)}
-        <li class={entry.status}>{entry.content}</li>
-      {/each}
-    </ul>
+    <!-- A single session shows it in the floating card. -->
+    {#if app.panes.length}
+      <ul class="plan-list">
+        {#each item.entries ?? [] as entry, i (i)}
+          <li class={entry.status}>{entry.content}</li>
+        {/each}
+      </ul>
+    {/if}
   {:else if item.type === 'prep'}
     <details class="prep-details">
       <summary>{texts.prepared} · {item.title}</summary>
@@ -136,6 +149,9 @@
 </div>
 
 <style>
+  .gone {
+    display: none;
+  }
   .item {
     flex: none;
     content-visibility: auto;

@@ -37,28 +37,36 @@ func (w *Window) Quit() {
 // NewWindow binds the window.
 func NewWindow(store *sqlite.Store) *Window { return &Window{store: store} }
 
-// Layout says which side bars are collapsed, and the width of the right one
-// (zero: the UI's default).
+// Layout says which side bars are collapsed, the width of the right one (zero:
+// the UI's default) and which floating cards were minimized.
 type Layout struct {
-	Left  bool `json:"left"`
-	Right bool `json:"right"`
-	Width int  `json:"width"`
+	Left        bool `json:"left"`
+	Right       bool `json:"right"`
+	Width       int  `json:"width"`
+	HideChanges bool `json:"hideChanges"`
+	HidePlan    bool `json:"hidePlan"`
 }
 
 // open is what a side bar the user opened is stored as: both start collapsed.
 const open = "open"
 
+// hidden is what a minimized card is stored as: both start shown.
+const hidden = "hidden"
+
 // Layout returns the side bars as the user left them.
 func (w *Window) Layout() (Layout, error) {
-	var values [3]string
-	for i, key := range []string{"left_bar", "right_bar", "right_width"} {
+	var values [5]string
+	for i, key := range []string{"left_bar", "right_bar", "right_width", "changes_card", "plan_card"} {
 		var err error
 		if values[i], err = w.store.Setting(key); err != nil {
 			return Layout{}, err
 		}
 	}
 	width, _ := strconv.Atoi(values[2]) // unset or unreadable: the default
-	return Layout{values[0] != open, values[1] != open, width}, nil
+	return Layout{
+		Left: values[0] != open, Right: values[1] != open, Width: width,
+		HideChanges: values[3] == hidden, HidePlan: values[4] == hidden,
+	}, nil
 }
 
 // SetLayout remembers them.
@@ -69,10 +77,18 @@ func (w *Window) SetLayout(layout Layout) error {
 		}
 		return open
 	}
+	card := func(hide bool) string {
+		if hide {
+			return hidden
+		}
+		return open
+	}
 	for key, value := range map[string]string{
-		"left_bar":    state(layout.Left),
-		"right_bar":   state(layout.Right),
-		"right_width": strconv.Itoa(layout.Width),
+		"left_bar":     state(layout.Left),
+		"right_bar":    state(layout.Right),
+		"right_width":  strconv.Itoa(layout.Width),
+		"changes_card": card(layout.HideChanges),
+		"plan_card":    card(layout.HidePlan),
 	} {
 		if err := w.store.SetSetting(key, value); err != nil {
 			return err

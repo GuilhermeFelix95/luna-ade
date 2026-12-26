@@ -760,3 +760,31 @@ No formulário do provedor, "Uso e limites" tem o campo **Resumir a conversa ao 
 | Tela "Uso" | um bloco por provedor com limite, junto das CLIs: 5 horas, Semana e Mês |
 | Fonte | OpenKodo: `GET /api/plugin/usage` com a chave do cofre; consulta ao abrir e ao fim de cada resposta, no máximo uma a cada 60 s |
 | Falha | a linha volta a mostrar os tokens; na tela, "Não foi possível consultar" |
+
+## Redesenho "Palco"
+
+**Status: aprovado e implementado (2026-12-26).** Mockup: [redesenho/index.html](mockup/redesenho/index.html). Substitui o layout das seções anteriores; os textos e as regras de negócio delas continuam valendo.
+
+| Item | Regra |
+|---|---|
+| Base | direção "Palco" escolhida pelo usuário, com barra lateral à esquerda (sem abas no topo) |
+| Barra lateral | 260 px: Nova sessão, Buscar (Ctrl K), sessões por projeto, ícones de uso, arquivadas e configurações; recolhe para 60 px e lembra |
+| Coluna central | conversa e caixa usam a mesma coluna (até 720 px), centralizada no espaço livre entre a barra lateral e os cards; sem cards, no painel inteiro |
+| Caixa | flutuante, com anexo, um seletor único "provedor · modelo · effort", pasta, branch/Worktree, Planejar, contexto e enviar; com pouca largura os rótulos viram ícones |
+| Cards flutuantes | "Alterações" e "Plano", no canto direito; cada um minimiza para uma pílula no topo da sessão; o estado minimizado é lembrado entre aberturas |
+| Painel direito | 452 px, para Terminal, Arquivos (e editor), Worktrees, revisão de Alterações e plugins; abre pelos ícones do topo e esconde os cards; × recolhe |
+| Grade | até 4 painéis, cada um com a própria caixa: anexo, seletor "provedor · effort", Planejar (ícone) e enviar. Pasta, branch, Worktree e contexto ficam na sessão sozinha |
+
+### Plano ao vivo
+
+| Item | Regra |
+|---|---|
+| Origem | a lista de passos publicada pelo agente (`TaskCreate`/`TaskUpdate`, `TodoWrite`, `todowrite` ou `update_plan` do agente nativo). O pedido no modo Planejar instrui o agente a publicar e atualizar os passos durante a implementação |
+| Onde | card "Plano" na sessão sozinha (a lista não se repete na conversa); na grade, lista dentro da conversa |
+| Estados do passo | concluído (✓, texto apagado), em andamento (anel girando enquanto o agente trabalha, em negrito), pendente (círculo tracejado) |
+| Contagem | "N de M" no card; "Plano N/M" na pílula do topo quando minimizado |
+| Agente nativo | `update_plan` existe só com Planejar ligado, até 30 passos, só no agente principal |
+
+Agente que não publica passos não mostra o card: a Luna não inventa o progresso.
+
+Em aberto: o "Planejamento" aparece como "Planejar" na caixa; "Preparar cópia…" não está na caixa da conversa (fica em "Levar para a cópia" e na nova sessão de terminal).

@@ -30,6 +30,8 @@ type File struct {
 	Status    string `json:"status"` // M, A or D
 	Accepted  bool   `json:"accepted"`
 	Committed bool   `json:"committed"` // accepted and already in a commit
+	Added     int    `json:"added"`     // lines; zero for a binary file
+	Removed   int    `json:"removed"`
 }
 
 // Diff is one file's change. Fingerprint identifies the content it shows.
@@ -107,11 +109,15 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
+	lines, err := git.Lines(t, s.diffBase(v, realGit), changes)
+	if err != nil {
+		return nil, err
+	}
 	files := make([]File, len(changes))
 	// In the project's folder, accepting takes the file off the list.
 	if v.Branch == "" {
 		for i, c := range changes {
-			files[i] = File{Path: c.Path, Status: c.Status}
+			files[i] = File{Path: c.Path, Status: c.Status, Added: lines[c.Path].Added, Removed: lines[c.Path].Removed}
 		}
 		return files, nil
 	}
@@ -125,7 +131,10 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	}
 	for i, c := range changes {
 		ok := accepted[c.Path]
-		files[i] = File{Path: c.Path, Status: c.Status, Accepted: ok, Committed: ok && !dirty[c.Path]}
+		files[i] = File{
+			Path: c.Path, Status: c.Status, Accepted: ok, Committed: ok && !dirty[c.Path],
+			Added: lines[c.Path].Added, Removed: lines[c.Path].Removed,
+		}
 	}
 	return files, nil
 }

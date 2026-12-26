@@ -129,7 +129,7 @@ const pt = {
   noCommand: 'Nenhuma skill ou comando com esse nome.',
   loadingCommands: 'Carregando skills…',
   questionTitle: 'Planejamento',
-  questionToggle: 'Planejamento',
+  questionToggle: 'Planejar',
   questionToggleOn:
     'Ativado: todo pedido passa pelo modo Planejamento (@luna-plan). Clique para desativar.',
   questionToggleOff:
@@ -187,6 +187,19 @@ const pt = {
   promoteQueue: 'Enviar em seguida (sem cancelar o turno atual)',
   pin: 'Fixar',
   unpin: 'Desfixar',
+  search: 'Buscar',
+  minimize: 'Minimizar',
+  review: 'Revisar',
+  plan: 'Plano',
+  fileCount: (n: number) => (n === 1 ? '1 arquivo' : `${n} arquivos`),
+  stepCount: (done: number, total: number) => `${done} de ${total}`,
+  planPill: (done: number, total: number) => `Plano ${done}/${total}`,
+  changesPill: (n: number) => `Alterações ${n}`,
+  stepStatus: {
+    completed: 'concluída',
+    in_progress: 'em andamento',
+    pending: 'pendente',
+  } as Record<string, string | undefined>,
   searchSessions: 'Buscar sessões (Ctrl+K)',
   searchPlaceholder: 'Buscar por título, branch ou mensagem…',
   searchEmpty: 'Nenhuma sessão encontrada.',
@@ -521,6 +534,15 @@ const pt = {
 };
 
 const en: Partial<typeof pt> = {
+  search: 'Search',
+  minimize: 'Minimize',
+  review: 'Review',
+  plan: 'Plan',
+  fileCount: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+  stepCount: (done: number, total: number) => `${done} of ${total}`,
+  planPill: (done: number, total: number) => `Plan ${done}/${total}`,
+  changesPill: (n: number) => `Changes ${n}`,
+  stepStatus: { completed: 'done', in_progress: 'in progress', pending: 'pending' },
   firstUse: 'Open a project folder to get started.',
   addProject: 'Open folder',
   showArchived: 'Show archived',

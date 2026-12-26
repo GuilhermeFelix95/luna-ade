@@ -4,7 +4,8 @@
   import type { Session } from '../../../bindings/luna/internal/core';
   import { app, attempt } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
-  import { errorText, providerEntries } from '../view.ts';
+  import { errorText } from '../view.ts';
+  import AgentPicker from './AgentPicker.svelte';
   import AgentUsage from './AgentUsage.svelte';
   import Attachments from './Attachments.svelte';
   import BranchPicker from './BranchPicker.svelte';
@@ -14,9 +15,6 @@
   import FolderButton from './FolderButton.svelte';
   import Icon from './Icon.svelte';
   import IsolateButton from './IsolateButton.svelte';
-  import ModelPicker from './ModelPicker.svelte';
-  import Picker from './Picker.svelte';
-  import PrepButton from './PrepButton.svelte';
   import QuestionButton from './QuestionButton.svelte';
 
   let {
@@ -55,7 +53,6 @@
   let editingQueueText = $state('');
   let queueInput = $state<HTMLInputElement>();
 
-  const provider = $derived(session.agentId as keyof typeof texts.providers);
   const stops = $derived(busy && !app.drafts[session.id]?.trim());
 
   async function startEditQueue(index: number, text: string) {
@@ -82,179 +79,181 @@
   }
 </script>
 
-<div
-  data-luna="composer"
-  class="composer"
-  id={`attach-${session.id}`}
-  data-file-drop-target
-  data-drop={texts.dropToAttach}
->
-  <CommandMenu
-    bind:this={menu}
-    agentId={session.agentId}
-    sessionId={session.id}
-    {field}
-    bind:text={app.drafts[session.id]}
-  />
-  {#if queue.length}
-    <ul class="queue" aria-label={texts.queueLabel}>
-      {#each queue as text, i (i)}
-        <li>
-          <small class="muted">{texts.queued}</small>
-          {#if editingQueue === i}
-            <input
-              class="queue-edit"
-              bind:this={queueInput}
-              bind:value={editingQueueText}
-              aria-label={texts.editQueue}
-              onblur={() => saveEditQueue(i, text)}
-              onkeydown={(event) => {
-                if (event.key === 'Enter') saveEditQueue(i, text);
-                if (event.key === 'Escape') editingQueue = -1;
-              }}
-            />
-          {:else}
-            <span title={text}>{text}</span>
-            {#if i > 0}
+<div class="dockwrap">
+  <div
+    data-luna="composer"
+    class="composer"
+    id={`attach-${session.id}`}
+    data-file-drop-target
+    data-drop={texts.dropToAttach}
+  >
+    <CommandMenu
+      bind:this={menu}
+      agentId={session.agentId}
+      sessionId={session.id}
+      {field}
+      bind:text={app.drafts[session.id]}
+    />
+    {#if queue.length}
+      <ul class="queue" aria-label={texts.queueLabel}>
+        {#each queue as text, i (i)}
+          <li>
+            <small class="muted">{texts.queued}</small>
+            {#if editingQueue === i}
+              <input
+                class="queue-edit"
+                bind:this={queueInput}
+                bind:value={editingQueueText}
+                aria-label={texts.editQueue}
+                onblur={() => saveEditQueue(i, text)}
+                onkeydown={(event) => {
+                  if (event.key === 'Enter') saveEditQueue(i, text);
+                  if (event.key === 'Escape') editingQueue = -1;
+                }}
+              />
+            {:else}
+              <span title={text}>{text}</span>
+              {#if i > 0}
+                <button
+                  class="quiet icon"
+                  aria-label={texts.promoteQueue}
+                  title={texts.promoteQueue}
+                  onclick={() => attempt(() => Sessions.PromoteQueue(session.id, i, text))}
+                >
+                  <Icon name="up" />
+                </button>
+              {/if}
               <button
                 class="quiet icon"
-                aria-label={texts.promoteQueue}
-                title={texts.promoteQueue}
-                onclick={() => attempt(() => Sessions.PromoteQueue(session.id, i, text))}
+                aria-label={texts.editQueue}
+                title={texts.editQueue}
+                onclick={() => startEditQueue(i, text)}
               >
-                <Icon name="up" />
+                <Icon name="pencil" />
               </button>
             {/if}
             <button
               class="quiet icon"
-              aria-label={texts.editQueue}
-              title={texts.editQueue}
-              onclick={() => startEditQueue(i, text)}
+              aria-label={texts.unqueue}
+              title={texts.unqueue}
+              onclick={() => {
+                editingQueue = -1;
+                void attempt(() => Sessions.Unqueue(session.id, i, text));
+              }}
             >
-              <Icon name="pencil" />
+              <Icon name="close" />
             </button>
-          {/if}
-          <button
-            class="quiet icon"
-            aria-label={texts.unqueue}
-            title={texts.unqueue}
-            onclick={() => {
-              editingQueue = -1;
-              void attempt(() => Sessions.Unqueue(session.id, i, text));
-            }}
-          >
-            <Icon name="close" />
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-  <Attachments bind:this={attachments} draft={session.id} {field} />
-  <textarea
-    bind:this={field}
-    onpaste={(event) => attachments?.paste(event)}
-    oninput={onwake}
-    rows="2"
-    aria-label={texts.message}
-    placeholder={texts.message}
-    bind:value={app.drafts[session.id]}
-    {onkeydown}
-  ></textarea>
-  <div class="controls">
-    <button
-      class="quiet icon"
-      aria-label={texts.attach}
-      title={texts.attach}
-      onclick={() => attachments?.pick()}
-    >
-      <Icon name="clip" />
-    </button>
-    <Picker
-      label={texts.agent}
-      value={session.agentId}
-      shown={texts.providers[provider]}
-      entries={providerEntries(app.preferences)}
-      onpick={onswitch}
-      onsetup={() => (app.settingsOpen = true)}
-    />
-    <ModelPicker
-      agentId={session.agentId}
-      sessionId={session.id}
-      status={session.status}
-      {onfail}
-    />
-    <BrowserButton
-      {session}
-      {opening}
-      sent={sentCount}
-      onfail={(error) => onfail(errorText(error))}
-    />
-    <ContextMeter sessionId={session.id} />
-    <button
-      class="primary send"
-      aria-label={stops ? texts.stop : texts.send}
-      title={stops ? texts.stop : texts.send}
-      disabled={sending}
-      onclick={() => (stops ? onstop() : onsend())}
-    >
-      <Icon name={stops ? 'stop' : 'up'} />
-    </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <Attachments bind:this={attachments} draft={session.id} {field} />
+    <textarea
+      bind:this={field}
+      onpaste={(event) => attachments?.paste(event)}
+      oninput={onwake}
+      rows="2"
+      aria-label={texts.message}
+      placeholder={texts.message}
+      bind:value={app.drafts[session.id]}
+      {onkeydown}
+    ></textarea>
+    <div class="controls">
+      <button
+        class="quiet icon"
+        aria-label={texts.attach}
+        title={texts.attach}
+        onclick={() => attachments?.pick()}
+      >
+        <Icon name="clip" />
+      </button>
+      <AgentPicker
+        agentId={session.agentId}
+        sessionId={session.id}
+        status={session.status}
+        onprovider={onswitch}
+        {onfail}
+      />
+      <FolderButton
+        name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
+      />
+      {#if !session.branch}
+        <IsolateButton {session} {busy} onfail={(error) => onfail(errorText(error))} />
+      {/if}
+      {#if session.projectId}
+        <span class={['branch', { isolated: session.branch }]}>
+          <BranchPicker
+            projectId={session.projectId}
+            sessionId={session.id}
+            onfail={(error) => onfail(errorText(error))}
+          />
+        </span>
+      {/if}
+      <QuestionButton {session} bind:on={questionOn} onfail={(error) => onfail(errorText(error))} />
+      {#if session.allowAll}
+        <span class="allow-all" title={texts.allowAll} aria-label={texts.allowAll} role="img">
+          <Icon name="zap" />
+        </span>
+      {/if}
+      <BrowserButton
+        {session}
+        {opening}
+        sent={sentCount}
+        onfail={(error) => onfail(errorText(error))}
+      />
+      <span class="grow"></span>
+      {#if session.agentId === 'luna-native'}<AgentUsage sessionId={session.id} />{/if}
+      <ContextMeter sessionId={session.id} />
+      <button
+        class="primary send"
+        aria-label={stops ? texts.stop : texts.send}
+        title={stops ? texts.stop : texts.send}
+        disabled={sending}
+        onclick={() => (stops ? onstop() : onsend())}
+      >
+        <Icon name={stops ? 'stop' : 'up'} />
+      </button>
+    </div>
   </div>
-</div>
-<div class="under below">
-  <FolderButton
-    name={app.projects.find((p) => p.id === session.projectId)?.name ?? texts.noProject}
-  />
-  <IsolateButton {session} {busy} onfail={(error) => onfail(errorText(error))} />
-  {#if session.projectId}
-    <BranchPicker
-      projectId={session.projectId}
-      sessionId={session.id}
-      onfail={(error) => onfail(errorText(error))}
-    />
-  {/if}
-  <QuestionButton {session} bind:on={questionOn} onfail={(error) => onfail(errorText(error))} />
-  {#if session.allowAll}
-    <span class="allow-all" title={texts.allowAll} aria-label={texts.allowAll} role="img">
-      <Icon name="zap" />
-    </span>
-  {/if}
-  {#if session.agentId === 'luna-native'}<AgentUsage sessionId={session.id} />{/if}
-  {#if session.branch}<PrepButton projectId={session.projectId} />{/if}
 </div>
 
 <style>
+  /* The same column as the conversation above (Conversation.svelte). */
+  .dockwrap {
+    flex: none;
+    padding: 0 calc(var(--side) + var(--cards, 0px) + 8px) 18px var(--side);
+  }
   .composer {
     position: relative;
-    flex: none;
-    width: calc(100% - 40px);
-    max-width: 700px;
-    margin: 0 auto 6px;
-    padding: 8px 10px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.55);
+    padding: 12px 12px 10px 14px;
+    background: var(--raise);
+    border-radius: 22px;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 16px 40px -18px #000c;
     container-type: inline-size;
-    transition:
-      border-color var(--motion-fast),
-      box-shadow var(--motion-fast);
+    transition: box-shadow var(--motion-fast);
   }
   .composer:focus-within {
-    border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
     box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
-      0 10px 26px -18px rgba(0, 0, 0, 0.6);
-  }
-  .below {
-    width: calc(100% - 40px);
-    max-width: 700px;
-    margin: 0 auto 10px;
+      0 0 0 1px color-mix(in srgb, var(--accent) 65%, var(--line)),
+      0 16px 40px -18px #000c;
   }
   .allow-all {
     display: inline-flex;
+    flex: none;
     align-items: center;
     color: var(--error);
+  }
+  .branch {
+    display: flex;
+    min-width: 0;
+  }
+  .branch.isolated :global(.chip) {
+    color: var(--accent);
+  }
+  .grow {
+    flex: 1;
   }
   textarea {
     display: block;
@@ -270,7 +269,7 @@
   }
   .controls {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     align-items: center;
   }
   .queue {
@@ -287,7 +286,7 @@
     align-items: center;
     gap: 8px;
     padding: 3px 5px 3px 12px;
-    background: var(--raise);
+    background: var(--surface);
     border-radius: 10px;
     box-shadow: inset 0 0 0 1px var(--line);
   }
@@ -309,9 +308,11 @@
     font: inherit;
     outline: none;
   }
-  @container (max-width: 460px) {
-    .controls {
-      flex-wrap: wrap;
+  /* With little room the labels give way to their icons. */
+  @container (max-width: 620px) {
+    .controls :global(.chip span),
+    .controls :global(.chip svg ~ svg) {
+      display: none;
     }
   }
   .controls > :global(button.icon) {
@@ -321,7 +322,6 @@
     flex: none;
     width: 34px;
     height: 34px;
-    margin-left: auto;
     padding: 0;
     border-radius: 50%;
   }

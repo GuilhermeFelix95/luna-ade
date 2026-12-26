@@ -50,6 +50,7 @@ Quem programa com Claude, Codex ou OpenCode. Textos em português do Brasil, cur
 - 2026-12-24: aba "Arquivos" na barra direita; só a aba ativa mostra o nome. O editor (etapa 2) usará CodeMirror 6, exceção aprovada à regra de biblioteca nova.
 - 2026-12-24: CLI, permissão e aba do painel são lembradas entre aberturas.
 - 2026-12-25: na barra esquerda, a lua de status aparece ao lado do texto e os estados ativos animam; o topo do painel mantém a lua original.
+- 2026-12-26: redesenho na direção "Palco" (mockup em `specs/mockup/redesenho/`, aprovado e implementado): barra lateral mantida, cards de Alterações e Plano minimizáveis e lembrados, terminal e arquivos à direita, conversa e caixa na mesma coluna centralizada. Na grade, a caixa estreita mostra só anexo, "provedor · effort", Planejar e enviar. O plano do agente vira lista de passos ao vivo no card "Plano".
 
 ## Open questions
 

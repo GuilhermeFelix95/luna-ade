@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Luna, redesenho: todas as telas</title><style>
+:root{--canvas:#181924;--surface:#20212e;--raise:#292b3b;--line:#323447;--text:#ecebf4;--muted:#9899b0;--accent:#aba6ff;--on:#17162b;--err:#ff9d9f;--moon:#f3c56b;--add:#7ed8a8;--addbg:#7ed8a81a;--delbg:#ff9d9f1a;--term:#14151e;color-scheme:dark}
+:root.light{--canvas:#eceef4;--surface:#fff;--raise:#f1f2f7;--line:#e1e3ec;--text:#1c1d2b;--muted:#5d5f76;--accent:#4a43c9;--on:#fff;--err:#b02a30;--moon:#8f5d00;--add:#146c43;--addbg:#146c4314;--delbg:#b02a3012;--term:#f6f7fb;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.55 Inter,'Ubuntu Sans',Cantarell,system-ui,sans-serif;background:#0d0e15;color:var(--text);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;gap:10px;align-items:center;padding:10px 16px;color:#ecebf4;flex-wrap:wrap}
+.top select,.top button{background:#292b3b;color:#ecebf4;border-radius:999px;padding:5px 14px}
+.top p{color:#9899b0;font-size:13px}
+#stage{padding:0 16px 16px;overflow:hidden}
+#win{width:1366px;height:850px;transform-origin:top left;background:var(--canvas);color:var(--text);border-radius:12px;overflow:hidden;display:flex;position:relative;box-shadow:0 0 0 1px #ffffff14}
+.col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.grow{flex:1;min-width:0;min-height:0}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{color:var(--muted)}.s{font-size:12px}.center{text-align:center}.err{color:var(--err)}.warn{color:var(--moon)}.ok{color:var(--add)}
+h1{font-size:24px;letter-spacing:-.02em;font-weight:600}h3{font-size:16px}h4{font-size:12px;color:var(--muted);font-weight:600;margin:4px 0}
+.ib{width:30px;height:30px;border-radius:9px;color:var(--muted);flex:none}
+.ib:hover,.ib.on{background:var(--raise);color:var(--text)}.ib.on{color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:var(--raise);font-size:12.5px;white-space:nowrap}
+.pill svg{width:14px;height:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;padding:4px 8px;border-radius:999px}
+.chip:hover{background:var(--raise)}.chip.on{color:var(--accent)}.chip svg{width:14px;height:14px}
+.btn{padding:7px 14px;border-radius:10px;background:var(--raise);font-weight:500;font-size:13px;white-space:nowrap}
+.btn.p{background:var(--accent);color:var(--on);font-weight:600}.btn.q{color:var(--muted);background:none}.btn[disabled]{opacity:.4}
+.send{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on);flex:none}
+.moon{width:10px;height:10px;border-radius:50%;flex:none;border:1.5px solid var(--muted);display:inline-block}
+.moon.run{border-color:var(--accent);box-shadow:inset 5px 0 0 var(--accent)}
+.moon.wait{border-color:var(--moon);background:var(--moon);box-shadow:0 0 7px var(--moon)}
+.moon.idle{background:linear-gradient(90deg,var(--muted) 50%,transparent 50%)}
+.moon.error{border-color:var(--err)}
+.ava{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;background:color-mix(in srgb,var(--accent) 24%,var(--raise));flex:none}
+.code,pre,.k{font-family:'Ubuntu Sans Mono',ui-monospace,monospace;font-size:12.5px}
+.k{background:var(--raise);padding:1px 6px;border-radius:5px}
+pre{background:var(--term);border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}.dot.g{background:var(--add)}.dot.r{background:var(--err)}
+/* barra lateral */
+.side{width:260px;padding:14px 10px 10px;gap:4px;flex:none}
+.side.mini{width:60px;align-items:center}
+.newb{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--raise);font-weight:600;margin-top:8px}
+.sec{font-size:11.5px;font-weight:600;color:var(--muted);padding:12px 8px 4px}
+.item{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:11px}
+.item:hover{background:color-mix(in srgb,var(--raise) 60%,transparent)}.item.sel{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}
+/* área central */
+.main{flex:1;margin:8px 8px 8px 0;background:var(--surface);border-radius:18px;position:relative;overflow:hidden}
+.head{height:54px;flex:none;padding:0 14px 0 24px;gap:6px}
+.stagecol{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end}
+.stagecol.cards{padding-right:296px}
+/* conversa e caixa usam a MESMA coluna centralizada */
+.column{width:min(720px,calc(100% - 48px));margin:0 auto}
+.thread{display:flex;flex-direction:column;gap:14px;overflow:hidden;justify-content:flex-end;flex:1;min-height:0}
+.thread ul{padding-left:18px}
+.user{align-self:flex-end;background:var(--raise);padding:10px 14px;border-radius:16px 16px 4px 16px;max-width:80%}
+.ask{border:1px solid color-mix(in srgb,var(--moon) 55%,transparent);background:color-mix(in srgb,var(--moon) 7%,transparent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;width:100%}
+.plain{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.dock{background:var(--raise);border-radius:22px;padding:12px 12px 10px 14px;box-shadow:0 16px 40px -18px #000c,0 0 0 1px var(--line);display:flex;flex-direction:column;gap:12px}
+.dock .pill{background:var(--surface)}
+.dockwrap{padding:14px 0 18px}
+.floats{position:absolute;top:58px;right:14px;width:272px;display:flex;flex-direction:column;gap:10px}
+.float{background:var(--raise);border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px -22px #000d;display:flex;flex-direction:column;gap:7px}
+.float .ib{width:24px;height:24px}
+/* painel direito */
+.right{width:452px;flex:none;margin:8px 8px 8px 0;background:var(--surface);border-radius:18px;overflow:hidden}
+.main:has(+ .right){margin-right:6px}
+.tabbar{padding:10px 10px 10px 14px;gap:4px;flex:none}
+.tab{padding:5px 10px;border-radius:999px;color:var(--muted);font-size:12.5px}.tab.on{background:var(--raise);color:var(--accent)}
+.diff div{padding:0 14px;white-space:pre}.diff .a{background:var(--addbg);color:var(--add)}.diff .d{background:var(--delbg);color:var(--err)}
+.line{padding:6px 16px}
+.term{background:var(--term);margin:0 10px 10px;border-radius:12px;padding:14px;flex:1;white-space:pre-wrap}
+/* janelas */
+.veil{position:absolute;inset:0;background:#0b0b14a6;backdrop-filter:blur(3px);display:grid;place-items:center;z-index:5}
+.modal{width:460px;max-height:780px;background:var(--surface);border-radius:20px;padding:22px;box-shadow:0 30px 80px -20px #000a,0 0 0 1px var(--line);display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.field{background:var(--raise);border-radius:10px;padding:8px 12px;width:100%}
+.act{justify-content:flex-end;margin-top:6px}
+.settings{width:860px;height:600px;padding:0;flex-direction:row;gap:0}
+.snav{width:200px;background:var(--canvas);padding:18px 10px;gap:2px}
+.snav button{justify-content:flex-start;padding:7px 12px;border-radius:9px;color:var(--muted)}
+.snav button.on{background:var(--raise);color:var(--text);font-weight:600}
+.set{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--raise)}
+.set small{grid-column:1;color:var(--muted);font-size:12px}.set>:last-child:not(small){grid-column:2;grid-row:1/span 2}
+.set .btn{background:var(--surface)}
+.sw{width:36px;height:20px;border-radius:999px;background:var(--line);position:relative;display:inline-block}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.on{background:var(--accent)}.sw.on::after{left:19px}
+.choice{flex:1;border:1.5px solid var(--line);border-radius:14px;padding:12px}.choice.on{border-color:var(--accent)}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.corner{position:absolute;right:18px;bottom:18px;width:340px;z-index:4}
+.pane{background:var(--surface);border-radius:16px;overflow:hidden;min-width:0;min-height:0;display:flex;flex-direction:column}
+.pane.focus{box-shadow:0 0 0 1.5px var(--accent)}
+.column{container-type:inline-size}
+.dock .chip{min-width:0}
+@container (max-width:620px){.dock .chip{font-size:0;gap:0;padding:6px}.dock .chip svg{width:16px;height:16px}}
+</style></head>
+<body>
+<div class="top"><button id="prev">← Anterior</button><select id="sel" aria-label="Tela"></select><button id="next">Próxima →</button><button id="theme">Claro / escuro</button><p>Mockup navegável, dados fictícios. Os botões dentro da janela também funcionam.</p></div>
+<div id="stage"><div id="win"></div></div>
+<script>
+const LOGO='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUiPgogIDx0aXRsZSBpZD0idGl0bGUiPsONY29uZSBkZSBwYW50ZXJhPC90aXRsZT4KICA8IS0tIEVhcnMgYW5kIHNpbGhvdWV0dGUgLS0+CiAgPHBhdGggZmlsbD0iIzE1MTgyMCIgc3Ryb2tlPSIjNTU1QjZCIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik0xMjggNDNDMTA5IDQzIDkzIDQ4IDc5IDU2IDY3IDQxIDQ1IDI3IDMyIDM4IDE5IDQ5IDI1IDc4IDM0IDk2IDI2IDExNSAyNiAxMzkgMzUgMTU5IDQ1IDE4MyA2OSAxOTcgOTEgMjEwTDEyOCAyMzJsMzctMjJjMjItMTMgNDYtMjcgNTYtNTEgOS0yMCA5LTQ0IDEtNjMgOS0xOCAxNS00NyAyLTU4LTEzLTExLTM1IDMtNDcgMTgtMTQtOC0zMC0xMy00OS0xM1oiLz4KICA8cGF0aCBmaWxsPSIjMzYzQzQ5IiBkPSJNMzkgNTJjNy01IDIwIDUgMjkgMTVMNDUgODVjLTctMTMtMTAtMjgtNi0zM1ptMTc4IDBjLTctNS0yMCA1LTI5IDE1bDIzIDE4YzctMTMgMTAtMjggNi0zM1oiLz4KICA8IS0tIGFuZ3VsYXIgYnJvdyBhbmQgY2hlZWsgcGxhbmVzIC0tPgogIDxwYXRoIGZpbGw9IiMyOTJFMzkiIGQ9Ik00NSAxMDUgNzUgNzlsMzggMTIgMTUgMzQtMjYtMjAtNDIgNy0xOCAyN1ptMTY2IDAtMzAtMjYtMzggMTItMTUgMzQgMjYtMjAgNDIgNyAxOCAyN1oiLz4KICA8cGF0aCBmaWxsPSIjMzMzOTQ2IiBkPSJtMzggMTQwIDIyIDEyIDM2LTUgMTUgMjUtMjAgMjhjLTI5LTE1LTQ3LTMxLTUzLTYwWm0xODAgMC0yMiAxMi0zNi01LTE1IDI1IDIwIDI4YzI5LTE1IDQ3LTMxIDUzLTYwWiIvPgogIDwhLS0gRXllcyAtLT4KICA8cGF0aCBmaWxsPSIjREZGNEZGIiBkPSJNNTcgMTE2YzE3LTMgMzMgMSA0OSAxMi01IDEwLTE2IDE1LTI3IDEyLTEyLTMtMjAtMTItMjItMjRabTE0MiAwYy0xNy0zLTMzIDEtNDkgMTIgNSAxMCAxNiAxNSAyNyAxMiAxMi0zIDIwLTEyIDIyLTI0WiIvPgogIDxwYXRoIGZpbGw9IiMxNTE4MjAiIGQ9Ik03NCAxMTdjNiAwIDEyIDIgMTggNC0yIDgtNiAxMy05IDEzcy03LTYtOS0xN1ptMTA4IDBjLTYgMC0xMiAyLTE4IDQgMiA4IDYgMTMgOSAxM3M3LTYgOS0xN1oiLz4KICA8IS0tIE5vc2UgYnJpZGdlLCBtdXp6bGUgYW5kIGphdyAtLT4KICA8cGF0aCBmaWxsPSIjNDE0NzU1IiBkPSJtMTI4IDEyMS0xOSAzNSAxOSA3IDE5LTdaIi8+CiAgPHBhdGggZmlsbD0iIzI0MjkzNSIgZD0iTTEyOCAxNjRjLTEzLTEzLTM1LTEyLTQ1IDItOSAxMyAwIDMwIDE2IDM5bDI5IDE2IDI5LTE2YzE2LTkgMjUtMjYgMTYtMzktMTAtMTQtMzItMTUtNDUtMloiLz4KICA8cGF0aCBmaWxsPSIjMEMwRTEzIiBkPSJNMTExIDE2M3ExNy02IDM0IDBjNCAyIDQgNiAxIDlsLTEzIDEwdjlxOSA4IDIyIDFsMyA1cS0xNyA5LTMwLTItMTMgMTEtMzAgMmwzLTVxMTMgNyAyMi0xdi05bC0xMy0xMGMtMy0zLTMtNyAxLTlaIi8+CiAgPHBhdGggZmlsbD0iIzYyNkE3OSIgZD0iTTExMiAyMDVxMTYgNiAzMiAwbC0xNiAxMFoiLz4KICA8ZyBmaWxsPSIjNTY1RDZBIj48Y2lyY2xlIGN4PSI5NiIgY3k9IjE3MyIgcj0iMi41Ii8+PGNpcmNsZSBjeD0iMTAzIiBjeT0iMTgxIiByPSIyIi8+PGNpcmNsZSBjeD0iMTYwIiBjeT0iMTczIiByPSIyLjUiLz48Y2lyY2xlIGN4PSIxNTMiIGN5PSIxODEiIHI9IjIiLz48L2c+Cjwvc3ZnPgo=';
+const P={plus:'M12 5v14M5 12h14',min:'M5 12h14',down:'M6 9l6 6 6-6',up:'M12 19V5M6 11l6-6 6 6',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',settings:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',diff:'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v6M9 11h6M9 17h6',terminal:'M5 8l4 4-4 4M12 17h7',branch:'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9',gauge:'M4 18a9 9 0 1 1 16 0M12 14l4-4',file:'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',archive:'M3 7h18M5 7v12h14V7M3 3h18v4H3zM10 12h4',clip:'M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L14.500 7',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',question:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.4 9.5a2.6 2.6 0 1 1 4.100 2.100c-.900.600-1.500 1.200-1.500 2.400M12 17h.01',shield:'M12 3l7 3v5c0 4.500-3 8.500-7 10-4-1.500-7-5.500-7-10V6zM9 12l2 2 4-4',zap:'M13 3L5 14h6l-1 7 8-11h-6z',check:'M5 12l5 5 9-10',close:'M6 6l12 12M18 6L6 18',refresh:'M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6',stop:'M8 8h8v8H8z',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',copy:'M9 9h11v11H9zM15 5H4v11h1'};
+const i=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const ib=(n,label,go,on)=>`<button class="ib ${on?'on':''}" title="${label}" aria-label="${label}" ${go?`data-go="${go}"`:''}>${i(n)}</button>`;
+const btn=(t,c='',go)=>`<button class="btn ${c}" ${go?`data-go="${go}"`:''}>${t}</button>`;
+const moon=s=>`<span class="moon ${s}"></span>`;
+const sw=on=>`<span class="sw ${on?'on':''}"></span>`;
+const set=(t,d,ctl)=>`<div class="set"><b>${t}</b><small>${d}</small>${ctl}</div>`;
+const store={get:k=>{try{return localStorage.getItem(k)==='1'}catch{return false}},put:(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch{}}};
+const min={diff:store.get('min-diff'),plan:store.get('min-plan')};
+let sideMini=store.get('side-mini');
+const TITLE='Aplicar cupom no total do carrinho';
+const S=[['loja',[[TITLE,'Pede permissão · agora','Claude','wait'],['Corrigir login com Google','Rodando · 4m','Codex','run'],['Paginação na lista de pedidos','Rodando · 12m','Claude','run']]],['site',[['Atualizar dependências do site','Ociosa · 1h','OpenCode','idle']]],['estoque-api',[['Documentar a API de estoque','Erro · 2d','Luna','error']]]];
+
+function side(){
+ if(sideMini)return `<nav class="col side mini"><img src="${LOGO}" width="30" height="30" alt="Luna">${ib('right','Mostrar projetos','~side')}${ib('plus','Nova sessão','janela-nova')}${S.map(([p,l])=>`<div class="ava" style="margin-top:14px">${p[0].toUpperCase()}</div>${l.map(x=>moon(x[3])).join('')}`).join('')}<div class="grow"></div>${ib('search','Buscar','busca')}${ib('gauge','Uso das CLIs','uso')}${ib('settings','Configurações','cfg-geral')}</nav>`;
+ return `<nav class="col side"><div class="row"><img src="${LOGO}" width="30" height="30" alt=""><b class="grow">Luna</b>${ib('left','Recolher projetos','~side')}</div>
+<button class="newb" data-go="janela-nova">${i('plus')}<span class="grow" style="text-align:left">Nova sessão</span></button>
+<button class="row m s" data-go="busca" style="padding:7px 12px;justify-content:flex-start">${i('search')}<span class="grow" style="text-align:left">Buscar</span><span class="k">Ctrl K</span></button>
+${S.map(([p,l])=>`<div class="sec row"><span class="ava">${p[0].toUpperCase()}</span><span class="grow">${p}</span><span>${l.length}</span></div>${l.map(x=>`<button class="item ${x[0]===TITLE?'sel':''}" data-go="conversa"><div class="row">${moon(x[3])}<span class="grow cut">${x[0]}</span></div><div class="row s m" style="padding-left:18px"><span class="grow cut ${x[3]==='wait'?'warn':x[3]==='error'?'err':''}">${x[1]}</span><span>${x[2]}</span></div></button>`).join('')}`).join('')}
+<div class="grow"></div><div class="row">${ib('gauge','Uso das CLIs','uso')}${ib('archive','Mostrar arquivadas')}${ib('settings','Configurações','cfg-geral')}</div></nav>`}
+
+const head=(panel,title=TITLE,sub='loja · Claude · luna/aplicar-cupom',cards=true)=>`<div class="row head"><div class="grow"><b class="cut" style="display:block">${title}</b><span class="s m">${sub}</span></div>
+${cards&&!panel&&min.diff?`<button class="pill" data-go="~diff">${i('diff')} Alterações 2</button>`:''}${cards&&!panel&&min.plan?`<button class="pill" data-go="~plan">${i('check')} Plano 2/3</button>`:''}
+${ib('terminal','Terminal','p-terminal',panel==='term')}${ib('folder','Arquivos','p-arquivos',panel==='files')}${ib('branch','Worktrees','p-worktrees',panel==='wt')}${ib('diff','Alterações','p-revisao',panel==='diff')}${ib('grid','Adicionar painel','grade')}</div>`;
+
+const floats=()=>(min.diff&&min.plan)?'':`<div class="floats">
+${min.diff?'':`<div class="float"><div class="row"><b class="grow s">Alterações</b><span class="m s">2 arquivos</span><button class="ib" data-go="~diff" title="Minimizar" aria-label="Minimizar alterações">${i('min')}</button></div>
+<div class="row s">${i('file')}<span class="grow">src/carrinho.js</span><span class="ok">+5</span><span class="err">−2</span></div><div class="row s">${i('file')}<span class="grow">src/cupom.js</span><span class="ok">+4</span></div><button class="btn" data-go="p-revisao" style="background:var(--surface);margin-top:3px">Revisar</button></div>`}
+${min.plan?'':`<div class="float"><div class="row"><b class="grow s">Plano</b><span class="m s">2 de 3</span><button class="ib" data-go="~plan" title="Minimizar" aria-label="Minimizar plano">${i('min')}</button></div><div class="row s">${i('check')} Ler o carrinho</div><div class="row s">${i('check')} Aplicar o desconto</div><div class="row s">${moon('wait')} Rodar os testes</div></div>`}</div>`;
+
+const dock=(o={})=>`<div class="dock">${o.att?`<div class="row"><span class="pill">${i('file')} [img1] tela.png ${i('close')}</span></div>`:''}<div class="m" style="padding:0 4px 8px">${o.ph||'Mensagem para o agente'}</div><div class="row" style="gap:4px">${ib('clip','Anexar arquivo')}<button class="pill">Claude · Sonnet 5.6 · Low ${i('down')}</button>${o.nw?ib('shield','Pedir permissão',null,true)+ib('zap','Permitir tudo'):''}<button class="chip" title="loja">${i('folder')} loja</button><button class="chip on" title="Worktree">${i('branch')} ${o.nw?'Worktree':'luna/aplicar-cupom'} ${i('down')}</button><button class="chip" title="Planejar">${i('question')} Planejar</button><span class="grow"></span>${o.nw?'':`<span class="chip" title="Contexto: 46K de 1M tokens">${i('gauge')} 46K/1M</span>`}<button class="send" aria-label="${o.stop?'Parar':'Enviar'}">${i(o.stop?'stop':'up')}</button></div></div>`;
+
+const said=`<div class="user">Aplique o cupom no total do carrinho, com teste.</div><div>Li o carrinho e o cadastro de cupons. Vou aplicar o desconto em <span class="k">total(itens, cupom)</span> e arredondar para centavos.</div>`;
+const acts=`<div class="row m s">${i('check')} 4 ações: leu 3 arquivos, editou 1 ${i('down')}</div>`;
+const askCard=`<div class="ask"><div class="row">${i('shield')}<b>O agente pede permissão: executar comando</b></div><pre>npm test -- carrinho</pre><div class="row">${btn('Permitir uma vez','p','conversa-ok')}${btn('Permitir sempre')}${btn('Negar')}</div></div>`;
+
+function chat(thread,o={}){return side()+`<main class="col main">${head(null,o.title,o.sub,o.cards!==false)}<div class="stagecol ${o.cards!==false&&!(min.diff&&min.plan)?'cards':''}"><div class="column thread">${thread}</div><div class="column dockwrap">${o.queue||''}${dock(o)}</div></div>${o.cards===false?'':floats()}</main>`}
+
+function panel(tab,body){const T=[['diff','Alterações','p-revisao','diff'],['term','Terminal','p-terminal','terminal'],['files','Arquivos','p-arquivos','folder'],['wt','Worktrees','p-worktrees','branch'],['plug','Notas','p-plugin',null]];
+ return side()+`<main class="col main">${head(tab)}<div class="stagecol"><div class="column thread">${said}${acts}${askCard}</div><div class="column dockwrap">${dock()}</div></div></main><aside class="col right"><div class="row tabbar">${T.map(([k,n,g,ic])=>`<button class="tab ${k===tab?'on':''}" data-go="${g}" title="${n}">${ic?i(ic):'<b>N</b>'}${k===tab?n:''}</button>`).join('')}<span class="grow"></span>${ib('refresh','Atualizar')}${ib('close','Recolher painel','conversa')}</div>${body}</aside>`}
+
+const diff=`<div class="row line">${i('file')}<span class="grow">src/carrinho.js</span><span class="pill">pendente</span></div><div class="diff code"><div class="m">@@ -1,6 +1,9 @@</div><div> import { itens } from './itens'</div><div class="a">+import { desconto } from './cupom'</div><div> </div><div class="d">-export function total(itens) {</div><div class="a">+export function total(itens, cupom) {</div><div>   let soma = 0</div><div>   for (const i of itens) soma += i.preco</div><div class="d">-  return soma</div><div class="a">+  const c = Math.round(soma * 100)</div><div class="a">+  return Math.round(c * (100 -</div><div class="a">+    desconto(cupom)) / 100) / 100</div><div> }</div></div><div class="row line">${btn('Aceitar')}${btn('Rejeitar','q')}<span class="grow"></span>${btn('Abrir no editor','q')}</div><div class="row line">${i('file')}<span class="grow">src/cupom.js</span><span class="ok">+4</span></div><div class="grow"></div><div class="col line" style="gap:8px;border-top:1px solid var(--line);padding:14px 16px"><span class="m s">1 de 2 aceitos. 1 para o commit.</span><input class="field" placeholder="Mensagem de commit"><div class="row">${btn('Commit','p')}${btn('Push','','d-push')}${btn('Abrir PR','','d-pr')}</div></div>`;
+
+const modal=(under,html,cls='')=>under()+`<div class="veil"><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
+const confirmD=(t,body,ok,extra='',under)=>modal(under||(()=>T.conversa()),`<h3>${t}</h3><p class="m">${body}</p>${extra}<div class="row act">${btn('Cancelar','q','conversa')}${btn(ok,'p','conversa')}</div>`);
+
+const NAV=[['geral','Geral'],['aparencia','Aparência'],['avisos','Avisos'],['atualizacoes','Atualizações'],['plugins','Plugins'],['navegador','Navegador'],['clis','CLIs'],['api','Provedores de API']];
+const cfg=(k,body)=>modal(()=>T.conversa(),`<div class="col snav"><h3 style="padding:0 12px 10px">Configurações</h3>${NAV.map(([id,n])=>`<button class="${id===k?'on':''}" data-go="cfg-${id}">${n}</button>`).join('')}</div><div class="col grow" style="padding:18px 22px;gap:10px"><div class="row"><h3 class="grow">${NAV.find(x=>x[0]===k)[1]}</h3>${ib('close','Fechar','conversa')}</div>${body}</div>`,'settings');
+const choice=(n,d,on)=>`<div class="choice ${on?'on':''}"><b>${n}</b><div class="s m">${d}</div></div>`;
+const usage=(n,a,b)=>`<div class="plain grow"><div class="row"><b class="grow">${n}</b><span class="pill">Max</span></div><div class="row s"><span class="grow">5 horas</span>${a}%</div><div class="bar"><i style="width:${a}%"></i></div><span class="s m">Zera às 18:00</span><div class="row s"><span class="grow">Semana</span>${b}%</div><div class="bar"><i style="width:${b}%;${b>=80?'background:var(--moon)':''}"></i></div><span class="s m">Zera segunda</span></div>`;
+const center=(html,p)=>side()+`<main class="col main">${p||''}<div class="col grow" style="justify-content:center;align-items:center;gap:18px">${html}</div></main>`;
+const gpane=(t,st,sub,focus,body)=>`<section class="pane ${focus?'focus':''}"><div class="row head" style="height:44px;padding:0 8px 0 14px">${moon(st)}<b class="cut s">${t}</b><span class="m s grow cut">${sub}</span>${ib('plus','Adicionar painel','janela-painel')}${ib('close','Tirar da grade','conversa')}</div>${body}</section>`;
+const mini=(txt,ph)=>`<div class="col grow" style="justify-content:flex-end;padding:0 14px 12px;gap:10px;overflow:hidden">${txt}<div class="dock"><span class="m">${ph||'Mensagem para o agente'}</span><div class="row">${ib('clip','Anexar')}<button class="pill">Claude · Low ${i('down')}</button><span class="grow"></span><button class="send">${i('up')}</button></div></div></div>`;
+const T={
+conversa:()=>chat(said+acts+askCard),
+'conversa-ok':()=>chat(said+acts+`<div class="row m s">${i('check')} Resposta: Permitir uma vez</div><div>Cupom aplicado. <span class="k">npm test</span> passou (2 de 2).<ul><li><b>src/carrinho.js</b>: aplica o desconto e arredonda.</li><li><b>src/cupom.js</b>: só cupons cadastrados valem.</li></ul></div><div class="row m s">15:08 ${i('copy')}</div>`),
+trabalhando:()=>chat(said+acts+`<div class="row m">${moon('run')} Trabalhando</div>`,{stop:true,att:true,queue:`<div class="row pill" style="margin-bottom:8px;width:100%">Na fila: depois atualize o README<span class="grow"></span>${i('close')}</div>`}),
+planejamento:()=>chat(said+`<div class="ask" style="border-color:var(--accent);background:var(--surface)"><div class="row">${i('question')}<b class="grow">Planejamento</b><span class="m s">1 de 2</span></div><span>O cupom é percentual ou valor fixo?</span>${['Percentual <span class="pill">Recomendado</span>','Valor fixo em reais','Outro…'].map((t,n)=>`<button class="row" style="justify-content:flex-start;padding:9px 12px;border-radius:10px;background:var(--raise);${n?'':'box-shadow:0 0 0 1.5px var(--accent)'}">${t}</button>`).join('')}<div class="row act">${btn('Enviar respostas','p','conversa')}</div></div>`,{cards:false}),
+erro:()=>chat(said+`<div class="plain" style="border-color:var(--err)"><span class="err">O agente não respondeu em 1 minuto. Tente de novo.</span><div class="row">${btn('Tentar de novo','p','conversa')}</div></div>`,{cards:false}),
+vazia:()=>chat(`<div class="center m" style="margin:auto">Descreva a tarefa para o agente.</div>`,{cards:false,title:'Nova sessão',sub:'loja · Claude'}),
+'p-revisao':()=>panel('diff',diff),
+'p-terminal':()=>panel('term',`<div class="term code">guilherme@pc:~/loja$ npm test
+
+ ✓ total sem cupom
+ ✓ total com BEMVINDO10
+
+ 2 passed
+
+guilherme@pc:~/loja$ ▌</div>`),
+'p-arquivos':()=>panel('files',`<div class="row line"><b class="grow">loja</b>${ib('file','Novo arquivo')}${ib('folder','Nova pasta')}</div>${['▾ src','    carrinho.js  ●','    cupom.js','    itens.js','▸ test','  README.md','  package.json'].map(f=>`<button class="item code" data-go="p-editor" style="white-space:pre">${f}</button>`).join('')}`),
+'p-editor':()=>panel('files',`<div class="row line">${ib('left','Voltar para a árvore','p-arquivos')}<span class="grow cut">src / carrinho.js ●</span>${btn('Salvar','p')}${btn('Abrir no editor','q')}</div><div class="term code">1  import { itens } from './itens'
+2  import { desconto } from './cupom'
+3
+4  export function total(itens, cupom) {
+5    let soma = 0
+6    for (const i of itens) soma += i.preco
+7    const c = Math.round(soma * 100)
+8    return Math.round(c * (100 -
+9      desconto(cupom)) / 100) / 100
+10 }</div>`),
+'p-worktrees':()=>panel('wt',[['luna/aplicar-cupom','Atual',TITLE],['luna/login-google','Ativa','Corrigir login com Google'],['luna/paginacao','Inativa','']].map(([b,s,t])=>`<div class="plain" style="margin:0 12px 10px"><div class="row">${i('branch')}<b class="grow cut">${b}</b><span class="pill">${s}</span></div><span class="s">${t}</span><span class="s m cut">~/.local/share/luna/worktrees/${b.slice(5)}</span></div>`).join('')),
+'p-plugin':()=>panel('plug',`<div class="col line" style="gap:8px"><h4>Painel de plugin</h4><div class="plain">Cada plugin ligado desenha o próprio conteúdo aqui.</div></div>`),
+'primeiro-uso':()=>`<main class="col main grow" style="margin:8px;justify-content:center;align-items:center;gap:16px"><img src="${LOGO}" width="96" height="96" alt=""><h1>Luna</h1><p class="m">Abra a pasta de um projeto para começar.</p>${btn('Abrir pasta','p','nova')}</main>`,
+nova:()=>center(`<img src="${LOGO}" width="72" height="72" alt=""><h1>O que vamos fazer em loja?</h1><div class="column">${dock({nw:true,ph:'Descreva a tarefa. Enter cria a sessão e envia. @ usa skills.'})}</div>`),
+'nova-terminal':()=>center(`<img src="${LOGO}" width="72" height="72" alt=""><h1>Qual CLI abrir em loja?</h1><div class="dock" style="width:520px"><div class="row"><button class="pill">Claude ${i('down')}</button><span class="k grow">claude</span>${btn('Abrir terminal','p','sessao-terminal')}</div></div><div class="row"><span class="chip">${i('folder')} loja</span><span class="chip on">${i('branch')} Worktree</span><span class="chip">${i('settings')} Preparar cópia…</span></div>`),
+'sessao-terminal':()=>side()+`<main class="col main">${head(null,'Claude, 15:12','loja · Claude Code, terminal',false)}<div class="term code">Claude Code v2.1.358
+~/Documentos/loja
+
+❯ Try "how do I log an error?"▌</div></main>`,
+grade:()=>side()+`<div class="grow" style="display:grid;grid-template:1fr 1fr/1fr 1fr;gap:8px;padding:8px 8px 8px 0">${gpane(TITLE,'wait','Claude · loja',true,mini(askCard))}${gpane('Corrigir login com Google','run','Codex · loja',false,mini(`<div>Ajustando o redirecionamento do OAuth.</div><div class="row m">${moon('run')} Trabalhando</div>`))}${gpane('Atualizar dependências','idle','OpenCode · site',false,mini('<div>12 pacotes atualizados. Testes passaram.</div>'))}${gpane('Claude, 15:12','idle','terminal · loja',false,`<div class="term code">Claude Code v2.1.358\n\n❯ ▌</div>`)}</div>`,
+'janela-nova':()=>picker('Nova sessão',false),
+'janela-painel':()=>picker('Adicionar painel',true),
+busca:()=>modal(()=>T.conversa(),`<div class="row field">${i('search')}<span class="grow">cupom</span>${ib('close','Fechar','conversa')}</div>${[[TITLE,'wait','loja','branch: luna/aplicar-cupom'],['Regras de cupom expirado','idle','loja','mensagem: “o cupom vence à meia-noite…”']].map((h,n)=>`<button class="item ${n?'':'sel'}" data-go="conversa"><div class="row">${moon(h[1])}<span class="grow">${h[0]}</span><span class="m s">${h[2]}</span></div><div class="s m" style="padding-left:18px">${h[3]}</div></button>`).join('')}`),
+uso:()=>modal(()=>T.conversa(),`<div class="row"><h3 class="grow">Uso</h3>${ib('refresh','Atualizar o uso')}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${usage('Claude',12,38)}${usage('Codex',54,83)}${usage('Antigravity',5,20)}<div class="plain"><b>OpenCode</b><div class="row"><span class="grow">Hoje</span>2,8k tokens</div><div class="row"><span class="grow">7 dias</span>41k tokens</div><span class="s m">Contado neste computador. O OpenCode não informa limite.</span></div></div><div class="row act">${btn('Fechar','','conversa')}</div>`,'settings" style="flex-direction:column;width:760px;height:auto;padding:22px;gap:12px'),
+'cfg-geral':()=>cfg('geral',`<h4>Abrir sessões como</h4><div class="row">${choice('Chat','A conversa aparece na Luna, com aprovações e medidor de contexto.',1)}${choice('Terminal','A CLI abre no terminal. As permissões são as da própria CLI.')}</div><span class="s m">Vale para sessões novas.</span>${set('Implementar após o plano','Desligado, a Luna mostra o plano e aguarda confirmação.',sw(false))}${set('Editor externo','/usr/bin/code',btn('Escolher…'))}`),
+'cfg-aparencia':()=>cfg('aparencia',`<h4>Tema</h4><div class="row">${choice('Luna','O tema da Luna, claro ou escuro como o sistema.',1)}${choice('Aurora','Do plugin aurora, com imagem de fundo.')}</div>${set('Tamanho da fonte · 14px','Ajusta o tamanho base da interface (12px a 20px).',`<div class="row">${btn('−')}${btn('+')}${btn('Padrão','q')}</div>`)}<h4>Fonte</h4><div class="row">${choice('Sistema','Inter, Ubuntu Sans, Cantarell',1)}${choice('Monoespaçada','Ubuntu Sans Mono')}</div>`),
+'cfg-avisos':()=>cfg('avisos',set('Avisos do sistema','Quando um agente terminar ou pedir permissão e a Luna não estiver em foco.',sw(true))+set('Som de notificação','Toca um toque suave quando a Luna notificar.',`<div class="row">${btn('Testar som')}${sw(true)}</div>`)),
+'cfg-atualizacoes':()=>cfg('atualizacoes',set('Versão 1.4.0','A Luna também procura ao abrir.',btn('Procurar atualizações'))+`<p class="ok s">Você está na versão mais recente.</p>`),
+'cfg-plugins':()=>cfg('plugins',`<h4>Plugins oficiais</h4>${set('Revisão · @luna-review','Revisa as alterações da sessão.',sw(true))}${set('Navegador · @luna-browser','Deixa o agente usar o BrowserOS neo.',sw(false))}<h4>Plugins da pasta</h4><div class="row"><input class="field" placeholder="https://github.com/usuario/plugin">${btn('Instalar')}</div><div class="row">${btn('Recarregar','q')}${btn('Abrir pasta','q')}</div>${set('aurora 1.0','Tema com imagem de fundo.',sw(false))}<span></span>${btn('Ligar aurora (confirmação)','q','d-plugin')}`),
+'cfg-navegador':()=>cfg('navegador',set('BrowserOS neo','/usr/bin/browseros',btn('Abrir'))+set('Endereço','Só endereços desta máquina. Vazio: lido do navegador.','<input class="field" style="width:200px;background:var(--surface)" placeholder="Automático">')+`<p class="s m">Use @luna-browser numa conversa. O agente age com os logins que você fez nesse navegador e, em Permitir tudo, sem perguntar.</p>`),
+'cfg-clis':()=>cfg('clis',[['Claude','g','Conectado','Usa o login do claude na sua máquina.','Ativar no motor da Luna'],['Codex','g','Conectado','Reconectar roda codex login aqui.','Conectar com ChatGPT'],['OpenCode','r','Sem login','Conectar roda opencode auth login aqui.','Conectar com chave']].map(c=>`<div class="plain" style="gap:6px;padding:10px 14px"><div class="row"><b class="grow">${c[0]}</b><span class="dot ${c[1]}"></span><span class="s">${c[2]}</span></div><div class="row s"><span class="grow m">${c[3]}</span>${btn(c[4])}${btn('Escolher…','q')}</div></div>`).join('')),
+'cfg-api':()=>cfg('api',[['OpenKodo','Compatível com OpenAI · Todos os modelos','Chave no cofre'],['Anthropic','Anthropic · claude-sonnet-5-6','Chave temporária']].map(p=>set(p[0],p[1]+' · '+p[2],`<div class="row">${btn('Testar')}${btn('Editar','q')}${btn('Remover','q')}</div>`)).join('')+`<div class="row">${btn('Adicionar provedor','p')}</div><p class="s m">Testar a conexão pode gerar tokens e ter custo.</p>`),
+'d-push':()=>confirmD('Enviar luna/aplicar-cupom para origin?','Destino: github.com/usuario/loja','Push','<pre>a1b2c3d Aplica cupom no total</pre>'),
+'d-pr':()=>confirmD('Abrir PR','Origem luna/aplicar-cupom em origin. Base: branch padrão.','Abrir PR','<input class="field" placeholder="Título"><textarea class="field" rows="4" placeholder="Descrição"></textarea>'),
+'d-excluir':()=>confirmD(`Excluir a sessão ${TITLE}?`,'Serão removidos o worktree e a branch luna/aplicar-cupom, incluindo 2 arquivos não commitados e 0 commits não enviados.','Excluir'),
+'d-reverter':()=>confirmD('Reverter src/carrinho.js?','A Luna guarda um backup antes.','Reverter'),
+'d-commit':()=>confirmD('Criar o primeiro commit?','A Luna cria o commit "primeiro commit" na sua pasta com estes arquivos. Nada é enviado para fora.','Criar commit','<pre>.env\nREADME.md\nsrc/carrinho.js\ne mais 12 arquivos</pre><p class="err s">.env parece guardar senhas ou chaves. Se continuar, entra no histórico do git.</p>'),
+'d-levar':()=>confirmD('Levar esta conversa para uma cópia?','Da próxima mensagem em diante o agente trabalha numa branch separada, criada a partir do último commit, e recebe um resumo da conversa. Não dá para voltar.','Levar para a cópia',`<div class="row"><span class="grow s m">Preparo: 1 arquivo · pnpm install</span>${btn('Ajustar','q','d-preparo')}</div>`),
+'d-preparo':()=>confirmD('Preparar a cópia de loja','Vale para toda cópia nova deste projeto. Fica guardado na Luna, não no repositório.','Salvar',`<h4>Copiar arquivos da pasta do projeto</h4><label class="row"><input type="checkbox" checked> .env</label><input class="field" placeholder="Outro arquivo"><h4>Comando de instalação</h4><input class="field" value="pnpm install"><p class="s warn">O comando roda na cópia, com o seu usuário, sem pedir permissão, e os scripts do repositório rodam junto.</p>`),
+'d-plugin':()=>confirmD('Ligar aurora?','Ele poderá fazer tudo o que você faz na Luna: ler conversas, aprovar ações e rodar programas. Ligue só se confiar em quem escreveu.','Ligar'),
+'d-fechar':()=>confirmD('Fechar sem salvar?','Há alterações não salvas em src/carrinho.js. Se fechar, elas se perdem.','Fechar sem salvar'),
+preparo:()=>chat(said+`<div class="plain"><div class="row">${moon('run')}<b class="grow">Preparando a cópia…</b>${btn('Parar')}</div><span class="s m">Copiados: .env</span><pre>pnpm install\nProgress: resolved 214, added 214</pre><span class="s m">Sua mensagem vai quando terminar.</span></div>`,{cards:false}),
+'aviso-luna':()=>T.conversa()+`<div class="corner float"><b>Luna 1.5.0 disponível</b><span class="s m">Você usa a 1.4.0.</span><div class="row">${btn('O que mudou','q')}<span class="grow"></span>${btn('Depois','q','conversa')}${btn('Atualizar','p')}</div></div>`,
+'aviso-cli':()=>chat(`<div class="plain row" style="flex-direction:row"><span class="grow">Claude Code 2.2.0 disponível (você tem 2.1.358)</span>${btn('Depois','q','conversa')}${btn('Atualizar','p')}</div>`+said+acts+askCard),
+};
+function picker(title,pane){return modal(()=>T.conversa(),`<h3>${title}</h3><div class="row field">${i('search')}<span class="m">${pane?'Buscar sessão ou projeto':'Buscar projeto'}</span></div>${pane?`<h4>Sessão que já existe</h4><button class="item" data-go="grade"><div class="row">${moon('run')} Corrigir login com Google</div></button><h4>Sessão nova em</h4>`:''}${[['loja','~/Documentos/loja'],['site','~/Documentos/site'],['Sem projeto','Uma pasta vazia só desta sessão']].map((p,n)=>`<button class="item ${n?'':'sel'}" data-go="${pane?'grade':'nova'}"><div class="row"><span class="ava">${p[0][0].toUpperCase()}</span><div><b>${p[0]}</b><div class="s m">${p[1]}</div></div></div></button>`).join('')}<button class="item" data-go="nova">${i('folder')} Abrir pasta…</button><div class="row" style="border-top:1px solid var(--line);padding-top:12px"><span class="grow">Abrir a CLI no terminal</span><button data-go="nova-terminal" aria-label="Abrir a CLI no terminal">${sw(false)}</button></div>`)}
+
+const GROUPS={'Conversa':{conversa:'Aprovação pendente','conversa-ok':'Resposta pronta',trabalhando:'Trabalhando, com fila e anexo',planejamento:'Planejamento (perguntas)',preparo:'Preparando a cópia',erro:'Erro',vazia:'Vazia'},
+'Painel direito':{'p-revisao':'Alterações (revisão)','p-terminal':'Terminal','p-arquivos':'Arquivos','p-editor':'Editor','p-worktrees':'Worktrees','p-plugin':'Plugin'},
+'Início e sessões':{'primeiro-uso':'Primeiro uso',nova:'Nova sessão','nova-terminal':'Nova sessão no terminal','sessao-terminal':'Sessão em terminal',grade:'Grade de 4'},
+'Janelas':{'janela-nova':'Nova sessão (projeto)','janela-painel':'Adicionar painel',busca:'Busca',uso:'Uso das CLIs'},
+'Configurações':Object.fromEntries(NAV.map(([k,n])=>['cfg-'+k,n])),
+'Diálogos':{'d-push':'Push','d-pr':'Abrir PR','d-excluir':'Excluir sessão','d-reverter':'Reverter arquivo','d-commit':'Primeiro commit','d-levar':'Levar para a cópia','d-preparo':'Preparar cópia','d-plugin':'Ligar plugin','d-fechar':'Fechar sem salvar'},
+'Avisos':{'aviso-luna':'Atualização da Luna','aviso-cli':'Atualização de CLI'}};
+const $=id=>document.getElementById(id),win=$('win'),sel=$('sel');
+sel.innerHTML=Object.entries(GROUPS).map(([g,o])=>`<optgroup label="${g}">${Object.entries(o).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</optgroup>`).join('');
+const keys=Object.values(GROUPS).flatMap(o=>Object.keys(o));
+let cur=keys.includes(location.hash.slice(1))?location.hash.slice(1):'conversa';
+function show(k){cur=k;win.innerHTML=T[k]();sel.value=k;history.replaceState(null,'','#'+k)}
+function go(k){
+ if(k==='~side'){sideMini=!sideMini;store.put('side-mini',sideMini);return show(cur)}
+ if(k==='~diff'||k==='~plan'){const n=k.slice(1);min[n]=!min[n];store.put('min-'+n,min[n]);return show(cur)}
+ show(k)}
+win.onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)};
+sel.onchange=()=>show(sel.value);
+$('prev').onclick=()=>show(keys[(keys.indexOf(cur)+keys.length-1)%keys.length]);
+$('next').onclick=()=>show(keys[(keys.indexOf(cur)+1)%keys.length]);
+$('theme').onclick=()=>document.documentElement.classList.toggle('light');
+function fit(){const k=Math.min(1,(innerWidth-32)/1366);win.style.transform=`scale(${k})`;$('stage').style.height=850*k+16+'px'}
+addEventListener('resize',fit);fit();show(cur);
+</script>
+</body></html>

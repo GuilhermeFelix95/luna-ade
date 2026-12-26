@@ -1,8 +1,8 @@
 import { Events } from '@wailsio/runtime';
-import type { PrepRun } from '../../bindings/luna/internal/services';
+import type { File, PrepRun } from '../../bindings/luna/internal/services';
 import { Projects, Sessions, Settings, Window } from '../../bindings/luna/internal/app';
 import type { Preferences } from '../../bindings/luna/internal/app';
-import type { Project, Session } from '../../bindings/luna/internal/core';
+import type { PlanEntry, Project, Session } from '../../bindings/luna/internal/core';
 import type { Attached } from '../../bindings/luna/internal/core';
 import { giveBack } from './attachments.ts';
 import { editKey, type Draft } from './edits.ts';
@@ -27,7 +27,11 @@ export const app = $state({
   connections: {} as Record<string, string>,
   panelCollapsed: true,
   projectsCollapsed: true,
-  panelWidth: 380,
+  panelWidth: 452,
+  hideChanges: false, // the floating cards the user minimized
+  hidePlan: false,
+  changes: {} as Record<string, File[]>, // changed files of each session
+  plans: {} as Record<string, PlanEntry[]>, // the agent's steps of each session
   usageOpen: false,
   openAs: 'chat', // how new sessions open: 'chat' or 'term'
   kinds: {} as Record<string, string | undefined>, // of new sessions that keep theirs
@@ -83,6 +87,8 @@ export async function loadLayout() {
   app.projectsCollapsed = layout.left;
   app.panelCollapsed = layout.right;
   app.panelWidth = panelWidth(layout.width || app.panelWidth, window.innerWidth);
+  app.hideChanges = layout.hideChanges;
+  app.hidePlan = layout.hidePlan;
 }
 
 function saveChoices() {
@@ -147,6 +153,8 @@ export function saveLayout() {
       left: app.projectsCollapsed,
       right: app.panelCollapsed,
       width: app.panelWidth,
+      hideChanges: app.hideChanges,
+      hidePlan: app.hidePlan,
     }),
   );
 }

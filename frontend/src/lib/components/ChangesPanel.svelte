@@ -16,11 +16,9 @@
   let {
     session,
     visible,
-    oncount,
   }: {
     session: Session;
     visible: boolean;
-    oncount: (files: number) => void;
   } = $props();
 
   const refreshEvery = 1500;
@@ -79,7 +77,7 @@
       const list = (await Sessions.Files(id)) ?? [];
       if (!alive || mine !== refreshSeq) return;
       files = list;
-      oncount(list.length);
+      app.changes[id] = list;
       failure = '';
       if (untrack(() => visible)) {
         if (session.branch) {

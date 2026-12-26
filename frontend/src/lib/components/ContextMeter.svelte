@@ -4,6 +4,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { ContextUsage } from '../../../bindings/luna/internal/core';
   import { texts } from '../texts.ts';
+  import Icon from './Icon.svelte';
   import { shortTokens as short } from '../tokens.ts';
 
   // How full the conversation's context window is. Hidden until the agent says.
@@ -42,7 +43,7 @@
     aria-valuemax="100"
     title={label}
   >
-    <span class="track"><span style:width={`${percent}%`}></span></span>
+    <Icon name="gauge" />
     {short(usage.used)}/{short(usage.size)}
   </span>
 {/if}
@@ -52,33 +53,20 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: 8px;
-    margin-left: auto;
+    gap: 6px;
+    padding: 4px 8px;
+    color: var(--muted);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
   }
-  /* The send button keeps to the right without the meter too. */
-  .context + :global(.send) {
-    margin-left: 4px;
+  .context :global(svg) {
+    width: 14px;
+    height: 14px;
   }
-  .track {
-    width: 48px;
-    height: 4px;
-    overflow: hidden;
-    background: var(--line);
-    border-radius: 999px;
+  .high {
+    color: var(--moon);
   }
-  .track span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    border-radius: 999px;
-  }
-  .high .track span {
-    background: var(--moon);
-  }
-  .full .track span {
-    background: var(--error);
+  .full {
+    color: var(--error);
   }
 </style>

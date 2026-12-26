@@ -1,12 +1,16 @@
 <script lang="ts">
-  import { isTerminal } from './lib/view.ts';
+  import { isTerminal, panelTab } from './lib/view.ts';
   import { playNoticeSound } from './lib/sound.ts';
   import { onMount } from 'svelte';
+  import panther from './lib/pantera.svg';
+  import PanelButtons from './lib/components/PanelButtons.svelte';
   import { Events } from '@wailsio/runtime';
   import { Projects, Sessions, Window } from '../bindings/luna/internal/app';
   import type { Project, Session } from '../bindings/luna/internal/core';
   import RightPanel from './lib/components/RightPanel.svelte';
   import Conversation from './lib/components/Conversation.svelte';
+  import FloatingCards from './lib/components/FloatingCards.svelte';
+  import { stepsDone } from './lib/plan.ts';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfirmDialog from './lib/components/ConfirmDialog.svelte';
   import { unsavedFiles } from './lib/edits.ts';
@@ -30,6 +34,7 @@
     loadPreferences,
     moveFiles,
     reload,
+    saveLayout,
     showPanel,
   } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
@@ -62,6 +67,47 @@
   const paneProject = $derived(
     app.panes.length ? app.projects.find((p) => !p.missing && p.id === project?.id) : undefined,
   );
+
+  const single = $derived(!app.panes.length && !!selected);
+  // The floating cards give way to the open panel.
+  const floating = $derived(single && app.panelCollapsed);
+  const fileCount = $derived(selected ? (app.changes[selected.id]?.length ?? 0) : 0);
+  const steps = $derived(selected ? (app.plans[selected.id] ?? []) : []);
+  const carded = $derived(
+    floating && ((fileCount > 0 && !app.hideChanges) || (steps.length > 0 && !app.hidePlan)),
+  );
+  const shownTab = $derived(
+    app.panelCollapsed
+      ? ''
+      : panelTab(
+          app.panelTab,
+          plugins.panels.map((p) => p.key),
+          !!selected && !isTerminal(selected.agentId),
+        ),
+  );
+  const subtitle = $derived(
+    selected
+      ? [
+          app.projects.find((p) => p.id === selected.projectId)?.name ?? texts.noProject,
+          texts.agentKind[selected.agentId as keyof typeof texts.agentKind],
+          selected.branch,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : '',
+  );
+
+  function toggle(tab: string) {
+    if (shownTab === tab) {
+      app.panelCollapsed = true;
+      saveLayout();
+    } else showPanel(tab);
+  }
+
+  function restore(card: 'hideChanges' | 'hidePlan') {
+    app[card] = false;
+    saveLayout();
+  }
 
   // Closing the window with files not saved asks first.
   const unsaved = $derived(unsavedFiles(app.edits, [...app.sessions, ...app.projects]));
@@ -231,7 +277,7 @@
   onarchive={archive}
   ondelete={remove}
 />
-<main data-luna="main" class={{ alone: !selected && !paneProject, gridded: app.panes.length }}>
+<main data-luna="main" class={{ gridded: app.panes.length, carded }}>
   <UpdateNotice />
   {#if app.error}
     <div class="banner" role="alert">
@@ -245,6 +291,10 @@
     <header data-luna="header">
       <div class="head">
         <h2>{selected.title}</h2>
+        <small>
+          {#if selected.allowAll}<strong>{texts.allowAll}</strong> ·{/if}
+          {subtitle}
+        </small>
       </div>
       {#if plugins.buttons.length}
         <div class="plugins">
@@ -253,13 +303,24 @@
           {/each}
         </div>
       {/if}
+      {#if floating && fileCount && app.hideChanges}
+        <button class="pill" onclick={() => restore('hideChanges')}>
+          <Icon name="diff" />{texts.changesPill(fileCount)}
+        </button>
+      {/if}
+      {#if floating && steps.length && app.hidePlan}
+        <button class="pill" onclick={() => restore('hidePlan')}>
+          <Icon name="check" />{texts.planPill(stepsDone(steps), steps.length)}
+        </button>
+      {/if}
+      <PanelButtons tab={shownTab} shell={!isTerminal(selected.agentId)} diff ontoggle={toggle} />
       <button
         class="quiet icon"
         aria-label={texts.addPane}
         title={texts.addPane}
         onclick={addBeside}
       >
-        <Icon name="plus" />
+        <Icon name="grid" />
       </button>
     </header>
     {#key selected.id}
@@ -272,14 +333,24 @@
       {/if}
     {/key}
   {:else if project}
+    {#if paneProject}
+      <div class="corner">
+        <PanelButtons tab={shownTab} ontoggle={toggle} />
+      </div>
+    {/if}
     {#key newKey}
       <NewSession {project} slot={newKey} oncreate={(choice) => create(newKey, choice)} />
     {/key}
   {:else}
     <div class="empty">
-      <p>{texts.firstUse}</p>
+      <img data-luna="logo" src={panther} alt="" width="96" height="96" />
+      <h1>Luna</h1>
+      <p class="muted">{texts.firstUse}</p>
       <button class="primary" onclick={addProject}>{texts.addProject}</button>
     </div>
+  {/if}
+  {#if floating && selected}
+    <FloatingCards session={selected} />
   {/if}
 </main>
 {#if selected}
@@ -361,53 +432,74 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    margin-top: 8px;
+    margin: 8px 8px 8px 0;
     overflow: hidden;
     background: var(--surface);
-    border-radius: 14px;
-    box-shadow: var(--shadow);
+    border-radius: 18px;
   }
-  .alone {
-    margin-right: 8px;
+  /* The conversation makes room for the floating cards (Conversation.svelte). */
+  main.carded {
+    --cards: 296px;
   }
-  /* The panes are the cards; the room of the closed side bar stays theirs. */
+  /* The panes are the cards. */
   main.gridded {
     overflow: visible;
     background: none;
     border-radius: 0;
-    box-shadow: none;
   }
   main.gridded::before {
     display: none;
   }
-  main.gridded.alone {
-    margin-right: 44px;
+  .corner {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 2;
+    display: flex;
+    gap: 6px;
+  }
+  header button.pill {
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    font-weight: 400;
+    white-space: nowrap;
+    border-radius: 999px;
+  }
+  header button.pill :global(svg) {
+    width: 14px;
+    height: 14px;
   }
   header {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 48px;
     flex: none;
-    padding: 0 12px 0 20px;
-    border-bottom: 1px solid var(--line);
+    align-items: center;
+    gap: 6px;
+    height: 54px;
+    padding: 0 14px 0 24px;
   }
   .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
     flex: 1;
     min-width: 0;
   }
-  h2 {
-    flex: 1;
-    min-width: 0;
+  h2,
+  small {
+    display: block;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: 13.5px;
+  }
+  h2 {
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: -0.01em;
+  }
+  small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  strong {
+    color: var(--error);
   }
   .banner {
     display: flex;
@@ -424,6 +516,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 16px;
+  }
+  .empty h1 {
+    font-size: 24px;
+    letter-spacing: -0.02em;
   }
 </style>

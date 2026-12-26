@@ -82,7 +82,6 @@
 
 <style>
   .usage {
-    margin-left: auto;
     color: var(--muted);
     font-size: 12px;
     font-variant-numeric: tabular-nums;

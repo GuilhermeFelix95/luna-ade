@@ -147,7 +147,7 @@
 
 <style>
   dialog {
-    width: 520px;
+    width: 460px;
     max-width: 94vw;
     padding: 0;
   }

@@ -62,17 +62,16 @@
 <style>
   .card {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    right: 18px;
+    bottom: 18px;
     z-index: 30;
-    width: 380px;
+    width: 340px;
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    background: var(--raise);
+    border-radius: 16px;
     box-shadow: 0 12px 32px #0008;
   }
   p {
