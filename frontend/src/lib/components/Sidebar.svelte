@@ -60,14 +60,18 @@
       return;
     }
     let stale = false;
-    Sessions.MergedSessions()
-      .then((map) => {
-        if (!stale) mergedSessions = map ?? {};
-      })
-      .catch(() => {
-        if (!stale) mergedSessions = {};
-      });
+    const scan = () =>
+      Sessions.MergedSessions()
+        .then((map) => {
+          if (!stale) mergedSessions = map ?? {};
+        })
+        .catch(() => {
+          if (!stale) mergedSessions = {};
+        });
+    void scan();
+    const timer = setInterval(scan, 15000);
     return () => {
+      clearInterval(timer);
       stale = true;
     };
   });
@@ -316,18 +320,25 @@
                       <Moon status={session.status} live />
                       <span class="title">{session.title}</span>
                       {#if session.branch}
+                        {const state = $derived(mergedSessions[session.id])}
+                        {const hint = $derived(
+                          session.branch +
+                            ' · ' +
+                            (state === undefined
+                              ? 'Merge não verificado'
+                              : state
+                                ? texts.branchMerged
+                                : texts.branchUnmerged),
+                        )}
                         <span
-                          class={['merge-mark', { merged: !!mergedSessions[session.id] }]}
-                          title={
-                            mergedSessions[session.id]
-                              ? `${session.branch} · ${texts.branchMerged}`
-                              : `${session.branch} · ${texts.branchUnmerged}`
-                          }
-                          aria-label={
-                            mergedSessions[session.id] ? texts.branchMerged : texts.branchUnmerged
-                          }
+                          class="merge-mark"
+                          class:merged={state === true}
+                          class:pending={state === false}
+                          title={hint}
+                          aria-label={hint}
+                          role="img"
                         >
-                          <Icon name={mergedSessions[session.id] ? 'check' : 'branch'} />
+                          <Icon name={state ? 'check' : 'branch'} />
                         </span>
                       {/if}
                       {#if session.pinnedAt > 0}
@@ -626,8 +637,12 @@
     color: var(--muted);
     opacity: 0.72;
   }
+  .merge-mark.pending {
+    color: var(--add);
+    opacity: 1;
+  }
   .merge-mark.merged {
-    color: #4ade80;
+    color: var(--accent);
     opacity: 0.95;
   }
   .merge-mark :global(svg) {

@@ -333,19 +333,8 @@ func (s *Sessions) MergedSessions() (map[string]bool, error) {
 		if info.merged == nil || sess.Branch == info.base {
 			continue
 		}
-		if !info.merged[sess.Branch] {
-			continue
-		}
-		if sess.BaseCommit != "" {
-			if tip, err := git.Tip(p.Path, sess.Branch); err == nil && tip == sess.BaseCommit {
-				continue
-			}
-		}
-		out[sess.ID] = true
-		if s.Plugins != nil && s.Plugins.Enabled(BuiltinWorktreePluginID) && !isActiveStatus(sess.Status) && s.owns(sess.Worktree) {
-			if err := git.RemoveWorktree(p.Path, sess.Worktree); err == nil {
-				_ = s.store.SetCopy(sess.ID, "", "", p.Path)
-			}
+		if tip, err := git.Tip(p.Path, sess.Branch); err == nil {
+			out[sess.ID] = info.merged[sess.Branch] && tip != sess.BaseCommit
 		}
 	}
 	return out, nil
