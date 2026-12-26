@@ -86,7 +86,7 @@ specs/
 - Saída de agente é dado não confiável: renderizar Markdown sem HTML cru, sem carregar recursos remotos; CSP restritiva no WebView.
 - Links abrem no navegador externo, só `http` e `https`.
 - A Luna não guarda segredos; nada de credencial em SQLite, log ou frontend.
-- Sem telemetria e sem porta de rede aberta.
+- Sem telemetria e sem porta de rede exposta fora de `127.0.0.1`; servidores MCP locais (`luna-question`, `luna-plugins`) exigem token aleatório por execução, validam `Host` local, rejeitam `Origin` e limitam o corpo da requisição.
 - Worktree **não é sandbox**: o agente continua com o acesso do usuário. A UI e a documentação dizem isso.
 
 ## Desempenho (orçamento, sem contar os processos dos agentes)

@@ -48,3 +48,52 @@ func TestHistoryStoresImageReferenceAndRejectsOutsidePath(t *testing.T) {
 		t.Fatal("outside image accepted")
 	}
 }
+
+type incrementalMemStore struct {
+	settings
+	appends int
+	rows    map[string][]string
+}
+
+func (s *incrementalMemStore) AppendNativeMessages(sessionID string, startIdx int, payloads []string) error {
+	s.appends++
+	if s.rows == nil {
+		s.rows = map[string][]string{}
+	}
+	if startIdx == 0 {
+		s.rows[sessionID] = append([]string(nil), payloads...)
+		return nil
+	}
+	cur := s.rows[sessionID]
+	if startIdx < len(cur) {
+		cur = cur[:startIdx]
+	}
+	s.rows[sessionID] = append(cur, payloads...)
+	return nil
+}
+
+func (s *incrementalMemStore) LoadNativeMessages(sessionID string) ([]string, error) {
+	return s.rows[sessionID], nil
+}
+
+func TestIncrementalCheckpointAppendsOnlyNewMessagesAndResumesAfterCrash(t *testing.T) {
+	db := &incrementalMemStore{settings: settings{}}
+	m1 := []agent.Message{{Role: "user", Text: "first"}}
+	n, err := saveHistoryIncremental(db, "s1", m1, 0)
+	if err != nil || n != 1 {
+		t.Fatalf("first save = (%d, %v)", n, err)
+	}
+	m2 := append(m1, agent.Message{
+		Role:  "assistant",
+		Calls: []agent.Call{{ID: "c1", Name: "read", Arguments: json.RawMessage(`{}`)}},
+	})
+	n, err = saveHistoryIncremental(db, "s1", m2, n)
+	if err != nil || n != 2 || len(db.rows["s1"]) != 2 {
+		t.Fatalf("second save = (%d, %v), rows=%d", n, err, len(db.rows["s1"]))
+	}
+	// Simulate crash before tool result is saved: resume repairs interrupted call.
+	got, resumed, err := loadHistory(db, "s1", "native:s1", "")
+	if err != nil || !resumed || len(got) != 3 || got[2].CallID != "c1" {
+		t.Fatalf("resumed = (%+v, %v, %v)", got, resumed, err)
+	}
+}

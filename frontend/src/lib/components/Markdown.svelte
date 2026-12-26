@@ -45,14 +45,14 @@
     return tail ? [...cachedHead, ...markdown(tail, false)] : cachedHead;
   });
 
-  let copiedAt = $state(-1);
+  let copiedKey = $state('');
   let copyTimer = 0;
 
-  function copyCode(index: number, code: string) {
+  function copyCode(key: string, code: string) {
     void navigator.clipboard?.writeText(code).catch(() => {});
-    copiedAt = index;
+    copiedKey = key;
     clearTimeout(copyTimer);
-    copyTimer = window.setTimeout(() => (copiedAt = -1), 1600);
+    copyTimer = window.setTimeout(() => (copiedKey = ''), 1600);
   }
 </script>
 
@@ -109,8 +109,9 @@
   {/each}
 {/snippet}
 
-{#snippet blocks(list: Block[])}
+{#snippet blocks(list: Block[], prefix = '')}
   {#each list as block, i (i)}
+    {const blockKey = $derived(`${prefix}:${i}`)}
     {#if block.type === 'p'}
       <p>{@render spans(block.children)}</p>
     {:else if block.type === 'heading'}
@@ -123,10 +124,10 @@
           <span>{block.lang || 'código'}</span>
           <button
             type="button"
-            class={['copy', { copied: copiedAt === i }]}
-            onclick={() => copyCode(i, block.text)}
+            class={['copy', { copied: copiedKey === blockKey }]}
+            onclick={() => copyCode(blockKey, block.text)}
           >
-            {copiedAt === i ? 'Copiado!' : 'Copiar'}
+            {copiedKey === blockKey ? 'Copiado!' : 'Copiar'}
           </button>
         </div>
         <pre><code>{block.text}</code></pre>
@@ -134,11 +135,11 @@
     {:else if block.type === 'rule'}
       <hr />
     {:else if block.type === 'quote'}
-      <blockquote>{@render blocks(block.blocks)}</blockquote>
+      <blockquote>{@render blocks(block.blocks, `${blockKey}:q`)}</blockquote>
     {:else if block.type === 'list'}
       <svelte:element this={block.ordered ? 'ol' : 'ul'} start={block.ordered ? block.start : null}>
         {#each block.items as entry, j (j)}
-          <li>{@render blocks(entry)}</li>
+          <li>{@render blocks(entry, `${blockKey}:l${j}`)}</li>
         {/each}
       </svelte:element>
     {:else}

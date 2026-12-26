@@ -1,7 +1,12 @@
 package services
 
 import (
+	"bytes"
 	"context"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -9,6 +14,118 @@ import (
 	"luna/internal/core"
 	"luna/internal/drivers"
 )
+
+type recordingDriver struct {
+	drivers.Converser
+	mu   sync.Mutex
+	cfgs []drivers.ConversationConfig
+}
+
+func (r *recordingDriver) Open(ctx context.Context, cfg drivers.ConversationConfig) (drivers.Conversation, error) {
+	r.mu.Lock()
+	r.cfgs = append(r.cfgs, cfg)
+	r.mu.Unlock()
+	return r.Converser.Open(ctx, cfg)
+}
+
+func (r *recordingDriver) last() (drivers.ConversationConfig, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.cfgs) == 0 {
+		return drivers.ConversationConfig{}, false
+	}
+	return r.cfgs[len(r.cfgs)-1], true
+}
+
+func TestSpareReceivesPluginsAndSystemPrompt(t *testing.T) {
+	f := newFixture(t, "true")
+	rec := &recordingDriver{Converser: f.sessions.agents.Chats[core.AgentClaudeACP]}
+	f.sessions.agents.Chats[core.AgentClaudeACP] = rec
+
+	// Wire the built-in worktree plugin tool so MCPURL / MCPSpareURL are active.
+	var calledSession atomic.Value
+	plugs := NewPlugins(f.sessions.store, t.TempDir(), false)
+	t.Cleanup(plugs.Close)
+	plugs.SetWorktreeRenamer(func(sessionID, branchType, slug, title string) (core.Session, error) {
+		calledSession.Store(sessionID)
+		return core.Session{ID: sessionID, Branch: branchType + "/" + slug, Title: title}, nil
+	})
+	if err := plugs.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	f.sessions.Plugins = plugs
+	f.sessions.ImageDir = t.TempDir()
+
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Wake on an existing session passes SessionID, AttachmentDir, and PluginTools.
+	v1, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "s1", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.sessions.Wake(v1.ID); err != nil {
+		t.Fatal(err)
+	}
+	var cfg1 drivers.ConversationConfig
+	eventually(t, "wake spare opened", func() bool {
+		var ok bool
+		cfg1, ok = rec.last()
+		return ok
+	})
+	if cfg1.SessionID != v1.ID {
+		t.Fatalf("Wake SessionID = %q, want %q", cfg1.SessionID, v1.ID)
+	}
+	wantAttach := filepath.Join(f.sessions.ImageDir, v1.ID)
+	if cfg1.AttachmentDir != wantAttach {
+		t.Fatalf("Wake AttachmentDir = %q, want %q", cfg1.AttachmentDir, wantAttach)
+	}
+	if !strings.Contains(cfg1.PluginTools, "/mcp/") {
+		t.Fatalf("Wake PluginTools = %q, want MCP URL", cfg1.PluginTools)
+	}
+
+	// 2. WakeNew mints a spare token URL and binds it to the real session when claimed.
+	if err := f.sessions.WakeNew(p.ID, core.AgentClaudeACP, false, false); err != nil {
+		t.Fatal(err)
+	}
+	var cfg2 drivers.ConversationConfig
+	eventually(t, "wakenew spare opened", func() bool {
+		rec.mu.Lock()
+		n := len(rec.cfgs)
+		rec.mu.Unlock()
+		if n < 2 {
+			return false
+		}
+		cfg2, _ = rec.last()
+		return true
+	})
+	if !strings.Contains(cfg2.PluginTools, "/spare-") {
+		t.Fatalf("WakeNew PluginTools = %q, want spare token URL", cfg2.PluginTools)
+	}
+	v2, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "s2", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.sessions.Prompt(v2.ID, "oi"); err != nil {
+		t.Fatal(err)
+	}
+	f.until(t, v2.ID, core.StatusIdle)
+
+	// Calling the spare MCP URL now resolves to v2.ID.
+	body := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"plugin__worktree-por-conversa__rename_worktree","arguments":{"type":"feat","slug":"test","title":"Test"}}}`
+	resp, err := http.Post(cfg2.PluginTools, "application/json", bytes.NewBufferString(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if got, _ := calledSession.Load().(string); got != v2.ID {
+		var buf bytes.Buffer
+		_, _ = buf.ReadFrom(resp.Body)
+		t.Fatalf("plugin tool received sessionID %q, want %q (status=%d body=%s)", got, v2.ID, resp.StatusCode, buf.String())
+	}
+}
 
 type counting struct {
 	drivers.Converser

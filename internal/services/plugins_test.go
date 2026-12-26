@@ -165,7 +165,7 @@ func TestBuiltinWorktreePluginAutoIsolates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(auto.Branch, "luna/") || !f.sessions.owns(auto.Worktree) {
+	if auto.Branch != "feat/nova-feature" || !f.sessions.owns(auto.Worktree) {
 		t.Fatalf("expected auto worktree, got branch=%q worktree=%q", auto.Branch, auto.Worktree)
 	}
 }

@@ -3,19 +3,23 @@ export interface AutosizeTarget {
   readonly scrollHeight: number;
 }
 
+const SHRINK_CHAR_STEP = 16;
+
 /**
  * Keeps a textarea sized to its content without forcing a shrink-then-grow
- * reflow on every keystroke while typing forward.
+ * reflow on every keystroke while typing forward or holding Backspace.
  */
 export function createAutosize(maxHeight: number, minHeight = 0) {
   let prevLen = 0;
   let prevLines = 1;
   let lastHeight = -1;
+  let deletedSinceShrink = 0;
 
   return function resize(field: AutosizeTarget, text: string) {
     if (!text) {
       prevLen = 0;
       prevLines = 1;
+      deletedSinceShrink = 0;
       if (lastHeight !== 0) {
         field.style.height = '';
         lastHeight = 0;
@@ -28,11 +32,19 @@ export function createAutosize(maxHeight: number, minHeight = 0) {
       if (text.charCodeAt(i) === 10) lines++;
     }
 
-    const mayShrink = text.length < prevLen || lines < prevLines;
+    const lineRemoved = lines < prevLines;
+    const charsRemoved = text.length < prevLen ? prevLen - text.length : 0;
+    if (charsRemoved > 0) deletedSinceShrink += charsRemoved;
+    else deletedSinceShrink = 0;
+
     prevLen = text.length;
     prevLines = lines;
 
-    if ((mayShrink && lastHeight > minHeight) || lastHeight <= 0) {
+    const shouldShrink =
+      lastHeight > minHeight && (lineRemoved || deletedSinceShrink >= SHRINK_CHAR_STEP);
+
+    if (shouldShrink || lastHeight <= 0) {
+      deletedSinceShrink = 0;
       field.style.height = 'auto';
       const next = Math.min(field.scrollHeight, maxHeight);
       field.style.height = `${next}px`;
@@ -40,8 +52,8 @@ export function createAutosize(maxHeight: number, minHeight = 0) {
       return;
     }
 
-    // Typing forward can only grow the box: skip the `height = 'auto'` reset
-    // (which would trigger a synchronous reflow of the flex column).
+    // Typing forward (or small deletions on the same line) can only grow:
+    // skip the `height = 'auto'` reset which forces a synchronous flex reflow.
     if (lastHeight >= maxHeight) return;
     const next = Math.min(field.scrollHeight, maxHeight);
     if (next > lastHeight) {

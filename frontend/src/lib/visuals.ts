@@ -39,31 +39,10 @@ export function prose(text: string) {
   return text.slice(0, start) + (end < 0 ? '' : text.slice(end + 3));
 }
 
-// Parse in an inert template. Rebuild only static elements, never copy attributes wholesale.
+// Isolated interactive preview: runs inside sandbox="allow-scripts" (opaque origin, no network).
 export function preview(html: string) {
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const root = document.createElement('div');
-  function copy(node: Node, parent: HTMLElement) {
-    if (node.nodeType === 3) {
-      parent.append(node.textContent ?? '');
-      return;
-    }
-    if (
-      !(node instanceof HTMLElement) ||
-      !/^(div|main|header|footer|section|nav|article|aside|span|h[1-6]|p|strong|small|button|ul|li|br)$/.test(
-        node.localName,
-      )
-    )
-      return;
-    const el = document.createElement(node.localName);
-    el.style.cssText = node.style.cssText;
-    parent.append(el);
-    node.childNodes.forEach((child) => copy(child, el));
-  }
-  template.content.childNodes.forEach((node) => copy(node, root));
   return (
-    `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>*{box-sizing:border-box;cursor:crosshair}body{margin:0;background:white;font:16px system-ui}button{font:inherit}[data-picked]{outline:3px solid #755aff!important;outline-offset:-3px}</style>` +
-    root.innerHTML
+    `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'"><style>*{box-sizing:border-box}body{margin:0;background:white;font:16px system-ui}button,input,textarea,select{font:inherit}</style>` +
+    html
   );
 }

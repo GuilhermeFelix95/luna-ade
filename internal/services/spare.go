@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"time"
 
 	"luna/internal/core"
@@ -29,6 +30,8 @@ const newScreen = ""
 type spareFor struct {
 	agent, project, dir, resume string // dir "" waits for the copy's folder
 	allowAll                    bool
+	hasPlugins                  bool
+	sysPrompt                   string
 }
 
 type spare struct {
@@ -39,9 +42,52 @@ type spare struct {
 	done           chan struct{} // closed when conv and err are set
 	conv           drivers.Conversation
 	err            error
+	pluginToken    string // spare MCP token to bind when claimed (newScreen only)
 	restored       bool
 	restoredModel  string
 	restoredEffort string
+}
+
+// buildConversationConfig constructs the ConversationConfig shared by both
+// normal opening (openAgent) and pre-opening (keep). When sessionID is empty
+// (a new-session spare), a temporary plugin MCP token is minted and returned so
+// it can be bound to the real session ID once claimed.
+func (s *Sessions) buildConversationConfig(ctx context.Context, sessionID, agentID, dir, resumeID string, allowAll bool, browser, question string, planAuto bool) (drivers.ConversationConfig, string) {
+	sysPrompt, _ := s.promptSystemForSessions()
+	var pluginTools, pluginToken string
+	if s.Plugins != nil {
+		sysPrompt = s.Plugins.RunPromptHooks(ctx, "system", sessionID, agentID, sysPrompt)
+		if sessionID != "" {
+			pluginTools = s.Plugins.MCPURL(sessionID)
+		} else {
+			pluginToken, pluginTools = s.Plugins.MCPSpareURL()
+		}
+	}
+	var attachDir string
+	if sessionID != "" {
+		attachDir = filepath.Join(s.ImageDir, sessionID)
+	}
+	return drivers.ConversationConfig{
+		SessionID:         sessionID,
+		AttachmentDir:     attachDir,
+		Dir:               dir,
+		ResumeID:          resumeID,
+		AllowAll:          allowAll,
+		Browser:           browser,
+		Question:          question,
+		PluginTools:       pluginTools,
+		PlanAutoImplement: planAuto,
+		SystemPrompt:      sysPrompt,
+	}, pluginToken
+}
+
+func (s *Sessions) spareEnv(ctx context.Context, sessionID, agentID string) (hasPlugins bool, sysPrompt string) {
+	sysPrompt, _ = s.promptSystemForSessions()
+	if s.Plugins != nil {
+		sysPrompt = s.Plugins.RunPromptHooks(ctx, "system", sessionID, agentID, sysPrompt)
+		hasPlugins = !s.Plugins.safe && len(s.Plugins.Tools()) > 0
+	}
+	return hasPlugins, sysPrompt
 }
 
 // Wake opens the session's agent behind a conversation the user is looking at.
@@ -71,9 +117,10 @@ func (s *Sessions) Wake(id string) error {
 	if err != nil {
 		return err
 	}
-	want := spareFor{agent: v.AgentID, project: p.ID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll}
+	hasPlugins, sysPrompt := s.spareEnv(s.ctx, id, v.AgentID)
+	want := spareFor{agent: v.AgentID, project: p.ID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll, hasPlugins: hasPlugins, sysPrompt: sysPrompt}
 	// A session just made takes the new screen's spare with its first message.
-	if ref == "" && s.waiting(newScreen, asNew(v)) {
+	if ref == "" && s.waiting(newScreen, s.asNew(v)) {
 		return nil
 	}
 	s.keep(id, want)
@@ -81,8 +128,9 @@ func (s *Sessions) Wake(id string) error {
 }
 
 // asNew is what the new screen's spare was opened with for a session like v.
-func asNew(v core.Session) spareFor {
-	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, allowAll: v.AllowAll}
+func (s *Sessions) asNew(v core.Session) spareFor {
+	hasPlugins, sysPrompt := s.spareEnv(s.ctx, "", v.AgentID)
+	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, allowAll: v.AllowAll, hasPlugins: hasPlugins, sysPrompt: sysPrompt}
 	if v.Branch != "" {
 		want.dir = "" // the copy did not exist yet
 	}
@@ -107,7 +155,13 @@ func (s *Sessions) WakeNew(projectID, agentID string, allowAll, isolate bool) er
 	if err != nil || !isDir(p.Path) {
 		return err
 	}
-	want := spareFor{agent: agentID, project: p.ID, dir: p.Path, allowAll: allowAll}
+	if !isolate && s.Plugins != nil && s.Plugins.Enabled(BuiltinWorktreePluginID) {
+		if _, err := isolable(p.Path); err == nil {
+			isolate = true
+		}
+	}
+	hasPlugins, sysPrompt := s.spareEnv(s.ctx, "", agentID)
+	want := spareFor{agent: agentID, project: p.ID, dir: p.Path, allowAll: allowAll, hasPlugins: hasPlugins, sysPrompt: sysPrompt}
 	if isolate {
 		want.dir = ""
 	}
@@ -126,11 +180,14 @@ func (s *Sessions) keep(slot string, want spareFor) {
 	if driver == nil {
 		return
 	}
-	cfg := drivers.ConversationConfig{Dir: want.dir, ResumeID: want.resume, AllowAll: want.allowAll}
+	cfg, pluginToken := s.buildConversationConfig(s.ctx, slot, want.agent, want.dir, want.resume, want.allowAll, "", "", false)
 	var p core.Project
 	if want.dir == "" {
 		var err error
 		if p, err = s.store.Project(want.project); err != nil {
+			if pluginToken != "" && s.Plugins != nil {
+				s.Plugins.DropMCPToken(pluginToken)
+			}
 			return
 		}
 	}
@@ -139,11 +196,14 @@ func (s *Sessions) keep(slot string, want spareFor) {
 	defer s.mu.Unlock()
 	old := s.spares[slot]
 	if s.ctx.Err() != nil || (old != nil && old.want == want) {
+		if pluginToken != "" && s.Plugins != nil {
+			s.Plugins.DropMCPToken(pluginToken)
+		}
 		return
 	}
 	ctx, cancel := context.WithCancel(s.ctx)
 	sp := &spare{want: want, cancel: cancel, later: make(chan string, 1),
-		claimed: make(chan struct{}), done: make(chan struct{})}
+		claimed: make(chan struct{}), done: make(chan struct{}), pluginToken: pluginToken}
 	if want.dir == "" {
 		cfg.Dir, cfg.Later = p.Path, sp.later
 	}
@@ -199,6 +259,9 @@ func (s *Sessions) hold(ctx context.Context, slot string, sp *spare, driver driv
 	}
 	s.mu.Unlock()
 	sp.cancel()
+	if sp.pluginToken != "" && s.Plugins != nil {
+		s.Plugins.DropMCPToken(sp.pluginToken)
+	}
 	if sp.err == nil {
 		_ = sp.conv.Stop()
 	}
@@ -235,14 +298,18 @@ func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, b
 		s.drop(v.ID)
 		return nil, false
 	}
-	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll}
+	hasPlugins, sysPrompt := s.spareEnv(ctx, v.ID, v.AgentID)
+	want := spareFor{agent: v.AgentID, project: v.ProjectID, dir: v.Worktree, resume: ref, allowAll: v.AllowAll, hasPlugins: hasPlugins, sysPrompt: sysPrompt}
 	sp := s.claim(v.ID, want)
 	if sp == nil && ref == "" {
-		sp = s.claim(newScreen, asNew(v))
+		sp = s.claim(newScreen, s.asNew(v))
 	}
 	if sp == nil {
 		s.drop(v.ID)
 		return nil, false
+	}
+	if sp.pluginToken != "" && s.Plugins != nil {
+		s.Plugins.BindMCPToken(sp.pluginToken, v.ID)
 	}
 	sp.later <- v.Worktree
 	select {
@@ -252,14 +319,23 @@ func (s *Sessions) spareConversation(ctx context.Context, v core.Session, ref, b
 		<-sp.done
 	}
 	if sp.err != nil {
+		if sp.pluginToken != "" && s.Plugins != nil {
+			s.Plugins.DropMCPToken(sp.pluginToken)
+		}
 		return nil, false
 	}
 	if ctx.Err() != nil {
+		if sp.pluginToken != "" && s.Plugins != nil {
+			s.Plugins.DropMCPToken(sp.pluginToken)
+		}
 		_ = sp.conv.Stop()
 		return nil, false
 	}
 	// Reject a spare whose process died while idle.
 	if live, ok := sp.conv.(interface{ Alive() bool }); ok && !live.Alive() {
+		if sp.pluginToken != "" && s.Plugins != nil {
+			s.Plugins.DropMCPToken(sp.pluginToken)
+		}
 		_ = sp.conv.Stop()
 		return nil, false
 	}

@@ -47,12 +47,13 @@
 
   onMount(() => {
     const timer = setInterval(() => (nowSec = Math.floor(Date.now() / 1000)), 60_000);
+    return () => clearInterval(timer);
   });
 
   const isolatedKey = $derived(
     app.sessions
       .filter((s) => s.branch && !s.archivedAt)
-      .map((s) => `${s.id}:${s.branch}:${s.status}`)
+      .map((s) => `${s.id}:${s.branch}`)
       .join('|'),
   );
 

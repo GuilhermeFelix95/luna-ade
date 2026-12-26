@@ -5,7 +5,7 @@ import "luna/internal/core"
 // FirstFiles lists what the first commit of a repository would take in: every
 // file not ignored.
 func FirstFiles(dir string) ([]string, error) {
-	out, err := run(dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	out, err := runRawRead(dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 	return paths(out), err
 }
 

@@ -1,6 +1,12 @@
 <script lang="ts">
   import { Self } from '../../../bindings/luna/internal/app';
-  import { checkUpdates, downloadUpdate, loadNotes, luna } from '../selfupdate.svelte.ts';
+  import {
+    checkUpdates,
+    downloadUpdate,
+    loadNotes,
+    luna,
+    openWhatsNew,
+  } from '../selfupdate.svelte.ts';
   import { texts } from '../texts.ts';
   import Markdown from './Markdown.svelte';
 
@@ -21,6 +27,10 @@
     if (luna.step === 'found') void downloadUpdate();
     else luna.notice = true;
   }
+  function showWhatsNew() {
+    onupdate();
+    void openWhatsNew(luna.version);
+  }
 </script>
 
 <section>
@@ -30,19 +40,26 @@
       {luna.version ? texts.self.version(luna.version) : texts.self.local}
       {#if offered}· {texts.self.newer(luna.latest)}{/if}
     </span>
-    <button
-      class={{ primary: offered }}
-      disabled={!luna.version || luna.step === 'checking'}
-      onclick={act}
-    >
-      {#if luna.step === 'checking'}
-        {texts.self.checking}
-      {:else if offered}
-        {luna.manual ? texts.self.openPage : texts.update}
-      {:else}
-        {texts.self.check}
+    <div class="line-actions">
+      {#if luna.version}
+        <button type="button" class="quiet" onclick={showWhatsNew}>
+          {texts.whatsNewButton}
+        </button>
       {/if}
-    </button>
+      <button
+        class={{ primary: offered }}
+        disabled={!luna.version || luna.step === 'checking'}
+        onclick={act}
+      >
+        {#if luna.step === 'checking'}
+          {texts.self.checking}
+        {:else if offered}
+          {luna.manual ? texts.self.openPage : texts.update}
+        {:else}
+          {texts.self.check}
+        {/if}
+      </button>
+    </div>
   </div>
   {#if !luna.version}
     <p class="note">{texts.self.never}</p>
@@ -70,7 +87,12 @@
     justify-content: space-between;
     gap: 12px;
   }
-  .line button {
+  .line-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .line-actions button:last-child {
     min-width: 176px;
   }
   .failure {

@@ -11,14 +11,12 @@
   import Markdown from './Markdown.svelte';
   import MessageMeta from './MessageMeta.svelte';
   import QuestionCard from './QuestionCard.svelte';
-  import Steps from './Steps.svelte';
   import Typed from './Typed.svelte';
   import UserMessage from './UserMessage.svelte';
 
   let {
     session,
     item,
-    activity,
     fresh,
     optimisticSeqs,
     busy,
@@ -33,7 +31,6 @@
   }: {
     session: Session;
     item: Item;
-    activity?: Item[];
     fresh: Set<number>;
     optimisticSeqs: Set<number>;
     busy: boolean;
@@ -41,7 +38,7 @@
     planningTurn: boolean;
     lastUserSeq: number;
     activeQuestionSeq: number | null;
-    footer?: { at: number; text: string };
+    footer?: { at: number; text: string; durationSec?: number };
     onrewind: (seq: number) => void;
     onrespond: (requestId: string, option: string) => void;
     onanswerquestion: (requestId: string, answers: string[]) => void;
@@ -119,7 +116,11 @@
           {@render messageBody(text, itemWriting)}
         {/snippet}
       </Typed>
-      {#each item.images ?? [] as name (name)}<Shot {name} />{/each}
+      {#if item.images?.length}
+        <div class="shots">
+          {#each item.images as name (name)}<Shot {name} />{/each}
+        </div>
+      {/if}
       {#if version}
         {const screen = $derived(version.screens[0])}
         <button class="visual-card" onclick={() => openVisual(session.id, item.seq)}>
@@ -164,12 +165,9 @@
   {:else}
     <div class="failure"><Markdown text={item.text ?? ''} plain /></div>
   {/if}
-  {#if footer || activity?.length}
+  {#if footer}
     <div class="foot">
-      {#if footer}<MessageMeta at={footer.at} text={footer.text} />{/if}
-      {#if activity?.length}
-        <Steps steps={activity} folder={session.worktree} {fresh} writing={false} />
-      {/if}
+      <MessageMeta at={footer.at} text={footer.text} durationSec={footer.durationSec} />
     </div>
   {/if}
 </div>

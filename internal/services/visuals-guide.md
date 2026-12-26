@@ -54,9 +54,9 @@ no código sem pedido de mockup, siga o atalho. Não use o bloco em outras taref
 ```
 
 JSON válido até 80 mil caracteres, 1 a 6 telas incluindo desktop e mobile se necessário,
-largura 240–1920 e altura 200–2400. Apenas HTML com style inline, tags div, main,
-header, footer, section, nav, article, aside, span, h1 a h6, p, strong, small,
-button, ul, li, br. Sem scripts, links, imagens externas ou formulários.
+largura 240–1920 e altura 200–2400. Aceita HTML interativo com `<style>`, `<script>`,
+`<input>`, `<textarea>`, `<select>`, `<form>`, `<svg>`, classes e IDs rodando em sandbox
+isolado sem acesso à rede externa (sem links externos, `fetch` ou imagens remotas).
 Use dados realistas e composição específica do produto. Cada edição inclui todas as telas.
 
 Para pedidos de geração de imagem avulsa, use a ferramenta de imagens disponível.

@@ -151,6 +151,7 @@ func main() {
 	// The agents are asked for their lists only once the window has painted.
 	sessions.OnCatalog = app.Events{}.Catalog
 	sessions.OnPrep = app.Events{}.Prep
+	sessions.OnWorktreeChange = app.Events{}.WorktreeChanged
 	notifier := app.NewNotifier(store)
 	sessions.OnNotice = notifier.Notify
 	wails.RegisterService(application.NewService(notifier))

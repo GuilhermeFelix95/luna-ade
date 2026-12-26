@@ -4,6 +4,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { WorktreeEntry } from '../../../bindings/luna/internal/services';
   import { show } from '../grid.svelte.ts';
+  import { app } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import { errorText } from '../view.ts';
 
@@ -40,16 +41,31 @@
     debounceTimer = setTimeout(() => void refresh(true), 400);
   }
 
+  function affectsProject(sid: string) {
+    if (!sid) return false;
+    if (sid === sessionId) return true;
+    return !!projectId && app.sessions.some((s) => s.id === sid && s.projectId === projectId);
+  }
+
   onMount(() => {
     void refresh();
-    const offStatus = Events.On('session.status', () => scheduleRefresh());
-    const offItem = Events.On('session.item', () => scheduleRefresh());
-    const poll = setInterval(() => void refresh(true), 3000);
+    const offStatus = Events.On('session.status', ({ data }) => {
+      if (affectsProject(data.sessionId)) scheduleRefresh();
+    });
+    const offWatch = Events.On('worktree.changed', ({ data }) => {
+      if (affectsProject(data.sessionId)) scheduleRefresh();
+    });
+    const onFocus = () => scheduleRefresh();
+    window.addEventListener('focus', onFocus);
+    const poll = setInterval(() => {
+      if (document.hasFocus()) void refresh(true);
+    }, 15000);
     return () => {
       clearTimeout(debounceTimer);
       clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
       offStatus();
-      offItem();
+      offWatch();
     };
   });
 

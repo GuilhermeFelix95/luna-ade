@@ -9,7 +9,7 @@ import (
 
 // Branches returns the current branch (empty if detached) and all local branches.
 func Branches(dir string) (string, []string, error) {
-	out, err := run(dir, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
+	out, err := runRead(dir, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
 	if err != nil {
 		return "", nil, err
 	}
@@ -82,7 +82,7 @@ type WorktreeInfo struct {
 
 // Worktrees returns every worktree of the repository containing dir.
 func Worktrees(dir string) ([]WorktreeInfo, error) {
-	out, err := run(dir, "worktree", "list", "--porcelain")
+	out, err := runRead(dir, "worktree", "list", "--porcelain")
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func MergedBranches(dir string) (string, map[string]bool, error) {
 			base = "HEAD"
 		}
 	}
-	out, err := run(dir, "branch", "--merged", base, "--format=%(refname:short)")
+	out, err := runRead(dir, "branch", "--merged", base, "--format=%(refname:short)")
 	if err != nil {
 		return "", nil, err
 	}
@@ -175,7 +175,7 @@ func RemoveIntegratedCopy(repo, path, branch, base string) bool {
 	if _, err = run(repo, "merge-base", "--is-ancestor", tip, target); err != nil {
 		return false
 	}
-	dirty, err := run(path, "status", "--porcelain", "--ignored", "--untracked-files=normal", "--ignore-submodules=none")
+	dirty, err := runRead(path, "status", "--porcelain", "--ignored", "--untracked-files=normal", "--ignore-submodules=none")
 	if err != nil || dirty != "" {
 		return false
 	}

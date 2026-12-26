@@ -5,6 +5,7 @@ import {
   decodeBase64,
   errorText,
   joiner,
+  applyItemDelta,
   mergeItem,
   mergeItems,
   withStatus,
@@ -208,4 +209,31 @@ test('review groups preserve directory order and exclude accepted and committed 
   assert.deepEqual([...groups.keys()], ['src', '']);
   assert.deepEqual(groups.get('src'), [files[0], files[2]]);
   assert.equal(pending, 1);
+});
+
+test('applyItemDelta appends consecutive deltas and detects missed revisions', () => {
+  type T = { seq: number; rev: number; type: string; text: string };
+  let list: T[] = [];
+  let r = applyItemDelta(list, { seq: 1, rev: 1, type: 'message', offset: 0, text: 'Olá ' });
+  assert.equal(r.gap, false);
+  list = r.items;
+  assert.equal(list[0].text, 'Olá ');
+
+  r = applyItemDelta(list, { seq: 1, rev: 2, type: 'message', offset: 5, text: 'mundo!' });
+  assert.equal(r.gap, false);
+  list = r.items;
+  assert.equal(list[0].text, 'Olá mundo!');
+
+  // Stale delta is ignored.
+  r = applyItemDelta(list, { seq: 1, rev: 2, type: 'message', offset: 5, text: 'dup' });
+  assert.equal(r.gap, false);
+  assert.equal(r.items[0].text, 'Olá mundo!');
+
+  // Skipped rev signals gap so caller resyncs via HistoryPage.
+  r = applyItemDelta(list, { seq: 1, rev: 4, type: 'message', offset: 12, text: 'tail' });
+  assert.equal(r.gap, true);
+
+  // Missing item with non-zero offset signals gap.
+  r = applyItemDelta([], { seq: 2, rev: 2, type: 'message', offset: 10, text: 'tail' });
+  assert.equal(r.gap, true);
 });

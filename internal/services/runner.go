@@ -34,6 +34,12 @@ type Sink interface {
 	Returned(sessionID string, messages []core.Message)
 }
 
+// DeltaSink is an optional extension of Sink that receives incremental text
+// deltas instead of the full accumulated text on every streaming tick.
+type DeltaSink interface {
+	ItemDelta(sessionID string, delta core.ItemDelta)
+}
+
 // Snapshot is the output of a session up to Seq.
 type Snapshot struct {
 	Seq      uint64
@@ -278,6 +284,12 @@ func (s *Sessions) Shutdown() {
 	s.catalog.Lock()
 	s.cancel()
 	s.catalog.Unlock()
+	s.visibleMu.Lock()
+	w := s.watcher
+	s.watcher = nil
+	s.visibleMu.Unlock()
+	w.close()
+	_ = s.store.CompactIfNeeded()
 	s.mu.Lock()   // no spare is being started past this point
 	s.mu.Unlock() //nolint:staticcheck
 	s.background.Wait()

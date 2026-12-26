@@ -34,13 +34,9 @@ func commandsOfCtx(parent context.Context, conv drivers.Conversation) []core.Com
 	return conv.Commands(ctx)
 }
 
-// expand writes each @name the way the agent takes it. Other @ words are kept.
-func expand(text string, conv drivers.Conversation) string {
-	return expandWith(context.Background(), text, conv, nil)
-}
-
-// expandWith is like expand, but cancels with ctx and remembers when a
-// conversation does not publish commands so later messages do not wait 3s.
+// expandWith writes each @name the way the agent takes it, cancelling with ctx
+// and remembering when a conversation does not publish commands so later
+// messages do not wait 3s.
 func expandWith(ctx context.Context, text string, conv drivers.Conversation, timedOut *bool) string {
 	if !mention.MatchString(text) {
 		return text

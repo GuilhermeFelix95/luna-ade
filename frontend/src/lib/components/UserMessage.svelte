@@ -28,13 +28,12 @@
 <style>
   .user {
     width: fit-content;
-    max-width: min(82%, 56ch);
+    max-width: min(85%, 64ch);
     margin-left: auto;
-    padding: 10px 15px;
-    background: color-mix(in srgb, var(--accent) 10%, var(--raise));
-    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
-    border-radius: 16px 16px 4px 16px;
-    box-shadow: 0 2px 10px -6px rgba(0, 0, 0, 0.35);
+    padding: 9px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
   }
   .file {
     display: inline-flex;

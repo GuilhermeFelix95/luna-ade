@@ -56,10 +56,12 @@ type Sessions struct {
 	// with locks held, so it must not block.
 	OnNotice func(Notice)
 	// OnPrep, if set, is told how the preparation of a copy goes.
-	OnPrep   func(PrepRun)
-	preps    map[string]*preparing
-	prepRuns map[string]PrepRun
-	spares   map[string]*spare
+	OnPrep func(PrepRun)
+	// OnWorktreeChange, if set, is called when files or git refs change in a visible session's worktree.
+	OnWorktreeChange func(sessionID string)
+	preps            map[string]*preparing
+	prepRuns         map[string]PrepRun
+	spares           map[string]*spare
 	// How long an idle agent is kept, when it can resume and when it cannot.
 	spareRest, longRest time.Duration
 	// PluginDir is where @luna-plugin tells the agent to write.
@@ -73,6 +75,60 @@ type Sessions struct {
 	// Browser gives @luna-browser its browser; nil: the command does nothing.
 	Browser   *Browser
 	questions *questionServer
+
+	visibleMu  sync.RWMutex
+	visibleSet bool
+	visible    map[string]bool
+	watcher    *worktreeWatcher
+}
+
+// SetVisible records which sessions are currently visible in the UI.
+// Non-visible sessions skip streaming text deltas and rely on status events
+// plus HistoryPage when reopened. Visible sessions also have their worktrees
+// watched via fsnotify when available.
+func (s *Sessions) SetVisible(ids []string) {
+	next := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if id != "" {
+			next[id] = true
+		}
+	}
+	s.visibleMu.Lock()
+	s.visibleSet = true
+	s.visible = next
+	if s.watcher == nil && s.OnWorktreeChange != nil {
+		s.watcher = newWorktreeWatcher(s.OnWorktreeChange)
+	}
+	w := s.watcher
+	s.visibleMu.Unlock()
+
+	if w != nil {
+		targets := make(map[string]string, len(next))
+		for id := range next {
+			if v, err := s.store.Session(id); err == nil && isDir(v.Worktree) {
+				targets[id] = v.Worktree
+			}
+		}
+		go w.sync(targets)
+	}
+}
+
+// WatchingWorktree reports whether fsnotify is actively watching the session's
+// worktree (so the UI does not need aggressive git polling).
+func (s *Sessions) WatchingWorktree(id string) bool {
+	s.visibleMu.RLock()
+	w := s.watcher
+	s.visibleMu.RUnlock()
+	return w.watching(id)
+}
+
+func (s *Sessions) isVisible(id string) bool {
+	s.visibleMu.RLock()
+	defer s.visibleMu.RUnlock()
+	if !s.visibleSet {
+		return true
+	}
+	return s.visible[id]
 }
 
 // Agents are the processes a session can run.
@@ -207,6 +263,41 @@ func (s *Sessions) Rename(id, title string) error {
 	return s.store.Rename(id, title)
 }
 
+// inferBranchName builds a clean <type>/<slug> branch name from the session
+// title so worktrees start with a meaningful branch instead of a generic luna/
+// prefix.
+func inferBranchName(title, id string) string {
+	lower := strings.ToLower(strings.TrimSpace(title))
+	kind := "feat"
+	switch {
+	case strings.Contains(lower, "fix"), strings.Contains(lower, "bug"),
+		strings.Contains(lower, "corrig"), strings.Contains(lower, "erro"),
+		strings.Contains(lower, "quebr"):
+		kind = "fix"
+	case strings.Contains(lower, "refactor"), strings.Contains(lower, "refator"):
+		kind = "refactor"
+	case strings.Contains(lower, "perf"), strings.Contains(lower, "lento"),
+		strings.Contains(lower, "otimiz"):
+		kind = "perf"
+	case strings.Contains(lower, "test"), strings.Contains(lower, "auditor"):
+		kind = "chore"
+	case strings.Contains(lower, "doc"), strings.Contains(lower, "readme"):
+		kind = "docs"
+	}
+	name := slug(title)
+	if len(name) > 36 {
+		name = strings.TrimRight(name[:36], "-")
+	}
+	if name == "" || strings.HasPrefix(name, "sessao") {
+		suffix := id
+		if len(suffix) > 6 {
+			suffix = suffix[:6]
+		}
+		name = "task-" + suffix
+	}
+	return kind + "/" + name
+}
+
 // isolate gives v a worktree and branch of its own.
 func (s *Sessions) isolate(v *core.Session, p core.Project) error {
 	base, err := isolable(p.Path)
@@ -214,12 +305,21 @@ func (s *Sessions) isolate(v *core.Session, p core.Project) error {
 		return err
 	}
 	v.BaseCommit = base
-	v.Branch = "luna/" + slug(v.Title) + "-" + v.ID[:4]
+	v.Branch = inferBranchName(v.Title, v.ID)
 	v.Worktree = filepath.Join(s.worktrees, p.ID, v.ID)
 	if err := os.MkdirAll(filepath.Dir(v.Worktree), 0o700); err != nil {
 		return err
 	}
-	return git.AddWorktree(p.Path, v.Worktree, v.Branch, base)
+	if err := git.AddWorktree(p.Path, v.Worktree, v.Branch, base); err != nil {
+		// If the clean branch name already exists, disambiguate with session ID.
+		suffix := v.ID
+		if len(suffix) > 4 {
+			suffix = suffix[:4]
+		}
+		v.Branch = v.Branch + "-" + suffix
+		return git.AddWorktree(p.Path, v.Worktree, v.Branch, base)
+	}
+	return nil
 }
 
 // isolable returns the commit an isolated copy would start from: the folder

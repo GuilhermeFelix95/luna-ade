@@ -24,6 +24,8 @@ type Window struct {
 func (w *Window) SetUnsaved(unsaved bool) { w.unsaved.Store(unsaved) }
 
 // HoldsClose says whether closing must be confirmed first.
+//
+//wails:ignore
 func (w *Window) HoldsClose() bool { return w.unsaved.Load() }
 
 // Quit closes the app, giving up what was not saved.
@@ -198,6 +200,16 @@ func (w *Window) SetNotifySound(on bool) error {
 		value = noticesOff
 	}
 	return w.store.SetSetting(notifySoundKey, value)
+}
+
+// SetAutoSteps mirrors the floating steps card setting, so the agent is asked
+// to publish its steps while it is on.
+func (w *Window) SetAutoSteps(on bool) error {
+	value := open
+	if !on {
+		value = noticesOff
+	}
+	return w.store.SetSetting("auto_steps", value)
 }
 
 // PlanAutoImplement reports whether Planejamento proceeds directly to implementation after the plan.

@@ -34,10 +34,11 @@ const (
 
 // Entry is one line of the tree. Path is relative to the session's folder.
 type Entry struct {
-	Name    string `json:"name"`
-	Path    string `json:"path"`
-	Dir     bool   `json:"dir"`
-	Ignored bool   `json:"ignored"`
+	Name      string `json:"name"`
+	Path      string `json:"path"`
+	Dir       bool   `json:"dir"`
+	Ignored   bool   `json:"ignored"`
+	Truncated bool   `json:"truncated,omitempty"`
 }
 
 // FileContent is a file as the tab shows it. Kind is "text", "image" (Data is a
@@ -85,7 +86,6 @@ func (s *Sessions) Browse(id, dir string, showIgnored bool) ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	found = found[:min(len(found), maxEntries)]
 	entries := make([]Entry, 0, len(found))
 	names := make([]string, 0, len(found))
 	for _, f := range found {
@@ -118,6 +118,10 @@ func (s *Sessions) Browse(id, dir string, showIgnored bool) ([]Entry, error) {
 		}
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 	})
+	if len(entries) > maxEntries {
+		entries = entries[:maxEntries]
+		entries[len(entries)-1].Truncated = true
+	}
 	return entries, nil
 }
 

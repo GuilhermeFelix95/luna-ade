@@ -21,12 +21,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-type memoryKey struct{ key string }
-
-func (k *memoryKey) Get() (string, error) { return k.key, nil }
-func (k *memoryKey) Set(v string) error   { k.key = v; return nil }
-func (k *memoryKey) Delete() error        { k.key = ""; return nil }
-
 type fakeChat struct{ driver acp.Driver }
 
 func (f fakeChat) Open(ctx context.Context, cfg drivers.ConversationConfig) (drivers.Conversation, error) {

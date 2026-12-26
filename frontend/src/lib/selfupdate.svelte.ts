@@ -1,6 +1,6 @@
 import { Events } from '@wailsio/runtime';
 import { Self } from '../../bindings/luna/internal/app';
-import { failure } from './selfupdate.ts';
+import { failure, markVersionSeen, shouldShowWhatsNew } from './selfupdate.ts';
 
 type Step = 'idle' | 'checking' | 'current' | 'found' | 'downloading' | 'ready' | 'failed';
 
@@ -17,6 +17,10 @@ export const luna = $state({
   total: 0,
   error: '',
   notice: false, // the card is on screen
+  whatsNewOpen: false,
+  whatsNewLoading: false,
+  whatsNewVersion: '',
+  whatsNewNotes: '',
 });
 
 // Looked for once when Luna opens: a failure then says nothing.
@@ -26,9 +30,56 @@ export async function startUpdates() {
   luna.dev = !build.version;
   luna.manual = build.manual;
   if (!build.version) return;
+  if (shouldShowWhatsNew(build.version)) {
+    void checkWhatsNew(build.version);
+  }
   await checkUpdates();
   if (luna.step === 'found') luna.notice = true;
   else luna.step = 'idle';
+}
+
+async function checkWhatsNew(version: string) {
+  try {
+    const text = (await Self.Notes(version))?.trim() ?? '';
+    if (!text) return;
+    luna.whatsNewVersion = version;
+    luna.whatsNewNotes = text;
+    luna.whatsNewOpen = true;
+    markVersionSeen(version);
+  } catch {
+    // Offline or GitHub unavailable: do not open now, retry on next launch.
+  }
+}
+
+export async function openWhatsNew(version = luna.version) {
+  if (!version) return;
+  luna.whatsNewVersion = version;
+  luna.whatsNewOpen = true;
+  if (luna.notesVersion === version && luna.notes) {
+    luna.whatsNewNotes = luna.notes;
+    luna.whatsNewLoading = false;
+    return;
+  }
+  luna.whatsNewNotes = '';
+  luna.whatsNewLoading = true;
+  try {
+    const text = (await Self.Notes(version))?.trim() ?? '';
+    if (luna.whatsNewVersion === version) {
+      luna.whatsNewNotes = text;
+    }
+  } catch {
+    if (luna.whatsNewVersion === version) {
+      luna.whatsNewNotes = '';
+    }
+  } finally {
+    if (luna.whatsNewVersion === version) {
+      luna.whatsNewLoading = false;
+    }
+  }
+}
+
+export function closeWhatsNew() {
+  luna.whatsNewOpen = false;
 }
 
 export async function loadNotes(version: string) {

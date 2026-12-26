@@ -40,6 +40,7 @@
     copy: 'M9 9h11v11H9zM15 5H4v11h1',
     check: 'M5 12l5 5 9-10',
     pin: 'M12 17v5M9 11V5h6v6l2 2v2H7v-2z',
+    spark: 'M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z',
     search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   };
   let { name }: { name: keyof typeof paths } = $props();

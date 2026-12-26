@@ -19,7 +19,7 @@ export interface Listener {
   handler: Handler<never>;
 }
 
-export const sendLimit = 2000; // ms a plugin may take to change a message
+const sendLimit = 2000; // ms a plugin may take to change a message
 
 // Pure helper for validating plugin-scoped keys (view ids, sidebar ids, storage keys).
 export const isValidPluginKey = (value: string): boolean => /^[a-zA-Z0-9._:/-]{1,128}$/.test(value);

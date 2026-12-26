@@ -55,13 +55,32 @@
     const box = field;
     if (!box) return;
     const track = () => {
-      caret = box.selectionStart === box.selectionEnd ? box.selectionStart : -1;
-      if (!mentionAt(box.value, caret)) dismissed = -1;
+      const pos = box.selectionStart === box.selectionEnd ? box.selectionStart : -1;
+      const hit = pos >= 0 ? mentionAt(box.value, pos) : null;
+      if (!hit) {
+        if (caret !== -1) caret = -1;
+        if (dismissed !== -1) dismissed = -1;
+        return;
+      }
+      caret = pos;
     };
-    const events = ['input', 'keyup', 'click'] as const;
-    for (const name of events) box.addEventListener(name, track);
+    const onKeyup = (event: KeyboardEvent) => {
+      if (
+        event.key === 'ArrowLeft' ||
+        event.key === 'ArrowRight' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        track();
+      }
+    };
+    box.addEventListener('input', track);
+    box.addEventListener('click', track);
+    box.addEventListener('keyup', onKeyup);
     return () => {
-      for (const name of events) box.removeEventListener(name, track);
+      box.removeEventListener('input', track);
+      box.removeEventListener('click', track);
+      box.removeEventListener('keyup', onKeyup);
     };
   });
 
