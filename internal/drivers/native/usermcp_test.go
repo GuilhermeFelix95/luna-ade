@@ -41,7 +41,7 @@ func TestUserStdioServerOutlivesTurnAndNeedsApproval(t *testing.T) {
 	if out, err := tools[0].Run(context.Background(), json.RawMessage(`{}`)); err != nil || out != "pong" {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
-	if ok, _ := newPlanningGate(true, true, nil, "x").allow(agent.Call{Name: tools[0].Name}, tools[0]); ok {
+	if ok, _ := newPlanningGate(true, true, false, nil, "x").allow(agent.Call{Name: tools[0].Name}, tools[0]); ok {
 		t.Fatal("user tool allowed before the plan")
 	}
 	if tools, err = servers.tools(context.Background(), "", nil); err != nil || len(tools) != 0 {

@@ -125,3 +125,22 @@ func TestQuestionToggleControlsEveryMessage(t *testing.T) {
 		t.Fatalf("expected toggle off after SetQuestionOn(false), got %v %v", on, err)
 	}
 }
+
+func TestAskQuestionRejectedWhenPlanningInactive(t *testing.T) {
+	f := newFixture(t, "true")
+	v := f.conversation(t)
+
+	_, _, err := f.sessions.askQuestion(context.Background(), v.ID, "q-blocked", []core.Question{{Question: "Qual?", Options: []string{"A", "B"}}})
+	if err != errQuestionDisabled {
+		t.Fatalf("expected errQuestionDisabled when planning is off, got %v", err)
+	}
+	items, err := f.sessions.History(v.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range items {
+		if it.Type == core.ItemQuestion {
+			t.Fatalf("unexpected question item persisted when planning is off: %+v", it)
+		}
+	}
+}

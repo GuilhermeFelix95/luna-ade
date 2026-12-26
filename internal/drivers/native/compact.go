@@ -36,7 +36,7 @@ func command(text string) (name, value string, ok bool) {
 func rest(text string) string {
 	_, after, _ := strings.Cut(strings.TrimSpace(text), "\n")
 	after = strings.TrimSpace(after)
-	if strings.HasPrefix(after, "A mensagem acima usa") {
+	if strings.HasPrefix(after, "A mensagem acima usa") || strings.HasPrefix(after, "[Modo Planejamento ativo:") {
 		return ""
 	}
 	return after

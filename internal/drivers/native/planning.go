@@ -9,12 +9,13 @@ import (
 )
 
 type planningGate struct {
-	mu                  sync.Mutex
-	active, auto, ready bool
+	mu                       sync.Mutex
+	active, auto, hasAskTool bool
+	asked, ready             bool
 }
 
-func newPlanningGate(active, auto bool, history []agent.Message, text string) *planningGate {
-	g := &planningGate{active: active, auto: auto}
+func newPlanningGate(active, auto, hasAskTool bool, history []agent.Message, text string) *planningGate {
+	g := &planningGate{active: active, auto: auto, hasAskTool: hasAskTool}
 	if active && !auto && explicitPlanApproval(text) {
 		for i := len(history) - 1; i >= 0; i-- {
 			if history[i].Role == "tool" {
@@ -22,6 +23,7 @@ func newPlanningGate(active, auto bool, history []agent.Message, text string) *p
 			}
 			if history[i].Role == "assistant" && hasPlan(history[i].Text) {
 				g.ready = true
+				g.asked = true
 			}
 			break
 		}
@@ -39,6 +41,9 @@ func hasPlan(text string) bool {
 }
 func explicitPlanApproval(text string) bool {
 	if before, _, ok := strings.Cut(text, "\n\nA mensagem acima usa `@luna-plan`"); ok {
+		text = before
+	}
+	if before, _, ok := strings.Cut(text, "\n\n[Modo Planejamento ativo:"); ok {
 		text = before
 	}
 	normalized := strings.Join(strings.Fields(strings.Map(func(r rune) rune {
@@ -61,6 +66,9 @@ func (g *planningGate) after(m agent.Message) bool {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.hasAskTool && !g.asked && !g.ready {
+		return !g.auto
+	}
 	if g.auto {
 		g.ready = true
 		return false
@@ -71,11 +79,20 @@ func (g *planningGate) allow(call agent.Call, _ agent.Tool) (bool, string) {
 	if !g.active {
 		return true, ""
 	}
+	if call.Name == "ask_question" {
+		g.mu.Lock()
+		g.asked = true
+		g.mu.Unlock()
+		return true, ""
+	}
 	switch {
 	case call.Name == "write_file", call.Name == "edit_file", call.Name == "run_command", strings.HasPrefix(call.Name, userToolPrefix), strings.HasPrefix(call.Name, "browser_"):
 		g.mu.Lock()
-		ready := g.ready
+		asked, ready := g.asked, g.ready
 		g.mu.Unlock()
+		if g.hasAskTool && !asked && !ready {
+			return false, "Modo Planejamento: é obrigatório abrir o modal de perguntas chamando a ferramenta ask_question antes de alterar arquivos ou executar comandos."
+		}
 		if !ready {
 			if !g.auto {
 				return false, "Modo Planejamento: apresente o plano e aguarde o usuário responder exatamente ‘pode implementar’ antes de alterar arquivos ou executar comandos."

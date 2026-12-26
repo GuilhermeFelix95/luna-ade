@@ -8,6 +8,29 @@ export interface ParsedQuestionBlock {
 
 const blockPattern = /```[ \t]*(?:luna-plan|luna-question)[ \t]*\r?\n([\s\S]*?)```/i;
 const streamingBlockPattern = /```[ \t]*(?:luna-plan|luna-question)(?:\s|$)[\s\S]*$/i;
+const fencePattern = /```[ \t]*(?:luna-plan|luna-question)(?:\s|$)/i;
+const planCommandPattern = /(?:^|[\s(])[@/](?:luna-plan|luna-question)(?=$|[\s.,:;!?)\]])/i;
+
+export function hasQuestionFence(text: string): boolean {
+  return fencePattern.test(text);
+}
+
+export function hasPlanCommand(text: string): boolean {
+  return planCommandPattern.test(text);
+}
+
+export function isPlanningTurn(
+  items: ReadonlyArray<{ type?: string; text?: string }>,
+  questionOn: boolean,
+): boolean {
+  if (questionOn) return true;
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (items[i].type === 'user') {
+      return hasPlanCommand(items[i].text ?? '');
+    }
+  }
+  return false;
+}
 
 function normalizeQuestionJson(raw: string): string {
   return raw.trim().replace(/,\s*([}\]])/g, '$1');

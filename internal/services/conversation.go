@@ -224,12 +224,20 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 			}
 		}
 		if question != "" {
-			guide := s.effectiveQuestionGuide()
+			hasMCP := true
 			if qm, ok := conv.(interface{ QuestionMCP() bool }); ok && !qm.QuestionMCP() {
+				hasMCP = false
+			}
+			guide := s.effectiveQuestionGuide()
+			if !hasMCP {
 				guide = s.effectiveQuestionGuideFallback()
 			}
-			if !mentions(text, questionCommand) && c.guideKey != guide {
+			if c.guideKey != guide || mentions(text, questionCommand) {
 				sent += "\n\n" + guide
+			} else if hasMCP {
+				sent += "\n\n" + questionReminderMCP
+			} else {
+				sent += "\n\n" + questionReminderBlock
 			}
 			c.guideKey = guide
 		} else {

@@ -1,5 +1,10 @@
 A mensagem acima usa `@luna-plan` / `/luna-plan` (ou o toggle **Planejamento** está ativado nesta sessão): o usuário quer alinhar **todas** as decisões em rodadas antes de implementar.
 
+## Regra obrigatória
+
+- **É OBRIGATÓRIO abrir o seletor interativo de perguntas** (`ask_question` ou bloco ```` ```luna-plan ````) em pelo menos 1 rodada antes de apresentar o plano (`luna-plan-summary`) ou alterar qualquer arquivo.
+- Nunca pule o seletor direto para o plano/código e nunca liste perguntas em texto comum.
+
 ## Como conduzir a entrevista
 
 1. Pesquise primeiro no repositório/arquivos tudo que puder ser descoberto sozinho (fatos são do agente, decisões são do usuário).

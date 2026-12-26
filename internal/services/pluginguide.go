@@ -59,8 +59,5 @@ func (s *Sessions) withGuide(typed, sent string) string {
 	if s.Browser != nil && s.officialEnabled(browserCommand) && mentions(typed, browserCommand) {
 		sent += "\n\n" + browserGuide
 	}
-	if s.officialEnabled(questionCommand) && mentions(typed, questionCommand) {
-		sent += "\n\n" + s.effectiveQuestionGuide()
-	}
 	return sent
 }
