@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Luna — Worktree Threads</title>
+    <style>
+      /* Tokens oficiais de frontend/src/app.css */
+      :root {
+        --canvas: #181924;
+        --surface: #20212e;
+        --raise: #292b3b;
+        --line: #323447;
+        --text: #ecebf4;
+        --muted: #9899b0;
+        --accent: #aba6ff;
+        --on-accent: #17162b;
+        --error: #ff9d9f;
+        --moon: #f3c56b;
+        --add: #7ed8a8;
+        --add-bg: #7ed8a81a;
+        --term: #14151e;
+        --shadow: 0 12px 32px -16px #0009;
+        --font-family: 'Inter', 'Ubuntu Sans', Cantarell, system-ui, sans-serif;
+        --motion-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--canvas);
+        color: var(--text);
+        font: 14px/1.55 var(--font-family);
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+      }
+
+      button:focus-visible,
+      textarea:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      #app {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr) auto;
+        grid-template-rows: minmax(0, 1fr);
+      }
+
+      /* 1. Sidebar esquerda oficial da Luna */
+      .sidebar {
+        background: var(--surface);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        padding: 12px 10px;
+        gap: 10px;
+        min-height: 0;
+      }
+
+      .sb-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 6px;
+      }
+
+      .sb-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      .sb-logo {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: var(--raise);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        font-size: 12px;
+      }
+
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background var(--motion-fast), color var(--motion-fast);
+      }
+      .icon-btn:hover {
+        background: var(--raise);
+        color: var(--text);
+      }
+
+      .sb-proj {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px 2px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .proj-badge {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        background: var(--raise);
+        color: var(--text);
+        font-size: 10.5px;
+        display: grid;
+        place-items: center;
+      }
+
+      .sb-list {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .sb-item {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 10px;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        transition: background var(--motion-fast);
+      }
+      .sb-item:hover {
+        background: rgba(255, 255, 255, 0.035);
+      }
+      .sb-item.active {
+        background: var(--raise);
+      }
+
+      .sb-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .sb-title {
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sb-sub {
+        font-size: 11.5px;
+        color: var(--muted);
+        padding-left: 20px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .sb-threads {
+        margin-left: 16px;
+        padding-left: 10px;
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 2px;
+      }
+
+      .sb-thread {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        border-radius: 8px;
+        padding: 6px 8px;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        transition: background var(--motion-fast), color var(--motion-fast);
+      }
+      .sb-thread:hover {
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--text);
+      }
+      .sb-thread.open {
+        background: rgba(171, 166, 255, 0.14);
+        color: var(--text);
+      }
+      .sb-thread-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Lua de status da Luna */
+      .moon {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        flex: none;
+        display: inline-block;
+      }
+      .moon.done {
+        background: var(--add);
+      }
+      .moon.running {
+        background: var(--moon);
+        box-shadow: 0 0 0 3px rgba(243, 197, 107, 0.18);
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      /* 2. Palco central da Luna */
+      .stage {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        background: var(--canvas);
+      }
+
+      .topbar {
+        height: 48px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .top-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .top-title {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .pill.mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+      }
+
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .timeline {
+        flex: 1;
+        overflow-y: auto;
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 26px 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .msg {
+        max-width: 84%;
+        line-height: 1.55;
+      }
+      .msg.user {
+        align-self: flex-end;
+        background: var(--raise);
+        padding: 10px 14px;
+        border-radius: 14px;
+      }
+      .msg.agent {
+        align-self: flex-start;
+        color: #d9d8e6;
+      }
+
+      /* Linha de thread dentro da conversa principal */
+      .thread-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: border-color var(--motion-fast), background var(--motion-fast);
+      }
+      .thread-row:hover {
+        border-color: #464964;
+        background: #242535;
+      }
+      .thread-row.open {
+        border-color: rgba(171, 166, 255, 0.55);
+        background: #25263a;
+      }
+
+      .thread-title {
+        font-size: 13.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .thread-branch {
+        font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: color 0.25s;
+      }
+      .thread-branch.generic {
+        color: var(--moon);
+      }
+      .thread-branch.renamed {
+        color: var(--add);
+      }
+
+      .thread-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .thread-count {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .reply-btn {
+        height: 26px;
+        padding: 0 8px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
+      }
+      .thread-row:hover .reply-btn,
+      .thread-row:focus-within .reply-btn,
+      .thread-row.targeting .reply-btn {
+        opacity: 1;
+      }
+      .reply-btn:hover {
+        background: var(--raise);
+        border-color: var(--line);
+        color: var(--text);
+      }
+
+      /* Composer oficial da Luna */
+      .composer-wrap {
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 8px 20px 20px;
+        flex-shrink: 0;
+      }
+      .composer {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-shadow: var(--shadow);
+      }
+      .composer:focus-within {
+        border-color: #464964;
+      }
+
+      .reply-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        align-self: flex-start;
+        font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--accent);
+        background: rgba(171, 166, 255, 0.14);
+        border-radius: 999px;
+        padding: 3px 10px;
+      }
+      .reply-chip button {
+        background: none;
+        border: 0;
+        color: inherit;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
+        padding: 0 2px;
+      }
+
+      .composer textarea {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: 14px/1.5 var(--font-family);
+        resize: none;
+        outline: none;
+        min-height: 40px;
+      }
+
+      .composer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .composer-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .chip-btn {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 0;
+        background: var(--raise);
+        color: var(--muted);
+        font: 500 12px var(--font-family);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .chip-btn:hover {
+        color: var(--text);
+      }
+      .chip-btn.on {
+        color: var(--accent);
+        background: rgba(171, 166, 255, 0.14);
+      }
+      .send-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        border: 0;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 700;
+        font-size: 15px;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .send-circle:hover {
+        filter: brightness(1.06);
+      }
+
+      /* 3. Painel lateral direito da Luna (Thread) */
+      .drawer {
+        width: 400px;
+        max-width: 44vw;
+        background: var(--surface);
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .drawer.hidden {
+        display: none;
+      }
+      .drawer-head {
+        height: 48px;
+        padding: 0 14px 0 16px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .drawer-head-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .drawer-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .drawer-branch {
+        padding: 8px 16px;
+        border-bottom: 1px solid var(--line);
+        font: 500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: rgba(0, 0, 0, 0.12);
+      }
+      .drawer-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .drawer-form {
+        padding: 12px 14px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        gap: 8px;
+      }
+      .drawer-form input {
+        flex: 1;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 12px;
+        color: var(--text);
+        font: 13.5px var(--font-family);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Sidebar oficial -->
+      <aside class="sidebar">
+        <div class="sb-head">
+          <div class="sb-brand">
+            <span class="sb-logo">☾</span>
+            <span>Luna</span>
+          </div>
+          <button class="icon-btn" title="Nova conversa" type="button">+</button>
+        </div>
+
+        <div class="sb-proj">
+          <span class="proj-badge">L</span>
+          <span>luna</span>
+        </div>
+
+        <div class="sb-list">
+          <button class="sb-item active" id="sbMain" type="button">
+            <div class="sb-row">
+              <span class="moon done"></span>
+              <span class="sb-title">Melhorias de Worktree</span>
+            </div>
+            <div class="sb-sub">Agy · main</div>
+          </button>
+
+          <div class="sb-threads" id="sbThreads"></div>
+        </div>
+      </aside>
+
+      <!-- Palco central -->
+      <main class="stage">
+        <header class="topbar">
+          <div class="top-left">
+            <span class="top-title">Melhorias de Worktree</span>
+            <span class="pill mono">main</span>
+          </div>
+          <div class="top-right">
+            <span class="pill">Permitir tudo</span>
+            <span class="pill">Alterações</span>
+            <span class="pill">Terminal</span>
+          </div>
+        </header>
+
+        <section class="timeline" id="timeline"></section>
+
+        <div class="composer-wrap">
+          <div class="composer">
+            <div id="replyChipSlot"></div>
+            <textarea
+              id="mainInput"
+              rows="2"
+              placeholder="Peça uma nova tarefa (cria uma thread isolada)..."
+            ></textarea>
+            <div class="composer-bar">
+              <div class="composer-left">
+                <button class="chip-btn" type="button">Agy · Low</button>
+                <button class="chip-btn on" id="wtToggle" type="button">⎇ Worktree</button>
+                <button class="chip-btn" type="button">Planejar</button>
+              </div>
+              <button class="send-circle" id="sendBtn" type="button" aria-label="Enviar">↑</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Painel direito da Thread -->
+      <aside class="drawer hidden" id="drawer" aria-label="Thread">
+        <div class="drawer-head">
+          <div class="drawer-head-left">
+            <span class="moon" id="drawerMoon"></span>
+            <span class="drawer-title" id="drawerTitle"></span>
+          </div>
+          <button class="icon-btn" id="closeDrawer" title="Fechar (Esc)" type="button">×</button>
+        </div>
+        <div class="drawer-branch" id="drawerBranch"></div>
+        <div class="drawer-body" id="drawerBody"></div>
+        <form class="drawer-form" id="drawerForm">
+          <input id="drawerInput" type="text" placeholder="Responder na thread..." autocomplete="off" />
+          <button class="send-circle" type="submit" aria-label="Enviar na thread">↑</button>
+        </form>
+      </aside>
+    </div>
+
+    <script>
+      const state = {
+        isolate: true,
+        openThreadId: null,
+        replyThreadId: null,
+        items: [
+          {
+            type: 'user',
+            text: 'Preciso melhorar a criação de branches para sempre usar nomes profissionais.',
+          },
+          { type: 'thread', id: 't1' },
+          {
+            type: 'user',
+            text: 'Também quero acompanhar e responder a thread sem sair da conversa principal.',
+          },
+          { type: 'thread', id: 't2' },
+        ],
+        threads: {
+          t1: {
+            id: 't1',
+            title: 'Renomeação profissional de branches',
+            branch: 'feat/professional-branch-naming',
+            branchState: 'renamed',
+            status: 'done',
+            messages: [
+              {
+                role: 'agent',
+                text: 'Branch renomeada de luna/preciso-de-melhorias-f843 → feat/professional-branch-naming.',
+              },
+              {
+                role: 'agent',
+                text: 'Fallback via git branch -m implementado e validado.',
+              },
+            ],
+          },
+          t2: {
+            id: 't2',
+            title: 'Painel lateral de threads na Main',
+            branch: 'feat/worktree-side-thread',
+            branchState: 'renamed',
+            status: 'running',
+            messages: [
+              {
+                role: 'agent',
+                text: 'Montando o card de 1 linha na conversa principal e o painel lateral sob demanda...',
+              },
+            ],
+          },
+        },
+      };
+
+      const el = {
+        sbThreads: document.getElementById('sbThreads'),
+        timeline: document.getElementById('timeline'),
+        replyChipSlot: document.getElementById('replyChipSlot'),
+        mainInput: document.getElementById('mainInput'),
+        wtToggle: document.getElementById('wtToggle'),
+        sendBtn: document.getElementById('sendBtn'),
+        drawer: document.getElementById('drawer'),
+        drawerMoon: document.getElementById('drawerMoon'),
+        drawerTitle: document.getElementById('drawerTitle'),
+        drawerBranch: document.getElementById('drawerBranch'),
+        drawerBody: document.getElementById('drawerBody'),
+        drawerForm: document.getElementById('drawerForm'),
+        drawerInput: document.getElementById('drawerInput'),
+        closeDrawer: document.getElementById('closeDrawer'),
+      };
+
+      function slugify(text) {
+        return (
+          text
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9\s-]/g, '')
+            .trim()
+            .split(/\s+/)
+            .slice(0, 4)
+            .join('-') || 'nova-tarefa'
+        );
+      }
+
+      function renderSidebar() {
+        el.sbThreads.innerHTML = '';
+        Object.values(state.threads).forEach((t) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `sb-thread ${state.openThreadId === t.id ? 'open' : ''}`;
+          btn.innerHTML = `<span class="moon ${t.status}"></span><span class="sb-thread-name">${t.title}</span>`;
+          btn.onclick = () => {
+            state.openThreadId = state.openThreadId === t.id ? null : t.id;
+            render();
+          };
+          el.sbThreads.appendChild(btn);
+        });
+      }
+
+      function renderTimeline() {
+        el.timeline.innerHTML = '';
+        state.items.forEach((item) => {
+          if (item.type === 'user' || item.type === 'agent') {
+            const div = document.createElement('div');
+            div.className = `msg ${item.type}`;
+            div.textContent = item.text;
+            el.timeline.appendChild(div);
+          } else if (item.type === 'thread') {
+            const t = state.threads[item.id];
+            const row = document.createElement('div');
+            row.className = `thread-row ${state.openThreadId === t.id ? 'open' : ''} ${state.replyThreadId === t.id ? 'targeting' : ''}`;
+            row.tabIndex = 0;
+            row.setAttribute('role', 'button');
+            row.innerHTML = `
+              <span class="moon ${t.status}"></span>
+              <span class="thread-title">${t.title}</span>
+              <span class="thread-branch ${t.branchState}">${t.branch}</span>
+              <div class="thread-right">
+                <span class="thread-count">${t.messages.length}</span>
+                <button class="reply-btn" type="button" title="Responder pela Main">↳ Responder</button>
+              </div>
+            `;
+            row.onclick = () => {
+              state.openThreadId = state.openThreadId === t.id ? null : t.id;
+              render();
+            };
+            row.querySelector('.reply-btn').onclick = (e) => {
+              e.stopPropagation();
+              state.replyThreadId = t.id;
+              renderComposer();
+              el.mainInput.focus();
+            };
+            el.timeline.appendChild(row);
+          }
+        });
+        el.timeline.scrollTop = el.timeline.scrollHeight;
+      }
+
+      function renderComposer() {
+        el.replyChipSlot.innerHTML = '';
+        if (state.replyThreadId) {
+          const t = state.threads[state.replyThreadId];
+          const chip = document.createElement('div');
+          chip.className = 'reply-chip';
+          chip.innerHTML = `<span>↳ ${t.branch}</span><button type="button" aria-label="Voltar para Main">×</button>`;
+          chip.querySelector('button').onclick = () => {
+            state.replyThreadId = null;
+            render();
+          };
+          el.replyChipSlot.appendChild(chip);
+          el.mainInput.placeholder = `Responder em ${t.branch}...`;
+        } else {
+          el.mainInput.placeholder = state.isolate
+            ? 'Peça uma nova tarefa (cria uma thread isolada)...'
+            : 'Mensagem na Main...';
+        }
+      }
+
+      function renderDrawer() {
+        const t = state.openThreadId ? state.threads[state.openThreadId] : null;
+        if (!t) {
+          el.drawer.classList.add('hidden');
+          return;
+        }
+        el.drawer.classList.remove('hidden');
+        el.drawerMoon.className = `moon ${t.status}`;
+        el.drawerTitle.textContent = t.title;
+        el.drawerBranch.textContent = t.branch;
+        el.drawerBranch.className = `drawer-branch thread-branch ${t.branchState}`;
+
+        el.drawerBody.innerHTML = '';
+        t.messages.forEach((m) => {
+          const div = document.createElement('div');
+          div.className = `msg ${m.role}`;
+          div.textContent = m.text;
+          el.drawerBody.appendChild(div);
+        });
+        el.drawerBody.scrollTop = el.drawerBody.scrollHeight;
+      }
+
+      function createThread(prompt) {
+        const id = 't' + (Object.keys(state.threads).length + 1);
+        const hash = Math.random().toString(16).slice(2, 6);
+        const slug = slugify(prompt);
+        const generic = `luna/${slug}-${hash}`;
+        const pro = `feat/${slug}`;
+
+        state.threads[id] = {
+          id,
+          title: prompt.length > 38 ? prompt.slice(0, 38) + '…' : prompt,
+          branch: generic,
+          branchState: 'generic',
+          status: 'running',
+          messages: [
+            { role: 'user', text: prompt },
+            { role: 'agent', text: `Iniciando worktree em ${generic}...` },
+          ],
+        };
+        state.items.push({ type: 'user', text: prompt });
+        state.items.push({ type: 'thread', id });
+        render();
+
+        setTimeout(() => {
+          const t = state.threads[id];
+          t.branch = pro;
+          t.branchState = 'renamed';
+          t.messages.push({
+            role: 'agent',
+            text: `Branch renomeada automaticamente para ${pro}.`,
+          });
+          render();
+        }, 1000);
+      }
+
+      function sendToThread(id, text) {
+        const t = state.threads[id];
+        t.messages.push({ role: 'user', text });
+        t.status = 'running';
+        render();
+        setTimeout(() => {
+          t.messages.push({ role: 'agent', text: `Feito na worktree ${t.branch}.` });
+          t.status = 'done';
+          render();
+        }, 800);
+      }
+
+      el.wtToggle.onclick = () => {
+        state.isolate = !state.isolate;
+        el.wtToggle.classList.toggle('on', state.isolate);
+        renderComposer();
+      };
+
+      el.sendBtn.onclick = () => {
+        const text = el.mainInput.value.trim();
+        if (!text) return;
+        el.mainInput.value = '';
+        if (state.replyThreadId) {
+          const target = state.replyThreadId;
+          sendToThread(target, text);
+          state.openThreadId = target;
+          render();
+          return;
+        }
+        if (state.isolate) {
+          createThread(text);
+        } else {
+          state.items.push({ type: 'user', text });
+          state.items.push({ type: 'agent', text: 'Respondido direto na Main.' });
+          render();
+        }
+      };
+
+      el.mainInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          el.sendBtn.click();
+        }
+      });
+
+      el.drawerForm.onsubmit = (e) => {
+        e.preventDefault();
+        const text = el.drawerInput.value.trim();
+        if (!text || !state.openThreadId) return;
+        el.drawerInput.value = '';
+        sendToThread(state.openThreadId, text);
+      };
+
+      el.closeDrawer.onclick = () => {
+        state.openThreadId = null;
+        render();
+      };
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.openThreadId) {
+          state.openThreadId = null;
+          render();
+        }
+      });
+
+      function render() {
+        renderSidebar();
+        renderTimeline();
+        renderComposer();
+        renderDrawer();
+      }
+
+      render();
+    </script>
+  </body>
+</html>
