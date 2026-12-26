@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mockup — Worktree por Conversa (Plugin Oficial) + Plano Flutuante</title>
+    <style>
+      :root {
+        --bg: #171822;
+        --panel: #20212e;
+        --surface: #262738;
+        --surface-2: #2d2f42;
+        --border: #35374c;
+        --border-strong: #454863;
+        --text: #ecebf4;
+        --muted: #9fa0b8;
+        --accent: #aba6ff;
+        --accent-soft: #aba6ff1f;
+        --green: #7ed8a8;
+        --green-soft: #7ed8a81c;
+        --amber: #f3c56b;
+        --amber-soft: #f3c56b1c;
+        --shadow: 0 18px 44px rgba(8, 9, 16, 0.58);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 system-ui, -apple-system, sans-serif;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Barra de controles do mockup */
+      .demo-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 9px 14px;
+        background: #12131c;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+      }
+      .demo-bar .tag {
+        font: 600 11px monospace;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border: 1px solid #aba6ff44;
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+      .demo-bar .sep {
+        width: 1px;
+        height: 18px;
+        background: var(--border);
+      }
+      .demo-btn {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font: 500 12px system-ui;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .demo-btn:hover {
+        background: var(--surface-2);
+        border-color: var(--border-strong);
+      }
+      .demo-btn.primary {
+        background: var(--accent);
+        color: #161528;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      .demo-btn.active {
+        border-color: var(--green);
+        color: var(--green);
+        background: var(--green-soft);
+      }
+
+      /* Shell principal da Luna */
+      .app {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        min-height: 0;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        background: var(--panel);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        gap: 12px;
+        min-height: 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 6px;
+      }
+      .brand strong {
+        font-size: 14px;
+        letter-spacing: 0.2px;
+      }
+      .session-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .session-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 4px 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .session-head span {
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--text);
+      }
+      .session-head button {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid #aba6ff44;
+        border-radius: 7px;
+        padding: 3px 8px;
+        font: 600 11px system-ui;
+        cursor: pointer;
+      }
+      .session-head button:hover {
+        background: #aba6ff33;
+      }
+
+      .conv-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background 0.14s, border-color 0.14s;
+      }
+      .conv-item:hover {
+        background: #ffffff08;
+      }
+      .conv-item.active {
+        background: var(--accent-soft);
+        border-color: #aba6ff4a;
+      }
+      .conv-title {
+        font-weight: 550;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .wt-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font: 600 10.5px monospace;
+        color: var(--green);
+        background: var(--green-soft);
+        border: 1px solid #7ed8a838;
+        padding: 2px 7px;
+        border-radius: 999px;
+        width: fit-content;
+      }
+      .wt-badge.main {
+        color: var(--muted);
+        background: #ffffff0a;
+        border-color: var(--border);
+      }
+
+      /* Card do plugin oficial na sidebar */
+      .plugin-card {
+        background: #1b1c28;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .plugin-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .plugin-meta {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+      .pill-official {
+        font: 600 10px monospace;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 2px 6px;
+        border-radius: 999px;
+      }
+      .switch {
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: #36384d;
+        border: 1px solid var(--border-strong);
+        position: relative;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.18s;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #d8d8ea;
+        transition: transform 0.18s;
+      }
+      .switch.on {
+        background: #2f6c54;
+        border-color: var(--green);
+      }
+      .switch.on::after {
+        transform: translateX(16px);
+        background: var(--green);
+      }
+
+      /* Área principal da conversa */
+      .pane {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--bg);
+      }
+
+      .pane-header {
+        height: 52px;
+        padding: 0 18px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .pane-header h1 {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .pane-header .spacer {
+        flex: 1;
+      }
+      .cwd-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 11.5px monospace;
+        color: var(--green);
+        background: var(--green-soft);
+        border: 1px solid #7ed8a840;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      .cwd-pill.main {
+        color: var(--muted);
+        background: var(--surface);
+        border-color: var(--border);
+      }
+      .cwd-pill button {
+        background: transparent;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+        font-size: 11px;
+        opacity: 0.8;
+        padding: 0 2px;
+      }
+      .cwd-pill button:hover {
+        opacity: 1;
+      }
+
+      /* Chip minimizado do Plano no Header */
+      .plan-header-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: #242636;
+        border: 1px solid #484b68;
+        color: var(--text);
+        font: 600 12px system-ui;
+        cursor: pointer;
+        transition: opacity 0.2s, transform 0.2s, border-color 0.15s, background 0.15s;
+      }
+      .plan-header-chip:hover {
+        background: #2d3045;
+        border-color: var(--accent);
+      }
+      .plan-header-chip.hidden {
+        opacity: 0;
+        transform: scale(0.92);
+        pointer-events: none;
+        width: 0;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 3px #7ed8a829;
+      }
+      .dot.loading {
+        background: var(--amber);
+        box-shadow: 0 0 0 3px #f3c56b29;
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+      .status-pill {
+        font: 600 11px monospace;
+        color: var(--green);
+        background: var(--green-soft);
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+      .status-pill.loading {
+        color: var(--amber);
+        background: var(--amber-soft);
+      }
+
+      /* Chat — nunca se desloca quando o Plano abre/expande/minimiza */
+      .chat-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px 28px 90px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 860px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .msg {
+        padding: 13px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        line-height: 1.55;
+      }
+      .msg.user {
+        background: #26273c;
+        border-color: #424468;
+        align-self: flex-end;
+        max-width: 82%;
+      }
+      .msg small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        margin-bottom: 6px;
+      }
+      .notice-strip {
+        font-size: 12px;
+        color: var(--muted);
+        border: 1px dashed var(--border-strong);
+        border-radius: 10px;
+        padding: 9px 12px;
+        background: #1d1e2b;
+      }
+
+      /* Composer */
+      .composer {
+        padding: 12px 24px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .composer-box {
+        max-width: 860px;
+        margin: 0 auto;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+      }
+
+      /* PAINEL FLUTUANTE DO PLANO (overlay sem deslocar o chat) */
+      .plan-float {
+        position: absolute;
+        top: 64px;
+        right: 20px;
+        width: 390px;
+        max-width: calc(100% - 40px);
+        background: #1e202d;
+        border: 1px solid #444763;
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        z-index: 30;
+        transform-origin: top right;
+        transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.2s ease;
+      }
+      .plan-float.minimized {
+        opacity: 0;
+        transform: translate(18px, -36px) scale(0.72);
+        pointer-events: none;
+      }
+      .progress-track {
+        height: 2px;
+        background: #2d3044;
+      }
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--green));
+        transition: width 0.35s ease;
+      }
+      .plan-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 13px;
+      }
+      .plan-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .plan-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .icon-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--muted);
+        border-radius: 7px;
+        padding: 4px 8px;
+        font: 500 12px system-ui;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .icon-btn:hover {
+        background: #ffffff10;
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .plan-body {
+        border-top: 1px solid var(--border);
+        padding: 12px 14px 14px;
+        max-height: 310px;
+        overflow-y: auto;
+        font-size: 12.5px;
+      }
+      .plan-body.collapsed {
+        display: none;
+      }
+      .plan-body h4 {
+        margin: 0 0 6px;
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--muted);
+      }
+      .plan-body p {
+        margin: 0 0 10px;
+        color: var(--text);
+      }
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+      }
+      .steps li.done {
+        color: var(--green);
+      }
+      .steps li.active {
+        color: var(--text);
+        font-weight: 550;
+      }
+      .step-mark {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .steps li.done .step-mark {
+        background: var(--green-soft);
+        border-color: var(--green);
+      }
+      .steps li.active .step-mark {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Barra de simulação interativa -->
+    <div class="demo-bar">
+      <span class="tag">MOCKUP INTERATIVO</span>
+      <button class="demo-btn primary" id="btnNewConv">+ Nova conversa na sessão</button>
+      <span class="sep"></span>
+      <button class="demo-btn" id="btnStateLoading">Plano: Montando (2/3)</button>
+      <button class="demo-btn active" id="btnStateReady">Plano: Pronto</button>
+      <button class="demo-btn" id="btnToggleMin">Minimizar / Reabrir Plano</button>
+    </div>
+
+    <div class="app">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="brand">
+          <strong>Luna ADE</strong>
+          <span style="color: var(--muted); font-size: 11px">Sessão atual</span>
+        </div>
+
+        <div class="session-box" id="convList">
+          <div class="session-head">
+            <span>Luna ADE · Conversas</span>
+            <button id="btnSidebarNew">+ Nova</button>
+          </div>
+          <!-- Conversas preenchidas via JS -->
+        </div>
+
+        <!-- Plugin oficial da Luna (hook desativado por padrão) -->
+        <div class="plugin-card">
+          <div class="plugin-row">
+            <strong style="font-size: 12px">Worktree por conversa</strong>
+            <div class="switch" id="pluginSwitch" role="switch" aria-checked="false" tabindex="0"></div>
+          </div>
+          <div class="plugin-row">
+            <span class="pill-official">Plugin oficial · Hook</span>
+            <span id="pluginStatus" style="font-size: 11px; color: var(--muted)">Desativado</span>
+          </div>
+          <div class="plugin-meta">
+            Quando ativado, toda nova conversa na sessão já nasce com uma git worktree isolada
+            (<code>luna/&lt;slug&gt;</code>) vinculada àquela thread.
+          </div>
+        </div>
+      </aside>
+
+      <!-- Painel principal -->
+      <main class="pane">
+        <header class="pane-header">
+          <h1 id="activeConvTitle">Conversa principal</h1>
+          <span class="cwd-pill main" id="activeCwdPill">
+            <span>⑂ main</span>
+          </span>
+          <div class="spacer"></div>
+
+          <!-- Chip minimizado do Plano no Header -->
+          <button
+            type="button"
+            class="plan-header-chip hidden"
+            id="planHeaderChip"
+            title="Clique para abrir o painel flutuante do Plano"
+          >
+            <span class="dot" id="chipDot"></span>
+            <span id="chipLabel">Plano</span>
+            <span class="status-pill" id="chipPill">Pronto</span>
+          </button>
+        </header>
+
+        <!-- Painel Flutuante do Plano (não desloca o chat!) -->
+        <section class="plan-float" id="planFloat" aria-label="Painel flutuante do Plano">
+          <div class="progress-track">
+            <div class="progress-fill" id="planProgress" style="width: 100%"></div>
+          </div>
+          <div class="plan-head">
+            <div class="plan-title">
+              <span class="dot" id="floatDot"></span>
+              <strong id="floatHeading">Plano</strong>
+              <span class="status-pill" id="floatPill">Pronto</span>
+            </div>
+            <div class="plan-actions">
+              <button type="button" class="icon-btn" id="btnExpand">Expandir ▾</button>
+              <button
+                type="button"
+                class="icon-btn"
+                id="btnMinimize"
+                title="Minimizar para o header"
+              >
+                —
+              </button>
+            </div>
+          </div>
+          <div class="plan-body collapsed" id="planBody">
+            <h4>Objetivo</h4>
+            <p>
+              Isolar cada nova conversa em uma worktree própria quando o plugin oficial estiver
+              ativo, e exibir o Plano como painel flutuante minimizável para o header.
+            </p>
+            <h4>Etapas</h4>
+            <ol class="steps" id="planSteps">
+              <li class="done"><span class="step-mark">✓</span> Estruturar objetivo e decisões</li>
+              <li class="done"><span class="step-mark">✓</span> Validar mockup interativo</li>
+              <li class="active"><span class="step-mark">•</span> Implementar plugin oficial + Plano flutuante</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Histórico do Chat (permanece 100% estável) -->
+        <div class="chat-scroll" id="chatArea">
+          <div class="notice-strip">
+            Repare que abrir, expandir, recolher ou minimizar o <strong>Plano flutuante</strong> no
+            canto superior direito <strong>não desloca nem empurra nenhuma mensagem</strong> deste chat.
+          </div>
+
+          <div class="msg user">
+            <small>Você</small>
+            Quero ativar um plugin oficial que crie uma worktree isolada automaticamente sempre que
+            eu abrir uma nova conversa na sessão, e deixar o card de Plano flutuante com botão de
+            minimizar para o header.
+          </div>
+
+          <div class="msg">
+            <small>Luna · <span id="msgBranchHint">branch main</span></small>
+            Teste acima: ative o switch <strong>Worktree por conversa</strong> na sidebar e clique em
+            <strong>+ Nova conversa na sessão</strong>. A nova conversa já abre isolada em
+            <code>luna/&lt;slug&gt;</code>, com badge próprio no header e na lista de conversas.<br /><br />
+            No canto superior direito, clique em <strong>Expandir</strong> ou em <strong>—</strong>
+            para minimizar o Plano para o header e depois clique no chip do header para reabrir.
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <span>Mensagem para esta conversa…</span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const state = {
+        pluginEnabled: false,
+        planReady: true,
+        planMinimized: false,
+        planExpanded: false,
+        activeId: 1,
+        nextId: 2,
+        conversations: [
+          {
+            id: 1,
+            title: "Conversa principal",
+            branch: "main",
+            isolated: false,
+            cwd: "/home/guilherme/Documentos/Luna ADE",
+          },
+        ],
+      };
+
+      const sampleSlugs = [
+        { title: "Corrigir scroll do chat", branch: "luna/corrigir-scroll" },
+        { title: "Nova animação do plano", branch: "luna/plano-flutuante" },
+        { title: "Ajuste badge sidebar", branch: "luna/badge-sidebar" },
+      ];
+
+      const convList = document.getElementById("convList");
+      const pluginSwitch = document.getElementById("pluginSwitch");
+      const pluginStatus = document.getElementById("pluginStatus");
+      const activeConvTitle = document.getElementById("activeConvTitle");
+      const activeCwdPill = document.getElementById("activeCwdPill");
+      const msgBranchHint = document.getElementById("msgBranchHint");
+
+      const planFloat = document.getElementById("planFloat");
+      const planHeaderChip = document.getElementById("planHeaderChip");
+      const planBody = document.getElementById("planBody");
+      const btnExpand = document.getElementById("btnExpand");
+      const btnMinimize = document.getElementById("btnMinimize");
+      const planProgress = document.getElementById("planProgress");
+      const floatDot = document.getElementById("floatDot");
+      const floatHeading = document.getElementById("floatHeading");
+      const floatPill = document.getElementById("floatPill");
+      const chipDot = document.getElementById("chipDot");
+      const chipLabel = document.getElementById("chipLabel");
+      const chipPill = document.getElementById("chipPill");
+
+      function renderConversations() {
+        const head = convList.querySelector(".session-head");
+        convList.innerHTML = "";
+        convList.appendChild(head);
+
+        for (const c of state.conversations) {
+          const item = document.createElement("div");
+          item.className = "conv-item" + (c.id === state.activeId ? " active" : "");
+          item.innerHTML = `
+            <div class="conv-title">
+              <span>${c.title}</span>
+            </div>
+            <span class="wt-badge ${c.isolated ? "" : "main"}">⑂ ${c.branch}</span>
+          `;
+          item.onclick = () => {
+            state.activeId = c.id;
+            renderAll();
+          };
+          convList.appendChild(item);
+        }
+
+        const active = state.conversations.find((c) => c.id === state.activeId);
+        activeConvTitle.textContent = active.title;
+        activeCwdPill.className = "cwd-pill" + (active.isolated ? "" : " main");
+        activeCwdPill.title = active.cwd;
+        activeCwdPill.innerHTML = active.isolated
+          ? `<span>⑂ ${active.branch} · worktree isolada</span><button title="Renomear branch" onclick="renameActiveBranch(event)">✎</button>`
+          : `<span>⑂ ${active.branch}</span>`;
+        msgBranchHint.textContent = active.isolated
+          ? `worktree isolada ${active.branch}`
+          : "branch main";
+      }
+
+      window.renameActiveBranch = (e) => {
+        e.stopPropagation();
+        const active = state.conversations.find((c) => c.id === state.activeId);
+        const next = prompt("Novo nome da branch/worktree:", active.branch);
+        if (next && next.trim()) {
+          active.branch = next.trim();
+          renderConversations();
+        }
+      };
+
+      function renderPlugin() {
+        pluginSwitch.classList.toggle("on", state.pluginEnabled);
+        pluginSwitch.setAttribute("aria-checked", String(state.pluginEnabled));
+        pluginStatus.textContent = state.pluginEnabled ? "Ativado" : "Desativado";
+        pluginStatus.style.color = state.pluginEnabled ? "var(--green)" : "var(--muted)";
+      }
+
+      function renderPlan() {
+        planFloat.classList.toggle("minimized", state.planMinimized);
+        planHeaderChip.classList.toggle("hidden", !state.planMinimized);
+        planBody.classList.toggle("collapsed", !state.planExpanded);
+        btnExpand.textContent = state.planExpanded ? "Recolher ▴" : "Expandir ▾";
+
+        const loading = !state.planReady;
+        planProgress.style.width = loading ? "68%" : "100%";
+        floatDot.classList.toggle("loading", loading);
+        chipDot.classList.toggle("loading", loading);
+        floatPill.classList.toggle("loading", loading);
+        chipPill.classList.toggle("loading", loading);
+
+        floatHeading.textContent = loading ? "Montando plano" : "Plano";
+        floatPill.textContent = loading ? "2 / 3" : "Pronto";
+        chipLabel.textContent = loading ? "Montando plano" : "Plano";
+        chipPill.textContent = loading ? "2 / 3" : "Pronto";
+
+        document.getElementById("btnStateLoading").classList.toggle("active", loading);
+        document.getElementById("btnStateReady").classList.toggle("active", !loading);
+      }
+
+      function renderAll() {
+        renderConversations();
+        renderPlugin();
+        renderPlan();
+      }
+
+      function createNewConversation() {
+        const idx = (state.nextId - 2) % sampleSlugs.length;
+        const sample = sampleSlugs[idx];
+        const id = state.nextId++;
+        if (state.pluginEnabled) {
+          state.conversations.push({
+            id,
+            title: sample.title,
+            branch: sample.branch,
+            isolated: true,
+            cwd: `/home/guilherme/Documentos/Luna ADE-${sample.branch.replace("luna/", "")}`,
+          });
+        } else {
+          state.conversations.push({
+            id,
+            title: `Conversa #${id}`,
+            branch: "main",
+            isolated: false,
+            cwd: "/home/guilherme/Documentos/Luna ADE",
+          });
+        }
+        state.activeId = id;
+        renderAll();
+      }
+
+      pluginSwitch.onclick = () => {
+        state.pluginEnabled = !state.pluginEnabled;
+        renderPlugin();
+      };
+      document.getElementById("btnNewConv").onclick = createNewConversation;
+      document.getElementById("btnSidebarNew").onclick = createNewConversation;
+
+      btnExpand.onclick = () => {
+        state.planExpanded = !state.planExpanded;
+        renderPlan();
+      };
+      btnMinimize.onclick = () => {
+        state.planMinimized = true;
+        renderPlan();
+      };
+      planHeaderChip.onclick = () => {
+        state.planMinimized = false;
+        renderPlan();
+      };
+      document.getElementById("btnToggleMin").onclick = () => {
+        state.planMinimized = !state.planMinimized;
+        renderPlan();
+      };
+      document.getElementById("btnStateLoading").onclick = () => {
+        state.planReady = false;
+        state.planExpanded = true;
+        renderPlan();
+      };
+      document.getElementById("btnStateReady").onclick = () => {
+        state.planReady = true;
+        renderPlan();
+      };
+
+      renderAll();
+    </script>
+  </body>
+</html>

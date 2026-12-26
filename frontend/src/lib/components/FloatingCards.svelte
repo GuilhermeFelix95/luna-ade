@@ -7,6 +7,7 @@
   import { app, saveLayout, showPanel } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
+  import PlanCard from './PlanCard.svelte';
 
   // The changes and the plan of the session, floating at the right. Each one has
   // a pill in the header (App.svelte). The changes open only when asked; the plan
@@ -15,6 +16,7 @@
 
   const files = $derived(app.changes[session.id] ?? []);
   const steps = $derived(app.plans[session.id] ?? []);
+  const floatingPlan = $derived(app.floatingPlans[session.id]);
   const working = $derived(['starting', 'running'].includes(session.status));
 
   // Cards slide in from the edge they live on, and leave the same way.
@@ -31,7 +33,24 @@
 </script>
 
 <div class="floats">
-  {#if files.length && app.openChanges === session.id}
+  {#if floatingPlan && !floatingPlan.minimized}
+    <div transition:fly={slide} class="float-plan-item">
+      <PlanCard
+        floating
+        kind={floatingPlan.kind}
+        ready={floatingPlan.ready}
+        plan={floatingPlan.plan}
+        stage={floatingPlan.stage}
+        onminimize={() => {
+          if (app.floatingPlans[session.id]) app.floatingPlans[session.id].minimized = true;
+        }}
+      />
+    </div>
+  {/if}
+  {#if
+    files.length &&
+    (app.openChanges === session.id || (app.autoShowChanges && !app.dismissedChanges[session.id]))
+  }
     <section transition:fly={slide} aria-label={texts.changes}>
       <header>
         <b>{texts.changes}</b>
@@ -40,7 +59,10 @@
           class="quiet icon"
           title={texts.minimize}
           aria-label={`${texts.minimize}: ${texts.changes}`}
-          onclick={() => (app.openChanges = '')}
+          onclick={() => {
+            app.openChanges = '';
+            app.dismissedChanges[session.id] = true;
+          }}
         >
           <Icon name="min" />
         </button>

@@ -73,6 +73,9 @@
   const about = (p: Plugin) =>
     [p.description, p.go && texts.goProgram, p.source].filter(Boolean).join(' · ');
 
+  const officialHooks = $derived(plugins.list.filter((p) => p.source === 'oficial'));
+  const communityPlugins = $derived(plugins.list.filter((p) => p.source !== 'oficial'));
+
   const set = (id: string, on: boolean) =>
     run(async () => {
       await Plugins.SetEnabled(id, on);
@@ -105,6 +108,25 @@
         </div>
       </article>
     {/each}
+    {#each officialHooks as plugin (plugin.id)}
+      <article class={['card', { off: !plugin.enabled }]}>
+        <div class="card-top">
+          <b>{plugin.name}</b>
+          <span class="pill official-tag">Oficial</span>
+          {#if plugin.hooks?.length}
+            <code class="pill cmd">hook: {plugin.hooks.join(', ')}</code>
+          {/if}
+        </div>
+        <small>{plugin.description}</small>
+        <div class="card-switch">
+          <Switch
+            checked={plugin.enabled}
+            label={texts.enablePlugin(plugin.name)}
+            onclick={() => set(plugin.id, !plugin.enabled)}
+          />
+        </div>
+      </article>
+    {/each}
   </div>
 </section>
 
@@ -126,7 +148,7 @@
   </div>
   {#if plugins.safe}<p class="note">{texts.pluginsSafe}</p>{/if}
   <div class="cards">
-    {#each plugins.list as plugin (plugin.id)}
+    {#each communityPlugins as plugin (plugin.id)}
       <article class={['card', { off: !plugin.enabled }]}>
         <div class="card-top">
           <b>{plugin.name}</b>

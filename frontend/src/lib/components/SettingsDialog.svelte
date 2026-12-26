@@ -11,6 +11,8 @@
     loadConnections,
     loadPreferences,
     setNotices,
+    setAutoShowChanges,
+    setAutoShowSteps,
     setNotifySound,
     setOpenAs,
     setPlanAutoImplement,
@@ -478,6 +480,26 @@
                 onclick={() => setNotifySound(!app.notifySound)}
               />
             </div>
+          </div>
+          <div class="set">
+            <b>Card flutuante de etapas</b>
+            <small>Exibir automaticamente o card de etapas ao iniciar a Luna.</small>
+            <Switch
+              label="Card flutuante de etapas"
+              checked={app.autoShowSteps}
+              onclick={() => setAutoShowSteps(!app.autoShowSteps)}
+            />
+          </div>
+          <div class="set">
+            <b>Card flutuante de alterações</b>
+            <small>
+              Exibir automaticamente o card de alterações quando houver arquivos modificados.
+            </small>
+            <Switch
+              label="Card flutuante de alterações"
+              checked={app.autoShowChanges}
+              onclick={() => setAutoShowChanges(!app.autoShowChanges)}
+            />
           </div>
         </section>
       {:else if section === 'updates'}

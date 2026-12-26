@@ -9,7 +9,7 @@
 
 <button
   type="button"
-  class="chip"
+  class="quiet icon"
   aria-label={texts.projectChip(name)}
   title={texts.projectChip(name)}
   onclick={() => {
@@ -18,5 +18,4 @@
   }}
 >
   <Icon name="folder" />
-  <span>{name}</span>
 </button>

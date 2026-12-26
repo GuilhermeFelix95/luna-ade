@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"luna/internal/core"
 	"luna/internal/store/sqlite"
 )
 
@@ -36,10 +38,14 @@ func TestPluginsAreOffUntilTurnedOnAndServeOnlyTheirFolder(t *testing.T) {
 
 	plugins := NewPlugins(store, dir, false)
 	list, err := plugins.List()
-	if err != nil || len(list) != 2 {
+	if err != nil || len(list) != len(builtinPlugins)+2 {
 		t.Fatalf("list %+v %v", list, err)
 	}
-	if list[0].Enabled || list[0].Error != "" || list[1].Error == "" {
+	byID := map[string]Plugin{}
+	for _, item := range list {
+		byID[item.ID] = item
+	}
+	if byID["notas"].Enabled || byID["notas"].Error != "" || byID["quebrado"].Error == "" {
 		t.Fatalf("list %+v", list)
 	}
 	if _, err := plugins.Load("notas"); err == nil {
@@ -113,5 +119,53 @@ func TestPluginStorageKeyQuota(t *testing.T) {
 	// Creating a new key beyond the quota fails.
 	if err := plugins.SetData("quota", "overflow", "v"); err == nil {
 		t.Fatal("accepted key beyond quota")
+	}
+}
+
+func TestBuiltinWorktreePluginAutoIsolates(t *testing.T) {
+	f := newFixture(t, "true")
+	plugins := NewPlugins(f.sessions.store, filepath.Join(f.data, "plugins"), false)
+	f.sessions.Plugins = plugins
+
+	list, err := plugins.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, item := range list {
+		if item.ID == BuiltinWorktreePluginID {
+			found = true
+			if item.Enabled {
+				t.Fatal("builtin worktree plugin must start disabled")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("builtin worktree plugin missing from List()")
+	}
+
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Disabled by default: isolate=false stays on main repo path.
+	plain, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "normal", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.Branch != "" {
+		t.Fatalf("expected no worktree branch when plugin disabled, got %q", plain.Branch)
+	}
+
+	// Enable official plugin: isolate=false now auto-creates an isolated worktree.
+	if err := plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	auto, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "nova feature", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(auto.Branch, "luna/") || !f.sessions.owns(auto.Worktree) {
+		t.Fatalf("expected auto worktree, got branch=%q worktree=%q", auto.Branch, auto.Worktree)
 	}
 }

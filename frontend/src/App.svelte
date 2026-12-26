@@ -86,8 +86,22 @@
   const floating = $derived(single && app.panelCollapsed);
   const fileCount = $derived(selected ? (app.changes[selected.id]?.length ?? 0) : 0);
   const steps = $derived(selected ? (app.plans[selected.id] ?? []) : []);
-  const changesOpen = $derived(fileCount > 0 && app.openChanges === selected?.id);
-  const carded = $derived(floating && (changesOpen || (steps.length > 0 && !app.hidePlan)));
+  const changesOpen = $derived(
+    fileCount > 0 &&
+      Boolean(
+        selected &&
+        (app.openChanges === selected.id ||
+          (app.autoShowChanges && !app.dismissedChanges[selected.id])),
+      ),
+  );
+  const hasFloatingPlan = $derived(
+    Boolean(
+      selected && app.floatingPlans[selected.id] && !app.floatingPlans[selected.id].minimized,
+    ),
+  );
+  const carded = $derived(
+    floating && (changesOpen || hasFloatingPlan || (steps.length > 0 && !app.hidePlan)),
+  );
   let main = $state<HTMLElement>();
   let pluginModalEl = $state<HTMLElement>();
   let pluginModalClose = $state<HTMLButtonElement>();
@@ -362,13 +376,36 @@
         </div>
       {/if}
       {#if floating && fileCount && !changesOpen}
-        <button class="pill" onclick={() => (app.openChanges = selected.id)}>
+        <button
+          class="pill"
+          onclick={() => {
+            delete app.dismissedChanges[selected.id];
+            app.openChanges = selected.id;
+          }}
+        >
           <Icon name="diff" />{texts.changesPill(fileCount)}
         </button>
       {/if}
       {#if floating && steps.length && app.hidePlan}
         <button class="pill" onclick={showPlan}>
           <Icon name="check" />{texts.planPill(stepsDone(steps), steps.length)}
+        </button>
+      {/if}
+      {#if app.floatingPlans[selected.id]?.minimized}
+        <button
+          class="pill"
+          title="Abrir painel flutuante do Plano"
+          onclick={() => (app.floatingPlans[selected.id].minimized = false)}
+        >
+          <span
+            class={['plan-chip-dot', { loading: !app.floatingPlans[selected.id].ready }]}
+            aria-hidden="true"
+          ></span>
+          {app.floatingPlans[selected.id].ready
+            ? 'Plano · Pronto'
+            : app.floatingPlans[selected.id].kind === 'plan'
+              ? 'Montando plano'
+              : 'Preparando perguntas'}
         </button>
       {/if}
       <PanelButtons tab={shownTab} shell={!isTerminal(selected.agentId)} diff ontoggle={toggle} />
@@ -678,5 +715,16 @@
   .plugin-modal-head h3 {
     font-size: 14px;
     font-weight: 600;
+  }
+  .plan-chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--done);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--done) 20%, transparent);
+  }
+  .plan-chip-dot.loading {
+    background: var(--moon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--moon) 20%, transparent);
   }
 </style>

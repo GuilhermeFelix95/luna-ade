@@ -8,6 +8,14 @@ import { giveBack } from './attachments.ts';
 import { editKey, type Draft } from './edits.ts';
 import { errorText, panelWidth, withStatus } from './view.ts';
 
+export type FloatingPlan = {
+  kind: 'plan' | 'question';
+  ready: boolean;
+  plan: string;
+  stage: number;
+  minimized: boolean;
+};
+
 export const app = $state({
   projects: [] as Project[],
   sessions: [] as Session[],
@@ -29,9 +37,13 @@ export const app = $state({
   projectsCollapsed: true,
   panelWidth: 452,
   openChanges: '', // the session whose changes card the user opened
+  dismissedChanges: {} as Record<string, boolean>, // sessions where the user minimized changes
   hidePlan: false,
+  autoShowSteps: true, // always show floating steps card on startup unless disabled in Settings
+  autoShowChanges: true, // automatically show floating changes card when files changed
   changes: {} as Record<string, File[]>, // changed files of each session
   plans: {} as Record<string, PlanEntry[]>, // the agent's steps of each session
+  floatingPlans: {} as Record<string, FloatingPlan>, // floating PlanCard state per session
   usageOpen: false,
   openAs: 'chat', // how new sessions open: 'chat' or 'term'
   kinds: {} as Record<string, string | undefined>, // of new sessions that keep theirs
@@ -88,7 +100,14 @@ export async function loadLayout() {
   app.projectsCollapsed = layout.left;
   app.panelCollapsed = layout.right;
   app.panelWidth = panelWidth(layout.width || app.panelWidth, window.innerWidth);
-  app.hidePlan = layout.hidePlan;
+  try {
+    app.autoShowSteps = localStorage.getItem('luna:autoShowSteps') !== 'false';
+    app.autoShowChanges = localStorage.getItem('luna:autoShowChanges') !== 'false';
+  } catch {
+    app.autoShowSteps = true;
+    app.autoShowChanges = true;
+  }
+  app.hidePlan = !app.autoShowSteps;
 }
 
 function saveChoices() {
@@ -140,6 +159,26 @@ export function setNotices(on: boolean) {
 export function setNotifySound(on: boolean) {
   app.notifySound = on;
   void attempt(() => Window.SetNotifySound(on));
+}
+
+export function setAutoShowSteps(on: boolean) {
+  app.autoShowSteps = on;
+  app.hidePlan = !on;
+  try {
+    localStorage.setItem('luna:autoShowSteps', String(on));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function setAutoShowChanges(on: boolean) {
+  app.autoShowChanges = on;
+  if (on) app.dismissedChanges = {};
+  try {
+    localStorage.setItem('luna:autoShowChanges', String(on));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function setPlanAutoImplement(on: boolean) {

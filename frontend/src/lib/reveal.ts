@@ -1,11 +1,9 @@
-// Smooth OpenCode-like streaming reveal: ~48 chars/s in normal prose with very
-// gentle acceleration up to large backlogs so paragraphs glide evenly instead
-// of rushing across the screen. Returns the next integer slice index plus the
-// fractional character carry for jitter-free 60/120 Hz frames.
-const BASE_CPS = 35;
-const GENTLE_GAIN = 0.09;
-const BURST_THRESHOLD = 550;
-const BURST_GAIN = 4.6;
+// Smooth streaming reveal: ~120 chars/s in normal prose with gentle acceleration
+// so responses feel fast yet fluid without sudden jumps.
+const BASE_CPS = 120;
+const GENTLE_GAIN = 0.2;
+const BURST_THRESHOLD = 450;
+const BURST_GAIN = 5.0;
 
 export function revealAdvance(
   text: string,

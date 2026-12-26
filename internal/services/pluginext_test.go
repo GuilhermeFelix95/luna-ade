@@ -85,7 +85,13 @@ func TestPluginHooksToolsAndDriverOverNDJSON(t *testing.T) {
 	plugins, write := testPlugins(t)
 	write("sem-go/plugin.json", `{"hooks":["prompt"]}`)
 	list, err := plugins.List()
-	if err != nil || len(list) != 1 || !strings.Contains(list[0].Error, "programa em go") {
+	var semGo Plugin
+	for _, item := range list {
+		if item.ID == "sem-go" {
+			semGo = item
+		}
+	}
+	if err != nil || !strings.Contains(semGo.Error, "programa em go") {
 		t.Fatalf("expected missing go error, got %+v %v", list, err)
 	}
 

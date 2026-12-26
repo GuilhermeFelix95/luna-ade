@@ -6,7 +6,6 @@
   import Approval from './Approval.svelte';
   import Markdown from './Markdown.svelte';
   import MessageMeta from './MessageMeta.svelte';
-  import PlanCard from './PlanCard.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import Steps from './Steps.svelte';
   import Typed from './Typed.svelte';
@@ -56,17 +55,11 @@
   {#if seg.before}
     <Markdown text={seg.before} {streaming} />
   {/if}
-  {#if seg.card?.kind === 'plan'}
-    <PlanCard kind="plan" ready={seg.card.ready} plan={seg.card.plan} stage={seg.card.stage} />
-  {:else if seg.card?.kind === 'question'}
-    {#if !seg.card.ready}
-      <PlanCard kind="question" ready={false} stage={seg.card.stage} />
-    {:else if activeQuestionSeq !== item.seq}
-      <QuestionCard
-        item={{ ...item, questions: seg.card.questions, resolved: true }}
-        onanswer={() => {}}
-      />
-    {/if}
+  {#if seg.card?.kind === 'question' && seg.card.ready && activeQuestionSeq !== item.seq}
+    <QuestionCard
+      item={{ ...item, questions: seg.card.questions, resolved: true }}
+      onanswer={() => {}}
+    />
   {/if}
   {#if seg.after}
     <Markdown text={seg.after} {streaming} />
@@ -95,7 +88,20 @@
             aria-label={texts.rewindHere}
             onclick={() => onrewind(item.seq)}
           >
-            {texts.rewindHere}
+            <svg
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 6h7a3.5 3.5 0 1 1 0 7H6" />
+              <path d="M5.5 3.5 3 6l2.5 2.5" />
+            </svg>
           </button>
         {/if}
         <MessageMeta at={item.at ?? 0} text={item.text ?? ''} end />

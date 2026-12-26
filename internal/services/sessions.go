@@ -148,6 +148,11 @@ func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bo
 		ID: id, ProjectID: p.ID, AgentID: agentID, Title: title, Worktree: p.Path,
 		Status: status, AllowAll: allowAll, CreatedAt: now(), UpdatedAt: now(),
 	}
+	if !isolate && projectID != "" && s.Plugins != nil && s.Plugins.Enabled(BuiltinWorktreePluginID) {
+		if _, err := isolable(p.Path); err == nil {
+			isolate = true
+		}
+	}
 	if isolate {
 		err = s.isolate(&v, p)
 	} else {
