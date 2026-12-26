@@ -59,48 +59,23 @@ function parseFileURL(raw: string): { path: string; line?: number; endLine?: num
   return body ? { path: body, line, endLine } : null;
 }
 
-const inline: { re: RegExp; node: (m: RegExpExecArray, depth: number) => Inline }[] = [
-  { re: /\\([\\`*_~[\]()#+\-.!|>])/y, node: (m) => ({ type: 'text', text: m[1] }) },
-  { re: /(`+)([\s\S]*?[^`])\1(?!`)/y, node: (m) => codeSpan(m[2]) },
-  { re: /!\[([^\]\n]*)\]\([^)\s]*\)/y, node: (m) => ({ type: 'text', text: m[1] }) },
-  {
-    re: /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/y,
-    node: (m, d) => ({ type: 'link', url: m[2], children: spans(m[1], d + 1) }),
-  },
-  {
-    re: /\[([^\]\n]+)\]\((file:\/\/\/[^)\s]+)\)/y,
-    node: (m, d) => {
-      const parsed = parseFileURL(m[2]);
-      if (!parsed) return { type: 'text', text: m[0] };
-      return { type: 'file', ...parsed, children: spans(m[1], d + 1) };
-    },
-  },
-  {
-    re: /\[([^\]\n]+)\]\(([^)\s:]+)\)/y,
-    node: (m, d) => ({ type: 'file', path: m[2], children: spans(m[1], d + 1) }),
-  },
-  {
-    re: new RegExp(bare.source, 'y'),
-    node: (m) => link(m[0], { type: 'text', text: m[0] }),
-  },
-  {
-    re: /(\*\*|__)(?=\S)([\s\S]*?\S)\1/y,
-    node: (m, d) => ({ type: 'strong', children: spans(m[2], d + 1) }),
-  },
-  {
-    re: /~~(?=\S)([\s\S]*?\S)~~/y,
-    node: (m, d) => ({ type: 'del', children: spans(m[1], d + 1) }),
-  },
-  {
-    re: /\*(?![\s*])((?:\*\*[^*]+\*\*|[^*])+?)(?<!\s)\*(?!\*)/y,
-    node: (m, d) => ({ type: 'em', children: spans(m[1], d + 1) }),
-  },
-  // "_" inside a word is part of it, as in snake_case.
-  {
-    re: /(?<![\p{L}\p{N}_])_(?![\s_])([^_]+?)(?<!\s)_(?![\p{L}\p{N}_])/uy,
-    node: (m, d) => ({ type: 'em', children: spans(m[1], d + 1) }),
-  },
-];
+const escRule = /\\([\\`*_~[\]()#+\-.!|>])/y;
+const codeRule = /(`+)([\s\S]*?[^`])\1(?!`)/y;
+const imgRule = /!\[([^\]\n]*)\]\([^)\s]*\)/y;
+const httpLinkRule = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/y;
+const fileURLLinkRule = /\[([^\]\n]+)\]\((file:\/\/\/[^)\s]+)\)/y;
+const relFileLinkRule = /\[([^\]\n]+)\]\(([^)\s:]+)\)/y;
+const bareRule = new RegExp(bare.source, 'y');
+const strongStarRule = /\*\*(?=\S)([\s\S]*?\S)\*\*/y;
+const strongUnderRule = /__(?=\S)([\s\S]*?\S)__/y;
+const delRule = /~~(?=\S)([\s\S]*?\S)~~/y;
+const emStarRule = /\*(?![\s*])((?:\*\*[^*]+\*\*|[^*])+?)(?<!\s)\*(?!\*)/y;
+// "_" inside a word is part of it, as in snake_case.
+const emUnderRule = /(?<![\p{L}\p{N}_])_(?![\s_])([^_]+?)(?<!\s)_(?![\p{L}\p{N}_])/uy;
+
+// Fast-skip everything that cannot start an inline token.
+const plainSkip = /[^\\`![*_~hl1]+/y;
+const plainRun = /[*_~`]+|[\s\S]/y;
 
 // Text that is not Markdown, such as what the user wrote: only its links.
 export function linkify(text: string): Inline[] {
@@ -112,8 +87,6 @@ export function linkify(text: string): Inline[] {
     .filter((node) => node.type !== 'text' || node.text);
 }
 
-const plainRun = /[*_~`]+|[\s\S]/y;
-
 export function spans(text: string, depth = 0): Inline[] {
   if (depth > maxDepth) return [{ type: 'text', text }];
   const out: Inline[] = [];
@@ -122,16 +95,175 @@ export function spans(text: string, depth = 0): Inline[] {
     if (plain) out.push({ type: 'text', text: plain });
     plain = '';
   };
-  next: for (let i = 0; i < text.length;) {
-    for (const rule of inline) {
-      rule.re.lastIndex = i;
-      const m = rule.re.exec(text);
-      if (!m) continue;
-      flush();
-      out.push(rule.node(m, depth));
-      i += m[0].length;
-      continue next;
+  // Track markers that have no closing delimiter remaining in text to prevent O(N^2) scans.
+  let noDoubleStar = false;
+  let noDoubleUnder = false;
+  let noTilde = false;
+  let noTick = false;
+  let noStar = false;
+  let noUnder = false;
+
+  const len = text.length;
+  for (let i = 0; i < len; ) {
+    plainSkip.lastIndex = i;
+    const skip = plainSkip.exec(text);
+    if (skip) {
+      plain += skip[0];
+      i += skip[0].length;
+      if (i >= len) break;
     }
+
+    const ch = text.charCodeAt(i);
+    let m: RegExpExecArray | null = null;
+
+    if (ch === 92 /* \ */) {
+      escRule.lastIndex = i;
+      if ((m = escRule.exec(text))) {
+        flush();
+        out.push({ type: 'text', text: m[1] });
+        i += m[0].length;
+        continue;
+      }
+    } else if (ch === 96 /* ` */) {
+      if (!noTick) {
+        if (text.indexOf('`', i + 1) === -1) {
+          noTick = true;
+        } else {
+          codeRule.lastIndex = i;
+          if ((m = codeRule.exec(text))) {
+            flush();
+            out.push(codeSpan(m[2]));
+            i += m[0].length;
+            continue;
+          }
+          if (text.charCodeAt(i + 1) !== 96) noTick = true;
+        }
+      }
+    } else if (ch === 33 /* ! */) {
+      imgRule.lastIndex = i;
+      if ((m = imgRule.exec(text))) {
+        flush();
+        out.push({ type: 'text', text: m[1] });
+        i += m[0].length;
+        continue;
+      }
+    } else if (ch === 91 /* [ */) {
+      httpLinkRule.lastIndex = i;
+      if ((m = httpLinkRule.exec(text))) {
+        flush();
+        out.push({ type: 'link', url: m[2], children: spans(m[1], depth + 1) });
+        i += m[0].length;
+        continue;
+      }
+      fileURLLinkRule.lastIndex = i;
+      if ((m = fileURLLinkRule.exec(text))) {
+        flush();
+        const parsed = parseFileURL(m[2]);
+        out.push(
+          parsed
+            ? { type: 'file', ...parsed, children: spans(m[1], depth + 1) }
+            : { type: 'text', text: m[0] },
+        );
+        i += m[0].length;
+        continue;
+      }
+      relFileLinkRule.lastIndex = i;
+      if ((m = relFileLinkRule.exec(text))) {
+        flush();
+        out.push({ type: 'file', path: m[2], children: spans(m[1], depth + 1) });
+        i += m[0].length;
+        continue;
+      }
+    } else if (ch === 104 /* h */ || ch === 108 /* l */ || ch === 49 /* 1 */) {
+      if (
+        (ch === 104 && (text.startsWith('http://', i) || text.startsWith('https://', i))) ||
+        (ch === 108 && text.startsWith('localhost:', i)) ||
+        (ch === 49 && text.startsWith('127.0.0.1:', i))
+      ) {
+        bareRule.lastIndex = i;
+        if ((m = bareRule.exec(text))) {
+          flush();
+          out.push(link(m[0], { type: 'text', text: m[0] }));
+          i += m[0].length;
+          continue;
+        }
+      }
+    } else if (ch === 42 /* * */) {
+      if (text.charCodeAt(i + 1) === 42) {
+        if (!noDoubleStar) {
+          if (text.indexOf('**', i + 2) === -1) {
+            noDoubleStar = true;
+          } else {
+            strongStarRule.lastIndex = i;
+            if ((m = strongStarRule.exec(text))) {
+              flush();
+              out.push({ type: 'strong', children: spans(m[1], depth + 1) });
+              i += m[0].length;
+              continue;
+            }
+            if (i + 2 < len && !/\s/.test(text[i + 2])) noDoubleStar = true;
+          }
+        }
+      } else if (!noStar) {
+        if (text.indexOf('*', i + 1) === -1) {
+          noStar = true;
+        } else {
+          emStarRule.lastIndex = i;
+          if ((m = emStarRule.exec(text))) {
+            flush();
+            out.push({ type: 'em', children: spans(m[1], depth + 1) });
+            i += m[0].length;
+            continue;
+          }
+          if (i + 1 < len && !/\s/.test(text[i + 1])) noStar = true;
+        }
+      }
+    } else if (ch === 95 /* _ */) {
+      if (text.charCodeAt(i + 1) === 95) {
+        if (!noDoubleUnder) {
+          if (text.indexOf('__', i + 2) === -1) {
+            noDoubleUnder = true;
+          } else {
+            strongUnderRule.lastIndex = i;
+            if ((m = strongUnderRule.exec(text))) {
+              flush();
+              out.push({ type: 'strong', children: spans(m[1], depth + 1) });
+              i += m[0].length;
+              continue;
+            }
+            if (i + 2 < len && !/\s/.test(text[i + 2])) noDoubleUnder = true;
+          }
+        }
+      } else if (!noUnder) {
+        if (text.indexOf('_', i + 1) === -1) {
+          noUnder = true;
+        } else {
+          emUnderRule.lastIndex = i;
+          if ((m = emUnderRule.exec(text))) {
+            flush();
+            out.push({ type: 'em', children: spans(m[1], depth + 1) });
+            i += m[0].length;
+            continue;
+          }
+        }
+      }
+    } else if (ch === 126 /* ~ */ && text.charCodeAt(i + 1) === 126) {
+      if (!noTilde) {
+        if (text.indexOf('~~', i + 2) === -1) {
+          noTilde = true;
+        } else {
+          delRule.lastIndex = i;
+          if ((m = delRule.exec(text))) {
+            flush();
+            out.push({ type: 'del', children: spans(m[1], depth + 1) });
+            i += m[0].length;
+            continue;
+          }
+          if (i + 2 < len && !/\s/.test(text[i + 2])) noTilde = true;
+        }
+      }
+    }
+
     // A run of markers that opened nothing stays whole.
     plainRun.lastIndex = i;
     const [chars] = plainRun.exec(text)!;
@@ -180,6 +312,22 @@ function table(lines: string[], i: number): Parsed {
   return [{ type: 'table', head: cells(lines[i]), rows }, end];
 }
 
+const LIST_ITEM_CACHE_LIMIT = 512;
+const listItemCache = new Map<string, Block[]>();
+
+function parseListItem(body: string[], depth: number): Block[] {
+  const key = `${depth}\0${body.join('\n')}`;
+  const cached = listItemCache.get(key);
+  if (cached) return cached;
+  const parsed = blocks(body, depth);
+  listItemCache.set(key, parsed);
+  if (listItemCache.size > LIST_ITEM_CACHE_LIMIT) {
+    const oldest = listItemCache.keys().next().value;
+    if (oldest !== undefined) listItemCache.delete(oldest);
+  }
+  return parsed;
+}
+
 function list(lines: string[], i: number, depth: number): Parsed {
   const first = item.exec(lines[i])!;
   const ordered = /\d/.test(first[2]);
@@ -200,7 +348,7 @@ function list(lines: string[], i: number, depth: number): Parsed {
         break;
       }
     }
-    items.push(blocks(body, depth + 1));
+    items.push(parseListItem(body, depth + 1));
     let next = i;
     while (next < lines.length && !lines[next].trim()) next++;
     m = item.exec(lines[next] ?? '');
