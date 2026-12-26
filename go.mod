@@ -1,6 +1,6 @@
 module luna
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/coder/acp-go-sdk v0.20.0
