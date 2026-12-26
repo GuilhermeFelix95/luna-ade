@@ -65,6 +65,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ## Regras
 
 - Migrações numeradas (`PRAGMA user_version`) e aplicadas na abertura, numa transação. A versão 1 cria `projects`, `agents` e `sessions`; a 2 cria `events`, `settings` e o agente `claude-acp`.
+- `sessions.parent_id`: conversa principal da qual a sessão em worktree é thread; `''` se não for. Se a principal sumir, a sessão volta à raiz da barra.
 - Sessão sem projeto: `sessions.project_id` é `''`, que aponta para uma linha reservada em `projects` (criada por migração), nunca listada, devolvida nem removida.
 - Cada linha de `events` é um item da conversa (`user`, `message`, `thought`, `tool`, `plan`, `approval`, `error`) e é substituída quando o item muda. Pode conter trechos de código e comandos do projeto.
 - `settings` guarda só preferências (`claude_path`, `claude-agent-acp_path`, `editor_path`). A grade de painéis fica em `panes` (chaves separadas por vírgula) e `pane_focus`; `notify` vale `off` quando os avisos do sistema estão desligados.
