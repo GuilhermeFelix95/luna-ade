@@ -36,3 +36,22 @@ func TestDetectActiveWorktree(t *testing.T) {
 		t.Fatalf("expected main worktree match, got %q", got)
 	}
 }
+
+func TestInferBranchName(t *testing.T) {
+	cases := []struct {
+		title string
+		id    string
+		want  string
+	}{
+		{"Corrigir erro no login", "abcdef12", "fix/corrigir-erro-no-login"},
+		{"Refatorar parser de markdown", "abcdef12", "refactor/refatorar-parser-de-markdown"},
+		{"Modal de novidades e tema", "abcdef12", "feat/modal-de-novidades-e-tema"},
+		{"Sessão abcd", "abcdef12", "feat/task-abcdef"},
+		{"", "12345678", "feat/task-123456"},
+	}
+	for _, tc := range cases {
+		if got := inferBranchName(tc.title, tc.id); got != tc.want {
+			t.Errorf("inferBranchName(%q, %q) = %q, want %q", tc.title, tc.id, got, tc.want)
+		}
+	}
+}

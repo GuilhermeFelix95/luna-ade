@@ -38,7 +38,7 @@ func TestAConversationMovesToACopyAndKeepsItsHistory(t *testing.T) {
 	}
 	moved, err := f.sessions.store.Session(v.ID)
 	t.Logf("moved: %+v", moved)
-	if err != nil || !strings.HasPrefix(moved.Branch, "luna/") || moved.BaseCommit == "" || !f.sessions.owns(moved.Worktree) {
+	if err != nil || !strings.HasPrefix(moved.Branch, "feat/") || moved.BaseCommit == "" || !f.sessions.owns(moved.Worktree) {
 		t.Fatalf("no copy: %+v %v", moved, err)
 	}
 	// The copy comes from the last commit; the folder keeps what was not committed.
