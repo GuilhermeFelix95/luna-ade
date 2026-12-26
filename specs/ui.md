@@ -474,16 +474,17 @@ Substitui o cartão único por CLI e o bloco recolhido "Caminhos dos programas".
 | Raciocínio | aparece o que o agente enviar; há modelos que não enviam nenhum |
 | Conversas antigas | o que não foi guardado não volta |
 
-## Imagem na conversa: recolher e tela cheia
+## Imagem na conversa e Visuals
 
-**Status: aprovado em 2026-12-24 e implementado.** Cenários "Conversa: imagem recolhida" e "imagem em tela cheia". Substitui o "clicar amplia" de antes.
+Usar a miniatura recolhível do mockup aprovado “Conversa: imagem recolhida”.
+Imagens de ferramentas e de respostas aparecem sob “Imagem”. Só clicar em
+“Abrir no Visuals” na miniatura abre a lateral, com zoom, clique para ocupar a janela, retorno
+e aviso de arquivo indisponível. Imagens avulsas não oferecem implementação.
+Anexos do usuário continuam abrindo em tela cheia.
 
-| Item | Regra |
-|---|---|
-| Padrão | aberta, como hoje, sob uma linha "Imagem" que recolhe e abre |
-| Clicar na imagem | abre em tela cheia, sobre toda a janela |
-| Fechar | ✕, `Esc` ou clique em qualquer ponto |
-| Lembrar | recolhida vale enquanto a conversa está na tela |
+Na resposta finalizada, copiar até quatro imagens locais referenciadas (PNG,
+JPEG, WebP ou GIF, até 10 MiB cada) do projeto ou de CODEX_HOME/generated_images
+para o histórico da sessão. Ignorar links externos e caminhos fora dessas raízes.
 
 ## Arquivos, etapa 1: ver
 
@@ -798,3 +799,37 @@ Em aberto: o "Planejamento" aparece como "Planejar" na caixa; "Preparar cópia�
 [Mockup aprovado](mockup/alteracoes.png). “Arquivos” mostra o total e a quantidade de pendentes, excluindo aceitos e commitados. Agrupar por diretório na ordem recebida, com “Raiz” para arquivos sem pasta. Cada cabeçalho mostra a quantidade e permite recolher e expandir pelo teclado ou clique. Preservar a seleção e o estado de expansão durante atualizações. Exibir status Git, nome, seleção e confirmação de revisão. No diff, destacar nome e estatísticas acima do caminho. Aceitar, Rejeitar e editar passam para a linha seguinte quando faltar espaço. Preservar confirmação de rejeição, carregamento, vazio, erro e truncamento.
 
 A partir de 520 px úteis, a lista à esquerda ocupa 25% (160–230 px) e o diff ocupa o restante à direita, com rolagens independentes. Em áreas menores, “Arquivos” abre a lista sobre o diff. Selecionar, pressionar Escape ou clicar fora fecha a lista. O rodapé Git permanece em toda a largura.
+
+## Luna Visuals
+Com o plugin ativo, enviar o guia completo a cada turno. Cada resposta com bloco
+luna-visual válido representa uma versão da conversa, recuperada do histórico carregado.
+Durante a geração mostrar progresso, em erro indicar prévia inválida sem aprovação.
+Cartão com miniatura e “Abrir no Visuals”. Abrir a aba direita ao receber uma versão.
+Selecionar uma tela e um elemento adiciona referência removível à mensagem.
+“Ver todas” expande para comparar versões com zoom e rolagem. “Voltar ao chat”
+restaura o painel. “Aprovar e implementar” envia a versão inteira ao agente ocioso
+sem alterar rascunhos ou permissões. A aprovação fica registrada na conversa.
+Prévia em iframe sem scripts, formulários nem rede, com HTML reconstruído
+por lista de tags permitidas e CSS inline. Sem execução no documento da Luna.
+
+### Visuals — navegação local e imagens
+Ícone de paisagem presente na barra e na aba, inclusive sem conteúdo.
+A miniatura abre a lateral. Clique na imagem ajusta à janela da Luna.
+Esc ou novo clique retorna. Ctrl + roda altera zoom sem mudar o zoom da Luna.
+Campo “HTML do projeto ou URL” aceita .html/.htm relativos ao projeto
+com os limites do leitor de texto. Prévia estática sem scripts, navegação ou rede.
+Sites locais e externos por HTTP(S) abrem somente por envio explícito, em iframe
+com scripts, sem mesma origem. Fechar retorna à imagem ou ao mockup.
+Erro de leitura ou endereço inválido exibe aviso. Servidores podem bloquear iframe.
+
+### Links do chat
+O campo do Visuals inicia vazio, com nome acessível e sem exemplo visível.
+Clique esquerdo abre o navegador padrão. Botão direito nos links HTTP(S)
+locais e externos abre, junto ao ponteiro e acima da conversa, “Abrir no Visuals” e “Abrir no navegador padrão”.
+Aceitar também endereço local com porta sem esquema. Esc fecha o menu.
+Abrir no Visuals usa a sessão da mensagem e preenche o endereço.
+
+O menu mostra host e porta acima das ações com ícones. A seleção por teclado
+fica dentro da linha. Antes de abrir localhost, 127.0.0.1 ou [::1], verificar
+a conexão TCP local. Se falhar, mostrar o destino e “Tentar novamente”.
+A verificação não faz requisições HTTP nem acessa hosts externos.

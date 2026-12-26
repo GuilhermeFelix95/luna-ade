@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { boards, openVisual } from '../visuals.svelte.ts';
+  import { parseVisual, type Version } from '../visuals.ts';
   import { Events } from '@wailsio/runtime';
   import { onMount, tick, untrack } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
@@ -326,6 +328,7 @@
 
   setFileLinks({
     mentions: true,
+    openLocal: (url) => openVisual(session.id, undefined, undefined, url),
     find: (name) => {
       if (Object.hasOwn(known, name)) return known[name];
       const rel = withoutFolder(name, session.worktree);
@@ -389,9 +392,59 @@
   });
   const retry = $derived(!!failure && asksBrowser(app.drafts[session.id] ?? ''));
 
+  let opened = 0;
+  $effect(() => {
+    const id = session.id;
+    boards[id] = { versions: [] };
+    return () => {
+      delete boards[id];
+    };
+  });
+  $effect(() => {
+    const id = session.id;
+    const versions = items.flatMap((it) => {
+      const v = it.type === 'message' ? parseVisual(it.text ?? '', it.seq) : null;
+      return v ? [v] : [];
+    });
+    const latest = versions.at(-1);
+    const canApprove =
+      !blocked && !busy && !sending && !queue.length && !session.archivedAt && !questionOn;
+    untrack(() => {
+      const board = boards[id];
+      board.versions = versions;
+      board.approve = canApprove ? approveVisual : undefined;
+      if (latest && fresh.has(latest.seq) && latest.seq > opened) {
+        opened = latest.seq;
+        openVisual(id, latest.seq);
+      }
+    });
+  });
+  async function approveVisual(version: Version) {
+    if (blocked || busy || sending || questionOn || session.archivedAt || queue.length) return;
+    sending = true;
+    failure = '';
+    try {
+      const id = session.id;
+      const versions = boards[id].versions;
+      const index = versions.findIndex((v) => v.seq === version.seq);
+      if (index < 0) return;
+      await sendMessage(
+        id,
+        `Aprovo a versão V${index + 1} do Visuals. Implemente todas as telas do ${versions.length - index}º bloco luna-visual contando do mais recente para o mais antigo nas suas respostas. Se o bloco não estiver disponível no contexto, peça a referência antes de implementar.`,
+        [],
+      );
+      if (boards[id]) boards[id].selection = undefined;
+    } catch (error) {
+      failure = errorText(error);
+    } finally {
+      sending = false;
+    }
+  }
   async function send() {
     const draft = app.drafts[session.id];
-    const text = draft?.trim();
+    const ref = boards[session.id]?.selection;
+    const text =
+      draft?.trim() && ref ? draft.trim() + '\nReferência Visuals: ' + ref : draft?.trim();
     if (!text || sending) return;
     sending = true;
     opening = asksBrowser(text);
@@ -408,6 +461,7 @@
     app.attached[session.id] = [];
     try {
       await sendMessage(session.id, text, files);
+      if (ref && boards[session.id]?.selection === ref) boards[session.id].selection = undefined;
     } catch (error) {
       if (optimistic) pendingReply = null;
       app.drafts[session.id] = draft;

@@ -13,6 +13,12 @@ func TestOfficialPluginsCatalogAndSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := f.sessions.store.SetSetting(officialPluginPrefix+visualsCommand, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.sessions.withGuide("oi", "oi"); got != "oi\n\n"+visualsGuide {
+		t.Fatal("expected automatic Visuals guide")
+	}
 	list, err := p.OfficialPlugins()
 	if err != nil {
 		t.Fatal(err)

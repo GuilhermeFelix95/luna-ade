@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { parseVisual, prose, marker } from '../visuals.ts';
+  import { boards, openVisual } from '../visuals.svelte.ts';
+  import Shot from './Shot.svelte';
+  import VisualFrame from './VisualFrame.svelte';
   import type { Item, Session } from '../../../bindings/luna/internal/core';
   import { parseMessageSegments } from '../chat/segments.ts';
   import { app } from '../state.svelte.ts';
@@ -48,6 +52,7 @@
   const animateUser = $derived(isFresh && !optimisticSeqs.has(item.seq));
   const allowQuestion = $derived(planningTurn || item.seq < lastUserSeq);
   const live = $derived(itemWriting || isFresh);
+  const version = $derived(item.type === 'message' ? parseVisual(item.text ?? '', item.seq) : null);
 </script>
 
 {#snippet messageBody(text: string, streaming: boolean)}
@@ -109,11 +114,25 @@
     </div>
   {:else if item.type === 'message'}
     <div class={['assistant-body', { 'reply-in': isFresh }]}>
-      <Typed text={item.text ?? ''} fresh={isFresh} writing={itemWriting}>
+      <Typed text={prose(item.text ?? '')} fresh={isFresh} writing={itemWriting}>
         {#snippet children(text)}
           {@render messageBody(text, itemWriting)}
         {/snippet}
       </Typed>
+      {#each item.images ?? [] as name (name)}<Shot {name} />{/each}
+      {#if version}
+        {const screen = $derived(version.screens[0])}
+        <button class="visual-card" onclick={() => openVisual(session.id, item.seq)}>
+          <VisualFrame {screen} scale={Math.min(145 / screen.width, 125 / screen.height)} />
+          <span>
+            {version.title} · V{(boards[session.id]?.versions.findIndex(
+              (v) => v.seq === item.seq,
+            ) ?? 0) + 1}<br />Abrir no Visuals ↗
+          </span>
+        </button>
+      {:else if item.text?.includes(marker)}
+        <p>{itemWriting ? 'Gerando prévia…' : 'Prévia inválida. Peça uma nova versão.'}</p>
+      {/if}
     </div>
   {:else if item.type === 'plan'}
     <!-- A single session shows it in the floating card. -->
@@ -156,6 +175,19 @@
 </div>
 
 <style>
+  .visual-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: var(--surface);
+    color: var(--accent);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    text-align: left;
+    white-space: normal;
+    max-width: 100%;
+  }
   .gone {
     display: none;
   }

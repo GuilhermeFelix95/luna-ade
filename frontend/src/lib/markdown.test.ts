@@ -125,3 +125,9 @@ test('splits stable markdown prefix safely outside fences and lists', () => {
   assert.equal(lStable, '- um\n\n- dois\n\n');
   assert.equal(lTail, 'Final');
 });
+
+test('links locais sem esquema mantêm texto e usam HTTP no chat', () => {
+  assert.equal(flat(spans('localhost:5173/a')), 'link:http://localhost:5173/a(localhost:5173/a)');
+  assert.equal(flat(linkify('127.0.0.1:3000')), 'link:http://127.0.0.1:3000(127.0.0.1:3000)');
+  assert.equal(flat(linkify('evil.localhost:3000')), 'evil.localhost:3000');
+});

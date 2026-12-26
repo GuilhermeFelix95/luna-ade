@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { boards } from '../visuals.svelte.ts';
   import { tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
   import type { Session } from '../../../bindings/luna/internal/core';
@@ -165,6 +166,15 @@
           </li>
         {/each}
       </ul>
+    {/if}
+    {#if boards[session.id]?.selection}
+      <button
+        class="quiet"
+        onclick={() => (boards[session.id].selection = undefined)}
+        title="Remover referência"
+      >
+        {boards[session.id].selection} ×
+      </button>
     {/if}
     <Attachments bind:this={attachments} draft={session.id} {field} />
     <div class="input-row">

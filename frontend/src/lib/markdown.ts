@@ -21,9 +21,14 @@ export type Block =
 const maxDepth = 6;
 
 // Only web addresses can be clicked; images are never loaded.
-const bare = /https?:\/\/[^\s<>()"'`*]*[^\s<>()"'`*.,;:!?]/;
+const bare =
+  /(?<![\w.@/-])(?:localhost|127\.0\.0\.1):\d+(?:[/?#][^\s<>()"'`*]*[^\s<>()"'`*.,;:!?])?(?![\w@-])|https?:\/\/[^\s<>()"'`*]*[^\s<>()"'`*.,;:!?]/;
 
-const link = (url: string, child: Inline): Inline => ({ type: 'link', url, children: [child] });
+const link = (url: string, child: Inline): Inline => ({
+  type: 'link',
+  url: url.startsWith('http') ? url : 'http://' + url,
+  children: [child],
+});
 
 // Agents often write an address as code: it is clickable just the same.
 function codeSpan(text: string): Inline {

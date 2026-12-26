@@ -19,6 +19,7 @@
   const buttons = $derived([
     ...(shell ? [{ key: 'term', name: texts.terminal, icon: 'terminal' as const }] : []),
     { key: 'files', name: texts.filesTab, icon: 'folder' as const },
+    { key: 'visuals', name: 'Visuals', icon: 'visuals' as const },
     { key: 'worktrees', name: texts.worktreesTab, icon: 'branch' as const },
     ...(diff ? [{ key: 'diff', name: texts.changes, icon: 'diff' as const }] : []),
   ]);
