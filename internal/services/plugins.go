@@ -106,15 +106,15 @@ type Plugins struct {
 	dir   string
 	safe  bool // started with --no-plugins: nothing is loaded
 
-	mu        sync.Mutex
-	round     int
-	closed    bool
-	gen       map[string]int // incremented on every Load/forget/Close to drop stale loads
-	loaded    map[string]loaded
-	served    map[string][]byte // by address
-	programs  map[string]*program
-	manifests map[string]Plugin
-	driverSub map[string]*driverSub
+	mu             sync.Mutex
+	round          int
+	closed         bool
+	gen            map[string]int // incremented on every Load/forget/Close to drop stale loads
+	loaded         map[string]loaded
+	served         map[string][]byte // by address
+	programs       map[string]*program
+	manifests      map[string]Plugin
+	driverSub      map[string]*driverSub
 	mcp            *pluginMCPServer
 	renameWorktree func(sessionID, branchType, slug, title string) (core.Session, error)
 	// OnEvent, if set, receives unsolicited push events from a plugin's Go program.
