@@ -10,6 +10,7 @@ O nome é **Luna** (decidido em 2026-12-24).
 | [plugins.md](plugins.md) | Plugins: confiança, etapas, API e temas |
 | [question.md](question.md) | `@luna-question`: seletor interativo (`ask_question`) e comandos oficiais no `@` |
 | [dados.md](dados.md) | Persistência e arquivos |
+| [performance.md](performance.md) | Benchmarks fixos e medições de performance antes e depois |
 | [avaliacao.md](avaliacao.md) | Modo de avaliação do motor no Terminal-Bench (Harbor), fora do produto |
 | [regras-de-negocio.md](regras-de-negocio.md) | Sessões, permissões, autenticação, diffs, Git |
 | [ui.md](ui.md) | Telas, componentes, estados e textos; [mockup](mockup/index.html) aprovado |
