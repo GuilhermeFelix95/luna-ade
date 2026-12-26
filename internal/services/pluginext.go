@@ -98,6 +98,9 @@ func (p *Plugins) Tools() []PluginToolSpec {
 			Tool:     builtinWorktreeRenameTool(),
 		})
 	}
+	if worktreeOn && p.createThreads != nil {
+		out = append(out, PluginToolSpec{PluginID: BuiltinWorktreePluginID, Tool: builtinThreadsTool()})
+	}
 	for id, m := range p.manifests {
 		if p.programs[id] == nil {
 			continue
@@ -166,6 +169,25 @@ func (p *Plugins) CallTool(pluginID, name string, args json.RawMessage, sessionI
 func (p *Plugins) CallToolContext(ctx context.Context, pluginID, name string, args json.RawMessage, sessionID string) (json.RawMessage, error) {
 	if p == nil || p.safe {
 		return nil, errors.New("plugins desabilitados")
+	}
+	if pluginID == BuiltinWorktreePluginID && name == builtinThreadsToolName {
+		p.mu.Lock()
+		create := p.createThreads
+		p.mu.Unlock()
+		if create == nil || !p.Enabled(BuiltinWorktreePluginID) {
+			return nil, errors.New("plugin worktree-por-conversa está desativado")
+		}
+		var in struct {
+			Tasks []ThreadTask `json:"tasks"`
+		}
+		if err := json.Unmarshal(args, &in); err != nil {
+			return nil, errors.New("argumentos inválidos")
+		}
+		out, err := create(sessionID, in.Tasks)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(out)
 	}
 	if pluginID == BuiltinWorktreePluginID && name == builtinWorktreeRenameToolName {
 		if !p.Enabled(BuiltinWorktreePluginID) {

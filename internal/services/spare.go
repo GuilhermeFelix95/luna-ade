@@ -155,11 +155,6 @@ func (s *Sessions) WakeNew(projectID, agentID string, allowAll, isolate bool) er
 	if err != nil || !isDir(p.Path) {
 		return err
 	}
-	if !isolate && s.Plugins != nil && s.Plugins.Enabled(BuiltinWorktreePluginID) {
-		if _, err := isolable(p.Path); err == nil {
-			isolate = true
-		}
-	}
 	hasPlugins, sysPrompt := s.spareEnv(s.ctx, "", agentID)
 	want := spareFor{agent: agentID, project: p.ID, dir: p.Path, allowAll: allowAll, hasPlugins: hasPlugins, sysPrompt: sysPrompt}
 	if isolate {

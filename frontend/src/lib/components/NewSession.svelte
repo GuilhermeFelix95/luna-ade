@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Sessions } from '../../../bindings/luna/internal/app';
+  import { Plugins, Sessions } from '../../../bindings/luna/internal/app';
   import type { Attached, Project } from '../../../bindings/luna/internal/core';
   import type { Folder } from '../../../bindings/luna/internal/services';
   import { app, choose, attempt, loadConnections } from '../state.svelte.ts';
@@ -89,9 +89,17 @@
     texts.commandName[id as keyof typeof texts.commandName] ?? id;
   const agentId = $derived(installed(picked) ? picked : (allProviders.find(installed) ?? picked));
   const permission = $derived(allowAll ? 'all' : 'ask');
-  let isolate = $state(false);
+  let worktreePlugin = $state(false);
   let questionOn = $state(false);
   let folder = $state.raw<Folder | null>(null);
+  // Ticked by the worktree plugin; the user may untick it.
+  let isolate = $derived(worktreePlugin && !!folder?.canIsolate);
+  $effect(() => {
+    void attempt(async () => {
+      const list = (await Plugins.List()) ?? [];
+      worktreePlugin = list.some((p) => p.id === 'worktree-por-conversa' && p.enabled);
+    });
+  });
   let creating = $state(false);
   let failure = $state('');
   let attachments = $state<ReturnType<typeof Attachments>>();

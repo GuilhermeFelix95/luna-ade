@@ -117,6 +117,7 @@ type Plugins struct {
 	driverSub      map[string]*driverSub
 	mcp            *pluginMCPServer
 	renameWorktree func(sessionID, branchType, slug, title string) (core.Session, error)
+	createThreads  func(sessionID string, tasks []ThreadTask) (string, error)
 	// OnEvent, if set, receives unsolicited push events from a plugin's Go program.
 	OnEvent func(pluginID, event string, data json.RawMessage)
 }
@@ -129,6 +130,13 @@ func (p *Plugins) SetWorktreeRenamer(fn func(sessionID, branchType, slug, title 
 	}
 	p.mu.Lock()
 	p.renameWorktree = fn
+	p.mu.Unlock()
+}
+
+// SetThreadCreator wires the official worktree plugin's create_threads tool.
+func (p *Plugins) SetThreadCreator(fn func(sessionID string, tasks []ThreadTask) (string, error)) {
+	p.mu.Lock()
+	p.createThreads = fn
 	p.mu.Unlock()
 }
 
@@ -154,6 +162,16 @@ const (
 	builtinWorktreeRenameToolName = "rename_worktree"
 	worktreeBranchPerRequestKey   = "plugin:" + BuiltinWorktreePluginID + ":branch_per_request"
 )
+
+const builtinThreadsToolName = "create_threads"
+
+func builtinThreadsTool() PluginTool {
+	return PluginTool{
+		Name:        builtinThreadsToolName,
+		Description: "Cria uma thread (branch e worktree próprios) por tarefa independente. Use só quando o usuário pedir para fazer em paralelo ou dividir em threads.",
+		InputSchema: json.RawMessage(`{"type":"object","required":["tasks"],"properties":{"tasks":{"type":"array","items":{"type":"object","required":["type","slug","title","description"],"properties":{"type":{"type":"string","description":"feat, fix, refactor, docs, test ou chore"},"slug":{"type":"string","description":"kebab-case curto"},"title":{"type":"string"},"description":{"type":"string","description":"a tarefa completa, com contexto e arquivos relevantes: a thread só recebe isto"}}}}}}`),
+	}
+}
 
 func builtinWorktreeRenameTool() PluginTool {
 	return PluginTool{
@@ -186,10 +204,10 @@ var builtinPlugins = []Plugin{
 		ID:          BuiltinWorktreePluginID,
 		Name:        "Worktree por conversa",
 		Version:     "1.1.0",
-		Description: "Plugin oficial (hook): abre toda nova conversa em um projeto Git em uma worktree isolada e permite que a IA renomeie a branch (<tipo>/<slug>) e o título da conversa no 1º turno.",
+		Description: "Plugin oficial (hook): em um projeto Git, cada nova conversa abre em uma worktree própria; quando você pede em paralelo, abre uma thread por tarefa.",
 		Source:      "oficial",
 		Hooks:       []string{"session:create", "prompt"},
-		Tools:       []PluginTool{builtinWorktreeRenameTool()},
+		Tools:       []PluginTool{builtinThreadsTool(), builtinWorktreeRenameTool()},
 	},
 }
 

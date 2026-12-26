@@ -116,6 +116,7 @@ func main() {
 	sessions.PluginDir = filepath.Join(data, "plugins")
 	sessions.Plugins = plugins
 	plugins.SetWorktreeRenamer(sessions.RenameWorktree)
+	plugins.SetThreadCreator(sessions.CreateThreads)
 	sessions.ImageDir = images
 	if err := sessions.ClearAttachments(); err != nil {
 		log.Fatal(err)

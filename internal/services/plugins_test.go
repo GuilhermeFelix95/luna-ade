@@ -157,11 +157,11 @@ func TestBuiltinWorktreePluginAutoIsolates(t *testing.T) {
 		t.Fatalf("expected no worktree branch when plugin disabled, got %q", plain.Branch)
 	}
 
-	// Enable official plugin: isolate=false now auto-creates an isolated worktree.
+	// Enabled: still only when asked; the new session screen ticks the box.
 	if err := plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
 		t.Fatal(err)
 	}
-	auto, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "nova feature", false, false)
+	auto, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "nova feature", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestBuiltinWorktreePluginRenameTool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "", false, false)
+	first, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestBuiltinWorktreePluginRenameTool(t *testing.T) {
 	}
 
 	// Second session with the same slug resolves branch collision with short id suffix.
-	second, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "", false, false)
+	second, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestMergedWorktreeSafety(t *testing.T) {
 	if err = s.Plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
 		t.Fatal(err)
 	}
-	v, err := s.Create(p.ID, core.AgentClaudeACP, "teste", false, false)
+	v, err := s.Create(p.ID, core.AgentClaudeACP, "teste", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +312,7 @@ func TestWorktreeBranchPerRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "teste", false, false)
+	v, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "teste", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
