@@ -80,6 +80,15 @@ export async function attempt(action: () => Promise<unknown>) {
   }
 }
 
+// Background tasks must not clear an error banner currently shown to the user.
+export async function attemptBackground(action: () => Promise<unknown>) {
+  try {
+    await action();
+  } catch {
+    // Background refresh failures are ignored so they do not disrupt the UI.
+  }
+}
+
 export async function loadPreferences() {
   app.preferences = await Settings.Get();
 }

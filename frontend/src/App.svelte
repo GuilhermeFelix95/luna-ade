@@ -41,6 +41,7 @@
   import {
     app,
     attempt,
+    attemptBackground,
     listen,
     loadLayout,
     loadPreferences,
@@ -176,8 +177,8 @@
       await Promise.all([reload(), loadLayout()]);
       await restorePanes(); // once it is known what still exists
     });
-    void attempt(loadPreferences);
-    const onFocus = () => void attempt(loadPreferences);
+    void attemptBackground(loadPreferences);
+    const onFocus = () => void attemptBackground(loadPreferences);
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();

@@ -318,12 +318,13 @@
   $effect(() => {
     void [items, session.status, session.worktree];
     checking ||= window.setTimeout(checkFiles, 400);
-    return () => {
-      if (checking) {
-        clearTimeout(checking);
-        checking = 0;
-      }
-    };
+  });
+
+  $effect(() => () => {
+    if (checking) {
+      clearTimeout(checking);
+      checking = 0;
+    }
   });
 
   setFileLinks({

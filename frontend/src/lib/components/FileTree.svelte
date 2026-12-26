@@ -216,7 +216,8 @@
 
 {#snippet tree(dir: string, depth: number)}
   {@render field(dir, depth)}
-  {#each folders.get(dir) ?? [] as entry (entry.path)}
+  {const list = $derived(folders.get(dir) ?? [])}
+  {#each list as entry (entry.path)}
     {#if naming && !naming.isNew && naming.at === entry.path}
       <NameField
         value={entry.name}
@@ -271,6 +272,11 @@
       {@render tree(entry.path, depth + 1)}
     {/if}
   {/each}
+  {#if list.at(-1)?.truncated}
+    <div class="truncated" style:padding-left={`${8 + depth * 18}px`}>
+      Mostrando os primeiros 2.000 itens
+    </div>
+  {/if}
 {/snippet}
 
 <svelte:window
@@ -439,6 +445,11 @@
   }
   .ignored {
     opacity: 0.55;
+  }
+  .truncated {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    color: var(--muted);
   }
   .dot {
     width: 7px;
