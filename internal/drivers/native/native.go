@@ -441,6 +441,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			baseTools = append(baseTools, tool)
 		}
 		gate := newPlanningGate(c.planning, c.autoImplement, hasAskTool, history, text)
+		if c.planning { // only the main agent: a subagent's list would replace it
+			tools = append(tools, stepsTool(c.emit))
+		}
 		ceiling := c.compactAt()
 		if ceiling == 0 {
 			ceiling = selected.CompactAt

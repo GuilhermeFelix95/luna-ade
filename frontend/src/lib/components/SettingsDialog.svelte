@@ -696,9 +696,9 @@
 
 <style>
   .settings {
-    width: 1200px;
+    width: 860px;
     max-width: 95vw;
-    height: 800px;
+    height: 600px;
     max-height: 92vh;
     padding: 0;
     overflow: hidden;
@@ -715,9 +715,9 @@
     flex-direction: column;
     gap: 2px;
     width: 200px;
-    padding: 16px 10px;
+    padding: 18px 10px;
     overflow: auto;
-    background: var(--raise);
+    background: var(--canvas);
   }
   nav h2 {
     padding: 0 8px;
@@ -728,11 +728,15 @@
     flex: none;
     align-items: center;
     justify-content: flex-start;
+    padding: 0 12px;
+    color: var(--muted);
+    font-weight: 400;
     background: transparent;
   }
   nav button[aria-current='true'] {
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    color: var(--text);
+    font-weight: 600;
+    background: var(--raise);
   }
   .dot {
     width: 7px;

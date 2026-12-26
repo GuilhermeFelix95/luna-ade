@@ -55,3 +55,11 @@ Quando todas as decisões estiverem fechadas, escreva o plano completo dentro de
 1. ...
 ```
 ````
+
+## Durante a implementação
+
+Assim que começar a implementar o plano (na mesma resposta ou depois da aprovação), publique as etapas com a sua ferramenta de tarefas: `TaskCreate`/`TaskUpdate` ou `TodoWrite` (Claude), `update_plan` (Codex e Luna), `todowrite` (OpenCode).
+
+- Uma etapa por passo do plano, curta, na ordem.
+- Exatamente uma etapa em andamento por vez.
+- Marque cada etapa como concluída assim que terminar, antes de iniciar a próxima. A Luna mostra essa lista ao vivo no card **Plano**.

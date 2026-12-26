@@ -34,12 +34,9 @@
   const initial = (title: string) => title.trim().charAt(0).toUpperCase();
   const open = $derived(!app.panelCollapsed);
 
-  let count = $state(0);
   let changes = $state<ReturnType<typeof ChangesPanel>>();
   let worktrees = $state<ReturnType<typeof WorktreesPanel>>();
   let dragging = $state(false);
-
-  const changed = $derived(count ? texts.changedFiles(count) : texts.changes);
 
   function resize(width: number) {
     app.panelWidth = panelWidth(width, window.innerWidth);
@@ -57,8 +54,9 @@
 <aside
   data-luna="panel"
   class={{ open, dragging }}
-  style:width={open ? `${app.panelWidth}px` : '44px'}
-  style:--content={`${app.panelWidth - 16}px`}
+  style:width={open ? `${app.panelWidth}px` : '0px'}
+  inert={!open}
+  style:--content={`${app.panelWidth - 24}px`}
   aria-label={texts.panel}
 >
   {#if open}
@@ -156,77 +154,14 @@
           saveLayout();
         }}
       >
-        <Icon name="right" />
+        <Icon name="close" />
       </button>
     </header>
-  {:else}
-    <div class="rail">
-      <button
-        class="quiet icon"
-        aria-label={texts.expand}
-        title={texts.expand}
-        onclick={() => showPanel(tab)}
-      >
-        <Icon name="left" />
-      </button>
-      {#if session}
-        <button
-          class="quiet icon"
-          aria-label={changed}
-          title={changed}
-          onclick={() => showPanel('diff')}
-        >
-          <Icon name="diff" />
-          {#if count}<span class="badge">{count}</span>{/if}
-        </button>
-      {/if}
-      {#if hasShell}
-        <button
-          class="quiet icon"
-          aria-label={texts.terminal}
-          title={texts.terminal}
-          onclick={() => showPanel('term')}
-        >
-          <Icon name="terminal" />
-        </button>
-      {/if}
-      <button
-        class="quiet icon"
-        aria-label={texts.filesTab}
-        title={texts.filesTab}
-        onclick={() => showPanel('files')}
-      >
-        <Icon name="folder" />
-      </button>
-      <button
-        class="quiet icon"
-        aria-label={texts.worktreesTab}
-        title={texts.worktreesTab}
-        onclick={() => showPanel('worktrees')}
-      >
-        <Icon name="branch" />
-      </button>
-      {#each plugins.panels as panel (panel.key)}
-        <button
-          class="quiet icon"
-          aria-label={panel.title}
-          title={panel.title}
-          onclick={() => showPanel(panel.key)}
-        >
-          <span class="letter" aria-hidden="true">{initial(panel.title)}</span>
-        </button>
-      {/each}
-    </div>
   {/if}
   <!-- Stays mounted when hidden: it counts the changed files. -->
   {#if session}
     <div class="pane" hidden={!open || tab !== 'diff'}>
-      <ChangesPanel
-        bind:this={changes}
-        {session}
-        visible={open && tab === 'diff'}
-        oncount={(n) => (count = n)}
-      />
+      <ChangesPanel bind:this={changes} {session} visible={open && tab === 'diff'} />
     </div>
   {/if}
   {#if open && tab === 'term' && session}
@@ -261,9 +196,14 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding: 8px 8px 0;
     overflow: hidden;
     transition: width var(--slide);
+  }
+  .open {
+    margin: 8px 8px 8px 0;
+    padding: 0 12px;
+    background: var(--surface);
+    border-radius: 18px;
   }
   .dragging {
     transition: none; /* the width follows the pointer */
@@ -274,13 +214,10 @@
     min-width: var(--content);
     animation: appear var(--slide);
   }
-  .rail {
-    animation: appear var(--slide);
-  }
   .resize {
     position: absolute;
-    top: 8px;
-    bottom: 0;
+    top: 16px;
+    bottom: 16px;
     left: 0;
     z-index: 2;
     width: 8px;
@@ -296,7 +233,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    height: 44px;
+    height: 52px;
     flex: none;
   }
   .tabs {
@@ -304,11 +241,8 @@
     gap: 2px;
     min-width: 0;
     margin-right: auto;
-    padding: 3px;
     overflow-x: auto;
     scrollbar-width: none;
-    background: var(--raise);
-    border-radius: 10px;
   }
   .tabs button[aria-selected='false'] .label {
     display: none;
@@ -326,40 +260,17 @@
   }
   .tabs button {
     flex: none;
-    min-height: 24px;
-    background: none;
+    min-height: 28px;
+    padding: 0 10px;
     color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 400;
+    background: none;
+    border-radius: 999px;
   }
   .tabs button[aria-selected='true'] {
-    background: var(--surface);
-    color: var(--text);
-  }
-  .rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    margin: 0 -4px;
-    padding-top: 4px;
-  }
-  .rail button {
-    position: relative;
-    width: 32px;
-    min-height: 32px;
-  }
-  .badge {
-    position: absolute;
-    top: -2px;
-    right: -3px;
-    min-width: 15px;
-    height: 15px;
-    padding: 0 4px;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 15px;
-    color: var(--on-accent);
-    background: var(--accent);
-    border-radius: 999px;
+    color: var(--accent);
+    background: var(--raise);
   }
   .pane {
     display: flex;

@@ -134,19 +134,19 @@
     inset: 0;
     z-index: 40;
     display: flex;
-    align-items: flex-start;
     justify-content: center;
-    padding-top: 12vh;
-    background: rgb(0 0 0 / 0.35);
+    background: #0b0b14a6;
+    backdrop-filter: blur(3px);
+    align-items: center;
   }
   .dialog {
-    width: min(560px, 92vw);
+    width: min(460px, 92vw);
     max-height: 70vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background: var(--surface);
-    border-radius: 14px;
+    border-radius: 20px;
     box-shadow:
       0 0 0 1px var(--line),
       var(--shadow);

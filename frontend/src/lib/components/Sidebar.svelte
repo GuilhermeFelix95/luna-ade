@@ -119,7 +119,7 @@
 <nav data-luna="sidebar" class={{ collapsed: app.projectsCollapsed }}>
   <div class="brand">
     <span class="logo-box">
-      <img data-luna="logo" src={panther} alt="" width="22" height="22" />
+      <img data-luna="logo" src={panther} alt="" width="30" height="30" />
     </span>
     {#if !app.projectsCollapsed}
       <h1>Luna</h1>
@@ -137,11 +137,17 @@
       <Icon name={app.projectsCollapsed ? 'right' : 'left'} />
     </button>
   </div>
-  {#if app.projectsCollapsed}<div class="sep-line" aria-hidden="true"></div>{/if}
   <button class="new" title={texts.newSession} aria-label={texts.newSession} onclick={onaddsession}>
     <Icon name="plus" />
     {#if !app.projectsCollapsed}{texts.newSession}{/if}
   </button>
+  {#if !app.projectsCollapsed}
+    <button class="quiet search" aria-label={texts.searchSessions} onclick={onsearch}>
+      <Icon name="search" />
+      <span>{texts.search}</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+  {/if}
   <div class="tree">
     {#each groups as project (project.id)}
       {const list = $derived(sessionsOf(project.id))}
@@ -154,7 +160,7 @@
             title={project.path}
             onclick={() => toggleProject(project.id)}
           >
-            <Icon name={isCollapsed ? 'right' : 'down'} />
+            <span class="ava"><ProjectIcon {project} /></span>
             <span class="project-name">{project.name}</span>
           </button>
           <span class="project-right">
@@ -182,6 +188,9 @@
           </span>
         </div>
         {#if project.missing}<p class="missing">{texts.missingFolder}</p>{/if}
+      {/if}
+      {#if app.projectsCollapsed && list.length}
+        <span class="ava" title={project.name}><ProjectIcon {project} /></span>
       {/if}
       {#if !isCollapsed && list.length}
         <div class={{ threads: !app.projectsCollapsed }}>
@@ -219,37 +228,24 @@
                   onclick={() => open(session.id)}
                 >
                   {#if app.projectsCollapsed}
-                    <span class="mark">
-                      <ProjectIcon {project} />
-                      <span class="badge"><Moon status={session.status} live /></span>
-                    </span>
+                    <Moon status={session.status} live />
                   {:else}
                     <span class="top-row">
-                      <span class="mark"><ProjectIcon {project} /></span>
+                      <Moon status={session.status} live />
                       <span class="title">{session.title}</span>
                       {#if session.pinnedAt > 0}
                         <span class="pin-mark" aria-label={texts.pin}><Icon name="pin" /></span>
                       {/if}
-                      <span
-                        class={['status-dot', { waiting: session.status === 'waiting_approval' }]}
-                      >
-                        <Moon status={session.status} live />
-                      </span>
                     </span>
                     <span class="meta-row">
-                      <span class="meta-left">
-                        {#if session.branch}
-                          <Icon name="branch" />
-                          <span class="branch">{session.branch}</span>
-                        {:else}
-                          <span class="state-label">{label(session.status)}</span>
-                        {/if}
-                        {#if session.updatedAt}
-                          <span class="sep">·</span>
-                          <span class="age">{age(session.updatedAt)}</span>
-                        {/if}
+                      <span class={['state-label', session.status]}>
+                        {session.status === 'waiting_approval'
+                          ? texts.moods.wait
+                          : label(session.status)}{session.updatedAt
+                          ? ` · ${age(session.updatedAt)}`
+                          : ''}
                       </span>
-                      <span class="agent-pill">{agentLabel(session.agentId)}</span>
+                      <span class="agent">{agentLabel(session.agentId)}</span>
                     </span>
                   {/if}
                 </button>
@@ -298,14 +294,16 @@
     {/each}
   </div>
   <div class="foot">
-    <button
-      class="quiet icon"
-      title={texts.searchSessions}
-      aria-label={texts.searchSessions}
-      onclick={onsearch}
-    >
-      <Icon name="search" />
-    </button>
+    {#if app.projectsCollapsed}
+      <button
+        class="quiet icon"
+        title={texts.searchSessions}
+        aria-label={texts.searchSessions}
+        onclick={onsearch}
+      >
+        <Icon name="search" />
+      </button>
+    {/if}
     <button
       class="quiet icon"
       title={texts.usage}
@@ -336,92 +334,121 @@
 
 <style>
   nav {
-    width: 264px;
-    overflow: hidden;
-    transition: width var(--slide);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
+    width: 260px;
     min-height: 0;
-    padding: 8px 10px 0;
+    padding: 14px 10px 10px;
+    overflow: hidden;
+    transition: width var(--slide);
   }
   /* The contents keep their final width while the bar moves: nothing rewraps. */
   nav > * {
     animation: appear var(--slide);
   }
   nav:not(.collapsed) > * {
-    min-width: 244px;
+    min-width: 240px;
   }
   .collapsed > * {
     animation-name: appear-again;
   }
   /* The same amber of the icon, in both themes. */
   .dev {
-    background: #f3c56b;
+    padding: 1px 6px;
     color: #151820;
     font-size: 10px;
     font-weight: 700;
+    background: #f3c56b;
     border-radius: 4px;
-    padding: 1px 6px;
   }
   .brand {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
-    height: 36px;
+    padding-left: 4px;
+  }
+  .logo-box {
+    display: flex;
     flex: none;
-    padding-left: 8px;
   }
   h1 {
-    font-size: 15px;
+    font-size: 14px;
     letter-spacing: -0.01em;
   }
   .toggle {
     margin-left: auto;
   }
   .new {
-    justify-content: flex-start;
     flex: none;
+    justify-content: flex-start;
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 0 12px;
+    font-weight: 600;
+    border-radius: 12px;
+  }
+  .search {
+    flex: none;
+    justify-content: flex-start;
     min-height: 34px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .search span {
+    flex: 1;
+    text-align: left;
+  }
+  kbd {
+    padding: 0 6px;
+    font:
+      12px ui-monospace,
+      monospace;
+    background: var(--raise);
+    border-radius: 5px;
   }
   .tree {
     flex: 1;
     min-height: 0;
     overflow: auto;
+    scrollbar-width: none;
+  }
+  .tree::-webkit-scrollbar {
+    display: none;
   }
   .project {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 4px;
-    margin: 12px 0 4px;
-    font-size: 12.5px;
-    font-weight: 600;
+    padding: 12px 0 4px;
     color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
   }
   .project-toggle {
     flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    padding: 3px 4px;
-    color: var(--text);
-    font-size: 12.5px;
+    gap: 8px;
+    min-width: 0;
+    min-height: 22px;
+    padding: 0 8px;
+    font-size: 11.5px;
     font-weight: 600;
-    border-radius: 6px;
   }
-  .project-toggle :global(svg) {
-    width: 13px;
-    height: 13px;
-    color: var(--muted);
+  .ava {
+    display: flex;
     flex: none;
   }
+  .ava > :global(*) {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+    line-height: 18px;
+    border-radius: 6px;
+  }
   .project-name {
-    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -429,16 +456,13 @@
   .project-right {
     position: relative;
     display: flex;
-    align-items: center;
     flex: none;
-    padding-right: 4px;
+    align-items: center;
+    padding-right: 8px;
   }
   .count {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--muted);
     font-variant-numeric: tabular-nums;
-    transition: opacity 0.12s;
+    transition: opacity var(--motion-fast);
   }
   .tools {
     position: absolute;
@@ -446,7 +470,7 @@
     display: flex;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.12s;
+    transition: opacity var(--motion-fast);
   }
   .project:hover .tools,
   .project:focus-within .tools {
@@ -461,7 +485,8 @@
     width: 22px;
     min-height: 22px;
   }
-  .tools :global(svg) {
+  .tools :global(svg),
+  .actions :global(svg) {
     width: 13px;
     height: 13px;
   }
@@ -469,129 +494,66 @@
     padding-left: 8px;
     color: var(--error);
   }
-  .threads {
+  .item {
     position: relative;
-    padding-left: 16px;
-  }
-  .threads > .item {
-    position: relative;
-    padding: 2px 0;
-  }
-  /* Curved connector line from the project trunk into each thread card. */
-  .threads > .item::before {
-    content: '';
-    position: absolute;
-    left: -9px;
-    top: 0;
-    width: 9px;
-    height: 52%;
-    border-left: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    border-bottom-left-radius: 7px;
-    pointer-events: none;
-  }
-  .threads > .item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: -9px;
-    top: 44%;
-    bottom: 0;
-    border-left: 1px solid var(--line);
-    pointer-events: none;
+    padding: 1px 0;
   }
   .session {
-    display: flex;
     flex-direction: column;
     align-items: stretch;
-    justify-content: center;
-    gap: 5px;
+    gap: 0;
     width: 100%;
-    padding: 7px 9px;
-    text-align: left;
+    padding: 8px 10px;
     font-weight: 400;
-    border-radius: 10px;
+    text-align: left;
+    border-radius: 11px;
   }
   button.session,
   button.session:hover {
     color: var(--text);
   }
+  button.session:hover {
+    background: color-mix(in srgb, var(--raise) 60%, transparent);
+  }
   button.session[aria-current='true'] {
     background: var(--surface);
-    box-shadow: var(--shadow);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
-  .top-row {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-  }
+  .top-row,
   .meta-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
-    padding-left: 25px;
-    font-size: 11px;
-    color: var(--muted);
   }
-  .meta-left {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
+  .session :global(.moon) {
+    width: 10px;
+    height: 10px;
+    margin: 0;
   }
-  .meta-left :global(svg) {
-    width: 11.5px;
-    height: 11.5px;
-    flex: none;
-    opacity: 0.8;
-  }
-  .branch,
+  .title,
   .state-label {
+    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .branch {
-    font-family: ui-monospace, 'JetBrains Mono', monospace;
-    font-size: 10.5px;
-  }
-  .sep,
-  .age {
-    flex: none;
-    font-variant-numeric: tabular-nums;
-  }
-  .agent-pill {
-    flex: none;
-    padding: 1px 6px;
-    font-size: 10px;
-    line-height: 1.4;
-    font-weight: 500;
+  .meta-row {
+    padding-left: 18px;
     color: var(--muted);
-    background: var(--raise);
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    font-size: 12px;
   }
-  .status-dot {
-    display: flex;
-    flex: none;
-    margin-left: auto;
-  }
-  .status-dot :global(.moon) {
-    width: 11px;
-    height: 11px;
-    margin: 0;
-  }
-  .status-dot.waiting {
+  .state-label.waiting_approval {
     color: var(--moon);
   }
-  /* The actions cover the end of the first line, which is cut before them. */
-  .item {
-    position: relative;
+  .state-label.error {
+    color: var(--error);
   }
+  .agent {
+    flex: none;
+  }
+  /* The actions cover the end of the first line, which is cut before them. */
   .actions {
     position: absolute;
     top: 4px;
@@ -612,10 +574,6 @@
     width: 24px;
     min-height: 24px;
   }
-  .actions :global(svg) {
-    width: 13px;
-    height: 13px;
-  }
   .item:hover .top-row,
   .item:has(:focus-visible) .top-row {
     padding-right: 92px;
@@ -629,189 +587,64 @@
     width: 11.5px;
     height: 11.5px;
   }
-  .actions button[aria-pressed='true'] {
+  .actions button[aria-pressed='true'],
+  .archive[aria-pressed='true'] {
     color: var(--accent);
   }
-  .title {
-    flex: 1;
-    min-width: 0;
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12.5px;
-    font-weight: 500;
-  }
-  button.session[aria-current='true'] .title {
-    font-weight: 600;
+  .archive[aria-pressed='true'] {
+    background: var(--raise);
   }
   .rename {
     width: 100%;
-    margin-top: 1px;
   }
   .archived {
     opacity: 0.6;
   }
-  .mark {
-    position: relative;
-    display: flex;
-    flex: none;
-  }
-  .badge {
-    position: absolute;
-    right: -6px;
-    bottom: -5px;
-    display: flex;
-    background: var(--canvas);
-    border-radius: 50%;
-    padding: 1px;
-  }
-  .badge :global(.moon) {
-    width: 10px;
-    height: 10px;
-    margin: 0;
-  }
-  .collapsed .mark {
-    margin-top: 0;
-  }
-  .archive[aria-pressed='true'] {
-    background: var(--raise);
-    color: var(--accent);
-  }
   .foot {
     display: flex;
     align-items: center;
-    gap: 2px;
-  }
-  .logo-box {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-  }
-  .sep-line {
-    width: 24px;
-    height: 1px;
-    margin: 0 auto;
-    background: var(--line);
-    flex: none;
+    gap: 8px;
   }
   .collapsed {
-    width: 60px;
-    padding: 10px 6px 8px;
     align-items: center;
-    gap: 8px;
+    width: 60px;
+    padding: 14px 6px 10px;
   }
   .collapsed .brand {
     flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    width: 100%;
-    height: auto;
     padding: 0;
-  }
-  .collapsed .logo-box {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--raise);
-    border: 1px solid var(--line);
-  }
-  .collapsed .dev {
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    padding: 1px 5px;
-    line-height: 1.25;
-  }
-  .collapsed .toggle {
-    margin: 0;
-    width: 34px;
-    min-height: 26px;
-    border-radius: 7px;
   }
   .collapsed .new {
+    justify-content: center;
     width: 38px;
     min-height: 38px;
-    justify-content: center;
     padding: 0;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--accent) 16%, var(--raise));
-    color: var(--accent);
-    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-    box-shadow: none;
   }
   .collapsed .tree {
-    width: 100%;
-    scrollbar-width: none;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 2px 0;
+    width: 100%;
   }
-  .collapsed .tree::-webkit-scrollbar {
-    display: none;
+  .collapsed .ava {
+    margin-top: 14px;
   }
   .collapsed .item {
     display: flex;
     justify-content: center;
-    width: 100%;
   }
   .collapsed .session {
-    position: relative;
-    flex-direction: row;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    min-height: 38px;
+    width: 30px;
+    min-height: 24px;
     padding: 0;
-    border-radius: 10px;
   }
   .collapsed .session[aria-current='true'] {
-    background: var(--raise);
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .collapsed .session[aria-current='true']::before {
-    content: '';
-    position: absolute;
-    left: -11px;
-    top: 9px;
-    bottom: 9px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--accent);
-  }
-  .collapsed .mark {
-    width: 24px;
-    height: 24px;
-    margin: 0;
-    display: grid;
-    place-items: center;
-  }
-  .collapsed .mark > :global(img),
-  .collapsed .mark > :global(span:not(.badge)) {
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
-    font-size: 11px;
-    line-height: 24px;
-  }
-  .collapsed .badge {
-    right: -3px;
-    bottom: -3px;
-    background: var(--canvas);
-    padding: 1.5px;
+    background: var(--surface);
+    box-shadow: none;
   }
   .collapsed .foot {
     flex-direction: column;
-    width: 100%;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-  }
-  .collapsed .foot button {
-    width: 34px;
-    min-height: 30px;
   }
 </style>

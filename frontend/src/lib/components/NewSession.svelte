@@ -25,7 +25,7 @@
   import FolderButton from './FolderButton.svelte';
   import FirstCommitDialog from './FirstCommitDialog.svelte';
   import Icon from './Icon.svelte';
-  import ModelPicker from './ModelPicker.svelte';
+  import AgentPicker from './AgentPicker.svelte';
   import Picker from './Picker.svelte';
 
   export interface Choice {
@@ -194,28 +194,12 @@
   {#if isolate && canCopy}<PrepButton projectId={project.id} />{/if}
 {/snippet}
 
-{#snippet under()}
-  <div class="under">
-    <FolderButton name={project.name} />
-    {@render tree()}
-    {#if !none}
-      <BranchPicker projectId={project.id} onfail={(error) => (failure = errorText(error))} />
-    {/if}
-    {#if !term}
-      <label
-        class={['chip', 'tree', { on: questionOn }]}
-        title={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
-      >
-        <input
-          type="checkbox"
-          bind:checked={questionOn}
-          aria-label={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
-        />
-        <Icon name="question" />
-        <span>{texts.questionToggle}</span>
-      </label>
-    {/if}
-  </div>
+{#snippet folderChips()}
+  <FolderButton name={project.name} />
+  {@render tree()}
+  {#if !none}
+    <BranchPicker projectId={project.id} onfail={(error) => (failure = errorText(error))} />
+  {/if}
 {/snippet}
 
 {#if asking}
@@ -281,20 +265,14 @@
             >
               <Icon name="clip" />
             </button>
-            <Picker
-              label={texts.agent}
-              value={agentId}
-              shown={texts.providers[agentId]}
-              entries={providerEntries(app.preferences)}
-              onpick={(id) => {
+            <AgentPicker
+              {agentId}
+              onprovider={(id) => {
                 pickAgent(id);
                 failure = '';
               }}
-              onsetup={() => (app.settingsOpen = true)}
+              onfail={(text) => (failure = text)}
             />
-            {#if !blocked}
-              <ModelPicker {agentId} onfail={(text) => (failure = text)} />
-            {/if}
             <fieldset class="seg">
               <legend class="hidden">{texts.permissions}</legend>
               <label title={texts.askPermission}>
@@ -318,6 +296,19 @@
                 <Icon name="zap" />
               </label>
             </fieldset>
+            {@render folderChips()}
+            <label
+              class={['chip', 'tree', { on: questionOn }]}
+              title={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
+            >
+              <input
+                type="checkbox"
+                bind:checked={questionOn}
+                aria-label={questionOn ? texts.questionToggleOn : texts.questionToggleOff}
+              />
+              <Icon name="question" />
+              <span>{texts.questionToggle}</span>
+            </label>
           </div>
           <button
             class="primary send"
@@ -331,7 +322,9 @@
         </div>
       </div>
     {/if}
-    {@render under()}
+    {#if term}
+      <div class="under">{@render folderChips()}</div>
+    {/if}
     {#if project.missing}<p class="danger">{texts.missingFolder}</p>{/if}
     {#if blocked}
       <p class="danger">
@@ -361,7 +354,7 @@
   }
   .box {
     display: grid;
-    gap: 14px;
+    gap: 18px;
     width: 100%;
     max-width: 720px;
     margin: auto;
@@ -374,30 +367,32 @@
   h2 {
     font-size: 24px;
     font-weight: 600;
-    letter-spacing: -0.022em;
-    margin-bottom: 8px;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
+  /* The same floating box of the conversation (ChatComposer.svelte). */
   .card {
     position: relative;
-    padding: 10px;
+    padding: 12px 12px 10px 14px;
     text-align: left;
     background: var(--raise);
-    border-radius: 18px;
-    box-shadow: var(--shadow);
+    border-radius: 22px;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 16px 40px -18px #000c;
+    container-type: inline-size;
   }
   .card:focus-within {
     box-shadow:
-      0 0 0 1px var(--accent),
-      var(--shadow);
+      0 0 0 1px color-mix(in srgb, var(--accent) 65%, var(--line)),
+      0 16px 40px -18px #000c;
   }
   textarea {
     width: 100%;
-    min-height: 92px;
-    padding: 6px 8px;
+    min-height: 52px;
+    padding: 0 4px 8px;
     resize: none;
     font: inherit;
-    font-size: 14.5px;
     color: inherit;
     background: none;
     border: 0;
@@ -406,13 +401,12 @@
   .bar {
     display: flex;
     gap: 8px;
-    align-items: flex-end;
+    align-items: center;
   }
   .controls {
     display: flex;
     flex: 1;
-    flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px;
     align-items: center;
     min-width: 0;
   }
@@ -444,7 +438,7 @@
   }
   .seg label:has(input:checked) {
     background-color: var(--raise);
-    color: var(--text);
+    color: var(--accent);
   }
   .seg label.all:has(input:checked) {
     background-color: var(--del-bg);
@@ -463,8 +457,15 @@
     opacity: 0.45;
     cursor: default;
   }
-  .box .under {
-    margin-top: -8px;
+  .under {
+    justify-content: center;
+  }
+  /* With little room the labels give way to their icons. */
+  @container (max-width: 620px) {
+    .controls :global(.chip span),
+    .controls :global(.chip svg ~ svg) {
+      display: none;
+    }
   }
   .send {
     width: 34px;

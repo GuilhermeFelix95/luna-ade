@@ -1,0 +1,213 @@
+<script lang="ts">
+  import type { Session } from '../../../bindings/luna/internal/core';
+  import { stepsDone } from '../plan.ts';
+  import { app, saveLayout, showPanel } from '../state.svelte.ts';
+  import { texts } from '../texts.ts';
+  import Icon from './Icon.svelte';
+
+  // The changes and the plan of the session, floating at the right. Each one is
+  // minimized to a pill in the header (App.svelte), and stays so.
+  let { session }: { session: Session } = $props();
+
+  const files = $derived(app.changes[session.id] ?? []);
+  const steps = $derived(app.plans[session.id] ?? []);
+  const working = $derived(['starting', 'running'].includes(session.status));
+
+  function minimize(card: 'hideChanges' | 'hidePlan') {
+    app[card] = true;
+    saveLayout();
+  }
+</script>
+
+<div class="floats">
+  {#if files.length && !app.hideChanges}
+    <section aria-label={texts.changes}>
+      <header>
+        <b>{texts.changes}</b>
+        <small>{texts.fileCount(files.length)}</small>
+        <button
+          class="quiet icon"
+          title={texts.minimize}
+          aria-label={`${texts.minimize}: ${texts.changes}`}
+          onclick={() => minimize('hideChanges')}
+        >
+          <Icon name="min" />
+        </button>
+      </header>
+      <ul>
+        {#each files as file (file.path)}
+          <li title={file.path}>
+            <Icon name="file" />
+            <span class="name">{file.path}</span>
+            {#if file.added}<span class="add">+{file.added}</span>{/if}
+            {#if file.removed}<span class="del">−{file.removed}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+      <button class="review" onclick={() => showPanel('diff')}>{texts.review}</button>
+    </section>
+  {/if}
+  {#if steps.length && !app.hidePlan}
+    <section aria-label={texts.plan}>
+      <header>
+        <b>{texts.plan}</b>
+        <small>{texts.stepCount(stepsDone(steps), steps.length)}</small>
+        <button
+          class="quiet icon"
+          title={texts.minimize}
+          aria-label={`${texts.minimize}: ${texts.plan}`}
+          onclick={() => minimize('hidePlan')}
+        >
+          <Icon name="min" />
+        </button>
+      </header>
+      <!-- Steps come from the agent: shown as text only. -->
+      <ol aria-live="polite">
+        {#each steps as step, i (i)}
+          <li class={step.status}>
+            <span class={['mark', step.status, { working }]} aria-hidden="true">
+              {#if step.status === 'completed'}<Icon name="check" />{/if}
+            </span>
+            <span class="step">{step.content}</span>
+            <span class="hidden">{texts.stepStatus[step.status] ?? step.status}</span>
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
+</div>
+
+<style>
+  .floats {
+    position: absolute;
+    top: 58px;
+    right: 14px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 272px;
+    max-height: calc(100% - 76px);
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  section {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px 14px;
+    background: var(--raise);
+    border-radius: 16px;
+    box-shadow: 0 14px 34px -22px #000d;
+    animation: card-in var(--motion-spring) backwards;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  header b {
+    flex: 1;
+  }
+  small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  header button {
+    width: 24px;
+    min-height: 24px;
+  }
+  ul,
+  ol {
+    display: grid;
+    gap: 6px;
+    max-height: 220px;
+    overflow: auto;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    font-size: 12px;
+  }
+  ol li {
+    align-items: flex-start;
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .add {
+    color: var(--add);
+  }
+  .del {
+    color: var(--error);
+  }
+  .review {
+    margin-top: 3px;
+    font-size: 13px;
+    background: var(--surface);
+    border-radius: 10px;
+  }
+  .step {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .completed .step {
+    color: var(--muted);
+  }
+  .in_progress .step {
+    font-weight: 600;
+  }
+  .mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    border: 1.5px dashed var(--muted);
+    border-radius: 50%;
+  }
+  .mark.completed {
+    color: var(--add);
+    border: 0;
+  }
+  .mark.completed :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .mark.in_progress {
+    border: 1.5px solid var(--accent);
+    border-top-color: transparent;
+  }
+  .mark.in_progress.working {
+    animation: spin 0.9s linear infinite;
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    section,
+    .mark.in_progress.working {
+      animation: none;
+    }
+  }
+</style>

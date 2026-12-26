@@ -1,6 +1,8 @@
 <script lang="ts">
   const paths = {
     plus: 'M12 5v14M5 12h14',
+    min: 'M5 12h14',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     left: 'M15 6l-6 6 6 6',
     right: 'M9 6l6 6-6 6',
     down: 'M6 9l6 6 6-6',

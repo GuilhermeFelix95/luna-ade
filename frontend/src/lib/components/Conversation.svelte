@@ -16,6 +16,7 @@
   import { setFileLinks } from '../filelinks.ts';
   import { namesIn, withoutFolder } from '../files.ts';
   import { moodOf, type Mood } from '../mood.ts';
+  import { latestPlan } from '../plan.ts';
   import { sendMessage } from '../plugins/plugins.svelte.ts';
   import {
     formatQuestionReply,
@@ -61,6 +62,11 @@
   const footers = $derived(answerFooters(items, busy));
   const grouped = $derived(blocks(items));
   const queue = $derived(app.queues[session.id] ?? []);
+  // For the floating card.
+  $effect(() => {
+    const steps = latestPlan(items);
+    if (steps) app.plans[session.id] = steps;
+  });
   const lastSeq = $derived(items.at(-1)?.seq ?? -1);
   const planningTurn = $derived(isPlanningTurn(items, questionOn));
   const lastUserSeq = $derived.by(() => {
@@ -521,7 +527,7 @@
   .down {
     position: absolute;
     bottom: 12px;
-    left: 50%;
+    left: calc(50% - var(--cards, 0px) / 2);
     width: 34px;
     height: 34px;
     padding: 0;
@@ -547,8 +553,8 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    overflow: auto;
-    padding: 20px max(20px, calc(50% - 350px)) 24px;
+    overflow: hidden scroll; /* the bar's room is always kept: see .dockwrap */
+    padding: 20px calc(var(--side) + var(--cards, 0px)) 14px var(--side);
   }
   .content {
     display: flex;
@@ -567,7 +573,7 @@
     flex: none;
     max-height: 34vh;
     overflow-y: auto;
-    padding: 0 max(20px, calc(50% - 350px)) 8px;
+    padding: 0 calc(var(--side) + var(--cards, 0px) + 8px) 8px var(--side);
     animation: pinned-in var(--motion-spring);
   }
   .mood {
