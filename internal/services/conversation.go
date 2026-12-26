@@ -89,6 +89,9 @@ func (s *Sessions) save(id string, item *core.Item) {
 func (s *Sessions) flush(id string, c *chat) {
 	if c.stream != nil {
 		c.stream.Text = c.streamBuf.String()
+		if c.stream.Type == core.ItemMessage {
+			s.capturePictures(id, c.stream)
+		}
 		s.save(id, c.stream)
 		c.streamBuf.Reset()
 		c.stream, c.dirty = nil, false
@@ -211,6 +214,9 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		sent := s.withGuide(text, expandWith(s.ctx, text, conv, &timedOut)) // may wait for the agent's commands
 		if s.Plugins != nil {
 			sent = s.Plugins.RunPromptHooks(s.ctx, "send", v.ID, v.AgentID, sent)
+			if s.Plugins.Enabled(BuiltinWorktreePluginID) && strings.HasPrefix(v.Branch, "luna/") && s.owns(v.Worktree) {
+				sent += "\n\n[Hook Worktree: esta conversa abriu em uma worktree com nome genérico (`" + v.Branch + "`). Antes de começar a implementar, chame a ferramenta `plugin__worktree-por-conversa__rename_worktree` (servidor MCP `luna-plugins`) uma única vez com `type` (`feat`, `fix`, `refactor`, etc.), `slug` curto em kebab-case e `title` legível para renomear a branch e o título da conversa conforme o pedido do usuário.]"
+			}
 		}
 		c.mu.Lock()
 		if timedOut {

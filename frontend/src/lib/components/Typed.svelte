@@ -16,6 +16,7 @@
     children: Snippet<[string]>;
   } = $props();
 
+  const MIN_FRAME_MS = 32;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let shown = $state(untrack(() => (fresh && !still ? 0 : text.length)));
   let carry = 0;
@@ -24,6 +25,10 @@
 
   function step(now: number) {
     const dt = now - before;
+    if (dt < MIN_FRAME_MS && shown < text.length) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
     before = now;
     const res = revealAdvance(text, shown, carry, dt);
     carry = res.carry;

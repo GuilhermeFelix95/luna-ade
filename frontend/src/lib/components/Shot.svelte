@@ -2,8 +2,11 @@
   import { texts } from '../texts.ts';
   import Icon from './Icon.svelte';
 
-  // A picture an agent sent, kept by Luna. It can be folded away; a click shows
-  // it over the whole window.
+  import { openVisual } from '../visuals.svelte.ts';
+  function open() {
+    if (look === 'fold') openVisual(name.split('/')[0], undefined, name);
+    else full = true;
+  }
   // inline: in the text of a message. thumb: in the message box.
   let { name, look = 'fold' }: { name: string; look?: 'fold' | 'inline' | 'thumb' } = $props();
 
@@ -15,7 +18,11 @@
 </script>
 
 {#snippet shot()}
-  <button class={['shot', look]} aria-label={texts.enlargeImage} onclick={() => (full = true)}>
+  <button
+    class={['shot', look]}
+    aria-label={look === 'fold' ? 'Abrir no Visuals' : texts.enlargeImage}
+    onclick={open}
+  >
     <img src={`/session-images/${name}`} alt={texts.agentImage} />
   </button>
 {/snippet}
@@ -42,7 +49,7 @@
 <style>
   details {
     justify-self: start;
-    width: min(420px, 100%);
+    width: min(240px, 100%);
   }
   summary {
     margin-bottom: 6px;
@@ -63,6 +70,10 @@
     height: auto;
     border-radius: 12px;
     box-shadow: 0 0 0 1px var(--line);
+  }
+  .fold img {
+    max-height: 200px;
+    object-fit: contain;
   }
   .inline {
     /* Not a percentage: the bubble takes its width from what it holds. */

@@ -169,3 +169,63 @@ func TestBuiltinWorktreePluginAutoIsolates(t *testing.T) {
 		t.Fatalf("expected auto worktree, got branch=%q worktree=%q", auto.Branch, auto.Worktree)
 	}
 }
+
+func TestBuiltinWorktreePluginRenameTool(t *testing.T) {
+	f := newFixture(t, "true")
+	plugins := NewPlugins(f.sessions.store, filepath.Join(f.data, "plugins"), false)
+	plugins.SetWorktreeRenamer(f.sessions.RenameWorktree)
+	f.sessions.Plugins = plugins
+
+	if len(plugins.Tools()) != 0 {
+		t.Fatalf("expected no tools while disabled, got %d", len(plugins.Tools()))
+	}
+	if err := plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	tools := plugins.Tools()
+	if len(tools) != 1 || tools[0].PluginID != BuiltinWorktreePluginID || tools[0].Tool.Name != "rename_worktree" {
+		t.Fatalf("unexpected tools: %+v", tools)
+	}
+
+	p, err := f.projects.Add(f.repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := plugins.CallTool(BuiltinWorktreePluginID, "rename_worktree",
+		[]byte(`{"type":"feat","slug":"login-oauth","title":"Login com OAuth"}`), first.ID)
+	if err != nil {
+		t.Fatalf("rename_worktree failed: %v", err)
+	}
+	if !strings.Contains(string(raw), `"branch":"feat/login-oauth"`) || !strings.Contains(string(raw), `"title":"Login com OAuth"`) {
+		t.Fatalf("unexpected tool output: %s", raw)
+	}
+	updated, err := f.sessions.store.Session(first.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Branch != "feat/login-oauth" || updated.Title != "Login com OAuth" {
+		t.Fatalf("session not updated: branch=%q title=%q", updated.Branch, updated.Title)
+	}
+
+	// Second session with the same slug resolves branch collision with short id suffix.
+	second, err := f.sessions.Create(p.ID, core.AgentClaudeACP, "", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plugins.CallTool(BuiltinWorktreePluginID, "rename_worktree",
+		[]byte(`{"type":"feat","slug":"login-oauth","title":"Login OAuth v2"}`), second.ID); err != nil {
+		t.Fatalf("second rename_worktree failed: %v", err)
+	}
+	updated2, err := f.sessions.store.Session(second.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBranch := "feat/login-oauth-" + second.ID[:4]
+	if updated2.Branch != wantBranch || updated2.Title != "Login OAuth v2" {
+		t.Fatalf("collision fallback failed: got branch=%q want=%q title=%q", updated2.Branch, wantBranch, updated2.Title)
+	}
+}

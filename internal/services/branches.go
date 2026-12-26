@@ -1,7 +1,9 @@
 package services
 
 import (
+	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -70,6 +72,77 @@ func (s *Sessions) SwitchBranch(projectID, sessionID, name string, create bool) 
 		}
 	}
 	return BranchState{Current: current, Branches: list}, nil
+}
+
+var allowedWorktreeBranchTypes = []string{
+	"feat", "fix", "refactor", "chore", "docs", "test", "perf", "ci", "build", "style",
+}
+
+// RenameWorktree renames an isolated session's git branch (using <type>/<slug>,
+// adding a short suffix on collision) and optionally updates the session title.
+// The worktree directory on disk is kept intact so running processes keep their cwd.
+func (s *Sessions) RenameWorktree(sessionID, branchType, featureSlug, title string) (core.Session, error) {
+	v, p, err := s.load(sessionID)
+	if err != nil {
+		return core.Session{}, err
+	}
+	if v.Branch == "" || !s.owns(v.Worktree) {
+		return core.Session{}, core.ErrNotIsolated
+	}
+	if err := s.workdir(v, p); err != nil {
+		return core.Session{}, err
+	}
+	kind := strings.ToLower(strings.TrimSpace(branchType))
+	if !slices.Contains(allowedWorktreeBranchTypes, kind) {
+		kind = "feat"
+	}
+	part := slug(featureSlug)
+	if part == "" || part == "sessao" {
+		if t := slug(title); t != "" && t != "sessao" {
+			part = t
+		}
+	}
+	if part == "" {
+		return core.Session{}, core.ErrNoMessage
+	}
+	current, existing, err := git.Branches(v.Worktree)
+	if err != nil {
+		return core.Session{}, err
+	}
+	oldBranch := current
+	if oldBranch == "" {
+		oldBranch = v.Branch
+	}
+	candidate := kind + "/" + part
+	if candidate != oldBranch && slices.Contains(existing, candidate) {
+		short := v.ID
+		if len(short) > 4 {
+			short = short[:4]
+		}
+		candidate = kind + "/" + part + "-" + short
+		for i := 2; candidate != oldBranch && slices.Contains(existing, candidate); i++ {
+			candidate = fmt.Sprintf("%s/%s-%s-%d", kind, part, short, i)
+		}
+	}
+	if candidate != oldBranch {
+		if err := git.RenameBranch(v.Worktree, oldBranch, candidate); err != nil {
+			return core.Session{}, err
+		}
+	}
+	if err := s.store.UpdateBranch(v.ID, candidate, now()); err != nil {
+		return core.Session{}, err
+	}
+	v.Branch = candidate
+	if trimmed := strings.TrimSpace(title); trimmed != "" {
+		if err := s.Rename(v.ID, trimmed); err != nil {
+			return core.Session{}, err
+		}
+		if r := []rune(trimmed); len(r) > maxTitle {
+			trimmed = string(r[:maxTitle])
+		}
+		v.Title = trimmed
+	}
+	return v, nil
 }
 
 // WorktreeEntry describes a git worktree along with whether it is currently

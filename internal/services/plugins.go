@@ -106,18 +106,30 @@ type Plugins struct {
 	dir   string
 	safe  bool // started with --no-plugins: nothing is loaded
 
-	mu        sync.Mutex
-	round     int
-	closed    bool
-	gen       map[string]int // incremented on every Load/forget/Close to drop stale loads
-	loaded    map[string]loaded
-	served    map[string][]byte // by address
-	programs  map[string]*program
-	manifests map[string]Plugin
-	driverSub map[string]*driverSub
-	mcp       *pluginMCPServer
+	mu             sync.Mutex
+	round          int
+	closed         bool
+	gen            map[string]int // incremented on every Load/forget/Close to drop stale loads
+	loaded         map[string]loaded
+	served         map[string][]byte // by address
+	programs       map[string]*program
+	manifests      map[string]Plugin
+	driverSub      map[string]*driverSub
+	mcp            *pluginMCPServer
+	renameWorktree func(sessionID, branchType, slug, title string) (core.Session, error)
 	// OnEvent, if set, receives unsolicited push events from a plugin's Go program.
 	OnEvent func(pluginID, event string, data json.RawMessage)
+}
+
+// SetWorktreeRenamer wires the session worktree renamer used by the official
+// worktree-por-conversa plugin's built-in MCP tool.
+func (p *Plugins) SetWorktreeRenamer(fn func(sessionID, branchType, slug, title string) (core.Session, error)) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	p.renameWorktree = fn
+	p.mu.Unlock()
 }
 
 // NewPlugins reads plugins from dir.
@@ -137,16 +149,46 @@ func NewPlugins(store *sqlite.Store, dir string, safe bool) *Plugins {
 
 // BuiltinWorktreePluginID is the official hook plugin that creates an isolated
 // git worktree automatically whenever a new conversation is opened in a Git project.
-const BuiltinWorktreePluginID = "worktree-por-conversa"
+const (
+	BuiltinWorktreePluginID       = "worktree-por-conversa"
+	builtinWorktreeRenameToolName = "rename_worktree"
+)
+
+func builtinWorktreeRenameTool() PluginTool {
+	return PluginTool{
+		Name:        builtinWorktreeRenameToolName,
+		Description: "Renomeia a branch Git da worktree atual para <type>/<slug> (ex: feat/login-oauth, fix/corrigir-timeout, refactor/parser) e atualiza o título da conversa na Luna.",
+		InputSchema: json.RawMessage(`{
+			"type": "object",
+			"properties": {
+				"type": {
+					"type": "string",
+					"enum": ["feat", "fix", "refactor", "chore", "docs", "test", "perf", "ci", "build", "style"],
+					"description": "Tipo da alteração para o prefixo da branch (ex: feat, fix, refactor)."
+				},
+				"slug": {
+					"type": "string",
+					"description": "Slug curto em kebab-case descrevendo a feature (ex: login-oauth)."
+				},
+				"title": {
+					"type": "string",
+					"description": "Título curto e legível para a conversa na Luna (ex: Login com OAuth)."
+				}
+			},
+			"required": ["type", "slug", "title"]
+		}`),
+	}
+}
 
 var builtinPlugins = []Plugin{
 	{
 		ID:          BuiltinWorktreePluginID,
 		Name:        "Worktree por conversa",
-		Version:     "1.0.0",
-		Description: "Plugin oficial (hook): ao ativar, toda nova conversa em um projeto Git já abre em uma worktree isolada própria.",
+		Version:     "1.1.0",
+		Description: "Plugin oficial (hook): abre toda nova conversa em um projeto Git em uma worktree isolada e permite que a IA renomeie a branch (<tipo>/<slug>) e o título da conversa no 1º turno.",
 		Source:      "oficial",
-		Hooks:       []string{"session:create"},
+		Hooks:       []string{"session:create", "prompt"},
+		Tools:       []PluginTool{builtinWorktreeRenameTool()},
 	},
 }
 

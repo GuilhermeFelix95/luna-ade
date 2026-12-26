@@ -69,7 +69,9 @@
                   fresh={fresh.has(step.seq)}
                   writing={writing && step.seq === steps.at(-1)?.seq}
                 >
-                  {#snippet children(text)}<Markdown {text} />{/snippet}
+                  {#snippet children(text)}
+                    <Markdown {text} streaming={writing && step.seq === steps.at(-1)?.seq} />
+                  {/snippet}
                 </Typed>
               </div>
             {/if}

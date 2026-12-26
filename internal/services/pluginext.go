@@ -88,9 +88,16 @@ func (p *Plugins) Tools() []PluginToolSpec {
 	if p == nil || p.safe {
 		return nil
 	}
+	worktreeOn := p.Enabled(BuiltinWorktreePluginID)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	var out []PluginToolSpec
+	if worktreeOn && p.renameWorktree != nil {
+		out = append(out, PluginToolSpec{
+			PluginID: BuiltinWorktreePluginID,
+			Tool:     builtinWorktreeRenameTool(),
+		})
+	}
 	for id, m := range p.manifests {
 		if p.programs[id] == nil {
 			continue
@@ -132,7 +139,7 @@ func (p *Plugins) AgentTools(sessionID string) []agent.Tool {
 			Name:             name,
 			Description:      spec.Tool.Description,
 			Schema:           schema,
-			RequiresApproval: true,
+			RequiresApproval: spec.PluginID != BuiltinWorktreePluginID,
 			Run: func(ctx context.Context, input json.RawMessage) (string, error) {
 				raw, err := p.CallToolContext(ctx, pluginID, toolName, input, sessionID)
 				if err != nil {
@@ -159,6 +166,33 @@ func (p *Plugins) CallTool(pluginID, name string, args json.RawMessage, sessionI
 func (p *Plugins) CallToolContext(ctx context.Context, pluginID, name string, args json.RawMessage, sessionID string) (json.RawMessage, error) {
 	if p == nil || p.safe {
 		return nil, errors.New("plugins desabilitados")
+	}
+	if pluginID == BuiltinWorktreePluginID && name == builtinWorktreeRenameToolName {
+		if !p.Enabled(BuiltinWorktreePluginID) {
+			return nil, errors.New("plugin worktree-por-conversa está desativado")
+		}
+		p.mu.Lock()
+		renamer := p.renameWorktree
+		p.mu.Unlock()
+		if renamer == nil {
+			return nil, errors.New("renomeador de worktree indisponível")
+		}
+		var in struct {
+			Type  string `json:"type"`
+			Slug  string `json:"slug"`
+			Title string `json:"title"`
+		}
+		if err := json.Unmarshal(args, &in); err != nil {
+			return nil, errors.New("argumentos inválidos")
+		}
+		v, err := renamer(sessionID, in.Type, in.Slug, in.Title)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(struct {
+			Branch string `json:"branch"`
+			Title  string `json:"title"`
+		}{Branch: v.Branch, Title: v.Title})
 	}
 	p.mu.Lock()
 	running := p.programs[pluginID]
