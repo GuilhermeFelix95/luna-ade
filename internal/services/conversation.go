@@ -552,6 +552,10 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 			delete(c.dirtyTools, e.ID)
 			delete(c.unsavedTools, e.ID)
 			s.save(id, item)
+			// Release finished tool outputs from RAM once persisted to SQLite.
+			if !isActiveToolStatus(item.Status) {
+				delete(c.tools, e.ID)
+			}
 		}
 	case drivers.Plan:
 		s.flush(id, c)

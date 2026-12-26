@@ -112,6 +112,10 @@ CREATE TABLE IF NOT EXISTS native_history (
 	payload    TEXT NOT NULL,
 	PRIMARY KEY (session_id, idx)
 );
+`, `
+DELETE FROM settings
+WHERE (key LIKE 'question:%' OR key LIKE 'prep_due:%' OR key LIKE 'pushed:%' OR key LIKE 'browser:%')
+	AND substr(key, instr(key, ':') + 1) NOT IN (SELECT id FROM sessions);
 `}
 
 // Store is a SQLite database.
@@ -437,12 +441,33 @@ func (s *Store) Rename(id, title string) error {
 	return one(s.db.Exec("UPDATE sessions SET title = ? WHERE id = ?", title, id))
 }
 
-// DeleteSession removes the record.
+// DeleteSession removes the record along with its FTS index rows and
+// session-scoped settings.
 func (s *Store) DeleteSession(id string) error {
 	if err := one(s.db.Exec("DELETE FROM sessions WHERE id = ?", id)); err != nil {
 		return err
 	}
 	_, _ = s.db.Exec("DELETE FROM events_fts WHERE session_id = ?", id)
+	_, _ = s.db.Exec("DELETE FROM settings WHERE key IN (?, ?, ?, ?)",
+		"question:"+id, "prep_due:"+id, "pushed:"+id, "browser:"+id)
+	return nil
+}
+
+// CompactIfNeeded runs VACUUM when at least half of the database pages are free
+// (and at least 128 pages are free), reclaiming disk space without slowing down
+// startup.
+func (s *Store) CompactIfNeeded() error {
+	var pageCount, freeCount int64
+	if err := s.db.QueryRow("PRAGMA page_count").Scan(&pageCount); err != nil {
+		return err
+	}
+	if err := s.db.QueryRow("PRAGMA freelist_count").Scan(&freeCount); err != nil {
+		return err
+	}
+	if freeCount >= 128 && freeCount*2 >= pageCount {
+		_, err := s.db.Exec("VACUUM")
+		return err
+	}
 	return nil
 }
 

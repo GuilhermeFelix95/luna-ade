@@ -68,3 +68,40 @@ func TestSearchFTS5SpecialCasesAndNextSeq(t *testing.T) {
 		t.Fatalf("expected 0 hits after DeleteSession, got %+v", hits)
 	}
 }
+
+func TestDeleteSessionCleansSettingsAndCompactIfNeeded(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "cleanup.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+
+	if _, err := s.AddProject(core.Project{ID: "p", Name: "p", Path: "/p"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddSession(core.Session{
+		ID: "s1", ProjectID: "p", AgentID: "claude-acp", Title: "T", Worktree: "/p", Status: "idle",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"question:s1", "prep_due:s1", "pushed:s1", "browser:s1", "notify"} {
+		if err := s.SetSetting(k, "on"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.DeleteSession("s1"); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"question:s1", "prep_due:s1", "pushed:s1", "browser:s1"} {
+		v, err := s.Setting(k)
+		if err != nil || v != "" {
+			t.Fatalf("expected setting %q removed, got (%q, %v)", k, v, err)
+		}
+	}
+	if v, err := s.Setting("notify"); err != nil || v != "on" {
+		t.Fatalf("global setting 'notify' was altered: (%q, %v)", v, err)
+	}
+	if err := s.CompactIfNeeded(); err != nil {
+		t.Fatalf("CompactIfNeeded error: %v", err)
+	}
+}
