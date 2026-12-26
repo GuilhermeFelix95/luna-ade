@@ -89,6 +89,16 @@ func Root(dir string) (string, error) {
 	return root, nil
 }
 
+// GitDir returns the absolute path to the git metadata directory of dir
+// (handles both regular repos and linked worktrees where .git is a file).
+func GitDir(dir string) (string, error) {
+	out, err := runRead(dir, "rev-parse", "--path-format=absolute", "--git-dir")
+	if err != nil {
+		return "", fmt.Errorf("%w: not a repository", core.ErrGit)
+	}
+	return out, nil
+}
+
 // Head returns the current commit.
 func Head(dir string) (string, error) {
 	head, err := runRead(dir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")

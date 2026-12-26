@@ -284,6 +284,11 @@ func (s *Sessions) Shutdown() {
 	s.catalog.Lock()
 	s.cancel()
 	s.catalog.Unlock()
+	s.visibleMu.Lock()
+	w := s.watcher
+	s.watcher = nil
+	s.visibleMu.Unlock()
+	w.close()
 	s.mu.Lock()   // no spare is being started past this point
 	s.mu.Unlock() //nolint:staticcheck
 	s.background.Wait()

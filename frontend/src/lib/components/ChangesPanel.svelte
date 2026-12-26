@@ -136,14 +136,22 @@
     const offOutput = Events.On('terminal.output', ({ data }) => {
       if (data.sessionId === id) later();
     });
+    const offWatch = Events.On('worktree.changed', ({ data }) => {
+      if (data.sessionId === id && visible) later();
+    });
     window.addEventListener('focus', later); // edits made outside Luna
+    // Fallback poll only when fsnotify is not actively watching this worktree.
     const poll = setInterval(() => {
-      if (visible && document.hasFocus()) void refresh();
-    }, 3000);
+      if (!visible || !document.hasFocus()) return;
+      void Sessions.WatchingWorktree(id).then((watched) => {
+        if (!watched && alive && visible && document.hasFocus()) void refresh();
+      });
+    }, 5000);
     return () => {
       alive = false;
       offItem();
       offOutput();
+      offWatch();
       window.removeEventListener('focus', later);
       clearInterval(poll);
       clearTimeout(timer);

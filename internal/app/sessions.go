@@ -172,6 +172,9 @@ func (s *Sessions) Wake(id string) error { return s.service.Wake(id) }
 // SetVisible records which sessions are currently visible in the UI.
 func (s *Sessions) SetVisible(ids []string) { s.service.SetVisible(ids) }
 
+// WatchingWorktree reports whether fsnotify is actively watching the session's worktree.
+func (s *Sessions) WatchingWorktree(id string) bool { return s.service.WatchingWorktree(id) }
+
 // WakeNew is Wake for the new session screen.
 func (s *Sessions) WakeNew(projectID, agentID string, allowAll, isolate bool) error {
 	return s.service.WakeNew(projectID, agentID, allowAll, isolate)

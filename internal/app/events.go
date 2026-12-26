@@ -49,6 +49,11 @@ type CodexLogin struct {
 	Error string `json:"error,omitempty"`
 }
 
+// WorktreeChanged notifies the UI that files or git refs changed in a session's worktree.
+type WorktreeChanged struct {
+	SessionID string `json:"sessionId"`
+}
+
 func init() {
 	application.RegisterEvent[CodexLogin]("codex.login")
 	application.RegisterEvent[LoginExit]("login.exit")
@@ -66,6 +71,7 @@ func init() {
 	application.RegisterEvent[Status]("session.status")
 	application.RegisterEvent[Opened]("session.open")
 	application.RegisterEvent[services.PrepRun]("session.prep")
+	application.RegisterEvent[WorktreeChanged]("worktree.changed")
 	application.RegisterEvent[NoticeSound]("notify.sound")
 	application.RegisterEvent[application.Void]("window.unsaved")
 }
@@ -162,6 +168,11 @@ func (Events) LoginExit(code int) { application.Get().Event.Emit("login.exit", L
 
 // Prep tells the UI how the preparation of a copy goes.
 func (Events) Prep(run services.PrepRun) { application.Get().Event.Emit("session.prep", run) }
+
+// WorktreeChanged tells the UI to refresh git status for a session.
+func (Events) WorktreeChanged(sessionID string) {
+	application.Get().Event.Emit("worktree.changed", WorktreeChanged{sessionID})
+}
 
 // Billing is native agent usage for one session.
 type Billing struct {

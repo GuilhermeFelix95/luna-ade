@@ -105,11 +105,8 @@ func (s *Sessions) Files(id string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, err := git.Changes(t, s.diffBase(v, realGit))
-	if err != nil {
-		return nil, err
-	}
-	lines, err := git.Lines(t, s.diffBase(v, realGit), changes)
+	base := s.diffBase(v, realGit)
+	changes, lines, err := git.ChangesWithLines(t, base)
 	if err != nil {
 		return nil, err
 	}
