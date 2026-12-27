@@ -175,8 +175,7 @@ func RemoveIntegratedCopy(repo, path, branch, base string) bool {
 	if _, err = run(repo, "merge-base", "--is-ancestor", tip, target); err != nil {
 		return false
 	}
-	dirty, err := runRead(path, "status", "--porcelain", "--ignored", "--untracked-files=normal", "--ignore-submodules=none")
-	if err != nil || dirty != "" {
+	if !disposable(repo, path) {
 		return false
 	}
 	_, err = run(repo, "worktree", "remove", "--", path)
