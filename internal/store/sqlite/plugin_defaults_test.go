@@ -59,3 +59,40 @@ func TestOfficialPluginsStayOnOnlyForAnInstallInUse(t *testing.T) {
 		}
 	}
 }
+
+func TestAnUpdateTurnsOffPlanningAndTheBrowserLeftOn(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "luna.db")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"official-plugin:luna-plan":    "off",
+		"official-plugin:luna-browser": "off",
+		"official-plugin:luna-visuals": "on",
+		"browser:abc":                  "",
+	}
+	for key, value := range map[string]string{
+		"official-plugin:luna-plan": "on", "official-plugin:luna-browser": "on",
+		"official-plugin:luna-visuals": "on", "browser:abc": "auto",
+	} {
+		if err := s.SetSetting(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Back to what 0.1.24 left.
+	if _, err := s.db.Exec("PRAGMA user_version = " + strconv.Itoa(len(migrations)-1)); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
+	if s, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	for key, value := range want {
+		got, err := s.Setting(key)
+		if err != nil || got != value {
+			t.Fatalf("%s: got %q, %v, want %q", key, got, err, value)
+		}
+	}
+}

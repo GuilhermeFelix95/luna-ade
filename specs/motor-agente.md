@@ -106,7 +106,7 @@ O motor próprio da Luna já compartilha decisões-chave de eficiência do Pi (`
 
 A seção **Plugins oficiais** em Configurações > Plugins reúne os 4 plugins mantidos pela Luna, separados dos plugins locais/comunidade e de `@luna-plugin`:
 
-Todos chegam desligados. Desligado nunca age sozinho; o comando `@` chama mesmo assim (decisão do usuário, 2026-12-26). Ligado: Prompt System e Visuals acompanham toda mensagem; Planejamento e Navegador vêm ativos em cada conversa nova (não nas threads nem nas já abertas), e o botão da conversa os desliga. Sem navegador instalado, o Navegador não é dado. As descrições da tela dizem só o que o código faz.
+Todos chegam desligados. Desligado nunca age sozinho; o comando `@` chama mesmo assim (decisão do usuário, 2026-12-26). Ligado: Prompt System e Visuals acompanham toda mensagem; Planejamento e Navegador vêm ativos em cada conversa nova (não nas threads nem nas já abertas; quem atualiza chega com os dois desligados, porque antes da 0.1.24 o interruptor não fazia nada), e o botão da conversa os desliga. Sem navegador instalado, o Navegador não é dado. As descrições da tela dizem só o que o código faz.
 
 - **`luna-prompt-system`** (inspirado no Ponytail): desligado por padrão, como todos os oficiais (quem já usava a Luna mantém), Entregue no `system` do motor próprio e como instrução oculta por sessão nas CLIs ACP (sem alterar arquivos de configuração do usuário).
 - **`luna-visuals`** (inspirado no `/craft`, reescrito e melhorado para a Luna): comando único `@luna-visuals` com sub-modos automáticos (`setup`, `system`, `states`, `explore`, `critique`, `sync`).
