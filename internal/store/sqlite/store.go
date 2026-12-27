@@ -130,6 +130,12 @@ SELECT 'official-plugin:' || column1, 'on'
 FROM (VALUES ('luna-prompt-system'), ('luna-visuals'), ('luna-browser'), ('luna-plan'))
 -- The project with an empty id comes with every database.
 WHERE EXISTS (SELECT 1 FROM projects WHERE id != '') OR EXISTS (SELECT 1 FROM settings);
+`, `
+-- These two switches did nothing until 0.1.24, which gave them an effect with
+-- them left on: nobody had chosen it.
+UPDATE settings SET value = 'off'
+WHERE key IN ('official-plugin:luna-plan', 'official-plugin:luna-browser');
+DELETE FROM settings WHERE key LIKE 'browser:%' AND value = 'auto';
 `}
 
 // Store is a SQLite database.
