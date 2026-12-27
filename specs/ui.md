@@ -859,7 +859,7 @@ a conexão TCP local. Se falhar, mostrar o destino e “Tentar novamente”.
 A verificação não faz requisições HTTP nem acessa hosts externos.
 
 ### Melhorias de 2026-12-26
-**Status: aprovado e implementado.** Substitui o que as duas seções acima dizem sobre o campo de endereço e o iframe sem origem. Mockup: `node specs/mockup/visuals-melhorias/serve.mjs`, `http://127.0.0.1:5199/?cena=antes` ou `?cena=depois`.
+**Status: aprovado e implementado.** Substitui o que as duas seções acima dizem sobre o campo de endereço e o iframe sem origem. Mockup: `node specs/mockup/visuals-melhorias/serve.mjs`, `http://127.0.0.1:5199/?cena=antes` ou `?cena=depois`. O mockup não mostra a barra recolhida: o primeiro desenho foi reprovado.
 
 | Item | Regra |
 |---|---|
