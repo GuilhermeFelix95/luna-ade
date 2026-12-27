@@ -80,10 +80,11 @@ func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
 		"sherpa-root/lib/libonnxruntime.so":                    []byte("fake-so"),
 	})
 	modelArchive := makeTestTarBz2(t, map[string][]byte{
-		"model-root/encoder.int8.onnx": []byte("enc"),
-		"model-root/decoder.int8.onnx": []byte("dec"),
-		"model-root/joiner.int8.onnx":  []byte("joi"),
-		"model-root/tokens.txt":        []byte("a 1\n"),
+		"model-root/encoder.int8.onnx":    []byte("enc"),
+		"model-root/encoder.int8.weights": []byte("weights"),
+		"model-root/decoder.int8.onnx":    []byte("dec"),
+		"model-root/joiner.int8.onnx":     []byte("joi"),
+		"model-root/tokens.txt":           []byte("a 1\n"),
 	})
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

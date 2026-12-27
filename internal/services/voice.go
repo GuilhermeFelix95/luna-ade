@@ -147,11 +147,12 @@ type Voice struct {
 	cancelDL    context.CancelFunc
 
 	// Hot on-demand websocket server state, guarded by srvMu.
-	srvMu      sync.Mutex
-	srvCmd     *exec.Cmd
-	srvPort    int
-	srvKey     string // "<modelID>:<lang>"
-	idleTimer  *time.Timer
+	srvMu     sync.Mutex
+	srvCmd    *exec.Cmd
+	srvCancel context.CancelFunc
+	srvPort   int
+	srvKey    string // "<modelID>:<lang>"
+	idleTimer *time.Timer
 }
 
 // NewVoice creates the local voice dictation service rooted at dir.
@@ -212,8 +213,16 @@ func fileReady(path string) bool {
 func (v *Voice) modelInstalled(spec VoiceModelSpec) bool {
 	dir := v.modelDir(spec)
 	if spec.Kind == "nemo_transducer" {
-		return fileReady(filepath.Join(dir, "encoder.int8.onnx")) &&
-			fileReady(filepath.Join(dir, "decoder.int8.onnx")) &&
+		enc := filepath.Join(dir, "encoder.int8.onnx")
+		encInfo, err := os.Stat(enc)
+		if err != nil || encInfo.IsDir() || encInfo.Size() == 0 {
+			return false
+		}
+		// Parakeet int8 may store external weights alongside encoder.int8.onnx.
+		if encInfo.Size() < 100<<20 && !fileReady(filepath.Join(dir, "encoder.int8.weights")) {
+			return false
+		}
+		return fileReady(filepath.Join(dir, "decoder.int8.onnx")) &&
 			fileReady(filepath.Join(dir, "joiner.int8.onnx")) &&
 			fileReady(filepath.Join(dir, "tokens.txt"))
 	}
@@ -329,6 +338,10 @@ func (v *Voice) stopServerLocked() {
 	if v.idleTimer != nil {
 		v.idleTimer.Stop()
 		v.idleTimer = nil
+	}
+	if v.srvCancel != nil {
+		v.srvCancel()
+		v.srvCancel = nil
 	}
 	if v.srvCmd != nil && v.srvCmd.Process != nil {
 		_ = v.srvCmd.Process.Kill()
@@ -447,8 +460,14 @@ func (v *Voice) Download(ctx context.Context, modelID string) error {
 		}
 		v.emit(VoiceProgress{Downloading: true, Stage: "Extraindo modelo…", Progress: 96, Model: modelID})
 		err = extractTarBz2(tmpArchive, v.modelDir(spec), true, func(rel string) bool {
-			// Keep only int8 ONNX weights and tokens to save disk space.
-			return strings.HasSuffix(rel, ".int8.onnx") || strings.HasSuffix(rel, "tokens.txt")
+			// Skip sample audio and full-precision fp32 ONNX duplicates; keep int8 graphs, external .weights/.data, and tokens.
+			if strings.HasPrefix(rel, "test_wavs/") {
+				return false
+			}
+			if strings.HasSuffix(rel, ".onnx") && !strings.HasSuffix(rel, ".int8.onnx") {
+				return false
+			}
+			return true
 		})
 		_ = os.Remove(tmpArchive)
 		if err != nil {
@@ -734,24 +753,28 @@ func (v *Voice) ensureServerLocked(ctx context.Context, spec VoiceModelSpec, lan
 		}
 	}
 
-	cmd := exec.Command(v.serverBinaryPath(), args...)
+	srvCtx, srvCancel := context.WithCancel(context.Background())
+	cmd := exec.CommandContext(srvCtx, v.serverBinaryPath(), args...)
 	cmd.Env = sherpaEnv(v.runtimeDir())
 	proctree.Contain(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
+		srvCancel()
 		return 0, fmt.Errorf("erro ao iniciar servidor de voz: %w", err)
 	}
 
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		if ctx.Err() != nil {
+			srvCancel()
 			_ = cmd.Process.Kill()
 			_ = cmd.Wait()
 			return 0, ctx.Err()
 		}
 		if dialable(port) {
 			v.srvCmd = cmd
+			v.srvCancel = srvCancel
 			v.srvPort = port
 			v.srvKey = key
 			v.resetIdleLocked()
@@ -760,6 +783,7 @@ func (v *Voice) ensureServerLocked(ctx context.Context, spec VoiceModelSpec, lan
 		time.Sleep(100 * time.Millisecond)
 	}
 
+	srvCancel()
 	_ = cmd.Process.Kill()
 	_ = cmd.Wait()
 	detail := strings.TrimSpace(stderr.String())
