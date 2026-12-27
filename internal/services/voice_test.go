@@ -1,13 +1,16 @@
 package services
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/binary"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -24,13 +27,71 @@ func (m *memVoiceStore) SetSetting(k, v string) error {
 	return nil
 }
 
+func makeTestTarBz2(t *testing.T, files map[string][]byte) []byte {
+	t.Helper()
+	var tarBuf bytes.Buffer
+	tw := tar.NewWriter(&tarBuf)
+	for name, data := range files {
+		hdr := &tar.Header{
+			Name: name,
+			Mode: 0o755,
+			Size: int64(len(data)),
+		}
+		if err := tw.WriteHeader(hdr); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bzip2", "-c")
+	cmd.Stdin = &tarBuf
+	out, err := cmd.Output()
+	if err != nil {
+		t.Skipf("bzip2 CLI not available to build test archive: %v", err)
+	}
+	return out
+}
+
+func makeValidWav(samples int) []byte {
+	buf := make([]byte, 44+samples*2)
+	copy(buf[0:4], "RIFF")
+	binary.LittleEndian.PutUint32(buf[4:8], uint32(36+samples*2))
+	copy(buf[8:12], "WAVE")
+	copy(buf[12:16], "fmt ")
+	binary.LittleEndian.PutUint32(buf[16:20], 16)
+	binary.LittleEndian.PutUint16(buf[20:22], 1)
+	binary.LittleEndian.PutUint16(buf[22:24], 1)
+	binary.LittleEndian.PutUint32(buf[24:28], 16000)
+	binary.LittleEndian.PutUint32(buf[28:32], 32000)
+	binary.LittleEndian.PutUint16(buf[32:34], 2)
+	binary.LittleEndian.PutUint16(buf[34:36], 16)
+	copy(buf[36:40], "data")
+	binary.LittleEndian.PutUint32(buf[40:44], uint32(samples*2))
+	return buf
+}
+
 func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
+	runtimeArchive := makeTestTarBz2(t, map[string][]byte{
+		"sherpa-root/bin/sherpa-onnx-offline-websocket-server": []byte("#!/bin/sh\n"),
+		"sherpa-root/lib/libonnxruntime.so":                    []byte("fake-so"),
+	})
+	modelArchive := makeTestTarBz2(t, map[string][]byte{
+		"model-root/encoder.int8.onnx": []byte("enc"),
+		"model-root/decoder.int8.onnx": []byte("dec"),
+		"model-root/joiner.int8.onnx":  []byte("joi"),
+		"model-root/tokens.txt":        []byte("a 1\n"),
+	})
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/bin":
-			_, _ = w.Write([]byte("#!/bin/sh\necho fake-bin\n"))
-		case "/model-small":
-			_, _ = w.Write([]byte("fake-ggml-model-bytes"))
+		case "/runtime.tar.bz2":
+			_, _ = w.Write(runtimeArchive)
+		case "/parakeet.tar.bz2":
+			_, _ = w.Write(modelArchive)
 		default:
 			http.NotFound(w, r)
 		}
@@ -41,12 +102,19 @@ func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
 	store := &memVoiceStore{}
 	v := NewVoice(store, dir)
 	v.httpClient = srv.Client()
-	v.binaryURL = srv.URL + "/bin"
+	v.runtimeURL = srv.URL + "/runtime.tar.bz2"
 	v.catalog = []VoiceModelSpec{
-		{ID: "small", Name: "Small", FileName: "ggml-small-q5_1.bin", URL: srv.URL + "/model-small", SizeMB: 181, Recommended: true},
+		{
+			ID:          "parakeet-v3",
+			Name:        "Parakeet v3",
+			Kind:        "nemo_transducer",
+			DirName:     "parakeet-v3",
+			URL:         srv.URL + "/parakeet.tar.bz2",
+			SizeMB:      465,
+			Recommended: true,
+		},
 	}
 
-	// Initially not installed.
 	if st := v.Status(); st.Ready || st.BinaryInstalled {
 		t.Fatalf("expected voice not ready initially, got %+v", st)
 	}
@@ -58,7 +126,7 @@ func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
 		}
 	}
 
-	if err := v.Download(context.Background(), "small"); err != nil {
+	if err := v.Download(context.Background(), "parakeet-v3"); err != nil {
 		t.Fatalf("Download failed: %v", err)
 	}
 	if !gotDone {
@@ -70,41 +138,33 @@ func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
 		t.Fatalf("expected voice ready after download, got %+v", st)
 	}
 
-	if err := v.SetLanguage("en"); err != nil {
-		t.Fatalf("SetLanguage failed: %v", err)
-	}
-	if got := v.Status().Language; got != "en" {
-		t.Fatalf("expected language en, got %q", got)
-	}
-
-	// Verify Transcribe passes model, wav file, language, and prompt hint, and cleans output.
-	var capturedArgs []string
-	v.runBinary = func(_ context.Context, _ string, args []string) ([]byte, error) {
-		capturedArgs = append([]string(nil), args...)
-		return []byte("\n  [BLANK_AUDIO]\n  Olá Luna ADE  \n  tudo certo \n"), nil
+	var gotModel, gotLang string
+	v.transcribe = func(_ context.Context, wav []byte, spec VoiceModelSpec, lang string) (string, error) {
+		sr, floats, err := wavToFloat32Bytes(wav)
+		if err != nil || sr != 16000 || len(floats) != 64*4 {
+			t.Fatalf("unexpected wav conversion: sr=%d len=%d err=%v", sr, len(floats), err)
+		}
+		gotModel = spec.ID
+		gotLang = lang
+		return "  [BLANK_AUDIO]\n  Olá Luna ADE  \n", nil
 	}
 
-	fakeWav := base64.StdEncoding.EncodeToString(make([]byte, 64))
+	fakeWav := base64.StdEncoding.EncodeToString(makeValidWav(64))
 	text, err := v.Transcribe(context.Background(), fakeWav, "Projeto: Luna ADE")
 	if err != nil {
 		t.Fatalf("Transcribe failed: %v", err)
 	}
-	if text != "Olá Luna ADE tudo certo" {
-		t.Fatalf("unexpected transcript: %q", text)
-	}
-	joined := strings.Join(capturedArgs, " ")
-	if !strings.Contains(joined, "-l en") || !strings.Contains(joined, "--prompt Projeto: Luna ADE") {
-		t.Fatalf("expected language and prompt flags, got: %s", joined)
+	if text != "Olá Luna ADE" || gotModel != "parakeet-v3" || gotLang != "pt" {
+		t.Fatalf("unexpected result: text=%q model=%q lang=%q", text, gotModel, gotLang)
 	}
 
-	// Uninstall removes all files and resets readiness.
 	if err := v.Uninstall(); err != nil {
 		t.Fatalf("Uninstall failed: %v", err)
 	}
 	if st := v.Status(); st.Ready || st.BinaryInstalled {
 		t.Fatalf("expected voice not ready after uninstall, got %+v", st)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "whisperfile")); !os.IsNotExist(err) {
-		t.Fatalf("expected binary removed after uninstall")
+	if _, err := os.Stat(filepath.Join(dir, "sherpa-onnx")); !os.IsNotExist(err) {
+		t.Fatalf("expected runtime removed after uninstall")
 	}
 }

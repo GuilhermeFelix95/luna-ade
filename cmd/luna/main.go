@@ -137,6 +137,7 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewBrowser(sessions.Browser)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
 	voice := services.NewVoice(store, filepath.Join(data, "voice"))
+	defer voice.Close()
 	voice.OnProgress = func(p services.VoiceProgress) {
 		wails.Event.Emit("voice.progress", p)
 	}

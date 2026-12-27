@@ -23,6 +23,7 @@
   let inFlight = $state(0);
   let bands = $state<number[]>([0.15, 0.25, 0.35, 0.25, 0.15]);
   let elapsedSec = $state(0);
+  let buttonEl = $state<HTMLButtonElement>();
 
   let recorder: AudioRecorder | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -127,10 +128,47 @@
   const label = $derived(
     recording ? texts.voiceStop : transcribing ? texts.voiceTranscribing : texts.voiceStart,
   );
+
+  function ownsShortcut(): boolean {
+    if (!buttonEl || !buttonEl.offsetParent) return false;
+    const active = document.activeElement;
+    const scope = buttonEl.closest('[data-luna="composer"], [data-luna="new-session"], .box');
+    if (scope && active && scope.contains(active)) return true;
+    // Fallback: if no specific composer has focus, only the first visible VoiceButton handles it.
+    const all = Array.from(document.querySelectorAll<HTMLButtonElement>('button.voice-btn')).filter(
+      (el) => el.offsetParent !== null,
+    );
+    return all[0] === buttonEl;
+  }
+
+  function onWindowKeyDown(event: KeyboardEvent) {
+    if (!ready || disabled) return;
+    if (event.repeat) return;
+
+    const isSpace = event.code === 'Space' || event.key === ' ';
+    if (recording) {
+      if (isSpace || event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        void toggle();
+      }
+      return;
+    }
+
+    if (isSpace && event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+      if (!ownsShortcut()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void toggle();
+    }
+  }
 </script>
+
+<svelte:window onkeydowncapture={onWindowKeyDown} />
 
 {#if ready}
   <button
+    bind:this={buttonEl}
     type="button"
     class={['quiet', 'voice-btn', { icon: !recording, recording, transcribing }]}
     aria-label={label}

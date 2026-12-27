@@ -1,12 +1,18 @@
 package services
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/bzip2"
 	"context"
 	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -15,30 +21,36 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
+
+	"github.com/coder/websocket"
+
+	"luna/internal/proctree"
 )
 
 const (
 	voiceModelSetting    = "voice_model"
 	voiceLanguageSetting = "voice_language"
 
-	defaultVoiceModel    = "small"
+	defaultVoiceModel    = "parakeet-v3"
 	defaultVoiceLanguage = "pt"
 
-	// whisperfile is a single cross-platform APE binary built on whisper.cpp.
-	whisperfileVersion = "0.10.7"
-	whisperfileURL     = "https://github.com/mozilla-ai/llamafile/releases/download/0.10.7/whisperfile-0.10.7"
+	sherpaVersion    = "v1.12.20"
+	sherpaReleaseURL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/" + sherpaVersion
 
-	maxVoiceAudioBytes = 25 << 20 // 25 MiB WAV (~13 min at 16kHz mono PCM)
+	maxVoiceAudioBytes = 25 << 20 // 25 MiB WAV
+	voiceIdleTimeout   = 3 * time.Minute
+	wsFrameMaxBytes    = 32 * 1024
 )
 
-// VoiceModelSpec describes one downloadable GGML Whisper model.
+// VoiceModelSpec describes one downloadable sherpa-onnx ASR model.
 type VoiceModelSpec struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Detail      string `json:"detail"`
-	FileName    string `json:"fileName"`
+	Kind        string `json:"-"` // "nemo_transducer" or "whisper"
+	DirName     string `json:"-"`
+	Prefix      string `json:"-"` // file prefix inside DirName (e.g. "base-" or "turbo-" or "")
 	URL         string `json:"-"`
 	SizeMB      int    `json:"sizeMB"`
 	Recommended bool   `json:"recommended"`
@@ -58,7 +70,7 @@ type VoiceStatus struct {
 	Error           string           `json:"error"`
 }
 
-// VoiceProgress is emitted while downloading the engine or model.
+// VoiceProgress is emitted while downloading the runtime or model.
 type VoiceProgress struct {
 	Downloading bool   `json:"downloading"`
 	Stage       string `json:"stage"`
@@ -70,29 +82,34 @@ type VoiceProgress struct {
 
 var voiceCatalog = []VoiceModelSpec{
 	{
-		ID:       "base",
-		Name:     "Whisper Base (q5_1)",
-		Detail:   "Ultra-leve e instantâneo para máquinas mais simples",
-		FileName: "ggml-base-q5_1.bin",
-		URL:      "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin",
-		SizeMB:   57,
-	},
-	{
-		ID:          "small",
-		Name:        "Whisper Small (q5_1)",
-		Detail:      "Equilíbrio ideal entre velocidade e precisão em português",
-		FileName:    "ggml-small-q5_1.bin",
-		URL:         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
-		SizeMB:      181,
+		ID:          "parakeet-v3",
+		Name:        "Parakeet TDT 0.6B v3 (int8)",
+		Detail:      "Ultra-rápido em tempo real na CPU com pontuação automática (PT-BR + 24 idiomas)",
+		Kind:        "nemo_transducer",
+		DirName:     "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+		URL:         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+		SizeMB:      465,
 		Recommended: true,
 	},
 	{
-		ID:       "turbo",
-		Name:     "Whisper Large v3 Turbo (q5_0)",
-		Detail:   "Máxima precisão em português e termos técnicos de código",
-		FileName: "ggml-large-v3-turbo-q5_0.bin",
-		URL:      "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
-		SizeMB:   547,
+		ID:      "whisper-base",
+		Name:    "Whisper Base ONNX (int8)",
+		Detail:  "Mais leve em disco (~197 MB), rápido em CPU com AVX2",
+		Kind:    "whisper",
+		DirName: "sherpa-onnx-whisper-base",
+		Prefix:  "base-",
+		URL:     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2",
+		SizeMB:  197,
+	},
+	{
+		ID:      "whisper-turbo",
+		Name:    "Whisper Large v3 Turbo ONNX (int8)",
+		Detail:  "Alta precisão em português e termos técnicos de código",
+		Kind:    "whisper",
+		DirName: "sherpa-onnx-whisper-turbo",
+		Prefix:  "turbo-",
+		URL:     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-turbo.tar.bz2",
+		SizeMB:  537,
 	},
 }
 
@@ -108,7 +125,7 @@ type voiceStore interface {
 	SetSetting(key, value string) error
 }
 
-// Voice manages on-demand local speech-to-text using whisper.cpp (whisperfile).
+// Voice manages on-demand local speech-to-text using sherpa-onnx with AVX2/SIMD acceleration.
 type Voice struct {
 	store voiceStore
 	dir   string
@@ -118,37 +135,64 @@ type Voice struct {
 
 	// Hooks for tests.
 	httpClient *http.Client
-	binaryURL  string
+	runtimeURL string
 	catalog    []VoiceModelSpec
-	runBinary  func(ctx context.Context, bin string, args []string) ([]byte, error)
+	transcribe func(ctx context.Context, wav []byte, spec VoiceModelSpec, lang string) (string, error)
 
-	mu           sync.Mutex
-	transcribeMu sync.Mutex
-	downloading  bool
+	mu          sync.Mutex
+	downloading bool
 	stage       string
 	progress    int
 	lastErr     string
 	cancelDL    context.CancelFunc
+
+	// Hot on-demand websocket server state, guarded by srvMu.
+	srvMu      sync.Mutex
+	srvCmd     *exec.Cmd
+	srvPort    int
+	srvKey     string // "<modelID>:<lang>"
+	idleTimer  *time.Timer
 }
 
 // NewVoice creates the local voice dictation service rooted at dir.
 func NewVoice(store voiceStore, dir string) *Voice {
-	return &Voice{
+	v := &Voice{
 		store:      store,
 		dir:        dir,
 		httpClient: &http.Client{Timeout: 0},
-		binaryURL:  whisperfileURL,
+		runtimeURL: defaultSherpaRuntimeURL(),
 		catalog:    voiceCatalog,
-		runBinary:  execWhisperBinary,
+	}
+	v.transcribe = v.transcribeViaServer
+	return v
+}
+
+func defaultSherpaRuntimeURL() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-osx-universal2-shared-no-tts.tar.bz2"
+	case "windows":
+		return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-win-x64-shared-no-tts.tar.bz2"
+	default:
+		if runtime.GOARCH == "arm64" {
+			return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-linux-aarch64-shared-no-tts.tar.bz2"
+		}
+		return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-linux-x64-shared-no-tts.tar.bz2"
 	}
 }
 
-func (v *Voice) binaryPath() string {
-	name := "whisperfile"
+func (v *Voice) runtimeDir() string { return filepath.Join(v.dir, "sherpa-onnx") }
+
+func (v *Voice) serverBinaryPath() string {
+	name := "sherpa-onnx-offline-websocket-server"
 	if runtime.GOOS == "windows" {
-		name = "whisperfile.exe"
+		name += ".exe"
 	}
-	return filepath.Join(v.dir, name)
+	return filepath.Join(v.runtimeDir(), "bin", name)
+}
+
+func (v *Voice) modelDir(spec VoiceModelSpec) string {
+	return filepath.Join(v.dir, "models", spec.DirName)
 }
 
 func (v *Voice) modelSpec(id string) (VoiceModelSpec, bool) {
@@ -160,13 +204,22 @@ func (v *Voice) modelSpec(id string) (VoiceModelSpec, bool) {
 	return VoiceModelSpec{}, false
 }
 
-func (v *Voice) modelPath(spec VoiceModelSpec) string {
-	return filepath.Join(v.dir, "models", spec.FileName)
-}
-
 func fileReady(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir() && info.Size() > 0
+}
+
+func (v *Voice) modelInstalled(spec VoiceModelSpec) bool {
+	dir := v.modelDir(spec)
+	if spec.Kind == "nemo_transducer" {
+		return fileReady(filepath.Join(dir, "encoder.int8.onnx")) &&
+			fileReady(filepath.Join(dir, "decoder.int8.onnx")) &&
+			fileReady(filepath.Join(dir, "joiner.int8.onnx")) &&
+			fileReady(filepath.Join(dir, "tokens.txt"))
+	}
+	return fileReady(filepath.Join(dir, spec.Prefix+"encoder.int8.onnx")) &&
+		fileReady(filepath.Join(dir, spec.Prefix+"decoder.int8.onnx")) &&
+		fileReady(filepath.Join(dir, spec.Prefix+"tokens.txt"))
 }
 
 func (v *Voice) selectedModel() string {
@@ -191,14 +244,14 @@ func (v *Voice) selectedLanguage() string {
 
 // Status returns whether local voice dictation is installed and ready to use.
 func (v *Voice) Status() VoiceStatus {
-	binOK := fileReady(v.binaryPath())
+	binOK := fileReady(v.serverBinaryPath())
 	selected := v.selectedModel()
 	lang := v.selectedLanguage()
 
 	models := make([]VoiceModelSpec, len(v.catalog))
 	selectedInstalled := false
 	for i, m := range v.catalog {
-		m.Installed = fileReady(v.modelPath(m))
+		m.Installed = v.modelInstalled(m)
 		if m.ID == selected && m.Installed {
 			selectedInstalled = true
 		}
@@ -225,11 +278,12 @@ func (v *Voice) Status() VoiceStatus {
 	}
 }
 
-// SetModel selects the active Whisper model.
+// SetModel selects the active ASR model and resets the hot server if running.
 func (v *Voice) SetModel(modelID string) error {
 	if _, ok := v.modelSpec(modelID); !ok {
 		return fmt.Errorf("modelo de voz inválido: %s", modelID)
 	}
+	v.StopServer()
 	if v.store == nil {
 		return nil
 	}
@@ -241,13 +295,14 @@ func (v *Voice) SetLanguage(lang string) error {
 	if !allowedVoiceLanguages[lang] {
 		return fmt.Errorf("idioma inválido: %s", lang)
 	}
+	v.StopServer()
 	if v.store == nil {
 		return nil
 	}
 	return v.store.SetSetting(voiceLanguageSetting, lang)
 }
 
-// CancelDownload aborts an active engine/model download if any.
+// CancelDownload aborts an active runtime/model download if any.
 func (v *Voice) CancelDownload() {
 	v.mu.Lock()
 	cancel := v.cancelDL
@@ -255,6 +310,33 @@ func (v *Voice) CancelDownload() {
 	if cancel != nil {
 		cancel()
 	}
+}
+
+// Close shuts down any running local ASR server.
+func (v *Voice) Close() {
+	v.CancelDownload()
+	v.StopServer()
+}
+
+// StopServer terminates the warm background sherpa-onnx websocket server if running.
+func (v *Voice) StopServer() {
+	v.srvMu.Lock()
+	defer v.srvMu.Unlock()
+	v.stopServerLocked()
+}
+
+func (v *Voice) stopServerLocked() {
+	if v.idleTimer != nil {
+		v.idleTimer.Stop()
+		v.idleTimer = nil
+	}
+	if v.srvCmd != nil && v.srvCmd.Process != nil {
+		_ = v.srvCmd.Process.Kill()
+		_ = v.srvCmd.Wait()
+	}
+	v.srvCmd = nil
+	v.srvPort = 0
+	v.srvKey = ""
 }
 
 func (v *Voice) emit(p VoiceProgress) {
@@ -273,7 +355,7 @@ func (v *Voice) emit(p VoiceProgress) {
 	}
 }
 
-// Download installs whisperfile (if missing) and the chosen GGML model, then selects it.
+// Download installs sherpa-onnx (if missing) and the chosen ONNX model, then activates it.
 func (v *Voice) Download(ctx context.Context, modelID string) error {
 	if modelID == "" {
 		modelID = v.selectedModel()
@@ -310,19 +392,34 @@ func (v *Voice) Download(ctx context.Context, modelID string) error {
 		return err
 	}
 
-	needBin := !fileReady(v.binaryPath())
-	needModel := !fileReady(v.modelPath(spec))
+	needBin := !fileReady(v.serverBinaryPath())
+	needModel := !v.modelInstalled(spec)
 
 	if needBin {
-		stage := "Baixando motor whisper.cpp…"
+		stage := "Baixando motor sherpa-onnx (AVX2)…"
 		v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: 0, Model: modelID})
-		err := v.downloadFile(dlCtx, v.binaryURL, v.binaryPath(), 0o755, func(pct int) {
+		tmpArchive := filepath.Join(v.dir, "sherpa-runtime.tar.bz2.tmp")
+		err := v.downloadFile(dlCtx, v.runtimeURL, tmpArchive, 0o644, func(pct int) {
 			total := pct
 			if needModel {
-				total = pct / 10 // engine is ~5MB, 0..10%
+				total = (pct * 15) / 100
 			}
 			v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: total, Model: modelID})
 		})
+		if err != nil {
+			_ = os.Remove(tmpArchive)
+			msg := downloadErrMessage(err)
+			v.emit(VoiceProgress{Downloading: false, Model: modelID, Error: msg})
+			return err
+		}
+		v.emit(VoiceProgress{Downloading: true, Stage: "Extraindo motor sherpa-onnx…", Progress: 16, Model: modelID})
+		err = extractTarBz2(tmpArchive, v.runtimeDir(), true, func(rel string) bool {
+			return strings.HasPrefix(rel, "lib/") ||
+				rel == "bin/sherpa-onnx-offline-websocket-server" ||
+				rel == "bin/sherpa-onnx-offline-websocket-server.exe" ||
+				strings.HasSuffix(rel, ".dll")
+		})
+		_ = os.Remove(tmpArchive)
 		if err != nil {
 			msg := downloadErrMessage(err)
 			v.emit(VoiceProgress{Downloading: false, Model: modelID, Error: msg})
@@ -334,13 +431,26 @@ func (v *Voice) Download(ctx context.Context, modelID string) error {
 		stage := fmt.Sprintf("Baixando %s (~%d MB)…", spec.Name, spec.SizeMB)
 		basePct := 0
 		if needBin {
-			basePct = 10
+			basePct = 18
 		}
 		v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: basePct, Model: modelID})
-		err := v.downloadFile(dlCtx, spec.URL, v.modelPath(spec), 0o644, func(pct int) {
-			total := basePct + (pct*(100-basePct))/100
+		tmpArchive := filepath.Join(v.dir, "models", spec.ID+".tar.bz2.tmp")
+		err := v.downloadFile(dlCtx, spec.URL, tmpArchive, 0o644, func(pct int) {
+			total := basePct + (pct*(94-basePct))/100
 			v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: total, Model: modelID})
 		})
+		if err != nil {
+			_ = os.Remove(tmpArchive)
+			msg := downloadErrMessage(err)
+			v.emit(VoiceProgress{Downloading: false, Model: modelID, Error: msg})
+			return err
+		}
+		v.emit(VoiceProgress{Downloading: true, Stage: "Extraindo modelo…", Progress: 96, Model: modelID})
+		err = extractTarBz2(tmpArchive, v.modelDir(spec), true, func(rel string) bool {
+			// Keep only int8 ONNX weights and tokens to save disk space.
+			return strings.HasSuffix(rel, ".int8.onnx") || strings.HasSuffix(rel, "tokens.txt")
+		})
+		_ = os.Remove(tmpArchive)
 		if err != nil {
 			msg := downloadErrMessage(err)
 			v.emit(VoiceProgress{Downloading: false, Model: modelID, Error: msg})
@@ -381,15 +491,14 @@ func (v *Voice) downloadFile(ctx context.Context, url, dest string, perm os.File
 		return fmt.Errorf("erro ao baixar (%s): HTTP %d", filepath.Base(dest), resp.StatusCode)
 	}
 
-	tmp := dest + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, perm)
+	f, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, perm)
 	if err != nil {
 		return err
 	}
 
 	cleanup := func() {
 		_ = f.Close()
-		_ = os.Remove(tmp)
+		_ = os.Remove(dest)
 	}
 
 	total := resp.ContentLength
@@ -429,53 +538,128 @@ func (v *Voice) downloadFile(ctx context.Context, url, dest string, perm os.File
 	}
 
 	if err := f.Close(); err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	if err := os.Chmod(tmp, perm); err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	if err := os.Rename(tmp, dest); err != nil {
-		_ = os.Remove(tmp)
+		_ = os.Remove(dest)
 		return err
 	}
 	return nil
 }
 
-// RemoveModel deletes a downloaded GGML model file from disk.
+// extractTarBz2 extracts matching files from a .tar.bz2 archive into destDir.
+// When stripTop is true, the archive's leading directory component is stripped.
+func extractTarBz2(archivePath, destDir string, stripTop bool, keep func(rel string) bool) error {
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	stageDir := destDir + ".extract"
+	_ = os.RemoveAll(stageDir)
+	if err := os.MkdirAll(stageDir, 0o755); err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(stageDir) }()
+
+	tr := tar.NewReader(bzip2.NewReader(f))
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		name := filepath.ToSlash(filepath.Clean(hdr.Name))
+		name = strings.TrimPrefix(name, "./")
+		if stripTop {
+			if idx := strings.IndexByte(name, '/'); idx >= 0 {
+				name = name[idx+1:]
+			} else {
+				continue
+			}
+		}
+		if name == "" || name == "." || strings.HasPrefix(name, "../") || strings.Contains(name, "/../") || filepath.IsAbs(name) {
+			continue
+		}
+		if keep != nil && !keep(name) {
+			continue
+		}
+
+		target := filepath.Join(stageDir, filepath.FromSlash(name))
+		switch hdr.Typeflag {
+		case tar.TypeReg:
+			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+				return err
+			}
+			mode := os.FileMode(hdr.Mode) & 0o755
+			if mode == 0 {
+				mode = 0o644
+			}
+			out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+			if err != nil {
+				return err
+			}
+			if _, err := io.Copy(out, tr); err != nil {
+				_ = out.Close()
+				return err
+			}
+			if err := out.Close(); err != nil {
+				return err
+			}
+		case tar.TypeSymlink:
+			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+				return err
+			}
+			// Only allow relative symlinks that stay inside the same directory (e.g. libonnxruntime.so -> libonnxruntime.so.1.17.1).
+			if filepath.IsAbs(hdr.Linkname) || strings.Contains(hdr.Linkname, "..") {
+				continue
+			}
+			_ = os.Remove(target)
+			if err := os.Symlink(hdr.Linkname, target); err != nil {
+				return err
+			}
+		}
+	}
+
+	_ = os.RemoveAll(destDir)
+	if err := os.MkdirAll(filepath.Dir(destDir), 0o755); err != nil {
+		return err
+	}
+	return os.Rename(stageDir, destDir)
+}
+
+// RemoveModel deletes a downloaded model directory from disk.
 func (v *Voice) RemoveModel(modelID string) error {
 	spec, ok := v.modelSpec(modelID)
 	if !ok {
 		return fmt.Errorf("modelo de voz inválido: %s", modelID)
 	}
-	if err := os.Remove(v.modelPath(spec)); err != nil && !errors.Is(err, os.ErrNotExist) {
+	v.StopServer()
+	if err := os.RemoveAll(v.modelDir(spec)); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil
 }
 
-// Uninstall removes the local whisper.cpp binary and all downloaded models.
+// Uninstall removes the local sherpa-onnx runtime and all downloaded models.
 func (v *Voice) Uninstall() error {
-	v.CancelDownload()
+	v.Close()
 	if err := os.RemoveAll(v.dir); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil
 }
 
-// Transcribe converts a base64-encoded 16kHz mono WAV clip into text using local whisper.cpp.
-func (v *Voice) Transcribe(ctx context.Context, wavBase64, promptHint string) (string, error) {
-	bin := v.binaryPath()
-	if !fileReady(bin) {
+// Transcribe converts a base64-encoded 16kHz mono WAV clip into text using local sherpa-onnx.
+func (v *Voice) Transcribe(ctx context.Context, wavBase64, _ string) (string, error) {
+	if !fileReady(v.serverBinaryPath()) {
 		return "", errors.New("ditado por voz não instalado: baixe em Configurações › Voz")
 	}
 	spec, ok := v.modelSpec(v.selectedModel())
 	if !ok {
 		return "", errors.New("modelo de voz inválido")
 	}
-	model := v.modelPath(spec)
-	if !fileReady(model) {
+	if !v.modelInstalled(spec) {
 		return "", errors.New("modelo de voz não instalado: baixe em Configurações › Voz")
 	}
 
@@ -490,60 +674,228 @@ func (v *Voice) Transcribe(ctx context.Context, wavBase64, promptHint string) (s
 		return "", errors.New("gravação excede o limite máximo de 25 MB")
 	}
 
-	tmp, err := os.CreateTemp("", "luna-voice-*.wav")
+	text, err := v.transcribe(ctx, raw, spec, v.selectedLanguage())
 	if err != nil {
 		return "", err
 	}
-	tmpPath := tmp.Name()
-	defer func() { _ = os.Remove(tmpPath) }()
+	return cleanTranscript(text), nil
+}
 
-	if err := tmp.Chmod(0o600); err != nil {
-		_ = tmp.Close()
-		return "", err
+func (v *Voice) ensureServerLocked(ctx context.Context, spec VoiceModelSpec, lang string) (int, error) {
+	key := spec.ID + ":" + lang
+	if v.srvCmd != nil && v.srvCmd.Process != nil && v.srvKey == key && v.srvPort > 0 {
+		if dialable(v.srvPort) {
+			v.resetIdleLocked()
+			return v.srvPort, nil
+		}
+		v.stopServerLocked()
+	} else if v.srvCmd != nil {
+		v.stopServerLocked()
 	}
-	if _, err := tmp.Write(raw); err != nil {
-		_ = tmp.Close()
-		return "", err
-	}
-	if err := tmp.Close(); err != nil {
-		return "", err
+
+	port, err := freeLocalPort()
+	if err != nil {
+		return 0, err
 	}
 
 	threads := runtime.NumCPU()
 	if threads > 8 {
 		threads = 8
 	}
-	if threads < 1 {
-		threads = 1
+	if threads < 2 {
+		threads = 2
 	}
 
+	dir := v.modelDir(spec)
 	args := []string{
-		"-m", model,
-		"-f", tmpPath,
-		"-l", v.selectedLanguage(),
-		"-t", strconv.Itoa(threads),
-		"-nt",
-		"-np",
-		"-sns",
+		"--port=" + strconv.Itoa(port),
+		"--num-threads=" + strconv.Itoa(threads),
+		"--num-work-threads=1",
+		"--num-io-threads=1",
 	}
-	if hint := strings.TrimSpace(promptHint); hint != "" {
-		if len(hint) > 200 {
-			hint = hint[:200]
+	if spec.Kind == "nemo_transducer" {
+		args = append(args,
+			"--model-type=nemo_transducer",
+			"--encoder="+filepath.Join(dir, "encoder.int8.onnx"),
+			"--decoder="+filepath.Join(dir, "decoder.int8.onnx"),
+			"--joiner="+filepath.Join(dir, "joiner.int8.onnx"),
+			"--tokens="+filepath.Join(dir, "tokens.txt"),
+		)
+	} else {
+		args = append(args,
+			"--model-type=whisper",
+			"--whisper-encoder="+filepath.Join(dir, spec.Prefix+"encoder.int8.onnx"),
+			"--whisper-decoder="+filepath.Join(dir, spec.Prefix+"decoder.int8.onnx"),
+			"--tokens="+filepath.Join(dir, spec.Prefix+"tokens.txt"),
+			"--whisper-tail-paddings=300",
+		)
+		if lang != "" && lang != "auto" {
+			args = append(args, "--whisper-language="+lang)
 		}
-		args = append(args, "--prompt", hint)
 	}
 
-	v.transcribeMu.Lock()
-	defer v.transcribeMu.Unlock()
+	cmd := exec.Command(v.serverBinaryPath(), args...)
+	cmd.Env = sherpaEnv(v.runtimeDir())
+	proctree.Contain(cmd)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Start(); err != nil {
+		return 0, fmt.Errorf("erro ao iniciar servidor de voz: %w", err)
+	}
 
-	runCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
-	defer cancel()
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		if ctx.Err() != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return 0, ctx.Err()
+		}
+		if dialable(port) {
+			v.srvCmd = cmd
+			v.srvPort = port
+			v.srvKey = key
+			v.resetIdleLocked()
+			return port, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 
-	out, err := v.runBinary(runCtx, bin, args)
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+	detail := strings.TrimSpace(stderr.String())
+	if detail != "" {
+		return 0, fmt.Errorf("servidor de voz não respondeu: %s", detail)
+	}
+	return 0, errors.New("servidor de voz não respondeu a tempo")
+}
+
+func (v *Voice) resetIdleLocked() {
+	if v.idleTimer != nil {
+		v.idleTimer.Stop()
+	}
+	v.idleTimer = time.AfterFunc(voiceIdleTimeout, v.StopServer)
+}
+
+func (v *Voice) transcribeViaServer(ctx context.Context, wav []byte, spec VoiceModelSpec, lang string) (string, error) {
+	v.srvMu.Lock()
+	defer v.srvMu.Unlock()
+
+	port, err := v.ensureServerLocked(ctx, spec, lang)
 	if err != nil {
 		return "", err
 	}
-	return cleanTranscript(string(out)), nil
+	v.resetIdleLocked()
+
+	sampleRate, pcmFloats, err := wavToFloat32Bytes(wav)
+	if err != nil {
+		return "", err
+	}
+
+	callCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+
+	conn, _, err := websocket.Dial(callCtx, fmt.Sprintf("ws://127.0.0.1:%d", port), nil)
+	if err != nil {
+		v.stopServerLocked()
+		return "", fmt.Errorf("erro ao conectar ao servidor de voz: %w", err)
+	}
+	defer func() { _ = conn.Close(websocket.StatusNormalClosure, "") }()
+
+	// sherpa-onnx-offline-websocket-server protocol:
+	// [int32LE sampleRate][int32LE payloadBytes][float32LE PCM samples...]
+	payload := make([]byte, 8+len(pcmFloats))
+	binary.LittleEndian.PutUint32(payload[0:4], uint32(sampleRate))
+	binary.LittleEndian.PutUint32(payload[4:8], uint32(len(pcmFloats)))
+	copy(payload[8:], pcmFloats)
+
+	for offset := 0; offset < len(payload); offset += wsFrameMaxBytes {
+		end := offset + wsFrameMaxBytes
+		if end > len(payload) {
+			end = len(payload)
+		}
+		if err := conn.Write(callCtx, websocket.MessageBinary, payload[offset:end]); err != nil {
+			return "", fmt.Errorf("erro ao enviar áudio: %w", err)
+		}
+	}
+
+	_, msg, err := conn.Read(callCtx)
+	if err != nil {
+		return "", fmt.Errorf("erro ao ler transcrição: %w", err)
+	}
+	_ = conn.Write(callCtx, websocket.MessageText, []byte("Done"))
+
+	var parsed struct {
+		Text string `json:"text"`
+	}
+	if json.Unmarshal(msg, &parsed) == nil && parsed.Text != "" {
+		return parsed.Text, nil
+	}
+	return string(msg), nil
+}
+
+// wavToFloat32Bytes extracts the sample rate and converts 16-bit PCM WAV samples to float32LE bytes.
+func wavToFloat32Bytes(wav []byte) (int, []byte, error) {
+	if len(wav) < 44 || string(wav[0:4]) != "RIFF" || string(wav[8:12]) != "WAVE" {
+		return 0, nil, errors.New("cabeçalho WAV inválido")
+	}
+	sampleRate := int(binary.LittleEndian.Uint32(wav[24:28]))
+	if sampleRate <= 0 {
+		sampleRate = 16000
+	}
+	pcm := wav[44:]
+	n := len(pcm) / 2
+	out := make([]byte, n*4)
+	for i := 0; i < n; i++ {
+		s := int16(binary.LittleEndian.Uint16(pcm[i*2 : i*2+2]))
+		f := float32(s) / 32768.0
+		binary.LittleEndian.PutUint32(out[i*4:i*4+4], math.Float32bits(f))
+	}
+	return sampleRate, out, nil
+}
+
+func sherpaEnv(runtimeDir string) []string {
+	libDir := filepath.Join(runtimeDir, "lib")
+	binDir := filepath.Join(runtimeDir, "bin")
+	env := append([]string(nil), os.Environ()...)
+	switch runtime.GOOS {
+	case "darwin":
+		env = appendEnvPath(env, "DYLD_LIBRARY_PATH", libDir)
+	case "windows":
+		env = appendEnvPath(env, "PATH", libDir)
+		env = appendEnvPath(env, "PATH", binDir)
+	default:
+		env = appendEnvPath(env, "LD_LIBRARY_PATH", libDir)
+	}
+	return env
+}
+
+func appendEnvPath(env []string, key, dir string) []string {
+	prefix := key + "="
+	for i, kv := range env {
+		if strings.HasPrefix(kv, prefix) {
+			env[i] = prefix + dir + string(os.PathListSeparator) + kv[len(prefix):]
+			return env
+		}
+	}
+	return append(env, prefix+dir)
+}
+
+func freeLocalPort() (int, error) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer ln.Close()
+	return ln.Addr().(*net.TCPAddr).Port, nil
+}
+
+func dialable(port int) bool {
+	c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 150*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	_ = c.Close()
+	return true
 }
 
 func cleanTranscript(s string) string {
@@ -557,29 +909,4 @@ func cleanTranscript(s string) string {
 		parts = append(parts, line)
 	}
 	return strings.TrimSpace(strings.Join(parts, " "))
-}
-
-func execWhisperBinary(ctx context.Context, bin string, args []string) ([]byte, error) {
-	out, err := runCmd(ctx, bin, args)
-	if err != nil && runtime.GOOS != "windows" && errors.Is(err, syscall.ENOEXEC) {
-		// Cosmopolitan APE binaries can be launched via /bin/sh when binfmt_misc is absent.
-		shArgs := append([]string{bin}, args...)
-		return runCmd(ctx, "/bin/sh", shArgs)
-	}
-	return out, err
-}
-
-func runCmd(ctx context.Context, name string, args []string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, name, args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		detail := strings.TrimSpace(stderr.String())
-		if detail != "" {
-			return nil, fmt.Errorf("erro na transcrição: %s", detail)
-		}
-		return nil, fmt.Errorf("erro na transcrição: %w", err)
-	}
-	return stdout.Bytes(), nil
 }
