@@ -282,7 +282,7 @@
     display: flex;
     min-width: 0;
   }
-  .branch.isolated :global(.chip) {
+  .branch.isolated :global(.branch-btn) {
     color: var(--accent);
   }
   .grow {

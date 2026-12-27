@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luna ADE — Onboarding (Mockup)</title>
+    <style>
+      :root {
+        --motion-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        --motion-base: 280ms cubic-bezier(0.22, 1.04, 0.36, 1);
+        --motion-spring: 340ms cubic-bezier(0.34, 1.24, 0.64, 1);
+        --canvas: #181924;
+        --surface: #20212e;
+        --raise: #292b3b;
+        --line: #323447;
+        --text: #ecebf4;
+        --muted: #9899b0;
+        --accent: #aba6ff;
+        --on-accent: #17162b;
+        --error: #ff9d9f;
+        --moon: #f3c56b;
+        --add: #7ed8a8;
+        --add-bg: #7ed8a81a;
+        --del-bg: #ff9d9f1a;
+        --moon-bg: #f3c56b1a;
+        --accent-bg: #aba6ff1a;
+        --shadow: 0 24px 64px -24px #000000b8;
+        --font-family: 'Inter', 'Ubuntu Sans', Cantarell, system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', 'Ubuntu Mono', ui-monospace, monospace;
+        color-scheme: dark;
+      }
+
+      :root[data-theme='light'] {
+        --canvas: #eceef4;
+        --surface: #ffffff;
+        --raise: #f2f3f8;
+        --line: #dfe2ec;
+        --text: #1c1d2b;
+        --muted: #5d5f76;
+        --accent: #4a43c9;
+        --on-accent: #ffffff;
+        --error: #b02a30;
+        --moon: #8f5d00;
+        --add: #146c43;
+        --add-bg: #146c4314;
+        --del-bg: #b02a3012;
+        --moon-bg: #8f5d0014;
+        --accent-bg: #4a43c914;
+        --shadow: 0 24px 64px -24px #1c1d2b38;
+        color-scheme: light;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        font: 14px / 1.55 var(--font-family);
+        background: var(--canvas);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      /* Subtle moonlit ambient layer ("Noite em camadas") */
+      body::before,
+      body::after {
+        content: '';
+        position: fixed;
+        pointer-events: none;
+        border-radius: 50%;
+        filter: blur(90px);
+        opacity: 0.35;
+        z-index: 0;
+      }
+
+      body::before {
+        width: 520px;
+        height: 520px;
+        top: -160px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%);
+      }
+
+      body::after {
+        width: 380px;
+        height: 380px;
+        bottom: -140px;
+        right: 12%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--moon) 22%, transparent), transparent 70%);
+      }
+
+      /* Mockup preview toolbar (outside the app window) */
+      .preview-bar {
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--surface) 84%, transparent);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(12px);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .preview-bar button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font: inherit;
+        cursor: pointer;
+        transition: background var(--motion-fast), color var(--motion-fast);
+      }
+
+      .preview-bar button:hover {
+        color: var(--text);
+        background: var(--raise);
+      }
+
+      .preview-bar button.active {
+        background: var(--accent-bg);
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      .preview-bar .sep {
+        width: 1px;
+        height: 14px;
+        background: var(--line);
+      }
+
+      /* Main onboarding window */
+      .window {
+        position: relative;
+        z-index: 1;
+        width: min(740px, 100%);
+        min-height: 560px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        box-shadow: var(--shadow), inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Header with step indicator */
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 28px 16px;
+        border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+      }
+
+      .brand-mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-mini svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .step-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px 5px 7px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--motion-fast);
+      }
+
+      .step-pill:hover {
+        color: var(--text);
+        background: var(--raise);
+      }
+
+      .step-pill .num {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--raise);
+        color: var(--muted);
+        transition: all var(--motion-fast);
+      }
+
+      .step-pill.active {
+        background: var(--raise);
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+        color: var(--text);
+      }
+
+      .step-pill.active .num {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+
+      .step-pill.done {
+        color: var(--text);
+      }
+
+      .step-pill.done .num {
+        background: var(--add-bg);
+        color: var(--add);
+      }
+
+      .step-line {
+        width: 18px;
+        height: 1px;
+        background: var(--line);
+      }
+
+      /* Stage body */
+      .stage {
+        flex: 1;
+        padding: 32px 36px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .pane {
+        display: none;
+        animation: fadeSlide var(--motion-base) both;
+      }
+
+      .pane.active {
+        display: flex;
+        flex-direction: column;
+      }
+
+      @keyframes fadeSlide {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Step 1: Welcome */
+      .welcome {
+        align-items: center;
+        text-align: center;
+        gap: 20px;
+      }
+
+      .halo {
+        position: relative;
+        width: 108px;
+        height: 108px;
+        display: grid;
+        place-items: center;
+      }
+
+      .halo::before {
+        content: '';
+        position: absolute;
+        inset: -8px;
+        border-radius: 50%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent), transparent 68%);
+        animation: pulseHalo 4.5s ease-in-out infinite;
+      }
+
+      @keyframes pulseHalo {
+        0%,
+        100% {
+          transform: scale(0.96);
+          opacity: 0.7;
+        }
+        50% {
+          transform: scale(1.06);
+          opacity: 1;
+        }
+      }
+
+      .halo svg {
+        position: relative;
+        width: 88px;
+        height: 88px;
+        filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+      }
+
+      .welcome h1 {
+        font-size: 28px;
+        font-weight: 650;
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+      }
+
+      .welcome p.lead {
+        max-width: 470px;
+        color: var(--muted);
+        font-size: 14.5px;
+      }
+
+      .pillars {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        width: 100%;
+        margin-top: 8px;
+        text-align: left;
+      }
+
+      .pillar {
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: border-color var(--motion-fast), transform var(--motion-fast);
+      }
+
+      .pillar:hover {
+        border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+        transform: translateY(-2px);
+      }
+
+      .pillar-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: var(--accent-bg);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+      }
+
+      .pillar-icon.moon {
+        background: var(--moon-bg);
+        color: var(--moon);
+      }
+
+      .pillar-icon.green {
+        background: var(--add-bg);
+        color: var(--add);
+      }
+
+      .pillar h3 {
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .pillar p {
+        font-size: 12.5px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      /* Step 2: CLI Detection */
+      .section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .section-head h2 {
+        font-size: 21px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+
+      .section-head p {
+        color: var(--muted);
+        font-size: 13.5px;
+        margin-top: 3px;
+      }
+
+      .scan-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .scan-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--add);
+        box-shadow: 0 0 0 3px var(--add-bg);
+      }
+
+      .scan-dot.scanning {
+        background: var(--moon);
+        box-shadow: 0 0 0 3px var(--moon-bg);
+        animation: blink 1s ease-in-out infinite;
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      .cli-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .cli-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        transition: all var(--motion-fast);
+        cursor: pointer;
+      }
+
+      .cli-card:hover {
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+      }
+
+      .cli-card.selected {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--raise));
+      }
+
+      .cli-card.missing {
+        cursor: default;
+        opacity: 0.86;
+      }
+
+      .cli-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--text);
+        flex: none;
+      }
+
+      .cli-card.selected .cli-avatar {
+        background: var(--accent-bg);
+        border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+        color: var(--accent);
+      }
+
+      .cli-meta {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .cli-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .cli-name {
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+
+      .badge.ready {
+        background: var(--add-bg);
+        color: var(--add);
+      }
+
+      .badge.update {
+        background: var(--moon-bg);
+        color: var(--moon);
+      }
+
+      .badge.default {
+        background: var(--accent-bg);
+        color: var(--accent);
+      }
+
+      .badge.muted {
+        background: color-mix(in srgb, var(--muted) 14%, transparent);
+        color: var(--muted);
+      }
+
+      .cli-sub {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .cli-sub code {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: color-mix(in srgb, var(--text) 72%, var(--muted));
+      }
+
+      .cli-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+
+      /* Step 3: Quick Preferences */
+      .prefs {
+        display: grid;
+        gap: 12px;
+      }
+
+      .pref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+
+      .pref-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+      }
+
+      .pref-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        flex: none;
+        margin-top: 1px;
+      }
+
+      .pref-info h3 {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .pref-info p {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      /* Segmented control matching Luna NewSession */
+      .seg {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        flex: none;
+      }
+
+      .seg button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--motion-fast);
+      }
+
+      .seg button.active {
+        background: var(--raise);
+        color: var(--accent);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .seg button.active.danger {
+        background: var(--del-bg);
+        color: var(--error);
+      }
+
+      /* Switch */
+      .switch {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        cursor: pointer;
+        flex: none;
+        transition: background var(--motion-fast), border-color var(--motion-fast);
+      }
+
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--muted);
+        transition: transform var(--motion-spring), background var(--motion-fast);
+      }
+
+      .switch[aria-checked='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .switch[aria-checked='true']::after {
+        transform: translateX(20px);
+        background: var(--on-accent);
+      }
+
+      .ready-summary {
+        margin-top: 16px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+        border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text);
+      }
+
+      .ready-summary svg {
+        color: var(--accent);
+      }
+
+      /* Footer actions */
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 28px 20px;
+        border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+        background: color-mix(in srgb, var(--canvas) 30%, var(--surface));
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 36px;
+        padding: 0 16px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: var(--raise);
+        color: var(--text);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--motion-fast);
+      }
+
+      .btn:hover {
+        filter: brightness(1.08);
+      }
+
+      .btn.quiet {
+        border-color: transparent;
+        background: transparent;
+        color: var(--muted);
+      }
+
+      .btn.quiet:hover {
+        color: var(--text);
+        background: var(--raise);
+      }
+
+      .btn.primary {
+        border-color: transparent;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+        padding: 0 20px;
+      }
+
+      .btn.sm {
+        min-height: 30px;
+        padding: 0 12px;
+        font-size: 12.5px;
+        border-radius: 9px;
+      }
+
+      .btn.icon {
+        width: 30px;
+        min-height: 30px;
+        padding: 0;
+        border-radius: 9px;
+      }
+
+      .foot-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      svg.ico {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* Launch toast */
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 30;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: var(--raise);
+        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        transition: all var(--motion-base);
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 680px) {
+        .pillars {
+          grid-template-columns: 1fr;
+        }
+        .step-pill span:not(.num) {
+          display: none;
+        }
+        .pref-row {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="preview-bar" role="toolbar" aria-label="Controles do mockup">
+      <span>Mockup</span>
+      <span class="sep"></span>
+      <button id="theme-dark" class="active" onclick="setTheme('dark')">Escuro</button>
+      <button id="theme-light" onclick="setTheme('light')">Claro</button>
+      <span class="sep"></span>
+      <button id="scen-found" class="active" onclick="setScenario('found')">CLIs detectadas</button>
+      <button id="scen-empty" onclick="setScenario('empty')">Sem CLIs</button>
+    </div>
+
+    <div class="window" role="dialog" aria-modal="true" aria-label="Configuração inicial da Luna">
+      <header class="top">
+        <div class="brand-mini">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">
+            <path fill="#151820" stroke="#555B6B" stroke-width="4" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z" />
+            <path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Zm142 0c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z" />
+          </svg>
+          <span>Luna</span>
+        </div>
+
+        <nav class="stepper" aria-label="Etapas do onboarding">
+          <button class="step-pill active" data-step="1" onclick="go(1)">
+            <span class="num">1</span><span>Boas-vindas</span>
+          </button>
+          <span class="step-line" aria-hidden="true"></span>
+          <button class="step-pill" data-step="2" onclick="go(2)">
+            <span class="num">2</span><span>CLIs</span>
+          </button>
+          <span class="step-line" aria-hidden="true"></span>
+          <button class="step-pill" data-step="3" onclick="go(3)">
+            <span class="num">3</span><span>Preferências</span>
+          </button>
+        </nav>
+      </header>
+
+      <main class="stage">
+        <!-- STEP 1: WELCOME -->
+        <section class="pane welcome active" id="pane-1">
+          <div class="halo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Mascote Luna">
+              <path fill="#151820" stroke="#555B6B" stroke-width="3" stroke-linejoin="round" d="M128 43C109 43 93 48 79 56 67 41 45 27 32 38 19 49 25 78 34 96 26 115 26 139 35 159 45 183 69 197 91 210L128 232l37-22c22-13 46-27 56-51 9-20 9-44 1-63 9-18 15-47 2-58-13-11-35 3-47 18-14-8-30-13-49-13Z" />
+              <path fill="#363C49" d="M39 52c7-5 20 5 29 15L45 85c-7-13-10-28-6-33Zm178 0c-7-5-20 5-29 15l23 18c7-13 10-28 6-33Z" />
+              <path fill="#292E39" d="M45 105 75 79l38 12 15 34-26-20-42 7-18 27Zm166 0-30-26-38 12-15 34 26-20 42 7 18 27Z" />
+              <path fill="#333946" d="m38 140 22 12 36-5 15 25-20 28c-29-15-47-31-53-60Zm180 0-22 12-36-5-15 25 20 28c29-15 47-31 53-60Z" />
+              <path fill="#DFF4FF" d="M57 116c17-3 33 1 49 12-5 10-16 15-27 12-12-3-20-12-22-24Zm142 0c-17-3-33 1-49 12 5 10 16 15 27 12 12-3 20-12 22-24Z" />
+              <path fill="#151820" d="M74 117c6 0 12 2 18 4-2 8-6 13-9 13s-7-6-9-17Zm108 0c-6 0-12 2-18 4 2 8 6 13 9 13s7-6 9-17Z" />
+              <path fill="#414755" d="m128 121-19 35 19 7 19-7Z" />
+              <path fill="#242935" d="M128 164c-13-13-35-12-45 2-9 13 0 30 16 39l29 16 29-16c16-9 25-26 16-39-10-14-32-15-45-2Z" />
+              <path fill="#0C0E13" d="M111 163q17-6 34 0c4 2 4 6 1 9l-13 10v9q9 8 22 1l3 5q-17 9-30-2-13 11-30 2l3-5q13 7 22-1v-9l-13-10c-3-3-3-7 1-9Z" />
+              <path fill="#626A79" d="M112 205q16 6 32 0l-16 10Z" />
+              <g fill="#565D6A"><circle cx="96" cy="173" r="2.5"/><circle cx="103" cy="181" r="2"/><circle cx="160" cy="173" r="2.5"/><circle cx="153" cy="181" r="2"/></g>
+            </svg>
+          </div>
+          <div>
+            <h1>Bem-vindo à Luna</h1>
+            <p class="lead">
+              Seu ambiente leve para orquestrar agentes de código em paralelo, revisar diffs e trabalhar sem ruído. Vamos preparar tudo em 3 passos rápidos.
+            </p>
+          </div>
+          <div class="pillars">
+            <div class="pillar">
+              <div class="pillar-icon">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+              </div>
+              <h3>Sessões em paralelo</h3>
+              <p>Rode Claude, Codex, OpenCode ou Antigravity lado a lado no mesmo projeto.</p>
+            </div>
+            <div class="pillar">
+              <div class="pillar-icon moon">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 5H4v11h1"/></svg>
+              </div>
+              <h3>Worktrees isolados</h3>
+              <p>Cada conversa pode trabalhar numa cópia git própria sem misturar alterações.</p>
+            </div>
+            <div class="pillar">
+              <div class="pillar-icon green">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
+              </div>
+              <h3>CLIs sempre em dia</h3>
+              <p>Detecção automática das ferramentas instaladas e das versões mais recentes.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 2: CLI DETECTION -->
+        <section class="pane" id="pane-2">
+          <div class="section-head">
+            <div>
+              <h2>CLIs detectadas no sistema</h2>
+              <p>Escolha a CLI padrão ou instale as que ainda faltam sem sair da Luna.</p>
+            </div>
+            <div class="scan-status">
+              <span class="scan-dot" id="scan-dot"></span>
+              <span id="scan-label">3 de 4 prontas</span>
+              <button class="btn quiet icon" title="Verificar novamente" onclick="rescan()">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="cli-list" id="cli-list"></div>
+        </section>
+
+        <!-- STEP 3: QUICK PREFERENCES -->
+        <section class="pane" id="pane-3">
+          <div class="section-head">
+            <div>
+              <h2>Preferências rápidas</h2>
+              <p>Ajuste como a Luna inicia novas conversas. Você pode mudar tudo depois em Configurações.</p>
+            </div>
+          </div>
+
+          <div class="prefs">
+            <div class="pref-row">
+              <div class="pref-info">
+                <div class="pref-icon">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4"/></svg>
+                </div>
+                <div>
+                  <h3>Permissão padrão</h3>
+                  <p>Defina se os agentes pedem aprovação antes de editar arquivos e rodar comandos.</p>
+                </div>
+              </div>
+              <div class="seg" role="radiogroup" aria-label="Permissão padrão">
+                <button id="perm-ask" class="active" onclick="setPerm('ask')">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4"/></svg>
+                  Pedir
+                </button>
+                <button id="perm-all" onclick="setPerm('all')">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>
+                  Permitir tudo
+                </button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-info">
+                <div class="pref-icon">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 5H4v11h1"/></svg>
+                </div>
+                <div>
+                  <h3>Worktree por conversa</h3>
+                  <p>Marcar “Isolar numa cópia” por padrão em projetos Git para manter sua branch limpa.</p>
+                </div>
+              </div>
+              <button class="switch" id="sw-worktree" role="switch" aria-checked="true" onclick="toggleSwitch('worktree')"></button>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-info">
+                <div class="pref-icon">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
+                </div>
+                <div>
+                  <h3>Atualizar CLIs automaticamente</h3>
+                  <p>Verificar periodicamente novas versões das CLIs e adaptadores ACP em segundo plano.</p>
+                </div>
+              </div>
+              <button class="switch" id="sw-autoupdate" role="switch" aria-checked="true" onclick="toggleSwitch('autoupdate')"></button>
+            </div>
+          </div>
+
+          <div class="ready-summary" id="ready-summary">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>
+            <span id="summary-text">Tudo pronto com Claude Code · Pedir aprovação · Worktree ativo · Auto-update ativo</span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <div>
+          <button class="btn quiet" id="btn-back" onclick="prev()" style="visibility: hidden">← Voltar</button>
+        </div>
+        <div class="foot-right">
+          <button class="btn quiet" id="btn-skip" onclick="finish('Pulado — você pode reabrir em Configurações.')">Pular por agora</button>
+          <button class="btn primary" id="btn-next" onclick="next()">Começar →</button>
+        </div>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      const scenarios = {
+        found: [
+          {
+            id: 'claude',
+            code: 'CC',
+            name: 'Claude Code',
+            bin: '~/.local/bin/claude',
+            version: '2.1.353',
+            adapter: 'claude-agent-acp 0.4.2',
+            status: 'ready',
+            loggedIn: true,
+          },
+          {
+            id: 'codex',
+            code: 'CX',
+            name: 'Codex',
+            bin: '~/.nvm/versions/node/v22/bin/codex',
+            version: '0.179.0',
+            latest: '0.182.0',
+            adapter: 'codex-acp 0.3.1',
+            status: 'update',
+            loggedIn: true,
+          },
+          {
+            id: 'agy',
+            code: 'AG',
+            name: 'Antigravity',
+            bin: '/usr/local/bin/agy',
+            version: '1.14.0',
+            adapter: 'nativo',
+            status: 'ready',
+            loggedIn: true,
+          },
+          {
+            id: 'opencode',
+            code: 'OC',
+            name: 'OpenCode',
+            bin: '',
+            version: '',
+            adapter: '',
+            status: 'missing',
+            loggedIn: false,
+          },
+        ],
+        empty: [
+          { id: 'claude', code: 'CC', name: 'Claude Code', bin: '', version: '', adapter: '', status: 'missing', loggedIn: false },
+          { id: 'codex', code: 'CX', name: 'Codex', bin: '', version: '', adapter: '', status: 'missing', loggedIn: false },
+          { id: 'agy', code: 'AG', name: 'Antigravity', bin: '', version: '', adapter: '', status: 'missing', loggedIn: false },
+          { id: 'opencode', code: 'OC', name: 'OpenCode', bin: '', version: '', adapter: '', status: 'missing', loggedIn: false },
+        ],
+      };
+
+      let step = 1;
+      let scenario = 'found';
+      let clis = structuredClone(scenarios.found);
+      let defaultCli = 'claude';
+      let perm = 'ask';
+      let worktree = true;
+      let autoupdate = true;
+
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.getElementById('theme-dark').classList.toggle('active', theme === 'dark');
+        document.getElementById('theme-light').classList.toggle('active', theme === 'light');
+      }
+
+      function setScenario(nextScenario) {
+        scenario = nextScenario;
+        clis = structuredClone(scenarios[nextScenario]);
+        defaultCli = clis.find((c) => c.status !== 'missing')?.id ?? '';
+        document.getElementById('scen-found').classList.toggle('active', nextScenario === 'found');
+        document.getElementById('scen-empty').classList.toggle('active', nextScenario === 'empty');
+        renderClis();
+        updateSummary();
+      }
+
+      function go(target) {
+        step = target;
+        for (let i = 1; i <= 3; i++) {
+          document.getElementById(`pane-${i}`).classList.toggle('active', i === step);
+          const pill = document.querySelector(`.step-pill[data-step="${i}"]`);
+          pill.classList.toggle('active', i === step);
+          pill.classList.toggle('done', i < step);
+        }
+        document.getElementById('btn-back').style.visibility = step > 1 ? 'visible' : 'hidden';
+        document.getElementById('btn-skip').style.display = step < 3 ? 'inline-flex' : 'none';
+        document.getElementById('btn-next').textContent =
+          step === 1 ? 'Começar →' : step === 2 ? 'Continuar →' : 'Abrir a Luna';
+        if (step === 2) rescan(true);
+        if (step === 3) updateSummary();
+      }
+
+      function next() {
+        if (step < 3) go(step + 1);
+        else finish('Onboarding concluído! Abrindo a Luna…');
+      }
+
+      function prev() {
+        if (step > 1) go(step - 1);
+      }
+
+      function rescan(subtle = false) {
+        const dot = document.getElementById('scan-dot');
+        const label = document.getElementById('scan-label');
+        dot.classList.add('scanning');
+        label.textContent = 'Verificando CLIs…';
+        setTimeout(() => {
+          dot.classList.remove('scanning');
+          renderClis();
+        }, subtle ? 380 : 650);
+      }
+
+      function renderClis() {
+        const list = document.getElementById('cli-list');
+        const readyCount = clis.filter((c) => c.status !== 'missing').length;
+        document.getElementById('scan-label').textContent =
+          readyCount === 0 ? 'Nenhuma CLI encontrada' : `${readyCount} de ${clis.length} prontas`;
+
+        list.innerHTML = clis
+          .map((c) => {
+            const isSelected = c.id === defaultCli && c.status !== 'missing';
+            const statusBadge =
+              c.status === 'ready'
+                ? `<span class="badge ready">Instalada · v${c.version}</span>`
+                : c.status === 'update'
+                  ? `<span class="badge update">v${c.version} → v${c.latest}</span>`
+                  : c.status === 'installing'
+                    ? `<span class="badge update">Instalando…</span>`
+                    : `<span class="badge muted">Não encontrada</span>`;
+
+            const defaultBadge = isSelected ? `<span class="badge default">Padrão</span>` : '';
+
+            const sub =
+              c.status === 'missing'
+                ? `<span>Disponível para instalação rápida sem root</span>`
+                : `<code>${c.bin}</code><span>·</span><span>${c.adapter}</span>`;
+
+            const action =
+              c.status === 'missing'
+                ? `<button class="btn sm" onclick="installCli(event, '${c.id}')">Instalar</button>`
+                : c.status === 'update'
+                  ? `<button class="btn sm" onclick="updateCli(event, '${c.id}')">Atualizar</button>`
+                  : c.status === 'installing'
+                    ? `<button class="btn sm" disabled>…</button>`
+                    : isSelected
+                      ? `<span class="badge default">Selecionada</span>`
+                      : `<button class="btn quiet sm" onclick="pickDefault(event, '${c.id}')">Usar padrão</button>`;
+
+            return `
+              <div class="cli-card ${isSelected ? 'selected' : ''} ${c.status === 'missing' ? 'missing' : ''}" onclick="pickDefault(event, '${c.id}')">
+                <div class="cli-avatar">${c.code}</div>
+                <div class="cli-meta">
+                  <div class="cli-top">
+                    <span class="cli-name">${c.name}</span>
+                    ${statusBadge}
+                    ${defaultBadge}
+                  </div>
+                  <div class="cli-sub">${sub}</div>
+                </div>
+                <div class="cli-actions">${action}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function pickDefault(event, id) {
+        event?.stopPropagation();
+        const cli = clis.find((c) => c.id === id);
+        if (!cli || cli.status === 'missing' || cli.status === 'installing') return;
+        defaultCli = id;
+        renderClis();
+        updateSummary();
+      }
+
+      function installCli(event, id) {
+        event.stopPropagation();
+        const cli = clis.find((c) => c.id === id);
+        if (!cli) return;
+        cli.status = 'installing';
+        renderClis();
+        setTimeout(() => {
+          cli.status = 'ready';
+          cli.version = id === 'opencode' ? '0.4.12' : '1.0.0';
+          cli.bin = `~/.local/bin/${id === 'agy' ? 'agy' : id}`;
+          cli.adapter = id === 'opencode' || id === 'agy' ? 'nativo' : `${id}-acp`;
+          if (!defaultCli) defaultCli = id;
+          renderClis();
+          updateSummary();
+          toast(`${cli.name} instalado e pronto para uso.`);
+        }, 700);
+      }
+
+      function updateCli(event, id) {
+        event.stopPropagation();
+        const cli = clis.find((c) => c.id === id);
+        if (!cli) return;
+        cli.status = 'installing';
+        renderClis();
+        setTimeout(() => {
+          cli.version = cli.latest;
+          cli.latest = '';
+          cli.status = 'ready';
+          renderClis();
+          toast(`${cli.name} atualizado para v${cli.version}.`);
+        }, 700);
+      }
+
+      function setPerm(nextPerm) {
+        perm = nextPerm;
+        document.getElementById('perm-ask').classList.toggle('active', perm === 'ask');
+        const allBtn = document.getElementById('perm-all');
+        allBtn.classList.toggle('active', perm === 'all');
+        allBtn.classList.toggle('danger', perm === 'all');
+        updateSummary();
+      }
+
+      function toggleSwitch(key) {
+        if (key === 'worktree') {
+          worktree = !worktree;
+          document.getElementById('sw-worktree').setAttribute('aria-checked', String(worktree));
+        } else {
+          autoupdate = !autoupdate;
+          document.getElementById('sw-autoupdate').setAttribute('aria-checked', String(autoupdate));
+        }
+        updateSummary();
+      }
+
+      function updateSummary() {
+        const picked = clis.find((c) => c.id === defaultCli)?.name ?? 'Nenhuma CLI padrão';
+        const parts = [
+          picked,
+          perm === 'ask' ? 'Pedir aprovação' : 'Permitir tudo',
+          worktree ? 'Worktree ativo' : 'Worktree manual',
+          autoupdate ? 'Auto-update ativo' : 'Atualização manual',
+        ];
+        document.getElementById('summary-text').textContent = `Tudo pronto com ${parts.join(' · ')}`;
+      }
+
+      let toastTimer;
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function finish(msg) {
+        toast(msg);
+      }
+
+      renderClis();
+      updateSummary();
+    </script>
+  </body>
+</html>

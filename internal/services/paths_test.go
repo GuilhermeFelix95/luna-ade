@@ -96,3 +96,33 @@ func TestStartInstallRejectsUnknownAndLinkOnlyPrograms(t *testing.T) {
 		t.Fatalf("expected 6 install entries, got %d", len(InstallCommands()))
 	}
 }
+
+func TestFindPrefersNewerVersionAcrossMultipleLocations(t *testing.T) {
+	store := newFixture(t, "true").sessions.store
+	home := t.TempDir()
+	pathDir := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", pathDir)
+
+	// Older copy on PATH, newer copy in ~/.local/bin.
+	oldBin := filepath.Join(pathDir, ProgramClaude)
+	if err := os.WriteFile(oldBin, []byte("#!/bin/sh\necho 2.1.100\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	localBinDir := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(localBinDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	newBin := filepath.Join(localBinDir, ProgramClaude)
+	if err := os.WriteFile(newBin, []byte("#!/bin/sh\necho 2.1.400\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := NewPaths(store).Find(ProgramClaude)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != newBin {
+		t.Fatalf("got %q, want newer %q (not %q)", got, newBin, oldBin)
+	}
+}

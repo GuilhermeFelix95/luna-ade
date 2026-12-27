@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"luna/internal/core"
@@ -100,10 +101,12 @@ func (p *Paths) Find(program string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var candidates []string
 	if chosen != "" {
-		candidates = append(candidates, chosen)
+		if path, err := exec.LookPath(chosen); err == nil {
+			return filepath.Abs(path)
+		}
 	}
+	var candidates []string
 	home, homeErr := os.UserHomeDir()
 	for _, name := range names {
 		if rest, ok := strings.CutPrefix(name, "~/"); ok {
@@ -124,12 +127,54 @@ func (p *Paths) Find(program string) (string, error) {
 			}
 		}
 	}
+	var found []string
+	seen := make(map[string]struct{})
 	for _, c := range candidates {
-		if path, err := exec.LookPath(c); err == nil {
-			return filepath.Abs(path)
+		path, err := exec.LookPath(c)
+		if err != nil {
+			continue
+		}
+		abs, err := filepath.Abs(path)
+		if err != nil {
+			continue
+		}
+		// Deduplicate symlinks pointing to the exact same binary.
+		key := abs
+		if real, err := filepath.EvalSymlinks(abs); err == nil {
+			key = real
+		}
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		found = append(found, abs)
+		if program == ProgramEditor {
+			return abs, nil
 		}
 	}
-	return "", missing
+	if len(found) == 0 {
+		return "", missing
+	}
+	if len(found) == 1 {
+		return found[0], nil
+	}
+	// Multiple copies of the same CLI exist: prefer the highest semantic version
+	// so Luna always runs the updated binary. Ties keep discovery priority.
+	versions := make([]string, len(found))
+	var wg sync.WaitGroup
+	for i, path := range found {
+		wg.Go(func() {
+			versions[i] = version.FindString(p.Version(path))
+		})
+	}
+	wg.Wait()
+	bestIdx := 0
+	for i := 1; i < len(found); i++ {
+		if newer(versions[i], versions[bestIdx]) {
+			bestIdx = i
+		}
+	}
+	return found[bestIdx], nil
 }
 
 // Choose records the path the user picked for a program.

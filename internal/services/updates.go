@@ -21,16 +21,78 @@ import (
 
 const (
 	// npmRegistry is asked for the newest version; only the package name is sent.
-	npmRegistry   = "https://registry.npmjs.org"
-	checkTimeout  = 5 * time.Second
-	updateTimeout = 5 * time.Minute
+	npmRegistry      = "https://registry.npmjs.org"
+	checkTimeout     = 5 * time.Second
+	updateTimeout    = 5 * time.Minute
+	autoUpdateKey    = "cli_auto_update"
+	autoUpdateOffVal = "off"
 )
 
-// updatable are the programs with an updater of their own that needs no root,
-// and the providers that run them.
-var updatable = []struct{ program, name, pkg, agent string }{
-	{ProgramClaude, "Claude Code", "@anthropic-ai/claude-code", core.AgentClaudeACP},
-	{ProgramCodex, "Codex", "@openai/codex", core.AgentCodex},
+type updateKind int
+
+const (
+	updateSelf updateKind = iota // runs `<program> <args...>`
+	updateNPM                    // runs `npm install -g --prefix <prefix> <extraArgs...> <pkg>@latest`
+)
+
+type updateSpec struct {
+	program   string
+	name      string
+	pkg       string
+	agent     string
+	kind      updateKind
+	args      []string
+	manualCmd string
+}
+
+// updatable are the CLIs and ACP adapters with a user-space updater that needs no root.
+// Antigravity (agy) updates through its own desktop package, while Paths.Find ensures
+// Luna always selects the newest installed binary.
+var updatable = []updateSpec{
+	{
+		program:   ProgramClaude,
+		name:      "Claude Code",
+		pkg:       "@anthropic-ai/claude-code",
+		agent:     core.AgentClaudeACP,
+		kind:      updateSelf,
+		args:      []string{"update"},
+		manualCmd: "claude update",
+	},
+	{
+		program:   ProgramAdapter,
+		name:      "Claude ACP",
+		pkg:       "@agentclientprotocol/claude-agent-acp",
+		agent:     core.AgentClaudeACP,
+		kind:      updateNPM,
+		manualCmd: "npm install -g --prefix \"$HOME/.local\" @agentclientprotocol/claude-agent-acp",
+	},
+	{
+		program:   ProgramCodex,
+		name:      "Codex",
+		pkg:       "@openai/codex",
+		agent:     core.AgentCodex,
+		kind:      updateSelf,
+		args:      []string{"update"},
+		manualCmd: "codex update",
+	},
+	{
+		program:   ProgramCodexAdapter,
+		name:      "Codex ACP",
+		pkg:       "@agentclientprotocol/codex-acp",
+		agent:     core.AgentCodex,
+		kind:      updateNPM,
+		args:      []string{"--ignore-scripts", "--omit=optional"},
+		manualCmd: "npm install -g --prefix \"$HOME/.local\" --ignore-scripts --omit=optional @agentclientprotocol/codex-acp",
+	},
+	{
+		program:   ProgramOpenCode,
+		name:      "OpenCode",
+		pkg:       "opencode-ai",
+		agent:     core.AgentOpenCode,
+		kind:      updateSelf,
+		args:      []string{"upgrade"},
+		manualCmd: "opencode upgrade",
+	},
 }
 
 var version = regexp.MustCompile(`\d+\.\d+\.\d+`)
@@ -41,6 +103,7 @@ type Update struct {
 	Name    string `json:"name"`
 	Current string `json:"current"`
 	Latest  string `json:"latest"`
+	Command string `json:"command"`
 }
 
 // Updates looks for new versions and, when the user asks, installs them.
@@ -54,6 +117,28 @@ type Updates struct {
 // NewUpdates checks the npm registry for what paths finds.
 func NewUpdates(paths *Paths, sessions *Sessions) *Updates {
 	return &Updates{paths: paths, sessions: sessions, registry: npmRegistry}
+}
+
+// AutoUpdate reports whether Luna automatically updates CLIs in the background.
+// Defaults to true unless explicitly turned off.
+func (u *Updates) AutoUpdate() (bool, error) {
+	if u.paths == nil || u.paths.store == nil {
+		return true, nil
+	}
+	v, err := u.paths.store.Setting(autoUpdateKey)
+	return v != autoUpdateOffVal, err
+}
+
+// SetAutoUpdate persists the user's choice for automatic CLI updates.
+func (u *Updates) SetAutoUpdate(on bool) error {
+	if u.paths == nil || u.paths.store == nil {
+		return nil
+	}
+	val := "on"
+	if !on {
+		val = autoUpdateOffVal
+	}
+	return u.paths.store.SetSetting(autoUpdateKey, val)
 }
 
 // Check returns what can be updated. What cannot be asked, offline for one, is
@@ -70,7 +155,7 @@ func (u *Updates) Check() []Update {
 			current := version.FindString(u.paths.Version(path))
 			latest := u.latest(p.pkg)
 			if current != "" && newer(latest, current) {
-				found[i] = Update{p.program, p.name, current, latest}
+				found[i] = Update{p.program, p.name, current, latest, p.manualCmd}
 			}
 		})
 	}
@@ -78,7 +163,7 @@ func (u *Updates) Check() []Update {
 	return slices.DeleteFunc(found, func(f Update) bool { return f.Program == "" })
 }
 
-// Run runs the program's own updater and returns the version it left.
+// Run runs the program's updater and returns the version it left.
 func (u *Updates) Run(program string) (string, error) {
 	for _, p := range updatable {
 		if p.program != program {
@@ -93,7 +178,10 @@ func (u *Updates) Run(program string) (string, error) {
 		before := version.FindString(u.paths.Version(path))
 		ctx, cancel := context.WithTimeout(context.Background(), updateTimeout)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, path, "update")
+		cmd, err := buildUpdateCmd(ctx, p, path)
+		if err != nil {
+			return "", core.ErrUpdateFailed
+		}
 		cmd.Env = updateEnv(path)
 		// An updater starts installers: a timeout ends the whole group.
 		proctree.Contain(cmd)
@@ -113,6 +201,58 @@ func (u *Updates) Run(program string) (string, error) {
 		return after, nil
 	}
 	return "", core.ErrNotFound
+}
+
+func buildUpdateCmd(ctx context.Context, p updateSpec, path string) (*exec.Cmd, error) {
+	if p.kind == updateSelf {
+		return exec.CommandContext(ctx, path, p.args...), nil
+	}
+	npmPath, err := findNPM(path)
+	if err != nil {
+		return nil, err
+	}
+	prefix := npmPrefix(path)
+	args := []string{"install", "-g"}
+	if prefix != "" {
+		args = append(args, "--prefix", prefix)
+	}
+	args = append(args, p.args...)
+	args = append(args, p.pkg+"@latest")
+	return exec.CommandContext(ctx, npmPath, args...), nil
+}
+
+func findNPM(binPath string) (string, error) {
+	sibling := filepath.Join(filepath.Dir(binPath), "npm")
+	if info, err := os.Stat(sibling); err == nil && !info.IsDir() {
+		return sibling, nil
+	}
+	if p, err := exec.LookPath("npm"); err == nil {
+		return p, nil
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		for _, dir := range searchDirs(home) {
+			cand := filepath.Join(dir, "npm")
+			if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+				return cand, nil
+			}
+		}
+	}
+	return "", core.ErrNotFound
+}
+
+func npmPrefix(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		if prefix, _, found := strings.Cut(real, "/lib/node_modules/"); found {
+			return prefix
+		}
+	}
+	if filepath.Base(filepath.Dir(path)) == "bin" {
+		return filepath.Dir(filepath.Dir(path))
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, ".local")
+	}
+	return ""
 }
 
 // updateEnv puts the program's folder first in PATH: apps opened from the

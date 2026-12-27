@@ -208,20 +208,19 @@
 
 {#snippet tree()}
   <label
-    class={['chip', 'tree', { on: isolate }]}
+    class={['chip', 'tree', 'icon-only', { on: isolate }]}
     title={
       none
         ? texts.noProjectNoCopy
         : folder?.needsCommit
           ? texts.needsCommit
           : folder?.canIsolate
-            ? texts.copyHint
+            ? `${texts.worktree} — ${texts.copyHint}`
             : texts.errors.no_commits
     }
   >
     <input type="checkbox" bind:checked={isolate} disabled={!canCopy} aria-label={texts.isolate} />
-    <Icon name="branch" />
-    <span>{texts.worktree}</span>
+    <Icon name="copy" />
   </label>
   {#if isolate && canCopy}<PrepButton projectId={project.id} />{/if}
 {/snippet}
