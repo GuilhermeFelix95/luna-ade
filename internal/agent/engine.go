@@ -79,6 +79,7 @@ type Engine struct {
 	OnTool         func(Call, string, string)
 	SaveCheckpoint func([]Message) error
 	AfterResponse  func(Message) bool
+	DrainSteer     func() []Message // optional user messages injected mid-turn without cancelling
 	Guard          func(Call, Tool) (bool, string)
 	Compactor      *Compactor // nil: the history is sent as it is
 }
@@ -194,6 +195,12 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 			return messages, nil
 		}
 		if len(response.Calls) == 0 {
+			if e.DrainSteer != nil {
+				if extra := e.DrainSteer(); len(extra) > 0 {
+					messages = append(messages, extra...)
+					continue
+				}
+			}
 			return messages, nil
 		}
 		if reads.stuck(response.Calls) {
@@ -338,6 +345,11 @@ func (e *Engine) Run(ctx context.Context, history []Message, text string) ([]Mes
 				if err := e.SaveCheckpoint(messages); err != nil {
 					return messages, err
 				}
+			}
+		}
+		if e.DrainSteer != nil {
+			if extra := e.DrainSteer(); len(extra) > 0 {
+				messages = append(messages, extra...)
 			}
 		}
 	}

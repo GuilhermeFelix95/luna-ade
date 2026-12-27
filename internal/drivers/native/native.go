@@ -108,6 +108,45 @@ type conversation struct {
 	sessionID     string
 	resumed       bool
 	meter         *agent.Meter
+	steered       []steeredInput
+}
+
+type steeredInput struct {
+	text  string
+	files []drivers.File
+}
+
+// Steer injects a user message into the currently running turn without cancelling it.
+// Returns false when no turn is active.
+func (c *conversation) Steer(text string, files []drivers.File) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.ctx.Err() != nil || c.turn == nil {
+		return false
+	}
+	c.steered = append(c.steered, steeredInput{text: text, files: append([]drivers.File(nil), files...)})
+	return true
+}
+
+func (c *conversation) drainSteered(ctx context.Context) []agent.Message {
+	c.mu.Lock()
+	if len(c.steered) == 0 {
+		c.mu.Unlock()
+		return nil
+	}
+	pending := c.steered
+	c.steered = nil
+	c.mu.Unlock()
+	out := make([]agent.Message, 0, len(pending))
+	for _, s := range pending {
+		imgs, attachedText, err := attachments(ctx, s.files)
+		txt := s.text
+		if err == nil {
+			txt += attachedText
+		}
+		out = append(out, agent.Message{Role: "user", Text: txt, Images: imgs})
+	}
+	return out
 }
 
 func (c *conversation) Events() <-chan drivers.Event { return c.events }
@@ -513,7 +552,9 @@ func (c *conversation) Prompt(text string, files []drivers.File, more ...string)
 			}
 			history, text = compacted, follow
 		}
-		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, SaveCheckpoint: func(messages []agent.Message) error {
+		engine := agent.Engine{Compactor: &compactor, Provider: provider, InputImages: images, Tools: tools, DrainSteer: func() []agent.Message {
+			return c.drainSteered(ctx)
+		}, SaveCheckpoint: func(messages []agent.Message) error {
 			c.mu.Lock()
 			prev := c.savedCount
 			c.mu.Unlock()

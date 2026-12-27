@@ -92,3 +92,38 @@ func TestReadOnlyToolsRunInParallelInOrder(t *testing.T) {
 		t.Fatalf("expected parallel execution, maxActive=%d", maxActive.Load())
 	}
 }
+
+func TestEngineDrainSteerInjectsMessageWithoutCancelling(t *testing.T) {
+	injected := false
+	seenSteer := false
+	calls := 0
+	e := Engine{
+		MaxSteps: 4,
+		DrainSteer: func() []Message {
+			if !injected {
+				injected = true
+				return []Message{{Role: "user", Text: "ajuste extra"}}
+			}
+			return nil
+		},
+		Provider: providerFunc(func(_ context.Context, m []Message, _ []Tool) (Message, error) {
+			calls++
+			if calls == 1 {
+				return Message{Text: "primeira resposta"}, nil
+			}
+			for _, msg := range m {
+				if msg.Role == "user" && msg.Text == "ajuste extra" {
+					seenSteer = true
+				}
+			}
+			return Message{Text: "resposta final"}, nil
+		}),
+	}
+	history, err := e.Run(context.Background(), nil, "tarefa inicial")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 || !seenSteer {
+		t.Fatalf("expected steer to trigger 2nd step: calls=%d seenSteer=%v history=%+v", calls, seenSteer, history)
+	}
+}
