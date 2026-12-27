@@ -213,7 +213,14 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 			}
 		}
 
+		// A browser the plugin gave comes without the rules its command sends.
+		guideDue := false
 		if browser != "" {
+			given, err := s.store.Setting(browserSession + id)
+			if err != nil {
+				return err
+			}
+			guideDue = given == browserAuto && !mentions(text, browserCommand)
 			if err := s.store.SetSetting(browserSession+id, "on"); err != nil {
 				return err
 			}
@@ -222,6 +229,9 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		timedOut := c.commandsTimedOut
 		c.mu.Unlock()
 		sent := s.withGuide(text, expandWith(s.ctx, text, conv, &timedOut)) // may wait for the agent's commands
+		if guideDue {
+			sent += "\n\n" + browserGuide
+		}
 		if s.Plugins != nil {
 			sent = s.Plugins.RunPromptHooks(s.ctx, "send", v.ID, v.AgentID, sent)
 			if hook := s.worktreePromptHook(v); hook != "" {
@@ -340,7 +350,7 @@ func (s *Sessions) browserFor(id string, c *chat, m core.Message) (address strin
 // BrowserOn says the session's agent has the browser.
 func (s *Sessions) BrowserOn(id string) (bool, error) {
 	value, err := s.store.Setting(browserSession + id)
-	return value == "on", err
+	return value == "on" || value == browserAuto, err
 }
 
 // BrowserOff takes the browser from the session, from its next message on.

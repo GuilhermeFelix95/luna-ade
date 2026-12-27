@@ -23,7 +23,8 @@ const (
 	browserCommand = "luna-browser"
 	browserProgram = "browserclaw"     // BrowserOS neo
 	browserAddress = "browser-address" // setting: overrides what the browser says
-	browserSession = "browser:"        // setting + session id: "on"
+	browserSession = "browser:"        // setting + session id: "on" or "auto"
+	browserAuto    = "auto"            // given by the plugin; the guide is still due
 )
 
 var errBrowserMissing = errors.New("BrowserOS neo não encontrado. Instale em browseros.com e envie de novo. A mensagem continua na caixa.")

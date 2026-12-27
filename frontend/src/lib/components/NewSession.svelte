@@ -91,6 +91,12 @@
   const permission = $derived(allowAll ? 'all' : 'ask');
   let worktreePlugin = $state(false);
   let questionOn = $state(false);
+  $effect(() => {
+    void attempt(async () => {
+      const official = (await Plugins.OfficialList()) ?? [];
+      questionOn = official.some((p) => p.id === 'luna-plan' && p.enabled);
+    });
+  });
   let folder = $state.raw<Folder | null>(null);
   // Ticked by the worktree plugin; the user may untick it.
   let isolate = $derived(worktreePlugin && !!folder?.canIsolate);

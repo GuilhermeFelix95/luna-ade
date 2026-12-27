@@ -36,25 +36,25 @@ var officialCatalog = []OfficialPlugin{
 		ID:          promptSystemCommand,
 		Name:        "Prompt System",
 		Command:     "@" + promptSystemCommand,
-		Description: "Diretriz enxuta para reutilizar código, evitar over-engineering e manter testes",
+		Description: "Ligado, acompanha toda conversa: reutilizar código, evitar excesso de engenharia e testar o que é novo. Desligado, só com @luna-prompt-system.",
 	},
 	{
 		ID:          visualsCommand,
 		Name:        "Visuals",
 		Command:     "@" + visualsCommand,
-		Description: "Design, estados, exploração, sistema visual e autocrítica antes de entregar",
+		Description: "Ligado, o guia de design vai em toda mensagem, para o agente aplicar em pedidos de interface: estados, opções, mockup no painel e autocrítica. Desligado, só com @luna-visuals.",
 	},
 	{
 		ID:          browserCommand,
 		Name:        "Navegador",
 		Command:     "@" + browserCommand,
-		Description: "Acesso ao navegador do usuário via MCP (BrowserOS neo)",
+		Description: "Ligado, toda conversa nova ganha o seu navegador (BrowserOS neo), que é aberto na primeira mensagem. Desligado, só chamando @luna-browser.",
 	},
 	{
 		ID:          questionCommand,
 		Name:        "Planejamento",
 		Command:     "@" + questionCommand,
-		Description: "Entrevista estruturada com seletor interativo antes de implementar",
+		Description: "Ligado, toda conversa nova começa em Planejamento: perguntas em rodadas antes de implementar. Desligado, só pelo botão da conversa ou por @luna-plan.",
 	},
 }
 

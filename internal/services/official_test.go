@@ -35,8 +35,11 @@ func TestOfficialPluginsCatalogAndSettings(t *testing.T) {
 	if err := p.SetOfficialEnabled("luna-visuals", false); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.sessions.withGuide("@luna-visuals revisar tela", "@luna-visuals revisar tela"); strings.Contains(got, "# Luna Visuals") {
-		t.Fatal("disabled luna-visuals should not inject guide")
+	if got := f.sessions.withGuide("revisar tela", "revisar tela"); strings.Contains(got, "# Luna Visuals") {
+		t.Fatal("disabled luna-visuals must not be added on its own")
+	}
+	if got := f.sessions.withGuide("@luna-visuals revisar tela", "@luna-visuals revisar tela"); !strings.Contains(got, "# Luna Visuals") {
+		t.Fatal("@luna-visuals asks by name and works while disabled")
 	}
 	if err := p.SetOfficialEnabled("luna-visuals", true); err != nil {
 		t.Fatal(err)

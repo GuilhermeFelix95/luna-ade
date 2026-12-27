@@ -31,7 +31,11 @@ func (s *Sessions) List() ([]core.Session, error) { return s.service.List() }
 
 // Create makes a session in the project's folder, or in an isolated copy.
 func (s *Sessions) Create(projectID, agentID, title string, allowAll, isolate bool) (core.Session, error) {
-	return s.service.Create(projectID, agentID, title, allowAll, isolate)
+	v, err := s.service.Create(projectID, agentID, title, allowAll, isolate)
+	if err != nil {
+		return v, err
+	}
+	return v, s.service.ApplyOfficial(v.ID, v.AgentID)
 }
 
 // Inspect tells what a new session of the project can do.
