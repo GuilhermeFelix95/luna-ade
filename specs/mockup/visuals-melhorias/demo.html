@@ -1,0 +1,6 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Jogo da velha</title>
+<style>body{font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0}div{display:grid;grid-template-columns:repeat(3,64px);gap:6px}button{height:64px;font-size:26px}</style>
+<div id="b"></div>
+<script>for(let i=0;i<9;i++){const c=document.createElement('button');c.onclick=()=>c.textContent=(window.x=!window.x)?'X':'O';b.append(c)}</script>

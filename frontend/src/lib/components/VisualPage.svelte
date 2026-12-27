@@ -2,7 +2,7 @@
   import { Sessions } from '../../../bindings/luna/internal/app';
   import { staticPage, visualAddress } from '../visualAddress.ts';
   let { id, active = $bindable(false) }: { id: string; active: boolean } = $props();
-  let address = $state(''),
+  let address = '',
     error = $state(''),
     page = $state<{ url?: string; html?: string }>(),
     loading = $state(false);
@@ -19,6 +19,11 @@
     const target = visualAddress(address);
     if (!target) {
       error = 'Use um HTML relativo ao projeto ou uma URL HTTP(S).';
+      return;
+    }
+    // With its own origin, a page of Luna's would reach Luna itself.
+    if (target.url && new URL(target.url).origin === location.origin) {
+      error = 'Este endereço é o da própria Luna.';
       return;
     }
     loading = true;
@@ -58,18 +63,12 @@
   }
 </script>
 
-<form
-  onsubmit={(e) => {
-    e.preventDefault();
-    void open();
-  }}
->
-  <input aria-label="HTML do projeto ou URL" bind:value={address} />
-  <button disabled={loading} aria-label="Abrir página">→</button>
-  {#if active}
+{#if active}
+  <div class="bar">
     <button
       type="button"
       aria-label="Fechar página"
+      title="Fechar página"
       onclick={() => {
         request++;
         loading = false;
@@ -80,8 +79,8 @@
     >
       ×
     </button>
-  {/if}
-</form>
+  </div>
+{/if}
 {#if error}<p role="alert">{error}</p>{/if}
 {#if active}
   {#if loading}
@@ -95,7 +94,7 @@
   {:else if page?.url}
     <iframe
       title="Página web"
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-same-origin allow-forms"
       referrerpolicy="no-referrer"
       src={page.url}
     ></iframe>
@@ -122,19 +121,10 @@
     border-radius: 8px;
     padding: 8px 14px;
   }
-  form {
+  .bar {
     display: flex;
-    gap: 6px;
-    padding: 8px 0;
-  }
-  input {
-    flex: 1;
-    min-width: 0;
-    color: var(--text);
-    background: var(--canvas);
-    padding: 8px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
+    justify-content: flex-end;
+    padding: 4px 0;
   }
   button {
     color: var(--accent);

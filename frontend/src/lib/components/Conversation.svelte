@@ -43,6 +43,9 @@
   } from '../view.ts';
   import { waker } from '../wake.ts';
   import { families } from '../families.ts';
+  import { visualAddress, visualTarget } from '../visualAddress.ts';
+  import LocalLinkMenu from './LocalLinkMenu.svelte';
+  import { Browser } from '@wailsio/runtime';
   import ChatComposer from './ChatComposer.svelte';
   import WorktreeThreadDrawer from './WorktreeThreadDrawer.svelte';
   import ActivityCard from './ActivityCard.svelte';
@@ -408,6 +411,37 @@
     }
   });
 
+  let linkMenu = $state<{ value: string; file: boolean; x: number; y: number }>();
+
+  // Links, file names, code and command output alike: what is under the pointer.
+  function linkContext(event: MouseEvent) {
+    const chip = (event.target as Element).closest<HTMLElement>('button.link, .file-chip');
+    let found = chip && visualTarget(chip.title, 0);
+    if (!chip) {
+      const range = document.caretRangeFromPoint(event.clientX, event.clientY);
+      const node = range?.startContainer;
+      if (!range || !(node instanceof Text)) return;
+      found = visualTarget(node.data, range.startOffset);
+      if (!found) return;
+      const word = document.createRange();
+      word.setStart(node, found.from);
+      word.setEnd(node, found.to);
+      const inside = [...word.getClientRects()].some(
+        (r) =>
+          event.clientX >= r.left &&
+          event.clientX <= r.right &&
+          event.clientY >= r.top &&
+          event.clientY <= r.bottom,
+      );
+      if (!inside) return;
+    }
+    if (!found) return;
+    event.preventDefault();
+    const folder = session.worktree + '/';
+    const value = found.value.startsWith(folder) ? found.value.slice(folder.length) : found.value;
+    linkMenu = { value, file: found.file, x: event.clientX, y: event.clientY };
+  }
+
   setFileLinks({
     mentions: true,
     openLocal: (url) => openVisual(session.id, undefined, undefined, url),
@@ -569,7 +603,25 @@
   }
 </script>
 
-<div class="wrap">
+<!-- The menu is the pointer's shortcut: the left click still opens every link. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="wrap" oncontextmenu={linkContext}>
+  {#if linkMenu}
+    <LocalLinkMenu
+      host={linkMenu.file ? linkMenu.value : new URL(visualAddress(linkMenu.value)!.url!).host}
+      file={linkMenu.file}
+      x={linkMenu.x}
+      y={linkMenu.y}
+      onclose={() => (linkMenu = undefined)}
+      onpick={(visual) => {
+        if (!linkMenu) return;
+        const { value } = linkMenu;
+        linkMenu = undefined;
+        if (visual) openVisual(session.id, undefined, undefined, value);
+        else void Browser.OpenURL(visualAddress(value)!.url!);
+      }}
+    />
+  {/if}
   {#if app.panes.length > 0 && floatingPlan && !floatingPlan.minimized}
     <div class="plan-float-wrap">
       <PlanCard

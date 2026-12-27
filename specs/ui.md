@@ -405,7 +405,8 @@ Um endereço `https://` impresso no terminal (login ou sessão), mesmo quebrado 
 | Item | Regra |
 |---|---|
 | Sessão | o ícone do projeto, 16 px; a lua de status fica ao lado do texto de baixo ("Permitir tudo" sai da lista e continua no topo da sessão) |
-| Barra recolhida | o ícone com a lua pequena no canto, para o estado não sumir |
+| Barra recolhida | um ícone por projeto com conversas, sem as conversas na barra. Ponto amarelo se alguma pede aprovação, azul se alguma trabalha; contorno no projeto da conversa aberta. Ao passar o mouse ou focar, lista ao lado com nome e status; clicar abre. Esc fecha |
+| Painel direito | aberto ou fechado e a aba são de cada projeto, lembrados ao reabrir a Luna. Projeto sem registro começa fechado |
 | De onde vem | o primeiro que existir na pasta do projeto: `favicon.svg`, `favicon.png`, `favicon.ico`, `icon.svg`, `icon.png`, `logo.svg`, na raiz e em `public/`, `static/`, `assets/`, `src/assets/`, `app/` e `frontend/public/` |
 | Sem ícone, ilegível ou pasta movida | a inicial do nome do projeto |
 | Segurança | o arquivo tem de estar dentro da pasta do projeto (atalhos para fora são ignorados), ter até 256 KB e é mostrado só como imagem, nunca como HTML |
@@ -856,6 +857,19 @@ O menu mostra host e porta acima das ações com ícones. A seleção por teclad
 fica dentro da linha. Antes de abrir localhost, 127.0.0.1 ou [::1], verificar
 a conexão TCP local. Se falhar, mostrar o destino e “Tentar novamente”.
 A verificação não faz requisições HTTP nem acessa hosts externos.
+
+### Melhorias de 2026-12-26
+**Status: aprovado e implementado.** Substitui o que as duas seções acima dizem sobre o campo de endereço e o iframe sem origem. Mockup: `node specs/mockup/visuals-melhorias/serve.mjs`, `http://127.0.0.1:5199/?cena=antes` ou `?cena=depois`. O mockup não mostra a barra recolhida: o primeiro desenho foi reprovado.
+
+| Item | Regra |
+|---|---|
+| Caixa de endereço | sai. Não há campo nem URL à vista: com um site aberto, aparecem o site e o botão **Fechar página** |
+| Sites | iframe com `allow-scripts allow-same-origin allow-forms`, para apps locais terem origem, cookies e módulos. Recusar endereço com a mesma origem da Luna |
+| Servidor local fora do ar | continua "Servidor local indisponível" com **Tentar novamente** |
+| HTML do projeto | abre só pelo menu do chat; segue estático, sem scripts |
+| Menu "Abrir no Visuals" | em endereços `http`, `https` e `localhost` de texto, código na linha, bloco de código, saída de comando e mensagem do usuário; e em arquivos `.html`/`.htm`. Nunca em `.md` nem código-fonte. Clique esquerdo não muda |
+| Resumo do Luna Visuals | o guia deixa de mostrar o modelo dentro de bloco de código; o resumo sai como texto. Código de verdade mantém a caixa |
+| Barra recolhida | 72 px; itens de 40×40 com as iniciais do título e um ponto de status; projetos separados por linha; nome completo ao passar o mouse |
 
 ### Encerramento após merge
 Em Plugins, Worktree por conversa ativo revela o Switch “Voltar à main após o merge” (global, persistente, ligado inicialmente). Desligado abre o início do projeto, assim como na ausência de conversa na main ativa. Sem checkout. Após merge local confirmado e sessão ociosa, remover somente a cópia limpa, arquivar e recolher a linha em 180 ms. Preservar foco em segundo plano. Aviso por 4 s com Ver histórico. Com movimento reduzido, transição imediata. Alterações, processos, falha de acesso ou estado incerto impedem a remoção. Exibir Limpeza pausada e permitir revisão.
