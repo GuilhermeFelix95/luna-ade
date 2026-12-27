@@ -67,16 +67,42 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/**
+ * Computes root-mean-square energy of a PCM frame (0..1).
+ */
+export function frameRMS(samples: Float32Array): number {
+  if (samples.length === 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sum += samples[i] * samples[i];
+  }
+  return Math.sqrt(sum / samples.length);
+}
+
+export interface AudioRecorderOptions {
+  /** Called on each animation frame with 5 normalized bar levels (0..1). */
+  onBands?: (bands: number[]) => void;
+  /** Called during recording whenever a speech chunk is ready for live transcription. */
+  onChunk?: (wav: Uint8Array) => void;
+}
+
 export interface AudioRecorder {
-  stop: () => Promise<Uint8Array>;
+  /** Stops recording and returns any remaining un-emitted speech as a WAV (or null if silent). */
+  stop: () => Promise<Uint8Array | null>;
   cancel: () => void;
 }
 
+const SPEECH_RMS_THRESHOLD = 0.014;
+const SILENCE_FLUSH_MS = 650;
+const MIN_CHUNK_MS = 1200;
+const MAX_CHUNK_MS = 5000;
+
 /**
- * Starts microphone recording via Web Audio API and resolves a 16kHz mono WAV on stop().
+ * Starts microphone recording via Web Audio API with live frequency bands and
+ * VAD-based chunking so long recordings stay tiny in memory and transcribe in real time.
  */
 export async function startAudioRecorder(
-  onLevel?: (level: number) => void,
+  options: AudioRecorderOptions = {},
 ): Promise<AudioRecorder> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microfone não disponível neste ambiente.');
@@ -95,22 +121,74 @@ export async function startAudioRecorder(
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AudioCtx();
+  const sampleRate = ctx.sampleRate || 48000;
   const source = ctx.createMediaStreamSource(stream);
   const analyser = ctx.createAnalyser();
-  analyser.fftSize = 256;
+  analyser.fftSize = 128;
+  analyser.smoothingTimeConstant = 0.72;
   const processor = ctx.createScriptProcessor(4096, 1, 1);
 
-  const chunks: Float32Array[] = [];
+  // Keep strong references on the recorder closure so WebKitGTK never GCs active nodes.
+  let chunks: Float32Array[] = [];
   let totalSamples = 0;
+  let hasSpeech = false;
+  let silenceMs = 0;
   let stopped = false;
+
+  const flushChunk = (force: boolean): Uint8Array | null => {
+    if (totalSamples === 0 || (!hasSpeech && !force)) {
+      chunks = [];
+      totalSamples = 0;
+      hasSpeech = false;
+      silenceMs = 0;
+      return null;
+    }
+    const merged = new Float32Array(totalSamples);
+    let offset = 0;
+    for (const part of chunks) {
+      merged.set(part, offset);
+      offset += part.length;
+    }
+    chunks = [];
+    totalSamples = 0;
+    hasSpeech = false;
+    silenceMs = 0;
+    return encodeWav16kMono(merged, sampleRate);
+  };
 
   processor.onaudioprocess = (event) => {
     if (stopped) return;
     const input = event.inputBuffer.getChannelData(0);
     const copy = new Float32Array(input.length);
     copy.set(input);
+
+    const rms = frameRMS(copy);
+    const frameMs = (copy.length / sampleRate) * 1000;
+
+    if (rms >= SPEECH_RMS_THRESHOLD) {
+      hasSpeech = true;
+      silenceMs = 0;
+    } else if (hasSpeech) {
+      silenceMs += frameMs;
+    }
+
+    // Only retain leading silence up to ~400ms before speech starts so buffers stay compact.
     chunks.push(copy);
     totalSamples += copy.length;
+    if (!hasSpeech && totalSamples > sampleRate * 0.4) {
+      const dropped = chunks.shift();
+      if (dropped) totalSamples -= dropped.length;
+    }
+
+    if (options.onChunk && hasSpeech) {
+      const bufferedMs = (totalSamples / sampleRate) * 1000;
+      const pauseFlush = bufferedMs >= MIN_CHUNK_MS && silenceMs >= SILENCE_FLUSH_MS;
+      const maxFlush = bufferedMs >= MAX_CHUNK_MS;
+      if (pauseFlush || maxFlush) {
+        const wav = flushChunk(false);
+        if (wav) options.onChunk(wav);
+      }
+    }
   };
 
   source.connect(analyser);
@@ -118,17 +196,26 @@ export async function startAudioRecorder(
   processor.connect(ctx.destination);
 
   let raf = 0;
-  if (onLevel) {
+  if (options.onBands) {
     const freq = new Uint8Array(analyser.frequencyBinCount);
+    const binRanges: [number, number][] = [
+      [1, 3],
+      [3, 6],
+      [6, 10],
+      [10, 16],
+      [16, 26],
+    ];
     const pump = () => {
       if (stopped) return;
-      analyser.getByteTimeDomainData(freq);
-      let peak = 0;
-      for (let i = 0; i < freq.length; i++) {
-        const v = Math.abs(freq[i] - 128) / 128;
-        if (v > peak) peak = v;
-      }
-      onLevel(Math.min(1, peak * 2.2));
+      analyser.getByteFrequencyData(freq);
+      const bands = binRanges.map(([start, end]) => {
+        let sum = 0;
+        const hi = Math.min(end, freq.length);
+        for (let i = start; i < hi; i++) sum += freq[i];
+        const avg = hi > start ? sum / (hi - start) : 0;
+        return Math.min(1, avg / 180);
+      });
+      options.onBands?.(bands);
       raf = requestAnimationFrame(pump);
     };
     raf = requestAnimationFrame(pump);
@@ -152,17 +239,14 @@ export async function startAudioRecorder(
 
   return {
     async stop() {
-      const sampleRate = ctx.sampleRate || 48000;
+      const hadSpeech = hasSpeech && totalSamples >= sampleRate * 0.2;
+      const wav = flushChunk(hadSpeech);
       teardown();
-      const merged = new Float32Array(totalSamples);
-      let offset = 0;
-      for (const part of chunks) {
-        merged.set(part, offset);
-        offset += part.length;
-      }
-      return encodeWav16kMono(merged, sampleRate);
+      return wav;
     },
     cancel() {
+      chunks = [];
+      totalSamples = 0;
       teardown();
     },
   };

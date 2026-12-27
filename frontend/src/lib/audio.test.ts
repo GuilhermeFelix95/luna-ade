@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { bytesToBase64, encodeWav16kMono } from './audio.ts';
+import { bytesToBase64, encodeWav16kMono, frameRMS } from './audio.ts';
 
 describe('audio WAV encoding', () => {
   it('encodes 48kHz Float32 samples into a valid 16kHz mono 16-bit PCM WAV', () => {
@@ -26,5 +26,11 @@ describe('audio WAV encoding', () => {
 
     const b64 = bytesToBase64(wav);
     assert.ok(b64.startsWith('UklGR'));
+  });
+
+  it('computes RMS energy for silence vs speech frames', () => {
+    assert.equal(frameRMS(new Float32Array(128)), 0);
+    const loud = new Float32Array(128).fill(0.5);
+    assert.ok(Math.abs(frameRMS(loud) - 0.5) < 1e-6);
   });
 });

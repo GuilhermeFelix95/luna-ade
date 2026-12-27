@@ -122,8 +122,9 @@ type Voice struct {
 	catalog    []VoiceModelSpec
 	runBinary  func(ctx context.Context, bin string, args []string) ([]byte, error)
 
-	mu          sync.Mutex
-	downloading bool
+	mu           sync.Mutex
+	transcribeMu sync.Mutex
+	downloading  bool
 	stage       string
 	progress    int
 	lastErr     string
@@ -532,7 +533,13 @@ func (v *Voice) Transcribe(ctx context.Context, wavBase64, promptHint string) (s
 		args = append(args, "--prompt", hint)
 	}
 
-	out, err := v.runBinary(ctx, bin, args)
+	v.transcribeMu.Lock()
+	defer v.transcribeMu.Unlock()
+
+	runCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+
+	out, err := v.runBinary(runCtx, bin, args)
 	if err != nil {
 		return "", err
 	}
