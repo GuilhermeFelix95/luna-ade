@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 type memVoiceStore struct {
@@ -159,6 +160,23 @@ func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
 		t.Fatalf("unexpected result: text=%q model=%q lang=%q", text, gotModel, gotLang)
 	}
 
+	// Simulate an outdated runtime (missing/old .version): Transcribe upgrades runtime automatically while keeping the model.
+	if err := os.WriteFile(v.runtimeVersionPath(), []byte("v1.12.20\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if v.runtimeReady() {
+		t.Fatalf("expected runtimeReady() false for outdated version")
+	}
+	if _, err := v.Transcribe(context.Background(), fakeWav, ""); err != nil {
+		t.Fatalf("Transcribe after runtime auto-upgrade failed: %v", err)
+	}
+	if !v.runtimeReady() {
+		t.Fatalf("expected runtimeReady() true after auto-upgrade")
+	}
+	if !v.modelInstalled(v.catalog[0]) {
+		t.Fatalf("expected model preserved after runtime auto-upgrade")
+	}
+
 	if err := v.Uninstall(); err != nil {
 		t.Fatalf("Uninstall failed: %v", err)
 	}
@@ -167,5 +185,31 @@ func TestVoiceDownloadConfigureAndTranscribe(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "sherpa-onnx")); !os.IsNotExist(err) {
 		t.Fatalf("expected runtime removed after uninstall")
+	}
+}
+
+func TestVoiceRealSmoke(t *testing.T) {
+	if os.Getenv("LUNA_VOICE_SMOKE") != "1" {
+		t.Skip("set LUNA_VOICE_SMOKE=1 to run against local ~/.local/share/luna-dev/voice")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := NewVoice(nil, filepath.Join(home, ".local/share/luna-dev/voice"))
+	defer v.Close()
+
+	b64 := base64.StdEncoding.EncodeToString(makeValidWav(32000)) // 2s of 16kHz audio
+	t0 := time.Now()
+	txt, err := v.Transcribe(context.Background(), b64, "")
+	t.Logf("call1 (upgrade+boot+2s): elapsed=%v err=%v text=%q", time.Since(t0), err, txt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t1 := time.Now()
+	txt2, err := v.Transcribe(context.Background(), b64, "")
+	t.Logf("call2 (warm 2s): elapsed=%v err=%v text=%q", time.Since(t1), err, txt2)
+	if err != nil {
+		t.Fatal(err)
 	}
 }

@@ -35,7 +35,7 @@ const (
 	defaultVoiceModel    = "parakeet-v3"
 	defaultVoiceLanguage = "pt"
 
-	sherpaVersion    = "v1.12.20"
+	sherpaVersion    = "v2.0.4"
 	sherpaReleaseURL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/" + sherpaVersion
 
 	maxVoiceAudioBytes = 25 << 20 // 25 MiB WAV
@@ -173,7 +173,7 @@ func defaultSherpaRuntimeURL() string {
 	case "darwin":
 		return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-osx-universal2-shared-no-tts.tar.bz2"
 	case "windows":
-		return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-win-x64-shared-no-tts.tar.bz2"
+		return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-win-x64-shared-MD-Release-no-tts.tar.bz2"
 	default:
 		if runtime.GOARCH == "arm64" {
 			return sherpaReleaseURL + "/sherpa-onnx-" + sherpaVersion + "-linux-aarch64-shared-no-tts.tar.bz2"
@@ -183,6 +183,16 @@ func defaultSherpaRuntimeURL() string {
 }
 
 func (v *Voice) runtimeDir() string { return filepath.Join(v.dir, "sherpa-onnx") }
+
+func (v *Voice) runtimeVersionPath() string { return filepath.Join(v.runtimeDir(), ".version") }
+
+func (v *Voice) runtimeReady() bool {
+	if !fileReady(v.serverBinaryPath()) {
+		return false
+	}
+	b, err := os.ReadFile(v.runtimeVersionPath())
+	return err == nil && strings.TrimSpace(string(b)) == sherpaVersion
+}
 
 func (v *Voice) serverBinaryPath() string {
 	name := "sherpa-onnx-offline-websocket-server"
@@ -405,35 +415,11 @@ func (v *Voice) Download(ctx context.Context, modelID string) error {
 		return err
 	}
 
-	needBin := !fileReady(v.serverBinaryPath())
+	needBin := !v.runtimeReady()
 	needModel := !v.modelInstalled(spec)
 
 	if needBin {
-		stage := "Baixando motor sherpa-onnx (AVX2)…"
-		v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: 0, Model: modelID})
-		tmpArchive := filepath.Join(v.dir, "sherpa-runtime.tar.bz2.tmp")
-		err := v.downloadFile(dlCtx, v.runtimeURL, tmpArchive, 0o644, func(pct int) {
-			total := pct
-			if needModel {
-				total = (pct * 15) / 100
-			}
-			v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: total, Model: modelID})
-		})
-		if err != nil {
-			_ = os.Remove(tmpArchive)
-			msg := downloadErrMessage(err)
-			v.emit(VoiceProgress{Downloading: false, Model: modelID, Error: msg})
-			return err
-		}
-		v.emit(VoiceProgress{Downloading: true, Stage: "Extraindo motor sherpa-onnx…", Progress: 16, Model: modelID})
-		err = extractTarBz2(tmpArchive, v.runtimeDir(), true, func(rel string) bool {
-			return strings.HasPrefix(rel, "lib/") ||
-				rel == "bin/sherpa-onnx-offline-websocket-server" ||
-				rel == "bin/sherpa-onnx-offline-websocket-server.exe" ||
-				strings.HasSuffix(rel, ".dll")
-		})
-		_ = os.Remove(tmpArchive)
-		if err != nil {
+		if err := v.installRuntime(dlCtx, modelID, needModel); err != nil {
 			msg := downloadErrMessage(err)
 			v.emit(VoiceProgress{Downloading: false, Model: modelID, Error: msg})
 			return err
@@ -484,6 +470,39 @@ func (v *Voice) Download(ctx context.Context, modelID string) error {
 
 	v.emit(VoiceProgress{Downloading: false, Stage: "Pronto", Progress: 100, Model: modelID, Done: true})
 	return nil
+}
+
+func (v *Voice) installRuntime(ctx context.Context, modelID string, alsoModel bool) error {
+	v.StopServer()
+	if err := os.MkdirAll(v.dir, 0o755); err != nil {
+		return err
+	}
+	stage := "Baixando motor sherpa-onnx " + sherpaVersion + " (AVX2)…"
+	v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: 0, Model: modelID})
+	tmpArchive := filepath.Join(v.dir, "sherpa-runtime.tar.bz2.tmp")
+	err := v.downloadFile(ctx, v.runtimeURL, tmpArchive, 0o644, func(pct int) {
+		total := pct
+		if alsoModel {
+			total = (pct * 15) / 100
+		}
+		v.emit(VoiceProgress{Downloading: true, Stage: stage, Progress: total, Model: modelID})
+	})
+	if err != nil {
+		_ = os.Remove(tmpArchive)
+		return err
+	}
+	v.emit(VoiceProgress{Downloading: true, Stage: "Extraindo motor sherpa-onnx…", Progress: 16, Model: modelID})
+	err = extractTarBz2(tmpArchive, v.runtimeDir(), true, func(rel string) bool {
+		return strings.HasPrefix(rel, "lib/") ||
+			rel == "bin/sherpa-onnx-offline-websocket-server" ||
+			rel == "bin/sherpa-onnx-offline-websocket-server.exe" ||
+			strings.HasSuffix(rel, ".dll")
+	})
+	_ = os.Remove(tmpArchive)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(v.runtimeVersionPath(), []byte(sherpaVersion+"\n"), 0o644)
 }
 
 func downloadErrMessage(err error) string {
@@ -671,15 +690,20 @@ func (v *Voice) Uninstall() error {
 
 // Transcribe converts a base64-encoded 16kHz mono WAV clip into text using local sherpa-onnx.
 func (v *Voice) Transcribe(ctx context.Context, wavBase64, _ string) (string, error) {
-	if !fileReady(v.serverBinaryPath()) {
-		return "", errors.New("ditado por voz não instalado: baixe em Configurações › Voz")
-	}
 	spec, ok := v.modelSpec(v.selectedModel())
 	if !ok {
 		return "", errors.New("modelo de voz inválido")
 	}
 	if !v.modelInstalled(spec) {
 		return "", errors.New("modelo de voz não instalado: baixe em Configurações › Voz")
+	}
+	if !fileReady(v.serverBinaryPath()) {
+		return "", errors.New("ditado por voz não instalado: baixe em Configurações › Voz")
+	}
+	if !v.runtimeReady() {
+		if err := v.installRuntime(ctx, spec.ID, false); err != nil {
+			return "", fmt.Errorf("erro ao atualizar motor de voz: %w", err)
+		}
 	}
 
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(wavBase64))
@@ -851,7 +875,7 @@ func (v *Voice) transcribeViaServer(ctx context.Context, wav []byte, spec VoiceM
 	var parsed struct {
 		Text string `json:"text"`
 	}
-	if json.Unmarshal(msg, &parsed) == nil && parsed.Text != "" {
+	if json.Unmarshal(msg, &parsed) == nil {
 		return parsed.Text, nil
 	}
 	return string(msg), nil
