@@ -136,6 +136,12 @@ func main() {
 	wails.RegisterService(application.NewService(app.NewPlugins(plugins)))
 	wails.RegisterService(application.NewService(app.NewBrowser(sessions.Browser)))
 	wails.RegisterService(application.NewService(app.NewUpdates(services.NewUpdates(paths, sessions))))
+	voice := services.NewVoice(store, filepath.Join(data, "voice"))
+	defer voice.Close()
+	voice.OnProgress = func(p services.VoiceProgress) {
+		wails.Event.Emit("voice.progress", p)
+	}
+	wails.RegisterService(application.NewService(app.NewVoice(voice)))
 	shown := app.NewWindow(store)
 	executable, err := os.Executable()
 	if err != nil {
@@ -169,6 +175,9 @@ func main() {
 		BackgroundColour: application.NewRGB(26, 33, 48),
 		URL:              "/",
 		EnableFileDrop:   true,
+		Permissions: map[application.PermissionType]application.Permission{
+			application.PermissionMicrophone: application.PermissionAllow,
+		},
 	})
 	notifier.Window = window
 	window.OnWindowEvent(events.Common.WindowFilesDropped, app.DropHandler(conversations))

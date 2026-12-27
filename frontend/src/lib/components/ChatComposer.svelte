@@ -18,6 +18,7 @@
   import Icon from './Icon.svelte';
   import IsolateButton from './IsolateButton.svelte';
   import QuestionButton from './QuestionButton.svelte';
+  import VoiceButton from './VoiceButton.svelte';
 
   let {
     session,
@@ -97,6 +98,31 @@
       event.preventDefault();
       onsend();
     }
+  }
+
+  function insertTranscript(spoken: string) {
+    const current = app.drafts[session.id] ?? '';
+    const box = field;
+    if (box && document.activeElement === box) {
+      const start = box.selectionStart ?? current.length;
+      const end = box.selectionEnd ?? current.length;
+      const prefix = current.slice(0, start);
+      const suffix = current.slice(end);
+      const sepBefore = prefix && !/\s$/.test(prefix) ? ' ' : '';
+      const sepAfter = suffix && !/^\s/.test(suffix) ? ' ' : '';
+      const next = `${prefix}${sepBefore}${spoken}${sepAfter}${suffix}`;
+      app.drafts[session.id] = next;
+      const caret = prefix.length + sepBefore.length + spoken.length;
+      void tick().then(() => {
+        box.focus();
+        box.setSelectionRange(caret, caret);
+      });
+    } else {
+      const sep = current && !/\s$/.test(current) ? ' ' : '';
+      app.drafts[session.id] = `${current}${sep}${spoken}`;
+      void tick().then(() => field?.focus());
+    }
+    onwake();
   }
 </script>
 
@@ -217,6 +243,12 @@
     >
       <Icon name="clip" />
     </button>
+    <VoiceButton
+      hint={app.projects.find((p) => p.id === session.projectId)?.name ?? ''}
+      disabled={sending}
+      ontranscript={insertTranscript}
+      {onfail}
+    />
     <AgentPicker
       agentId={session.agentId}
       sessionId={session.id}
