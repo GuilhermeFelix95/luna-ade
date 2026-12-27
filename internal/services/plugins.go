@@ -230,10 +230,10 @@ func (p *Plugins) Enabled(id string) bool {
 }
 
 // WorktreeBranchPerRequest reports whether the worktree plugin should instruct
-// the agent to create a dedicated branch per request (defaults to true).
+// the agent to create a dedicated branch per request (off until the user asks).
 func (p *Plugins) WorktreeBranchPerRequest() bool {
 	val, err := p.store.Setting(worktreeBranchPerRequestKey)
-	return err != nil || val == "" || val == "on"
+	return err == nil && val == "on"
 }
 
 // SetWorktreeBranchPerRequest persists the branch-per-request preference.

@@ -118,6 +118,11 @@ WHERE (key LIKE 'question:%' OR key LIKE 'prep_due:%' OR key LIKE 'pushed:%' OR 
 	AND substr(key, instr(key, ':') + 1) NOT IN (SELECT id FROM sessions);
 `, `
 ALTER TABLE sessions ADD COLUMN parent_id TEXT NOT NULL DEFAULT '';
+`, `
+-- Branch per request used to be on by default: keep it for who already used the plugin.
+INSERT OR IGNORE INTO settings (key, value)
+SELECT 'plugin:worktree-por-conversa:branch_per_request', 'on' FROM settings
+WHERE key = 'plugin:worktree-por-conversa' AND value = 'on';
 `}
 
 // Store is a SQLite database.

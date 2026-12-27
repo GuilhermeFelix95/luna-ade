@@ -18,7 +18,7 @@
   let installing = $state(false);
   let update = $state<{ plugin: Plugin; commits: string[]; target: string } | null>(null);
   let upToDate = $state(''); // the plugin that had nothing new
-  let branchPerRequest = $state(true);
+  let branchPerRequest = $state(false);
 
   async function refresh() {
     const [next, , branchPref] = await Promise.all([

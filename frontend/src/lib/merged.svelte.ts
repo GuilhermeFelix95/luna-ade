@@ -4,14 +4,14 @@ import { currentKey, show, prune, startNew } from './grid.svelte.ts';
 
 const preference = 'luna.returnToMain';
 export const mergeUI = $state({
-  returnToMain: true,
+  returnToMain: false,
   blocked: {} as Record<string, boolean>,
   closing: '',
   history: '',
 });
 
 try {
-  mergeUI.returnToMain = localStorage.getItem(preference) !== 'false';
+  mergeUI.returnToMain = localStorage.getItem(preference) === 'true';
 } catch {
   /* Storage unavailable: keep the default. */
 }
