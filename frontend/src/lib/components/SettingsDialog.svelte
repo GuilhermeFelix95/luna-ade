@@ -782,6 +782,19 @@
             <small>{preferences?.editor.path || texts.notFound}</small>
             <button onclick={() => pick('editor')}>{texts.choose}</button>
           </div>
+          <div class="set">
+            <b>{texts.onboardingTitle}</b>
+            <small>{texts.onboardingHint}</small>
+            <button
+              type="button"
+              onclick={() => {
+                app.settingsOpen = false;
+                app.onboardingOpen = true;
+              }}
+            >
+              {texts.onboardingReopen}
+            </button>
+          </div>
         </section>
       {/if}
     </div>
