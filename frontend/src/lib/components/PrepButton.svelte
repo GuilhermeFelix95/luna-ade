@@ -21,9 +21,14 @@
   });
 </script>
 
-<button type="button" class="chip" title={texts.prepHint} onclick={() => (open = true)}>
+<button
+  type="button"
+  class="quiet icon"
+  aria-label={summary ? `${texts.prepHint}: ${summary}` : texts.prepSet}
+  title={summary ? `${texts.prepHint}: ${summary}` : texts.prepSet}
+  onclick={() => (open = true)}
+>
   <Icon name="settings" />
-  <span>{summary || texts.prepSet}</span>
 </button>
 {#if open}
   <PrepDialog {projectId} onclose={() => (open = false)} />

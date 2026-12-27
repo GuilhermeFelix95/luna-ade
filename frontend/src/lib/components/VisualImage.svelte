@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { zoomByWheel } from '../visuals.ts';
   let { name, zoom = $bindable(1) }: { name: string; zoom: number } = $props();
   let dialog = $state<HTMLDialogElement>(),
     failed = $state(false);
   function wheel(node: HTMLElement) {
     function change(e: WheelEvent) {
-      if (!e.ctrlKey || !e.deltaY) return;
+      if (!(e.ctrlKey || e.metaKey) || !e.deltaY) return;
       e.preventDefault();
-      zoom = Math.max(0.2, Math.min(5, zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.04 : 0.002))));
+      zoom = zoomByWheel(zoom, e.deltaY, e.deltaMode);
     }
     node.addEventListener('wheel', change, { passive: false });
     return () => node.removeEventListener('wheel', change);

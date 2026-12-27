@@ -2,19 +2,68 @@
   import { onMount } from 'svelte';
   import { Updates } from '../../../bindings/luna/internal/app';
   import type { Update } from '../../../bindings/luna/internal/services';
-  import { app } from '../state.svelte.ts';
+  import { app, attemptBackground, loadPreferences } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
 
-  // Looked for once, when Luna opens. Nothing is installed without a click.
+  const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
   type Row = Update & { state: 'new' | 'updating' | 'done' | 'failed' };
   let rows = $state<Row[]>([]);
+  let checking = false;
+  const dismissed = new Set<string>();
+
+  async function scan() {
+    if (checking) return;
+    checking = true;
+    try {
+      const [found, auto] = await Promise.all([
+        Updates.Check().catch(() => [] as Update[]),
+        Updates.AutoUpdate().catch(() => false),
+      ]);
+      const list = (found ?? []).filter((u) => !dismissed.has(`${u.program}@${u.latest}`));
+      if (!list.length) return;
+
+      if (auto) {
+        for (const item of list) {
+          const existing = rows.find((r) => r.program === item.program);
+          if (existing && (existing.state === 'updating' || existing.state === 'done')) continue;
+          try {
+            const latest = await Updates.Run(item.program);
+            app.updates++;
+            void attemptBackground(loadPreferences);
+            upsert({ ...item, latest, state: 'done' });
+            setTimeout(() => {
+              rows = rows.filter((r) => !(r.program === item.program && r.state === 'done'));
+            }, 8000);
+          } catch {
+            upsert({ ...item, state: 'failed' });
+          }
+        }
+        return;
+      }
+
+      for (const item of list) {
+        const existing = rows.find((r) => r.program === item.program);
+        if (!existing) rows = [...rows, { ...item, state: 'new' }];
+      }
+    } finally {
+      checking = false;
+    }
+  }
+
+  function upsert(next: Row) {
+    const idx = rows.findIndex((r) => r.program === next.program);
+    if (idx >= 0) {
+      rows[idx] = next;
+    } else {
+      rows = [...rows, next];
+    }
+  }
 
   onMount(() => {
-    // Offline or a check that failed: nothing is shown.
-    Updates.Check().then(
-      (found) => (rows = (found ?? []).map((u) => ({ ...u, state: 'new' }))),
-      () => {},
-    );
+    void scan();
+    const timer = setInterval(() => void scan(), CHECK_INTERVAL_MS);
+    return () => clearInterval(timer);
   });
 
   async function update(row: Row) {
@@ -23,12 +72,16 @@
       row.latest = await Updates.Run(row.program);
       row.state = 'done';
       app.updates++; // the model lists are asked again
+      void attemptBackground(loadPreferences);
     } catch {
       row.state = 'failed';
     }
   }
 
-  const dismiss = (row: Row) => (rows = rows.filter((r) => r !== row));
+  function dismiss(row: Row) {
+    dismissed.add(`${row.program}@${row.latest}`);
+    rows = rows.filter((r) => r !== row);
+  }
 </script>
 
 {#if rows.length}
@@ -42,7 +95,9 @@
         {:else if row.state === 'done'}
           <span>{texts.updated(row.name, row.latest)}</span>
         {:else}
-          <span>{texts.updateFailed(row.name)} <code>{row.program} update</code></span>
+          <span>
+            {texts.updateFailed(row.name)} <code>{row.command || `${row.program} update`}</code>
+          </span>
         {/if}
         {#if row.state !== 'done'}
           <button class="primary" disabled={row.state === 'updating'} onclick={() => update(row)}>

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { Self } from '../../../bindings/luna/internal/app';
+  import { onMount } from 'svelte';
+  import { Self, Updates } from '../../../bindings/luna/internal/app';
+  import type { Update } from '../../../bindings/luna/internal/services';
   import {
     checkUpdates,
     downloadUpdate,
@@ -7,11 +9,59 @@
     luna,
     openWhatsNew,
   } from '../selfupdate.svelte.ts';
+  import { app, attemptBackground, loadPreferences } from '../state.svelte.ts';
   import { texts } from '../texts.ts';
   import Markdown from './Markdown.svelte';
+  import Switch from './Switch.svelte';
 
   // The card stays behind the dialog: close it so the download is in sight.
   let { onupdate }: { onupdate: () => void } = $props();
+
+  type CliRow = Update & { state: 'new' | 'updating' | 'done' | 'failed' };
+  let cliAuto = $state(true);
+  let cliChecking = $state(false);
+  let cliChecked = $state(false);
+  let cliRows = $state<CliRow[]>([]);
+
+  onMount(() => {
+    void Updates.AutoUpdate().then(
+      (on) => (cliAuto = on),
+      () => {},
+    );
+  });
+
+  async function toggleCliAuto() {
+    const next = !cliAuto;
+    cliAuto = next;
+    try {
+      await Updates.SetAutoUpdate(next);
+    } catch {
+      cliAuto = !next;
+    }
+  }
+
+  async function checkClis() {
+    cliChecking = true;
+    try {
+      const found = (await Updates.Check()) ?? [];
+      cliRows = found.map((u) => ({ ...u, state: 'new' }));
+      cliChecked = true;
+    } finally {
+      cliChecking = false;
+    }
+  }
+
+  async function updateCli(row: CliRow) {
+    row.state = 'updating';
+    try {
+      row.latest = await Updates.Run(row.program);
+      row.state = 'done';
+      app.updates++;
+      void attemptBackground(loadPreferences);
+    } catch {
+      row.state = 'failed';
+    }
+  }
 
   const offered = $derived(['found', 'downloading', 'ready'].includes(luna.step));
   const target = $derived(offered ? luna.latest : luna.version);
@@ -80,6 +130,57 @@
   {/if}
 </section>
 
+<section class="cli-section">
+  <h4>{texts.cliUpdatesTitle}</h4>
+  <div class="line">
+    <div class="cli-desc">
+      <b>{texts.cliAutoUpdate}</b>
+      <small>{texts.cliAutoUpdateHint}</small>
+    </div>
+    <Switch label={texts.cliAutoUpdate} checked={cliAuto} onclick={toggleCliAuto} />
+  </div>
+  <div class="cli-check-row">
+    <button type="button" disabled={cliChecking} onclick={checkClis}>
+      {cliChecking ? texts.cliChecking : texts.cliCheckNow}
+    </button>
+    {#if cliChecked && !cliRows.length}
+      <span class="note">{texts.cliAllUpToDate}</span>
+    {/if}
+  </div>
+  {#if cliRows.length}
+    <div class="cli-list">
+      {#each cliRows as row (row.program)}
+        <div class="cli-row">
+          <span>
+            {#if row.state === 'done'}
+              {texts.updated(row.name, row.latest)}
+            {:else if row.state === 'failed'}
+              {texts.updateFailed(row.name)}
+              <code>{row.command || `${row.program} update`}</code>
+            {:else}
+              {texts.updateAvailable(row.name, row.latest, row.current)}
+            {/if}
+          </span>
+          {#if row.state !== 'done'}
+            <button
+              type="button"
+              class="primary"
+              disabled={row.state === 'updating'}
+              onclick={() => updateCli(row)}
+            >
+              {row.state === 'updating'
+                ? '…'
+                : row.state === 'failed'
+                  ? texts.tryAgain
+                  : texts.update}
+            </button>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
+</section>
+
 <style>
   .line {
     display: flex;
@@ -112,5 +213,47 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--muted);
+  }
+  .cli-section {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .cli-desc {
+    display: grid;
+    gap: 2px;
+  }
+  .cli-desc b {
+    font-weight: 600;
+  }
+  .cli-desc small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .cli-check-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .cli-list {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .cli-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--raise);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 13px;
+  }
+  .cli-row span {
+    flex: 1;
+    min-width: 0;
   }
 </style>

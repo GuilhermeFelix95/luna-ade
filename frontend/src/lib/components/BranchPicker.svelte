@@ -69,18 +69,16 @@
   <div class="branch-picker" bind:this={box}>
     <button
       type="button"
-      class="chip branch-btn"
+      class="quiet icon branch-btn"
       aria-expanded={open}
-      aria-label={texts.branchLabel}
-      title={texts.branchLabel}
+      aria-label={`${texts.branchLabel}: ${current || 'HEAD'}`}
+      title={`${texts.branchLabel}: ${current || 'HEAD'}`}
       onclick={(e) => {
         e.stopPropagation();
         open = !open;
       }}
     >
       <Icon name="branch" />
-      <span>{current || 'HEAD'}</span>
-      <Icon name="down" />
     </button>
     {#if open}
       <div class="popover" role="menu">
@@ -130,21 +128,13 @@
     max-width: 100%;
   }
   .branch-btn {
-    min-width: 0;
-    max-width: 100%;
-  }
-  .branch-btn span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    flex: none;
   }
   .branch-btn :global(svg) {
     flex: none;
-  }
-  .branch-btn :global(svg:last-child) {
-    width: 12px;
-    height: 12px;
-    opacity: 0.7;
   }
   .popover {
     position: absolute;

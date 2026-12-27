@@ -39,10 +39,26 @@ export function prose(text: string) {
   return text.slice(0, start) + (end < 0 ? '' : text.slice(end + 3));
 }
 
+export function zoomByWheel(zoom: number, deltaY: number, deltaMode = 0) {
+  if (!Number.isFinite(deltaY) || !deltaY) return zoom;
+  const factor = Math.exp(-deltaY * (deltaMode ? 0.04 : 0.002));
+  return Math.max(0.2, Math.min(5, zoom * factor));
+}
+
+export function zoomByKey(zoom: number, key: string): number | null {
+  if (key === '+' || key === '=') return Math.min(5, Math.round((zoom + 0.1) * 100) / 100);
+  if (key === '-' || key === '_') return Math.max(0.2, Math.round((zoom - 0.1) * 100) / 100);
+  if (key === '0') return 1;
+  return null;
+}
+
+const zoomBridge = `<script>(function(){addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey)||!e.deltaY)return;e.preventDefault();parent.postMessage({type:'luna-visual-zoom',deltaY:e.deltaY,deltaMode:e.deltaMode},'*')},{passive:false});addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey))return;if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_'||e.key==='0'){e.preventDefault();parent.postMessage({type:'luna-visual-key',key:e.key},'*')}})})()</script>`;
+
 // Isolated interactive preview: runs inside sandbox="allow-scripts" (opaque origin, no network).
 export function preview(html: string) {
   return (
     `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'"><style>*{box-sizing:border-box}body{margin:0;background:white;font:16px system-ui}button,input,textarea,select{font:inherit}</style>` +
+    zoomBridge +
     html
   );
 }

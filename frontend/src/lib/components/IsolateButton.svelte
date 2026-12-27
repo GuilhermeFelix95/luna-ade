@@ -97,7 +97,7 @@
   title={hint}
   onclick={() => !off && (asking = true)}
 >
-  <Icon name="branch" />
+  <Icon name="copy" />
 </button>
 {#if asking && needsCommit}
   <FirstCommitDialog projectId={session.projectId} moving onanswer={answer} />

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { boards } from '../visuals.svelte.ts';
+  import { zoomByKey, zoomByWheel } from '../visuals.ts';
   import VisualPage from './VisualPage.svelte';
   import VisualImage from './VisualImage.svelte';
   import VisualFrame from './VisualFrame.svelte';
@@ -26,15 +27,62 @@
   let expanded = $state(false),
     zoom = $state(1),
     width = $state(0);
+  let panel = $state<HTMLDivElement>();
   let scroller = $state<HTMLDivElement>();
   function toggle() {
     expanded = !expanded;
     zoom = 1;
     void tick().then(() => scroller?.scrollTo(0, 0));
   }
+  function wheel(node: HTMLElement) {
+    function change(e: WheelEvent) {
+      if (picture || !(e.ctrlKey || e.metaKey) || !e.deltaY) return;
+      e.preventDefault();
+      zoom = zoomByWheel(zoom, e.deltaY, e.deltaMode);
+    }
+    node.addEventListener('wheel', change, { passive: false });
+    return () => node.removeEventListener('wheel', change);
+  }
+  $effect(() => {
+    function onMessage(e: MessageEvent) {
+      if (!panel || page || picture || !e.data || typeof e.data !== 'object') return;
+      const own = [...panel.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source);
+      if (!own) return;
+      if (e.data.type === 'luna-visual-zoom' && typeof e.data.deltaY === 'number') {
+        zoom = zoomByWheel(
+          zoom,
+          e.data.deltaY,
+          typeof e.data.deltaMode === 'number' ? e.data.deltaMode : 0,
+        );
+      } else if (e.data.type === 'luna-visual-key' && typeof e.data.key === 'string') {
+        const next = zoomByKey(zoom, e.data.key);
+        if (next !== null) zoom = next;
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (!panel || page || (!selected && !picture) || !(e.ctrlKey || e.metaKey)) return;
+      const active = document.activeElement;
+      if (
+        !expanded &&
+        !panel.matches(':hover') &&
+        !(active instanceof Node && panel.contains(active))
+      )
+        return;
+      const next = zoomByKey(zoom, e.key);
+      if (next === null) return;
+      e.preventDefault();
+      zoom = next;
+    }
+    window.addEventListener('message', onMessage);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  });
 </script>
 
-<div class={['visual', { expanded }]}>
+<div bind:this={panel} class={['visual', { expanded }]}>
   {#if !expanded}<VisualPage bind:this={viewer} {id} bind:active={page} />{/if}
   {#if !page}
     <header>
@@ -57,7 +105,7 @@
         <button onclick={toggle}>Ver todas ⛶</button>
       {/if}
     </header>
-    <div class="canvas" bind:this={scroller} bind:clientWidth={width}>
+    <div class="canvas" bind:this={scroller} bind:clientWidth={width} {@attach wheel}>
       {#if picture}
         {#key picture}<VisualImage name={picture} bind:zoom />{/key}
       {:else}

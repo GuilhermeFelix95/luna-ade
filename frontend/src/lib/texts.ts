@@ -99,6 +99,13 @@ const pt = {
     `${name} atualizado para ${version}. As próximas mensagens já usam os modelos novos.`,
   updateFailed: (name: string) => `Não foi possível atualizar o ${name}. Rode no terminal:`,
   update: 'Atualizar',
+  cliUpdatesTitle: 'CLIs e adaptadores',
+  cliAutoUpdate: 'Atualizar CLIs automaticamente',
+  cliAutoUpdateHint:
+    'Verifica Claude, Codex, OpenCode e adaptadores ACP ao abrir e a cada 6 horas, aplicando atualizações em segundo plano.',
+  cliCheckNow: 'Verificar CLIs',
+  cliChecking: 'Verificando…',
+  cliAllUpToDate: 'Todas as CLIs instaladas estão na versão mais recente.',
   self: {
     available: (version: string) => `Luna ${version} disponível`,
     using: (version: string) => `Você usa a ${version}.`,
