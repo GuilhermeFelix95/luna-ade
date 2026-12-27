@@ -598,6 +598,11 @@ func extractTarBz2(archivePath, destDir string, stripTop bool, keep func(rel str
 	}
 	defer func() { _ = os.RemoveAll(stageDir) }()
 
+	stageRoot := filepath.Clean(stageDir)
+	stagePrefix := stageRoot + string(os.PathSeparator)
+	type pendingLink struct{ src, dst string }
+	var links []pendingLink
+
 	tr := tar.NewReader(bzip2.NewReader(f))
 	for {
 		hdr, err := tr.Next()
@@ -616,14 +621,17 @@ func extractTarBz2(archivePath, destDir string, stripTop bool, keep func(rel str
 				continue
 			}
 		}
-		if name == "" || name == "." || strings.HasPrefix(name, "../") || strings.Contains(name, "/../") || filepath.IsAbs(name) {
+		if name == "" || name == "." || strings.Contains(name, "..") || filepath.IsAbs(name) {
 			continue
 		}
 		if keep != nil && !keep(name) {
 			continue
 		}
 
-		target := filepath.Join(stageDir, filepath.FromSlash(name))
+		target := filepath.Clean(filepath.Join(stageRoot, filepath.FromSlash(name)))
+		if !strings.HasPrefix(target, stagePrefix) {
+			continue
+		}
 		switch hdr.Typeflag {
 		case tar.TypeReg:
 			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -645,16 +653,31 @@ func extractTarBz2(archivePath, destDir string, stripTop bool, keep func(rel str
 				return err
 			}
 		case tar.TypeSymlink:
-			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-				return err
-			}
-			// Only allow relative symlinks that stay inside the same directory (e.g. libonnxruntime.so -> libonnxruntime.so.1.17.1).
-			if filepath.IsAbs(hdr.Linkname) || strings.Contains(hdr.Linkname, "..") {
+			// Materialize same-directory sibling library links (e.g. libonnxruntime.so -> libonnxruntime.so.1.x)
+			// as regular file links/copies so extraction stays safe and works on Windows without symlink privileges.
+			linkBase := filepath.Base(hdr.Linkname)
+			if linkBase != hdr.Linkname || linkBase == "." || linkBase == ".." || filepath.IsAbs(hdr.Linkname) {
 				continue
 			}
-			_ = os.Remove(target)
-			if err := os.Symlink(hdr.Linkname, target); err != nil {
-				return err
+			resolved := filepath.Clean(filepath.Join(filepath.Dir(target), linkBase))
+			if !strings.HasPrefix(resolved, stagePrefix) {
+				continue
+			}
+			links = append(links, pendingLink{src: resolved, dst: target})
+		}
+	}
+
+	for _, l := range links {
+		if !fileReady(l.src) {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(l.dst), 0o755); err != nil {
+			return err
+		}
+		_ = os.Remove(l.dst)
+		if err := os.Link(l.src, l.dst); err != nil {
+			if data, rerr := os.ReadFile(l.src); rerr == nil {
+				_ = os.WriteFile(l.dst, data, 0o755)
 			}
 		}
 	}
