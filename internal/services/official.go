@@ -76,7 +76,7 @@ func (p *Plugins) OfficialPlugins() ([]OfficialPlugin, error) {
 		if err != nil {
 			return nil, err
 		}
-		item.Enabled = val != "off"
+		item.Enabled = val == "on"
 		out = append(out, item)
 	}
 	return out, nil
@@ -101,7 +101,7 @@ func (s *Sessions) promptSystemForSessions() (string, string) {
 		return "", ""
 	}
 	val, err := s.store.Setting(officialPluginPrefix + promptSystemCommand)
-	if err != nil || val == "off" {
+	if err != nil || val != "on" {
 		return "", ""
 	}
 	return promptSystemGuide, promptSystemCommand
@@ -112,8 +112,5 @@ func (s *Sessions) officialEnabled(id string) bool {
 		return true
 	}
 	val, err := s.store.Setting(officialPluginPrefix + id)
-	if err != nil {
-		return true
-	}
-	return val != "off"
+	return err == nil && val == "on"
 }
