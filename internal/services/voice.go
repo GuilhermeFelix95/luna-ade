@@ -779,6 +779,7 @@ func (v *Voice) ensureServerLocked(ctx context.Context, spec VoiceModelSpec, lan
 
 	srvCtx, srvCancel := context.WithCancel(context.Background())
 	cmd := exec.CommandContext(srvCtx, v.serverBinaryPath(), args...)
+	cmd.Dir = v.dir
 	cmd.Env = sherpaEnv(v.runtimeDir())
 	proctree.Contain(cmd)
 	var stderr bytes.Buffer
