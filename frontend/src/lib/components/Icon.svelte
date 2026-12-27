@@ -42,6 +42,7 @@
     pin: 'M12 17v5M9 11V5h6v6l2 2v2H7v-2z',
     spark: 'M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z',
     search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+    send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
   };
   let { name }: { name: keyof typeof paths } = $props();
 </script>

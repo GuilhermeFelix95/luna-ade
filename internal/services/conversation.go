@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -40,6 +41,8 @@ type chat struct {
 	done             chan struct{}      // closed when the consumer returns
 	opening          context.CancelFunc // cancels an opening in progress
 	busy             bool               // a turn is running
+	inFlight         int                // active Prompt calls awaiting TurnEnd
+	steered          []core.Message     // concurrent prompts sent via SendNowQueue on non-Steer drivers
 	cancelling       bool               // Cancel was requested for the current turn
 	commandsTimedOut bool               // conv did not publish commands within listTimeout
 	queue            []core.Message     // waiting for the turn to end
@@ -313,6 +316,7 @@ func (s *Sessions) deliver(id string, c *chat, m core.Message) error {
 		}
 		s.save(id, c.add(core.Item{Type: core.ItemUser, Text: text, Files: m.Files}))
 		c.busy = true
+		c.inFlight++
 		c.cancelling = false
 		s.setStatus(id, core.StatusRunning, 0)
 		conv.Prompt(sent, files, past...)
@@ -615,6 +619,29 @@ func (s *Sessions) apply(id string, c *chat, ev drivers.Event) {
 		s.setStatus(id, core.StatusWaiting, 0)
 		s.notice(id, NoticeAsk)
 	case drivers.TurnEnd:
+		if c.inFlight > 0 {
+			c.inFlight--
+		}
+		// A concurrent prompt sent via SendNowQueue finished while the original
+		// turn is still running: keep the session active and, if the CLI rejected
+		// concurrent prompts, return the message to the front of the queue.
+		if c.inFlight > 0 {
+			s.flush(id, c)
+			s.flushTools(id, c)
+			if len(c.steered) > 0 {
+				m := c.steered[0]
+				c.steered = c.steered[1:]
+				if e.Err != nil {
+					c.queue = slices.Insert(c.queue, 0, m)
+					s.sink.Queue(id, texts(c.queue))
+					s.save(id, c.add(core.Item{
+						Type: core.ItemError,
+						Text: "Este agente não aceitou envio simultâneo — a mensagem voltou para o topo da fila e será enviada ao fim da resposta atual.",
+					}))
+				}
+			}
+			return
+		}
 		s.endTurn(id, c)
 		s.restLater(id, c)
 		if e.Err != nil {
@@ -675,7 +702,7 @@ func (s *Sessions) endTurn(id string, c *chat) {
 	s.flush(id, c)
 	s.flushTools(id, c)
 	s.cancelPending(id, c)
-	c.busy, c.cancelling, c.plan = false, false, nil
+	c.busy, c.inFlight, c.steered, c.cancelling, c.plan = false, 0, nil, false, nil
 }
 
 func isActiveToolStatus(status string) bool {

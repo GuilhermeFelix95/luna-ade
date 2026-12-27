@@ -135,6 +135,12 @@ func (s *Sessions) PromoteQueue(id string, index int, text string) {
 	s.service.PromoteQueue(id, index, text)
 }
 
+// SendNowQueue removes a waiting message from the queue and sends it immediately
+// without cancelling the turn in progress.
+func (s *Sessions) SendNowQueue(id string, index int, text string) {
+	s.service.SendNowQueue(id, index, text)
+}
+
 // Pin pins or unpins a session at the top of its project.
 func (s *Sessions) Pin(id string, pinned bool) error { return s.service.Pin(id, pinned) }
 

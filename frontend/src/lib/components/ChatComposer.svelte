@@ -134,6 +134,14 @@
               />
             {:else}
               <span title={text}>{text}</span>
+              <button
+                class="quiet icon send-now"
+                aria-label={texts.sendNowQueue}
+                title={texts.sendNowQueue}
+                onclick={() => attempt(() => Sessions.SendNowQueue(session.id, i, text))}
+              >
+                <Icon name="send" />
+              </button>
               {#if i > 0}
                 <button
                   class="quiet icon"
