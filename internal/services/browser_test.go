@@ -44,6 +44,10 @@ func TestLunaBrowserGivesTheAgentTheBrowserUntilTurnedOff(t *testing.T) {
 	}
 	f.sessions.Browser = NewBrowser(f.sessions.store, home)
 	f.sessions.Browser.wait = time.Second
+	// It arrives off.
+	if err := f.sessions.store.SetSetting(officialPluginPrefix+browserCommand, "on"); err != nil {
+		t.Fatal(err)
+	}
 	ask := func(text, want string) {
 		t.Helper()
 		if err := f.sessions.Prompt(v.ID, text); err != nil {

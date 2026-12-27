@@ -349,4 +349,13 @@ func TestFreshInstallHasEveryPluginOff(t *testing.T) {
 	if plugins.WorktreeBranchPerRequest() {
 		t.Fatal("a plugin sub-option is on in a fresh install")
 	}
+	official, err := plugins.OfficialPlugins()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range official {
+		if p.Enabled || f.sessions.officialEnabled(p.ID) {
+			t.Fatalf("official plugin %s is on in a fresh install", p.ID)
+		}
+	}
 }

@@ -8,13 +8,11 @@ import (
 func TestOfficialPluginsCatalogAndSettings(t *testing.T) {
 	f := newFixture(t, "true")
 	p := NewPlugins(f.sessions.store, t.TempDir(), false)
-	// newFixture turns luna-prompt-system off for echo tests; reset to verify default-on.
-	if err := f.sessions.store.SetSetting(officialPluginPrefix+promptSystemCommand, ""); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := f.sessions.store.SetSetting(officialPluginPrefix+visualsCommand, ""); err != nil {
-		t.Fatal(err)
+	// They arrive off: turn the four on to test what each does.
+	for _, o := range officialCatalog {
+		if err := p.SetOfficialEnabled(o.ID, true); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if got := f.sessions.withGuide("oi", "oi"); got != "oi\n\n"+visualsGuide {
 		t.Fatal("expected automatic Visuals guide")

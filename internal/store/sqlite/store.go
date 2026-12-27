@@ -123,6 +123,13 @@ ALTER TABLE sessions ADD COLUMN parent_id TEXT NOT NULL DEFAULT '';
 INSERT OR IGNORE INTO settings (key, value)
 SELECT 'plugin:worktree-por-conversa:branch_per_request', 'on' FROM settings
 WHERE key = 'plugin:worktree-por-conversa' AND value = 'on';
+`, `
+-- Official plugins used to arrive on: an install already in use keeps them.
+INSERT OR IGNORE INTO settings (key, value)
+SELECT 'official-plugin:' || column1, 'on'
+FROM (VALUES ('luna-prompt-system'), ('luna-visuals'), ('luna-browser'), ('luna-plan'))
+-- The project with an empty id comes with every database.
+WHERE EXISTS (SELECT 1 FROM projects WHERE id != '') OR EXISTS (SELECT 1 FROM settings);
 `}
 
 // Store is a SQLite database.

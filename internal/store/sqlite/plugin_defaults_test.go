@@ -18,7 +18,7 @@ func TestBranchPerRequestIsKeptForWhoAlreadyUsedTheWorktreePlugin(t *testing.T) 
 			t.Fatal(err)
 		}
 		// Back to the version before the default changed, as an update finds it.
-		if _, err := s.db.Exec("PRAGMA user_version = " + strconv.Itoa(len(migrations)-1)); err != nil {
+		if _, err := s.db.Exec("PRAGMA user_version = " + strconv.Itoa(14)); err != nil {
 			t.Fatal(err)
 		}
 		_ = s.Close()
@@ -29,6 +29,33 @@ func TestBranchPerRequestIsKeptForWhoAlreadyUsedTheWorktreePlugin(t *testing.T) 
 		_ = s.Close()
 		if err != nil || got != want {
 			t.Fatalf("plugin %q: got %q, %v, want %q", on, got, err, want)
+		}
+	}
+}
+
+func TestOfficialPluginsStayOnOnlyForAnInstallInUse(t *testing.T) {
+	for _, used := range []bool{true, false} {
+		path := filepath.Join(t.TempDir(), "luna.db")
+		s, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if used {
+			if err := s.SetSetting("theme", "luna"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := s.db.Exec("PRAGMA user_version = " + strconv.Itoa(15)); err != nil {
+			t.Fatal(err)
+		}
+		_ = s.Close()
+		if s, err = Open(path); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.Setting("official-plugin:luna-visuals")
+		_ = s.Close()
+		if err != nil || (got == "on") != used {
+			t.Fatalf("used %v: got %q, %v", used, got, err)
 		}
 	}
 }
