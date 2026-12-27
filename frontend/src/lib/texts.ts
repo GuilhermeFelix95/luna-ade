@@ -346,7 +346,8 @@ const pt = {
   general: 'Geral',
   plugins: 'Plugins',
   officialPlugins: 'Plugins oficiais',
-  officialPluginsHint: 'Mantidos pela Luna. Podem ser ligados ou desligados quando quiser.',
+  officialPluginsHint:
+    'Mantidos pela Luna. Chegam desligados; o comando @ funciona mesmo com o plugin desligado.',
   communityPlugins: 'Plugins da pasta',
   browser: 'Navegador',
   browserName: 'BrowserOS neo',
@@ -679,7 +680,7 @@ const en: Partial<typeof pt> = {
   general: 'General',
   plugins: 'Plugins',
   officialPlugins: 'Official plugins',
-  officialPluginsHint: 'Maintained by Luna. You can turn them on or off anytime.',
+  officialPluginsHint: 'Maintained by Luna. They arrive off; each @ command works even while off.',
   communityPlugins: 'Folder plugins',
   browser: 'Browser',
   open: 'Open',

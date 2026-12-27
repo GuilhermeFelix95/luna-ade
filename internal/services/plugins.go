@@ -204,7 +204,7 @@ var builtinPlugins = []Plugin{
 		ID:          BuiltinWorktreePluginID,
 		Name:        "Worktree por conversa",
 		Version:     "1.1.0",
-		Description: "Plugin oficial (hook): em um projeto Git, cada nova conversa abre em uma worktree própria; quando você pede em paralelo, abre uma thread por tarefa.",
+		Description: "Em projeto Git, a nova conversa já vem com Worktree marcado (cópia e branch só dela; você pode desmarcar). Pedindo em paralelo, abre uma thread por tarefa. Depois do merge na main local, se a cópia não tiver arquivos pendentes nem ignorados, arquiva a conversa e apaga a cópia; a branch fica.",
 		Source:      "oficial",
 		Hooks:       []string{"session:create", "prompt"},
 		Tools:       []PluginTool{builtinThreadsTool(), builtinWorktreeRenameTool()},

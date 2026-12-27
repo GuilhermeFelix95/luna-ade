@@ -50,13 +50,15 @@ func (s *Sessions) withGuide(typed, sent string) string {
 	if s.PluginDir != "" && mentions(typed, pluginCommand) {
 		sent += "\n\n" + strings.ReplaceAll(pluginGuide, "{{dir}}", s.PluginDir)
 	}
-	if s.officialEnabled(promptSystemCommand) && mentions(typed, promptSystemCommand) {
+	// A command asks by name, so it works with the plugin off; off only means
+	// nothing is added on its own.
+	if mentions(typed, promptSystemCommand) {
 		sent += "\n\n" + promptSystemGuide
 	}
-	if s.officialEnabled(visualsCommand) {
+	if s.officialEnabled(visualsCommand) || mentions(typed, visualsCommand) {
 		sent += "\n\n" + visualsGuide
 	}
-	if s.Browser != nil && s.officialEnabled(browserCommand) && mentions(typed, browserCommand) {
+	if s.Browser != nil && mentions(typed, browserCommand) {
 		sent += "\n\n" + browserGuide
 	}
 	return sent
