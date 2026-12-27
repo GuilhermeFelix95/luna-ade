@@ -21,6 +21,21 @@ export function visualAddress(input: string) {
     return { file: value };
   return null;
 }
+// The site or HTML file written around `offset` in a piece of text: what the
+// Visuals can show. Sources and Markdown have no interface.
+export function visualTarget(text: string, offset: number) {
+  const stop = /[\s"'`<>(){}|]/;
+  let from = offset;
+  let to = offset;
+  while (from > 0 && !stop.test(text[from - 1])) from--;
+  while (to < text.length && !stop.test(text[to])) to++;
+  const word = text.slice(from, to).replace(/^\[(?!::)|[.,;:!?\]]+$/g, '');
+  const value = word.replace(/(\.html?):\d+(-\d+)?$/i, '$1');
+  const found = visualAddress(value);
+  if (!found) return null;
+  return { value, file: !!found.file, from, to: from + word.length };
+}
+
 export function staticPage(html: string) {
   const template = document.createElement('template');
   template.innerHTML = html;

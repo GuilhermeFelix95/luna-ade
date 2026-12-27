@@ -1,6 +1,7 @@
 <script lang="ts">
   import { mergeUI, finishMerged } from '../merged.svelte.ts';
   import { families } from '../families.ts';
+  import RailProject from './RailProject.svelte';
   let folded = $state<Record<string, boolean>>({});
   import { onMount, tick } from 'svelte';
   import { Sessions } from '../../../bindings/luna/internal/app';
@@ -302,9 +303,15 @@
         {#if project.missing}<p class="missing">{texts.missingFolder}</p>{/if}
       {/if}
       {#if app.projectsCollapsed && list.length}
-        <span class="ava" title={project.name}><ProjectIcon {project} /></span>
+        <RailProject
+          {project}
+          sessions={list}
+          selected={app.newIn ? '' : app.selected}
+          {label}
+          onopen={open}
+        />
       {/if}
-      {#if !isCollapsed && list.length}
+      {#if !app.projectsCollapsed && !isCollapsed && list.length}
         {const tree = $derived(
           families(
             list,

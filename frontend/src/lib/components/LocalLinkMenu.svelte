@@ -2,12 +2,14 @@
   import Icon from './Icon.svelte';
   let {
     host,
+    file = false,
     x,
     y,
     onclose,
     onpick,
   }: {
     host: string;
+    file?: boolean;
     x: number;
     y: number;
     onclose: () => void;
@@ -43,9 +45,11 @@
 <dialog class="menu" aria-label="Abrir link" bind:this={menu}>
   <div class="host" title={host}>{host}</div>
   <button onclick={() => onpick(true)}><Icon name="visuals" />Abrir no Visuals</button>
-  <button onclick={() => onpick(false)}>
-    <Icon name="globe" />Abrir no navegador padrão<span><Icon name="external" /></span>
-  </button>
+  {#if !file}
+    <button onclick={() => onpick(false)}>
+      <Icon name="globe" />Abrir no navegador padrão<span><Icon name="external" /></span>
+    </button>
+  {/if}
 </dialog>
 
 <style>

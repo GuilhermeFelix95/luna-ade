@@ -33,13 +33,13 @@ Identifique o sub-modo pelo pedido (o usuário não precisa saber os nomes):
 
 ## Resumo final da entrega
 
-```
-Feito: <telas/elementos> — <arquivos>
-Decisões: <uma linha cada, com o porquê> (registradas em DESIGN.md › Decisions log)
-Sistema: <tokens/componentes alterados> — afeta: <telas>
-Autocrítica: <o que foi corrigido antes de mostrar>
-Em aberto: <decisões pendentes do usuário>
-```
+Escreva como texto comum, nunca dentro de bloco de código, com estes itens em lista:
+
+- **Feito:** telas ou elementos e os arquivos.
+- **Decisões:** uma linha cada, com o porquê (registradas em DESIGN.md › Decisions log).
+- **Sistema:** tokens ou componentes alterados e as telas afetadas.
+- **Autocrítica:** o que foi corrigido antes de mostrar.
+- **Em aberto:** decisões pendentes do usuário.
 
 ## Entrega no painel Visuals
 Este guia automático só se aplica a tarefas visuais. Ao criar ou redesenhar interfaces,

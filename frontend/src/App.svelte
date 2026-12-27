@@ -3,8 +3,9 @@
   import { moveParents } from './lib/families.ts';
   import { pendingMessage } from './lib/chat/history.ts';
   import { isTerminal, panelTab } from './lib/view.ts';
+  import { switchPanel, type PanelState } from './lib/projectPanel.ts';
   import { playNoticeSound } from './lib/sound.ts';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import panther from './lib/pantera.svg';
   import PanelButtons from './lib/components/PanelButtons.svelte';
   import { Events } from '@wailsio/runtime';
@@ -139,6 +140,29 @@
           !!selected && !isTerminal(selected.agentId),
         ),
   );
+  // Each project keeps its own right panel, also across restarts.
+  const panels: Record<string, PanelState> = JSON.parse(
+    localStorage.getItem('luna:panels') ?? '{}',
+  );
+  let panelProject: string | undefined;
+  $effect(() => {
+    const id = selected?.projectId ?? app.newIn;
+    if (!id || id === panelProject) return;
+    untrack(() => {
+      const current = { collapsed: app.panelCollapsed, tab: app.panelTab };
+      const next = switchPanel(panels, panelProject, id, current);
+      panelProject = id;
+      app.panelCollapsed = next.collapsed;
+      app.panelTab = next.tab;
+    });
+  });
+  // What the user opens or closes is remembered for the project on screen.
+  $effect(() => {
+    const current = { collapsed: app.panelCollapsed, tab: app.panelTab };
+    if (!panelProject) return;
+    panels[panelProject] = current;
+    localStorage.setItem('luna:panels', JSON.stringify(panels));
+  });
   const projectName = $derived(
     selected
       ? (app.projects.find((p) => p.id === selected.projectId)?.name ?? texts.noProject)
