@@ -26,6 +26,8 @@
   import ProjectPicker from './lib/components/ProjectPicker.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SelfUpdate from './lib/components/SelfUpdate.svelte';
+  import OnboardingDialog from './lib/components/OnboardingDialog.svelte';
+  import { shouldShowOnboarding } from './lib/onboarding.ts';
   import WhatsNewDialog from './lib/components/WhatsNewDialog.svelte';
   import { luna } from './lib/selfupdate.svelte.ts';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
@@ -208,6 +210,7 @@
     });
     void attemptBackground(loadPreferences);
     initVoice();
+    if (shouldShowOnboarding()) app.onboardingOpen = true;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -496,6 +499,7 @@
 {/if}
 
 <SelfUpdate />
+<OnboardingDialog open={app.onboardingOpen} onclose={() => (app.onboardingOpen = false)} />
 <svelte:window
   onkeydown={(event) => {
     if (!plugins.modal) return;

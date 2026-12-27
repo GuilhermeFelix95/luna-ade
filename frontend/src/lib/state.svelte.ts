@@ -31,6 +31,7 @@ export const app = $state({
   preferences: null as Preferences | null,
   settingsOpen: false,
   settingsSection: '', // optional target section when opening Settings
+  onboardingOpen: false,
   // Connection state by CLI; empty while the CLIs are being asked.
   connections: {} as Record<string, string>,
   panelCollapsed: true,
