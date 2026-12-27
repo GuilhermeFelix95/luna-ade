@@ -28,6 +28,7 @@
   import Icon from './Icon.svelte';
   import AgentPicker from './AgentPicker.svelte';
   import Picker from './Picker.svelte';
+  import VoiceButton from './VoiceButton.svelte';
 
   export interface Choice {
     agentId: string;
@@ -296,6 +297,18 @@
             >
               <Icon name="clip" />
             </button>
+            <VoiceButton
+              hint={none ? '' : project.name}
+              disabled={creating}
+              ontranscript={(spoken) => {
+                const current = app.drafts[draft] ?? '';
+                const sep = current && !/\s$/.test(current) ? ' ' : '';
+                app.drafts[draft] = `${current}${sep}${spoken}`;
+                field?.focus();
+                wake();
+              }}
+              onfail={(text) => (failure = text)}
+            />
             <AgentPicker
               {agentId}
               onprovider={(id) => {

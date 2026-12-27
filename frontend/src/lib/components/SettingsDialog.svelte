@@ -44,6 +44,8 @@
   import Icon from './Icon.svelte';
   import PluginsPage from './PluginsPage.svelte';
   import Switch from './Switch.svelte';
+  import VoicePage from './VoicePage.svelte';
+  import { voice } from '../voice.svelte.ts';
   import { plugins, setTheme, themeList } from '../plugins/plugins.svelte.ts';
 
   let dialog: HTMLDialogElement;
@@ -319,6 +321,7 @@
     updates: texts.updatesSection,
     plugins: texts.plugins,
     browser: texts.browser,
+    voice: texts.voice,
     clis: texts.clis,
     apiProviders: 'Provedores de API',
   };
@@ -406,6 +409,9 @@
     <button aria-current={section === 'browser'} onclick={() => show('browser')}>
       {texts.browser}
     </button>
+    <button aria-current={section === 'voice'} onclick={() => show('voice')}>
+      {texts.voice}
+    </button>
     <button aria-current={section === 'clis'} onclick={() => show('clis')}>
       {texts.clis}
     </button>
@@ -420,6 +426,14 @@
       {#if section === 'browser' && found !== undefined}
         <span class={['state', found ? 'ok' : 'missing']}>
           {found ? texts.browserReady : texts.connection.missing}
+        </span>
+      {:else if section === 'voice' && voice.status}
+        <span class={['state', voice.status.ready ? 'ok' : 'missing']}>
+          {voice.status.downloading
+            ? texts.voiceDownloading
+            : voice.status.ready
+              ? texts.voiceReady
+              : texts.voiceNotInstalled}
         </span>
       {/if}
       <button
@@ -439,6 +453,8 @@
         <PluginsPage />
       {:else if section === 'browser'}
         <BrowserPage onfound={(value) => (found = value)} />
+      {:else if section === 'voice'}
+        <VoicePage />
       {:else if section === 'appearance'}
         <section>
           <h4>{texts.colorMode}</h4>

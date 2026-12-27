@@ -51,6 +51,7 @@
     showPanel,
   } from './lib/state.svelte.ts';
   import { texts } from './lib/texts.ts';
+  import { initVoice } from './lib/voice.svelte.ts';
   import { noProject, projectless } from './lib/projects.ts';
   import { loadUsage } from './lib/usage.svelte.ts';
 
@@ -206,6 +207,7 @@
       await restorePanes(); // once it is known what still exists
     });
     void attemptBackground(loadPreferences);
+    initVoice();
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
