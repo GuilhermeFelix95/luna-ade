@@ -302,10 +302,13 @@ func TestWorktreeBranchPerRequest(t *testing.T) {
 	plugins := NewPlugins(f.sessions.store, filepath.Join(f.data, "plugins"), false)
 	f.sessions.Plugins = plugins
 
-	if !plugins.WorktreeBranchPerRequest() {
-		t.Fatal("expected branch-per-request to default to true")
+	if plugins.WorktreeBranchPerRequest() {
+		t.Fatal("expected branch-per-request to default to false")
 	}
 	if err := plugins.SetEnabled(BuiltinWorktreePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := plugins.SetWorktreeBranchPerRequest(true); err != nil {
 		t.Fatal(err)
 	}
 	p, err := f.projects.Add(f.repo)
@@ -327,5 +330,23 @@ func TestWorktreeBranchPerRequest(t *testing.T) {
 	}
 	if hook := f.sessions.worktreePromptHook(v); strings.Contains(hook, "branches por pedido") {
 		t.Fatalf("did not expect branch-per-request hook when disabled, got %q", hook)
+	}
+}
+
+func TestFreshInstallHasEveryPluginOff(t *testing.T) {
+	f := newFixture(t, "true")
+	plugins := NewPlugins(f.sessions.store, filepath.Join(f.data, "plugins"), false)
+
+	list, err := plugins.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range list {
+		if p.Enabled {
+			t.Fatalf("plugin %s is on in a fresh install", p.ID)
+		}
+	}
+	if plugins.WorktreeBranchPerRequest() {
+		t.Fatal("a plugin sub-option is on in a fresh install")
 	}
 }

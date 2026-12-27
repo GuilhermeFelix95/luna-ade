@@ -8,7 +8,7 @@ A Luna é open source e o usuário pode mudar o que quiser nela. Um plugin usa a
 
 Um plugin ligado **pode tudo o que a Luna e o usuário podem**: ler as conversas, responder pedidos de aprovação, escrever no terminal e rodar programas. Não há sandbox. Por isso:
 
-- todo plugin chega desligado e ligar pede confirmação, com esse aviso;
+- todo plugin chega desligado e ligar pede confirmação, com esse aviso; as subopções de um plugin também chegam desligadas;
 - nada é carregado de dentro do projeto aberto;
 - `luna --no-plugins` abre sem nenhum, para quando um plugin quebrar a tela;
 - as regras "a UI não define o que a Luna executa" e "nada é aprovado sozinho" continuam valendo para a Luna, não para o que um plugin ligado faz por escolha do usuário.
