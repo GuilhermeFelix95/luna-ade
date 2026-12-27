@@ -64,7 +64,7 @@ var updatable = []updateSpec{
 		pkg:       "@agentclientprotocol/claude-agent-acp",
 		agent:     core.AgentClaudeACP,
 		kind:      updateNPM,
-		manualCmd: "npm install -g --prefix \"$HOME/.local\" @agentclientprotocol/claude-agent-acp",
+		manualCmd: "npm install -g --force --prefix \"$HOME/.local\" @agentclientprotocol/claude-agent-acp",
 	},
 	{
 		program:   ProgramCodex,
@@ -82,7 +82,7 @@ var updatable = []updateSpec{
 		agent:     core.AgentCodex,
 		kind:      updateNPM,
 		args:      []string{"--ignore-scripts", "--omit=optional"},
-		manualCmd: "npm install -g --prefix \"$HOME/.local\" --ignore-scripts --omit=optional @agentclientprotocol/codex-acp",
+		manualCmd: "npm install -g --force --prefix \"$HOME/.local\" --ignore-scripts --omit=optional @agentclientprotocol/codex-acp",
 	},
 	{
 		program:   ProgramOpenCode,
@@ -212,7 +212,7 @@ func buildUpdateCmd(ctx context.Context, p updateSpec, path string) (*exec.Cmd, 
 		return nil, err
 	}
 	prefix := npmPrefix(path)
-	args := []string{"install", "-g"}
+	args := []string{"install", "-g", "--force"}
 	if prefix != "" {
 		args = append(args, "--prefix", prefix)
 	}

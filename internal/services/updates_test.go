@@ -1,10 +1,12 @@
 package services
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"luna/internal/core"
@@ -181,5 +183,45 @@ func TestAdapterAndOpenCodeAreCheckedAndUpdated(t *testing.T) {
 	}
 	if after, err := u.Run(ProgramOpenCode); err != nil || after != "0.5.0" {
 		t.Fatalf("opencode update: %q %v", after, err)
+	}
+}
+
+func TestNPMUpdatePassesForceToOverwriteExistingSymlink(t *testing.T) {
+	prefix := t.TempDir()
+	bin := filepath.Join(prefix, "bin")
+	share := filepath.Join(prefix, "share", "claude-agent-acp", "0.119.2")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(share, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(share, ProgramAdapter)
+	if err := os.WriteFile(target, []byte("#!/bin/sh\necho 0.119.2\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	adapter := filepath.Join(bin, ProgramAdapter)
+	if err := os.Symlink(target, adapter); err != nil {
+		t.Fatal(err)
+	}
+	npm := filepath.Join(bin, "npm")
+	if err := os.WriteFile(npm, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	var spec updateSpec
+	for _, s := range updatable {
+		if s.program == ProgramAdapter {
+			spec = s
+			break
+		}
+	}
+	cmd, err := buildUpdateCmd(context.Background(), spec, adapter)
+	if err != nil {
+		t.Fatalf("buildUpdateCmd failed: %v", err)
+	}
+	t.Logf("npm update args: %v", cmd.Args)
+	if !slices.Contains(cmd.Args, "--force") {
+		t.Fatalf("expected --force in npm update args to overwrite pre-existing symlinks, got %v", cmd.Args)
 	}
 }
