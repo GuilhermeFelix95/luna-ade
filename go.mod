@@ -4,13 +4,13 @@ go 1.26.12
 
 require (
 	github.com/coder/acp-go-sdk v0.20.0
-	github.com/coder/websocket v1.8.14
-	github.com/creack/pty v1.1.24
+	github.com/coder/websocket v1.8.17
+	github.com/creack/pty v1.1.25
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/wailsapp/wails/v3 v3.2.0
-	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/sys v0.49.0
+	github.com/zalando/go-keyring v0.2.9
+	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
 )
 
